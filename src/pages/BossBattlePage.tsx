@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Crown,
@@ -541,13 +542,24 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
 
   // ---------- 6 BOSSES SELECTION HALL ----------
   return (
-    <div className="space-y-6 animate-scene-enter">
+    <div className="max-w-7xl mx-auto space-y-6 animate-scene-enter">
       <div className="quest-card p-5 sm:p-7 bg-gradient-to-br from-violet-50 via-white to-amber-50 border-violet-200">
+        <button
+          type="button"
+          onClick={() => {
+            soundService.playClick();
+            onNavigate({ page: 'hub' });
+          }}
+          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 mb-3 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Quay lại Thế giới
+        </button>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-violet-700">
               <Swords className="w-4 h-4" />
-              Đấu Trường Boss Tiếng Anh 4 · 6 Boss Học Kỳ 1
+              Đấu Trường Danh Dự · 6 Thủ Lĩnh Học Kỳ I
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
               Chinh Phục 6 Thủ Lĩnh Đảo Bay!

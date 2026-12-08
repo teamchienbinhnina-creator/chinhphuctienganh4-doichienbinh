@@ -357,22 +357,22 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Adventure Hub
+            Quay lại Thế giới
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            Luyện Tập Mở Rộng – SGK Global Success 4
+            Ngân hàng Mở rộng – SGK Global Success 4
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold max-w-3xl">
-            Ngân hàng câu hỏi kiểm duyệt bám sát SGK Tiếng Anh 4 Tập 1 (Nghe hiểu Listening, Phonics, Bài đọc mới, Đồng hồ, Nối câu, Sửa lỗi, Dịch câu). Tách biệt hoàn toàn với 25 Part Đề cương chính thức.
+            Kho câu hỏi chuẩn bám sát SGK Tiếng Anh 4 Tập 1 (Nghe hiểu, Phonics, Bài đọc mới, Đồng hồ, Nối câu, Sửa lỗi, Dịch câu). Tách biệt hoàn toàn với 25 Phần Đề cương chính thức.
           </p>
         </div>
 
         <div className="text-left sm:text-right text-xs font-bold text-slate-600 tabular-nums space-y-0.5">
           <div className="text-[#7C3AED] font-extrabold text-sm">
-            {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal} câu APPROVED · {EXTENDED_BANK_STATUS.totalPassages} bài đọc
+            {EXTENDED_BANK_STATUS.totalApproved} câu đã kiểm duyệt · {EXTENDED_BANK_STATUS.totalPassages} bài đọc
           </div>
           <div>
-            Đã chinh phục {masteryStats.answeredCorrectOnceOrMore.length}/{EXTENDED_BANK_STATUS.totalApproved} câu · Thành thạo vững {masteryStats.masteredStrongQuestions.length} câu
+            Đã làm đúng {masteryStats.answeredCorrectOnceOrMore.length}/{EXTENDED_BANK_STATUS.totalApproved} câu · Thành thạo vững {masteryStats.masteredStrongQuestions.length} câu
           </div>
         </div>
       </div>

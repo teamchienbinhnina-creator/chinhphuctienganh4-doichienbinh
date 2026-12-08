@@ -55,7 +55,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
             className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Adventure Hub
+            Quay lại Thế giới
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
             Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Unit 1 – 10)

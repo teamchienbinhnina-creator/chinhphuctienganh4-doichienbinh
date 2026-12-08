@@ -59,16 +59,16 @@ const AppShell: React.FC = () => {
 
       {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz so it never steals focus) */}
       {route.page !== 'practice' && (
-        <div className="lg:hidden bg-white/90 border-b border-sky-100 px-3 py-2 overflow-x-auto">
+        <div className="lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2 overflow-x-auto">
           <div className="flex items-center gap-1.5 min-w-max">
             {(
               [
-                { page: 'hub', label: 'Trang chủ', icon: <Home className="w-3.5 h-3.5" /> },
-                { page: 'official-review', label: '25 Part', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
+                { page: 'hub', label: 'Thế giới', icon: <Home className="w-3.5 h-3.5" /> },
+                { page: 'official-review', label: 'Đề cương', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
                 { page: 'extended-practice', label: 'Mở rộng', icon: <Sparkles className="w-3.5 h-3.5" /> },
-                { page: 'mini-games', label: '8 Mini Games', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
-                { page: 'boss-battle', label: '6 Boss', icon: <Swords className="w-3.5 h-3.5" /> },
-                { page: 'interactive-lab', label: '10 Mô phỏng', icon: <Layers className="w-3.5 h-3.5" /> },
+                { page: 'interactive-lab', label: 'Thực hành', icon: <Layers className="w-3.5 h-3.5" /> },
+                { page: 'mini-games', label: 'Trò chơi', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
+                { page: 'boss-battle', label: 'Đấu Boss', icon: <Swords className="w-3.5 h-3.5" /> },
                 { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-3.5 h-3.5" /> },
                 { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-3.5 h-3.5" /> },
               ] as const
@@ -84,7 +84,7 @@ const AppShell: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#0284C7] text-white'
+                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
                       : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
                   }`}
                 >

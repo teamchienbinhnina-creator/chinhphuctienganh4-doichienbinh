@@ -107,29 +107,29 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Adventure Hub
+            Quay lại Thế giới
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            Đề cương chính thức – Trọn bộ 25 Part
+            Đề cương chính thức – Trọn bộ 25 Phần
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Nguồn chuẩn: De-cuong-Tieng-Anh-4-HK1-Loigiai.pdf (Trang 3–18) · Giữ nguyên thứ tự, dạng bài và lời giải gốc.
+            Nguồn chuẩn: Đề cương Tiếng Anh 4 HK1 (Trang 3–18) · Giữ nguyên thứ tự, dạng bài và lời giải gốc.
           </p>
         </div>
 
-        {/* Phase 2 Audit Summary */}
+        {/* Official Outline Summary */}
         <div className="quest-card px-5 py-3.5 flex flex-wrap items-center gap-5 text-sm">
           <div>
-            <div className="text-xs font-bold text-slate-500">Câu chuẩn APPROVED</div>
+            <div className="text-xs font-bold text-slate-500">Câu hỏi chuẩn</div>
             <div className="text-xl font-display font-extrabold text-[#0284C7] tabular-nums">
               {APPROVED_OFFICIAL_QUESTIONS.length} câu (+{OFFICIAL_EXAMPLES.length} mẫu)
             </div>
           </div>
           <div className="h-8 w-px bg-slate-200 hidden sm:block" />
           <div>
-            <div className="text-xs font-bold text-slate-500">Hoàn thiện Phase 2</div>
+            <div className="text-xs font-bold text-slate-500">Đề cương HK1</div>
             <div className="text-xl font-display font-extrabold text-emerald-600 tabular-nums">
-              25 / 25 Part
+              25 / 25 Phần
             </div>
           </div>
           <div className="h-8 w-px bg-slate-200 hidden sm:block" />

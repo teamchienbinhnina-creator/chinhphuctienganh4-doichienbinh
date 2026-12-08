@@ -194,24 +194,24 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
             className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            {activeSim ? 'Quay lại danh sách 10 Mô phỏng' : 'Quay lại Adventure Hub'}
+            {activeSim ? 'Quay lại danh sách 10 Góc Thực Hành' : 'Quay lại Thế giới'}
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            {activeMeta ? `${activeMeta.number}. ${activeMeta.title} — ${activeMeta.subtitleVi}` : 'Phòng Mô Phỏng Tương Tác (10 Interactive Labs)'}
+            {activeMeta ? `${activeMeta.number}. ${activeMeta.title} — ${activeMeta.subtitleVi}` : '10 Góc Thực Hành Tương Tác'}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold max-w-3xl">
             {activeMeta
               ? `${activeMeta.unitLabel} · Hỗ trợ chuột, cảm ứng và bàn phím. Không bắt làm lại từ đầu khi sai; kết quả tự động lưu vào Sổ tay câu sai & Báo cáo học tập.`
-              : '10 mô phỏng giáo dục tương tác phong cách hoạt hình 3D bám sát Tiếng Anh 4 Global Success. Mọi bài làm đều đồng bộ với Question Engine, Sổ tay câu sai và Báo cáo học tập.'}
+              : '10 góc thực hành trực quan bám sát Tiếng Anh 4 Global Success: kéo kim đồng hồ, tàu ghép câu, xếp chữ, soi lỗi ngữ pháp và phòng nghe nói.'}
           </p>
         </div>
 
         <div className="text-left sm:text-right text-xs font-bold text-slate-600 tabular-nums space-y-0.5">
           <div className="text-[#7C3AED] font-extrabold text-sm">
-            Phase 4 · 10 / 10 Mô phỏng sẵn sàng
+            10 / 10 Góc thực hành sẵn sàng
           </div>
           <div>
-            Lượt nhiệm vụ mô phỏng: {simAttemptsSummary.total} · Đúng {simAttemptsSummary.ok}
+            Lượt nhiệm vụ đã làm: {simAttemptsSummary.total} · Đúng {simAttemptsSummary.ok}
           </div>
         </div>
       </div>

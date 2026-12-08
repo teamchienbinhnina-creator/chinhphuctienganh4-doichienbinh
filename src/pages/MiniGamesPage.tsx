@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Gamepad2, Play, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Gamepad2, Play, Sparkles, Trophy } from 'lucide-react';
 import type { AppRoute, MiniGameId } from '../types/curriculum';
 import {
   buildArcadeRounds,
@@ -165,14 +165,25 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
 
   // ---------- 8 MINI GAMES GALLERY ----------
   return (
-    <div className="space-y-6 animate-scene-enter">
+    <div className="max-w-7xl mx-auto space-y-6 animate-scene-enter">
       {/* Header Banner */}
       <div className="quest-card p-5 sm:p-7 bg-gradient-to-br from-orange-50 via-white to-sky-50 border-orange-200">
+        <button
+          type="button"
+          onClick={() => {
+            soundService.playClick();
+            onNavigate({ page: 'hub' });
+          }}
+          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 mb-3 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Quay lại Thế giới
+        </button>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-orange-600">
               <Gamepad2 className="w-4 h-4" />
-              Khu Mini Games Học Tập · 8 Trò Chơi Tương Tác
+              Vương quốc Trò chơi · 8 Mini Games Học Tập
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
               Chơi vui siêu cuốn — Vững Tiếng Anh 4!

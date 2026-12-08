@@ -181,13 +181,13 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          Quay lại Adventure Hub
+          Quay lại Thế giới
         </button>
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-          Báo Cáo Học Tập & Bảng Kiểm 25 Part
+          Báo Cáo Học Tập & Thống Kê 25 Phần
         </h1>
         <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Tách biệt hoàn toàn số liệu Đề cương chính thức và Luyện mở rộng. Điểm số học tập độc lập với điểm thưởng XP.
+          Tách biệt hoàn toàn số liệu Đề cương chính thức và Ngân hàng Mở rộng SGK. Điểm số học tập độc lập với điểm thưởng XP.
         </p>
       </div>
 
@@ -196,7 +196,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
             <BookOpenCheck className="w-6 h-6 text-[#0284C7]" />
-            1. Kết quả Đề cương chính thức (Official Review)
+            1. Kết quả Đề cương chính thức (25 Phần)
           </h2>
           <span className="text-xs font-bold text-slate-500">
             Lưu cục bộ an toàn bằng {storageEngine} (không thu thập thông tin cá nhân)
@@ -249,7 +249,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           <div className="space-y-1">
             <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-[#7C3AED]" />
-              2. Luyện mở rộng SGK (extendedQuestions.json) — Tách biệt Đề chính thức
+              2. Ngân hàng Mở rộng SGK — Tách biệt Đề cương chính thức
             </h2>
             <p className="text-sm font-semibold text-slate-600 max-w-3xl">
               {EXTENDED_BANK_STATUS.noteVi}
@@ -264,13 +264,13 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             className="btn-3d btn-3d-purple px-5 py-2.5 text-sm whitespace-nowrap"
           >
             <Play className="w-4 h-4" />
-            Mở Luyện mở rộng SGK
+            Mở Ngân hàng Mở rộng
           </button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
-            <div className="text-xs font-bold text-slate-500">Ngân hàng Phase 3</div>
+            <div className="text-xs font-bold text-slate-500">Kho câu hỏi Mở rộng</div>
             <div className="text-2xl font-display font-extrabold text-[#7C3AED] mt-1 tabular-nums">
               {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal}
             </div>
