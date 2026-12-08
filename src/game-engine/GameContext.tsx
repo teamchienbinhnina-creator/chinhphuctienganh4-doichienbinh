@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ActivePracticeSession,
   AppSettings,
   AvatarId,
+  AvatarLoadout,
   PetId,
   PlayerProgressData,
   QuestionItem,
@@ -18,11 +19,27 @@ import {
 } from '../services/storageService';
 import { soundService } from '../services/soundService';
 import { getApprovedQuestionsByPart } from '../data/officialQuestions';
+import {
+  ACHIEVEMENT_CATALOG,
+  INVENTORY_CATALOG,
+  type AchievementDef,
+  evaluateNewlyUnlockedAchievements,
+} from '../data/gamificationCatalog';
 
 export interface XpToastItem {
   id: string;
   amount: number;
+  gold?: number;
+  gems?: number;
   label: string;
+}
+
+export interface LevelUpInfo {
+  oldLevel: number;
+  newLevel: number;
+  titleVi: string;
+  bonusGold: number;
+  bonusGems: number;
 }
 
 export function getLevelInfo(xp: number): {
@@ -32,9 +49,8 @@ export function getLevelInfo(xp: number): {
   nextLevelXp: number;
   progressPercent: number;
 } {
-  // Progressive kid-friendly curve: 100 XP per level initially, gently scaling
   let level = 1;
-  let remaining = xp;
+  let remaining = Math.max(0, xp);
   let required = 100;
   while (remaining >= required && level < 50) {
     remaining -= required;
@@ -68,10 +84,20 @@ interface GameContextValue {
   storageEngine: 'IndexedDB' | 'LocalStorage';
   isReady: boolean;
   xpToasts: XpToastItem[];
-  levelUpInfo: { newLevel: number; titleVi: string } | null;
+  levelUpInfo: LevelUpInfo | null;
   dismissLevelUp: () => void;
+  unlockedBadgeModal: AchievementDef | null;
+  dismissUnlockedBadge: () => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
-  updateAvatarAndPet: (patch: { avatarId?: AvatarId; avatarColor?: string; petId?: PetId }) => void;
+  updateAvatarAndPet: (patch: {
+    avatarId?: AvatarId;
+    avatarColor?: string;
+    avatarLoadout?: Partial<AvatarLoadout>;
+    petId?: PetId;
+    petAccessoryId?: string;
+  }) => void;
+  unlockInventoryItem: (itemId: string) => { ok: boolean; reasonVi?: string };
+  equipInventoryItem: (itemId: string) => boolean;
   recordQuestionResult: (params: {
     question: QuestionItem;
     isCorrect: boolean;
@@ -79,12 +105,13 @@ interface GameContextValue {
     correctDisplay: string;
     sessionKey: string;
   }) => { xpAwarded: number; goldAwarded: number };
-  awardBonusOnce: (eventId: string, xp: number, gold: number, label: string) => boolean;
+  awardBonusOnce: (eventId: string, xp: number, gold: number, label: string, gems?: number) => boolean;
   saveActiveSession: (session: ActivePracticeSession) => void;
   clearActiveSession: (sessionKey: string) => void;
   finalizePartAttempt: (partNumber: number, correctIds: string[], wrongIds: string[]) => void;
   claimDailyQuest: (questId: string, xp: number, gold: number, gems: number) => boolean;
-  importFullProgress: (imported: PlayerProgressData) => void;
+  claimAchievement: (achievementId: string) => boolean;
+  importFullProgress: (imported: PlayerProgressData, importedSettings?: Partial<AppSettings>) => void;
   resetAllProgress: () => void;
 }
 
@@ -96,7 +123,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [storageEngine, setStorageEngine] = useState<'IndexedDB' | 'LocalStorage'>('IndexedDB');
   const [isReady, setIsReady] = useState(false);
   const [xpToasts, setXpToasts] = useState<XpToastItem[]>([]);
-  const [levelUpInfo, setLevelUpInfo] = useState<{ newLevel: number; titleVi: string } | null>(null);
+  const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
+  const [badgeQueue, setBadgeQueue] = useState<AchievementDef[]>([]);
+
+  // Ref for synchronous anti-duplicate checks without stale closures
+  const progressRef = useRef<PlayerProgressData>(progress);
+  progressRef.current = progress;
 
   useEffect(() => {
     soundService.updateSettings(settings);
@@ -111,6 +143,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let active = true;
     loadProgressFromStorage().then(({ data, storageEngine: engine }) => {
       if (!active) return;
+      progressRef.current = data;
       setProgress(data);
       setStorageEngine(engine);
       setIsReady(true);
@@ -120,21 +153,81 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const persistProgress = useCallback((updater: (prev: PlayerProgressData) => PlayerProgressData) => {
-    setProgress((prev) => {
-      const next = updater(prev);
-      void saveProgressToStorage(next);
-      return next;
-    });
-  }, []);
-
-  const pushXpToast = useCallback((amount: number, label: string) => {
+  const pushXpToast = useCallback((amount: number, label: string, gold?: number, gems?: number) => {
+    if (amount <= 0 && !gold && !gems) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setXpToasts((prev) => [...prev.slice(-3), { id, amount, label }]);
+    setXpToasts((prev) => [...prev.slice(-3), { id, amount, gold, gems, label }]);
     setTimeout(() => {
       setXpToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 1500);
+    }, 1700);
   }, []);
+
+  /**
+   * Applies a pure state transition, checks for Level Up & newly unlocked Achievements,
+   * and persists atomically to IndexedDB + localStorage fallback.
+   */
+  const commitProgress = useCallback(
+    (updater: (prev: PlayerProgressData) => PlayerProgressData) => {
+      const prev = progressRef.current;
+      let next = updater(prev);
+      if (next === prev) return;
+
+      // Evaluate Level Up bonus (deduplicated per level!)
+      const oldLvl = getLevelInfo(prev.xp).level;
+      const newLvlInfo = getLevelInfo(next.xp);
+      next = { ...next, level: newLvlInfo.level };
+
+      if (newLvlInfo.level > oldLvl) {
+        let totalBonusGold = 0;
+        let totalBonusGems = 0;
+        const awardedSet = new Set(next.awardedEventIds);
+        for (let lv = oldLvl + 1; lv <= newLvlInfo.level; lv++) {
+          const lvEvent = `level-up:${lv}`;
+          if (!awardedSet.has(lvEvent)) {
+            awardedSet.add(lvEvent);
+            totalBonusGold += 30;
+            totalBonusGems += 2;
+          }
+        }
+        next = {
+          ...next,
+          gold: next.gold + totalBonusGold,
+          gems: next.gems + totalBonusGems,
+          awardedEventIds: Array.from(awardedSet),
+        };
+        soundService.playLevelUp();
+        setLevelUpInfo({
+          oldLevel: oldLvl,
+          newLevel: newLvlInfo.level,
+          titleVi: newLvlInfo.titleVi,
+          bonusGold: totalBonusGold,
+          bonusGems: totalBonusGems,
+        });
+      }
+
+      // Evaluate newly unlocked Achievements automatically
+      const newlyUnlocked = evaluateNewlyUnlockedAchievements(next);
+      if (newlyUnlocked.length > 0) {
+        next = {
+          ...next,
+          unlockedAchievementIds: Array.from(
+            new Set([...next.unlockedAchievementIds, ...newlyUnlocked.map((a) => a.id)])
+          ),
+        };
+        soundService.playComplete();
+        setBadgeQueue((q) => {
+          const existingIds = new Set(q.map((item) => item.id));
+          const uniqueNew = newlyUnlocked.filter((a) => !existingIds.has(a.id));
+          return [...q, ...uniqueNew];
+        });
+      }
+
+      progressRef.current = next;
+      setProgress(next);
+      void saveProgressToStorage(next);
+    },
+    []
+  );
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -146,46 +239,153 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const updateAvatarAndPet = useCallback(
-    (patch: { avatarId?: AvatarId; avatarColor?: string; petId?: PetId }) => {
-      persistProgress((prev) => ({
+    (patch: {
+      avatarId?: AvatarId;
+      avatarColor?: string;
+      avatarLoadout?: Partial<AvatarLoadout>;
+      petId?: PetId;
+      petAccessoryId?: string;
+    }) => {
+      commitProgress((prev) => ({
         ...prev,
         avatarId: patch.avatarId ?? prev.avatarId,
         avatarColor: patch.avatarColor ?? prev.avatarColor,
+        avatarLoadout: patch.avatarLoadout
+          ? { ...prev.avatarLoadout, ...patch.avatarLoadout }
+          : prev.avatarLoadout,
         petId: patch.petId ?? prev.petId,
+        petAccessoryId: patch.petAccessoryId ?? prev.petAccessoryId,
       }));
     },
-    [persistProgress]
+    [commitProgress]
+  );
+
+  const equipInventoryItem = useCallback(
+    (itemId: string): boolean => {
+      const prev = progressRef.current;
+      const item = INVENTORY_CATALOG.find((i) => i.id === itemId);
+      if (!item || !prev.ownedItemIds.includes(itemId)) return false;
+
+      commitProgress((curr) => {
+        if (item.category === 'petAccessory') {
+          return { ...curr, petAccessoryId: itemId };
+        }
+        const loadoutKey: keyof AvatarLoadout =
+          item.category === 'outfit'
+            ? 'outfitId'
+            : item.category === 'hat'
+              ? 'hatId'
+              : item.category === 'glasses'
+                ? 'glassesId'
+                : 'accessoryId';
+        return {
+          ...curr,
+          avatarLoadout: {
+            ...curr.avatarLoadout,
+            [loadoutKey]: itemId,
+          },
+        };
+      });
+      return true;
+    },
+    [commitProgress]
+  );
+
+  const unlockInventoryItem = useCallback(
+    (itemId: string): { ok: boolean; reasonVi?: string } => {
+      const prev = progressRef.current;
+      const item = INVENTORY_CATALOG.find((i) => i.id === itemId);
+      if (!item) return { ok: false, reasonVi: 'Không tìm thấy vật phẩm.' };
+      if (prev.ownedItemIds.includes(itemId)) {
+        equipInventoryItem(itemId);
+        return { ok: true };
+      }
+      if (prev.gold < item.costGold) {
+        return {
+          ok: false,
+          reasonVi: `Cần thêm ${item.costGold - prev.gold} Vàng từ luyện tập để mở khóa vật phẩm này.`,
+        };
+      }
+
+      const buyEventId = `buy:${itemId}`;
+      commitProgress((curr) => {
+        if (curr.ownedItemIds.includes(itemId) || curr.gold < item.costGold) return curr;
+        const nextOwned = [...curr.ownedItemIds, itemId];
+        const nextEvents = curr.awardedEventIds.includes(buyEventId)
+          ? curr.awardedEventIds
+          : [...curr.awardedEventIds, buyEventId];
+
+        if (item.category === 'petAccessory') {
+          return {
+            ...curr,
+            gold: curr.gold - item.costGold,
+            ownedItemIds: nextOwned,
+            petAccessoryId: itemId,
+            awardedEventIds: nextEvents,
+          };
+        }
+        const loadoutKey: keyof AvatarLoadout =
+          item.category === 'outfit'
+            ? 'outfitId'
+            : item.category === 'hat'
+              ? 'hatId'
+              : item.category === 'glasses'
+                ? 'glassesId'
+                : 'accessoryId';
+        return {
+          ...curr,
+          gold: curr.gold - item.costGold,
+          ownedItemIds: nextOwned,
+          avatarLoadout: {
+            ...curr.avatarLoadout,
+            [loadoutKey]: itemId,
+          },
+          awardedEventIds: nextEvents,
+        };
+      });
+
+      soundService.playComplete();
+      return { ok: true };
+    },
+    [commitProgress, equipInventoryItem]
   );
 
   const awardBonusOnce = useCallback(
-    (eventId: string, xp: number, gold: number, label: string): boolean => {
-      let awarded = false;
-      persistProgress((prev) => {
-        if (prev.awardedEventIds.includes(eventId)) {
-          return prev;
-        }
-        awarded = true;
-        const oldLvl = getLevelInfo(prev.xp).level;
-        const nextXp = prev.xp + xp;
-        const newLvlInfo = getLevelInfo(nextXp);
-        if (newLvlInfo.level > oldLvl) {
-          soundService.playLevelUp();
-          setLevelUpInfo({ newLevel: newLvlInfo.level, titleVi: newLvlInfo.titleVi });
-        }
+    (eventId: string, xp: number, gold: number, label: string, gems = 0): boolean => {
+      const prev = progressRef.current;
+      if (prev.awardedEventIds.includes(eventId)) return false;
+
+      commitProgress((curr) => {
+        if (curr.awardedEventIds.includes(eventId)) return curr;
+        const today = getTodayKey();
+        const dq =
+          curr.dailyQuest.dateKey === today
+            ? curr.dailyQuest
+            : {
+                dateKey: today,
+                answeredToday: 0,
+                correctToday: 0,
+                simulationsToday: 0,
+                mistakesFixedToday: 0,
+                claimedIds: [],
+              };
+        const isSimEvent = eventId.startsWith('sim-');
         return {
-          ...prev,
-          xp: nextXp,
-          level: newLvlInfo.level,
-          gold: prev.gold + gold,
-          awardedEventIds: [...prev.awardedEventIds, eventId],
+          ...curr,
+          xp: curr.xp + xp,
+          gold: curr.gold + gold,
+          gems: curr.gems + gems,
+          awardedEventIds: [...curr.awardedEventIds, eventId],
+          dailyQuest: isSimEvent
+            ? { ...dq, simulationsToday: dq.simulationsToday + 1 }
+            : dq,
         };
       });
-      if (awarded && xp > 0) {
-        pushXpToast(xp, label);
-      }
-      return awarded;
+
+      pushXpToast(xp, label, gold, gems);
+      return true;
     },
-    [persistProgress, pushXpToast]
+    [commitProgress, pushXpToast]
   );
 
   const recordQuestionResult = useCallback(
@@ -197,188 +397,225 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sessionKey: string;
     }) => {
       const { question, isCorrect, studentDisplay, correctDisplay, sessionKey } = params;
+      const prev = progressRef.current;
+      const now = Date.now();
+      const today = getTodayKey();
+      const isSimulation = sessionKey.startsWith('sim-') || question.id.startsWith('sim-');
+
       let xpAwarded = 0;
       let goldAwarded = 0;
+      let gemsAwarded = 0;
+      let bonusLabel = isCorrect ? 'Chính xác!' : '';
 
-      persistProgress((prev) => {
-        const now = Date.now();
-        const today = getTodayKey();
-        const dq =
-          prev.dailyQuest.dateKey === today
-            ? prev.dailyQuest
-            : { dateKey: today, answeredToday: 0, correctToday: 0, claimedIds: [] };
+      const existingMistake = prev.mistakes[question.id];
+      const baseEventId = `q:${sessionKey}:${question.id}`;
+      const fixEventId = `fix:${question.id}:${today}`;
+      const nextAwardedEvents = [...prev.awardedEventIds];
+      const nextMistakes = { ...prev.mistakes };
+      let fixedMistakeNow = false;
 
-        const existingMistake = prev.mistakes[question.id];
-        const nextMistakes = { ...prev.mistakes };
+      if (isCorrect) {
+        if (!nextAwardedEvents.includes(baseEventId)) {
+          const baseXp = question.difficulty >= 3 ? 20 : 10;
+          xpAwarded += baseXp;
+          goldAwarded += question.difficulty >= 3 ? 8 : 5;
+          nextAwardedEvents.push(baseEventId);
+        }
 
-        // Deduplicated XP event key per session+question (prevents double XP on reload or re-click)
-        const baseEventId = `q:${sessionKey}:${question.id}`;
-        const fixEventId = `fix:${question.id}:${today}`;
-        const nextAwardedEvents = [...prev.awardedEventIds];
-
-        if (isCorrect) {
-          if (!nextAwardedEvents.includes(baseEventId)) {
-            const baseXp = question.difficulty >= 3 ? 20 : 10;
-            xpAwarded += baseXp;
-            goldAwarded += 5;
-            nextAwardedEvents.push(baseEventId);
-          }
-
-          if (existingMistake && !existingMistake.resolved) {
-            nextMistakes[question.id] = {
-              ...existingMistake,
-              resolved: true,
-              resolvedAt: now,
-              lastPracticedAt: now,
-              lastStudentAnswer: studentDisplay,
-            };
-            if (!nextAwardedEvents.includes(fixEventId)) {
-              xpAwarded += 5;
-              goldAwarded += 3;
-              nextAwardedEvents.push(fixEventId);
-            }
-          }
-        } else {
-          // Record or increment mistake in Mistake Notebook (never deduct XP!)
+        if (existingMistake && !existingMistake.resolved) {
+          fixedMistakeNow = true;
           nextMistakes[question.id] = {
-            questionId: question.id,
-            partNumber: question.originalPart,
-            unitId: question.unitId,
-            questionType: question.questionType,
+            ...existingMistake,
+            resolved: true,
+            resolvedAt: now,
+            lastPracticedAt: now,
             lastStudentAnswer: studentDisplay,
-            correctAnswerDisplay: correctDisplay,
-            mistakeCount: (existingMistake?.mistakeCount || 0) + 1,
-            lastPracticedAt: now,
-            resolved: false,
           };
-        }
-
-        const nextStreak = isCorrect ? prev.streak + 1 : 0;
-        const nextBestCombo = Math.max(prev.bestCombo, nextStreak);
-        if (isCorrect && nextStreak > 0 && nextStreak % 5 === 0) {
-          const comboEventId = `combo:${sessionKey}:${nextStreak}:${question.id}`;
-          if (!nextAwardedEvents.includes(comboEventId)) {
-            xpAwarded += 20;
-            goldAwarded += 10;
-            nextAwardedEvents.push(comboEventId);
+          if (!nextAwardedEvents.includes(fixEventId)) {
+            xpAwarded += 5;
+            goldAwarded += 4;
+            nextAwardedEvents.push(fixEventId);
+            bonusLabel = 'Sửa đúng câu sai!';
           }
         }
-
-        // Update PartProgress incrementally
-        const nextPartProgress = { ...prev.partProgress };
-        if (question.sourceType === 'OFFICIAL_OUTLINE' && question.originalPart > 0) {
-          const pNum = question.originalPart;
-          const prevPart = nextPartProgress[pNum] || {
-            partNumber: pNum,
-            attemptsCount: 0,
-            bestScorePercent: 0,
-            answeredIds: [],
-            correctIds: [],
-            wrongIds: [],
-            stars: 0 as 0 | 1 | 2 | 3,
-            status: 'IN_PROGRESS' as const,
-            lastPracticedAt: now,
-          };
-
-          const answeredSet = new Set(prevPart.answeredIds);
-          answeredSet.add(question.id);
-          const correctSet = new Set(prevPart.correctIds);
-          const wrongSet = new Set(prevPart.wrongIds);
-
-          if (isCorrect) {
-            correctSet.add(question.id);
-            wrongSet.delete(question.id);
-          } else {
-            wrongSet.add(question.id);
-            correctSet.delete(question.id);
-          }
-
-          const totalImported = getApprovedQuestionsByPart(pNum).length || 1;
-          const percent = Math.round((correctSet.size / totalImported) * 100);
-          const stars: 0 | 1 | 2 | 3 =
-            answeredSet.size >= totalImported
-              ? percent >= 90
-                ? 3
-                : percent >= 70
-                  ? 2
-                  : percent >= 40
-                    ? 1
-                    : 0
-              : prevPart.stars;
-
-          nextPartProgress[pNum] = {
-            ...prevPart,
-            answeredIds: Array.from(answeredSet),
-            correctIds: Array.from(correctSet),
-            wrongIds: Array.from(wrongSet),
-            bestScorePercent: Math.max(prevPart.bestScorePercent, percent),
-            stars: Math.max(prevPart.stars, stars) as 0 | 1 | 2 | 3,
-            status: answeredSet.size >= totalImported ? 'COMPLETED' : 'IN_PROGRESS',
-            lastPracticedAt: now,
-          };
-        }
-
-        const oldLvl = getLevelInfo(prev.xp).level;
-        const nextXp = prev.xp + xpAwarded;
-        const newLvlInfo = getLevelInfo(nextXp);
-        if (newLvlInfo.level > oldLvl) {
-          soundService.playLevelUp();
-          setLevelUpInfo({ newLevel: newLvlInfo.level, titleVi: newLvlInfo.titleVi });
-        }
-
-        const attemptRecord = {
+      } else {
+        // Record mistake without ever deducting XP
+        nextMistakes[question.id] = {
           questionId: question.id,
-          sourceType: question.sourceType,
           partNumber: question.originalPart,
           unitId: question.unitId,
           questionType: question.questionType,
-          isCorrect,
-          studentAnswerDisplay: studentDisplay,
+          lastStudentAnswer: studentDisplay,
           correctAnswerDisplay: correctDisplay,
-          attemptedAt: now,
+          mistakeCount: (existingMistake?.mistakeCount || 0) + 1,
+          lastPracticedAt: now,
+          resolved: false,
+        };
+      }
+
+      const nextStreak = isCorrect ? prev.streak + 1 : 0;
+      const nextBestCombo = Math.max(prev.bestCombo, nextStreak);
+      if (isCorrect && nextStreak > 0 && nextStreak % 5 === 0) {
+        const comboEventId = `combo:${sessionKey}:${nextStreak}:${question.id}`;
+        if (!nextAwardedEvents.includes(comboEventId)) {
+          xpAwarded += 20;
+          goldAwarded += 10;
+          gemsAwarded += 1;
+          nextAwardedEvents.push(comboEventId);
+          bonusLabel = `Combo x${nextStreak}!`;
+        }
+      }
+
+      // Check Unit completion milestone (+100 XP once per Unit 1-10)
+      const attemptRecord = {
+        questionId: question.id,
+        sourceType: question.sourceType,
+        partNumber: question.originalPart,
+        unitId: question.unitId,
+        questionType: question.questionType,
+        isCorrect,
+        studentAnswerDisplay: studentDisplay,
+        correctAnswerDisplay: correctDisplay,
+        attemptedAt: now,
+      };
+      const nextAttemptsHistory = [attemptRecord, ...prev.attemptsHistory].slice(0, 500);
+      const nextCompletedUnitIds = [...(prev.completedUnitIds || [])];
+
+      if (isCorrect && /^unit-([1-9]|10)$/.test(question.unitId)) {
+        const unitEventId = `unit-complete:${question.unitId}`;
+        if (!nextAwardedEvents.includes(unitEventId)) {
+          const uniqueCorrectInUnit = new Set(
+            nextAttemptsHistory
+              .filter((a) => a.unitId === question.unitId && a.isCorrect)
+              .map((a) => a.questionId)
+          ).size;
+          if (uniqueCorrectInUnit >= 8) {
+            nextAwardedEvents.push(unitEventId);
+            if (!nextCompletedUnitIds.includes(question.unitId)) {
+              nextCompletedUnitIds.push(question.unitId);
+            }
+            xpAwarded += 100;
+            goldAwarded += 50;
+            gemsAwarded += 3;
+            bonusLabel = `Hoàn thành ${question.unitId.toUpperCase()}!`;
+          }
+        }
+      }
+
+      // Update PartProgress incrementally for Official Outline
+      const nextPartProgress = { ...prev.partProgress };
+      if (question.sourceType === 'OFFICIAL_OUTLINE' && question.originalPart > 0) {
+        const pNum = question.originalPart;
+        const prevPart = nextPartProgress[pNum] || {
+          partNumber: pNum,
+          attemptsCount: 0,
+          bestScorePercent: 0,
+          answeredIds: [],
+          correctIds: [],
+          wrongIds: [],
+          stars: 0 as 0 | 1 | 2 | 3,
+          status: 'IN_PROGRESS' as const,
+          lastPracticedAt: now,
         };
 
+        const answeredSet = new Set(prevPart.answeredIds);
+        answeredSet.add(question.id);
+        const correctSet = new Set(prevPart.correctIds);
+        const wrongSet = new Set(prevPart.wrongIds);
+
+        if (isCorrect) {
+          correctSet.add(question.id);
+          wrongSet.delete(question.id);
+        } else {
+          wrongSet.add(question.id);
+          correctSet.delete(question.id);
+        }
+
+        const totalImported = getApprovedQuestionsByPart(pNum).length || 1;
+        const percent = Math.round((correctSet.size / totalImported) * 100);
+        const stars: 0 | 1 | 2 | 3 =
+          answeredSet.size >= totalImported
+            ? percent >= 90
+              ? 3
+              : percent >= 70
+                ? 2
+                : percent >= 40
+                  ? 1
+                  : 0
+            : prevPart.stars;
+
+        nextPartProgress[pNum] = {
+          ...prevPart,
+          answeredIds: Array.from(answeredSet),
+          correctIds: Array.from(correctSet),
+          wrongIds: Array.from(wrongSet),
+          bestScorePercent: Math.max(prevPart.bestScorePercent, percent),
+          stars: Math.max(prevPart.stars, stars) as 0 | 1 | 2 | 3,
+          status: answeredSet.size >= totalImported ? 'COMPLETED' : 'IN_PROGRESS',
+          lastPracticedAt: now,
+        };
+      }
+
+      commitProgress((curr) => {
+        const dq =
+          curr.dailyQuest.dateKey === today
+            ? curr.dailyQuest
+            : {
+                dateKey: today,
+                answeredToday: 0,
+                correctToday: 0,
+                simulationsToday: 0,
+                mistakesFixedToday: 0,
+                claimedIds: [],
+              };
+
         return {
-          ...prev,
-          xp: nextXp,
-          level: newLvlInfo.level,
-          gold: prev.gold + goldAwarded,
+          ...curr,
+          xp: curr.xp + xpAwarded,
+          gold: curr.gold + goldAwarded,
+          gems: curr.gems + gemsAwarded,
           streak: nextStreak,
           bestCombo: nextBestCombo,
+          completedUnitIds: nextCompletedUnitIds,
           awardedEventIds: nextAwardedEvents,
           partProgress: nextPartProgress,
           mistakes: nextMistakes,
-          attemptsHistory: [attemptRecord, ...prev.attemptsHistory].slice(0, 400),
+          attemptsHistory: nextAttemptsHistory,
           dailyQuest: {
             ...dq,
             answeredToday: dq.answeredToday + 1,
             correctToday: dq.correctToday + (isCorrect ? 1 : 0),
+            simulationsToday: dq.simulationsToday + (isSimulation ? 1 : 0),
+            mistakesFixedToday: dq.mistakesFixedToday + (fixedMistakeNow ? 1 : 0),
           },
         };
       });
 
-      if (xpAwarded > 0) {
-        pushXpToast(xpAwarded, isCorrect ? 'Chính xác!' : '');
+      if (xpAwarded > 0 || goldAwarded > 0) {
+        pushXpToast(xpAwarded, bonusLabel, goldAwarded, gemsAwarded);
       }
 
       return { xpAwarded, goldAwarded };
     },
-    [persistProgress, pushXpToast]
+    [commitProgress, pushXpToast]
   );
 
   const finalizePartAttempt = useCallback(
     (partNumber: number, correctIds: string[], wrongIds: string[]) => {
       const total = Math.max(1, correctIds.length + wrongIds.length);
       const scorePercent = Math.round((correctIds.length / total) * 100);
-      const stars: 0 | 1 | 2 | 3 = scorePercent >= 90 ? 3 : scorePercent >= 70 ? 2 : scorePercent >= 40 ? 1 : 0;
+      const stars: 0 | 1 | 2 | 3 =
+        scorePercent >= 90 ? 3 : scorePercent >= 70 ? 2 : scorePercent >= 40 ? 1 : 0;
 
-      persistProgress((prev) => {
+      commitProgress((prev) => {
         const existing = prev.partProgress[partNumber];
         const nextPart = {
           partNumber,
           attemptsCount: (existing?.attemptsCount || 0) + 1,
           bestScorePercent: Math.max(existing?.bestScorePercent || 0, scorePercent),
-          answeredIds: Array.from(new Set([...(existing?.answeredIds || []), ...correctIds, ...wrongIds])),
+          answeredIds: Array.from(
+            new Set([...(existing?.answeredIds || []), ...correctIds, ...wrongIds])
+          ),
           correctIds: Array.from(new Set(correctIds)),
           wrongIds: Array.from(new Set(wrongIds)),
           stars: Math.max(existing?.stars || 0, stars) as 0 | 1 | 2 | 3,
@@ -394,14 +631,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       });
 
-      awardBonusOnce(`part-complete:${partNumber}`, 50, 25, `Hoàn thành Part ${partNumber}!`);
+      awardBonusOnce(
+        `part-complete:${partNumber}`,
+        50,
+        25,
+        `Hoàn thành Part ${partNumber}!`,
+        stars === 3 ? 2 : 1
+      );
     },
-    [awardBonusOnce, persistProgress]
+    [awardBonusOnce, commitProgress]
   );
 
   const saveActiveSession = useCallback(
     (session: ActivePracticeSession) => {
-      persistProgress((prev) => ({
+      commitProgress((prev) => ({
         ...prev,
         activeSessions: {
           ...prev.activeSessions,
@@ -409,72 +652,138 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
       }));
     },
-    [persistProgress]
+    [commitProgress]
   );
 
   const clearActiveSession = useCallback(
     (sessionKey: string) => {
-      persistProgress((prev) => {
+      commitProgress((prev) => {
+        if (!prev.activeSessions[sessionKey]) return prev;
         const nextSessions = { ...prev.activeSessions };
         delete nextSessions[sessionKey];
         return { ...prev, activeSessions: nextSessions };
       });
     },
-    [persistProgress]
+    [commitProgress]
   );
 
   const claimDailyQuest = useCallback(
     (questId: string, xp: number, gold: number, gems: number): boolean => {
-      let claimed = false;
-      persistProgress((prev) => {
-        const today = getTodayKey();
+      const prev = progressRef.current;
+      const today = getTodayKey();
+      const dqEventId = `dq:${today}:${questId}`;
+      if (prev.dailyQuest.dateKey === today && prev.dailyQuest.claimedIds.includes(questId)) {
+        return false;
+      }
+      if (prev.awardedEventIds.includes(dqEventId)) {
+        return false;
+      }
+
+      commitProgress((curr) => {
         const dq =
-          prev.dailyQuest.dateKey === today
-            ? prev.dailyQuest
-            : { dateKey: today, answeredToday: 0, correctToday: 0, claimedIds: [] };
-        if (dq.claimedIds.includes(questId)) return prev;
-        claimed = true;
-        const oldLvl = getLevelInfo(prev.xp).level;
-        const nextXp = prev.xp + xp;
-        const newLvlInfo = getLevelInfo(nextXp);
-        if (newLvlInfo.level > oldLvl) {
-          soundService.playLevelUp();
-          setLevelUpInfo({ newLevel: newLvlInfo.level, titleVi: newLvlInfo.titleVi });
+          curr.dailyQuest.dateKey === today
+            ? curr.dailyQuest
+            : {
+                dateKey: today,
+                answeredToday: 0,
+                correctToday: 0,
+                simulationsToday: 0,
+                mistakesFixedToday: 0,
+                claimedIds: [],
+              };
+        if (dq.claimedIds.includes(questId) || curr.awardedEventIds.includes(dqEventId)) {
+          return curr;
         }
         return {
-          ...prev,
-          xp: nextXp,
-          level: newLvlInfo.level,
-          gold: prev.gold + gold,
-          gems: prev.gems + gems,
+          ...curr,
+          xp: curr.xp + xp,
+          gold: curr.gold + gold,
+          gems: curr.gems + gems,
+          awardedEventIds: [...curr.awardedEventIds, dqEventId],
           dailyQuest: {
             ...dq,
             claimedIds: [...dq.claimedIds, questId],
           },
         };
       });
-      if (claimed) {
-        soundService.playComplete();
-        pushXpToast(xp, 'Hoàn thành Nhiệm Vụ Ngày!');
-      }
-      return claimed;
+
+      soundService.playComplete();
+      pushXpToast(xp, 'Hoàn thành Nhiệm Vụ Ngày!', gold, gems);
+      return true;
     },
-    [persistProgress, pushXpToast]
+    [commitProgress, pushXpToast]
+  );
+
+  const claimAchievement = useCallback(
+    (achievementId: string): boolean => {
+      const prev = progressRef.current;
+      const ach = ACHIEVEMENT_CATALOG.find((a) => a.id === achievementId);
+      if (!ach) return false;
+      const claimEventId = `ach-claim:${achievementId}`;
+      if (
+        prev.claimedAchievementIds.includes(achievementId) ||
+        prev.awardedEventIds.includes(claimEventId)
+      ) {
+        return false;
+      }
+      if (ach.getProgress(prev) < ach.target) return false;
+
+      commitProgress((curr) => {
+        if (
+          curr.claimedAchievementIds.includes(achievementId) ||
+          curr.awardedEventIds.includes(claimEventId)
+        ) {
+          return curr;
+        }
+        return {
+          ...curr,
+          xp: curr.xp + ach.xp,
+          gold: curr.gold + ach.gold,
+          gems: curr.gems + ach.gems,
+          unlockedAchievementIds: Array.from(new Set([...curr.unlockedAchievementIds, achievementId])),
+          claimedAchievementIds: [...curr.claimedAchievementIds, achievementId],
+          awardedEventIds: [...curr.awardedEventIds, claimEventId],
+        };
+      });
+
+      soundService.playComplete();
+      pushXpToast(ach.xp, `Huy hiệu: ${ach.titleVi}`, ach.gold, ach.gems);
+      return true;
+    },
+    [commitProgress, pushXpToast]
   );
 
   const importFullProgress = useCallback(
-    (imported: PlayerProgressData) => {
+    (imported: PlayerProgressData, importedSettings?: Partial<AppSettings>) => {
+      progressRef.current = imported;
       setProgress(imported);
       void saveProgressToStorage(imported);
+      if (importedSettings) {
+        setSettings((prev) => {
+          const merged = { ...prev, ...importedSettings };
+          saveSettings(merged);
+          soundService.updateSettings(merged);
+          return merged;
+        });
+      }
     },
     []
   );
 
   const resetAllProgress = useCallback(() => {
     const fresh = createDefaultProgress();
+    progressRef.current = fresh;
     setProgress(fresh);
+    setBadgeQueue([]);
+    setLevelUpInfo(null);
     void saveProgressToStorage(fresh);
   }, []);
+
+  const dismissUnlockedBadge = useCallback(() => {
+    setBadgeQueue((prev) => prev.slice(1));
+  }, []);
+
+  const unlockedBadgeModal = badgeQueue[0] || null;
 
   const value = useMemo<GameContextValue>(
     () => ({
@@ -485,21 +794,29 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       xpToasts,
       levelUpInfo,
       dismissLevelUp: () => setLevelUpInfo(null),
+      unlockedBadgeModal,
+      dismissUnlockedBadge,
       updateSettings,
       updateAvatarAndPet,
+      unlockInventoryItem,
+      equipInventoryItem,
       recordQuestionResult,
       awardBonusOnce,
       saveActiveSession,
       clearActiveSession,
       finalizePartAttempt,
       claimDailyQuest,
+      claimAchievement,
       importFullProgress,
       resetAllProgress,
     }),
     [
       awardBonusOnce,
+      claimAchievement,
       claimDailyQuest,
       clearActiveSession,
+      dismissUnlockedBadge,
+      equipInventoryItem,
       finalizePartAttempt,
       importFullProgress,
       isReady,
@@ -510,6 +827,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       saveActiveSession,
       settings,
       storageEngine,
+      unlockInventoryItem,
+      unlockedBadgeModal,
       updateAvatarAndPet,
       updateSettings,
       xpToasts,

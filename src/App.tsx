@@ -4,22 +4,26 @@
  */
 
 import React, { useState } from 'react';
-import { BarChart3, BookOpenCheck, Gamepad2, Home, Layers, Map, Sparkles } from 'lucide-react';
+import { BarChart3, BookOpenCheck, Gamepad2, Home, Layers, Map, Sparkles, Swords } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
 import { HeaderHUD } from './components/HeaderHUD';
 import { LevelUpModal } from './components/LevelUpModal';
+import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { Footer } from './components/Footer';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfficialReviewPage } from './pages/OfficialReviewPage';
 import { ExtendedPracticePage } from './pages/ExtendedPracticePage';
 import { InteractiveLabPage } from './pages/InteractiveLabPage';
+import { MiniGamesPage } from './pages/MiniGamesPage';
+import { BossBattlePage } from './pages/BossBattlePage';
 import { AdventureMapPage } from './pages/AdventureMapPage';
 import { SkillTrainingPage } from './pages/SkillTrainingPage';
 import { VocabGrammarPage } from './pages/VocabGrammarPage';
 import { MistakeNotebookPage } from './pages/MistakeNotebookPage';
 import { LearningReportPage } from './pages/LearningReportPage';
+import { HallOfFamePage } from './pages/HallOfFamePage';
 import { AvatarPetPage } from './pages/AvatarPetPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PracticeRunner } from './question-engine/PracticeRunner';
@@ -61,10 +65,11 @@ const AppShell: React.FC = () => {
               [
                 { page: 'hub', label: 'Trang chủ', icon: <Home className="w-3.5 h-3.5" /> },
                 { page: 'official-review', label: '25 Part', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
-                { page: 'extended-practice', label: 'Mở rộng SGK', icon: <Sparkles className="w-3.5 h-3.5" /> },
-                { page: 'interactive-lab', label: '10 Mô phỏng', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
+                { page: 'extended-practice', label: 'Mở rộng', icon: <Sparkles className="w-3.5 h-3.5" /> },
+                { page: 'mini-games', label: '8 Mini Games', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
+                { page: 'boss-battle', label: '6 Boss', icon: <Swords className="w-3.5 h-3.5" /> },
+                { page: 'interactive-lab', label: '10 Mô phỏng', icon: <Layers className="w-3.5 h-3.5" /> },
                 { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-3.5 h-3.5" /> },
-                { page: 'skill-training', label: 'Dạng bài', icon: <Layers className="w-3.5 h-3.5" /> },
                 { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-3.5 h-3.5" /> },
               ] as const
             ).map((item) => {
@@ -105,6 +110,20 @@ const AppShell: React.FC = () => {
         {route.page === 'interactive-lab' && (
           <InteractiveLabPage initialSimId={route.simId} onNavigate={navigate} />
         )}
+        {route.page === 'mini-games' && (
+          <MiniGamesPage
+            initialGameId={route.gameId}
+            initialUnitId={route.unitId}
+            onNavigate={navigate}
+          />
+        )}
+        {route.page === 'boss-battle' && (
+          <BossBattlePage
+            initialBossId={route.bossId}
+            initialUnitId={route.unitId}
+            onNavigate={navigate}
+          />
+        )}
         {route.page === 'adventure-map' && (
           <AdventureMapPage initialUnitId={route.selectedUnitId} onNavigate={navigate} />
         )}
@@ -114,6 +133,7 @@ const AppShell: React.FC = () => {
         )}
         {route.page === 'mistakes' && <MistakeNotebookPage onNavigate={navigate} />}
         {route.page === 'reports' && <LearningReportPage onNavigate={navigate} />}
+        {route.page === 'hall-of-fame' && <HallOfFamePage onNavigate={navigate} />}
         {route.page === 'avatar-pet' && <AvatarPetPage onNavigate={navigate} />}
         {route.page === 'settings' && <SettingsPage onNavigate={navigate} />}
         {route.page === 'practice' && (
@@ -159,6 +179,7 @@ const AppShell: React.FC = () => {
 
       <Footer />
       <LevelUpModal />
+      <AchievementUnlockModal onNavigate={navigate} />
     </div>
   );
 };

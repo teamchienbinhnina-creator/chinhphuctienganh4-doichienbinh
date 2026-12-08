@@ -15,7 +15,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import type { ActivePracticeSession, QuestionItem } from '../types/curriculum';
+import type { ActivePracticeSession, PetMood, QuestionItem } from '../types/curriculum';
 import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
@@ -102,7 +102,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
   const [showSummary, setShowSummary] = useState(false);
   const [mobilePassageOpen, setMobilePassageOpen] = useState(true);
-  const [petMood, setPetMood] = useState<'idle' | 'happy' | 'encourage'>('idle');
+  const [petMood, setPetMood] = useState<PetMood>('idle');
 
   // Persist session changes to IndexedDB so reload preserves order, optionOrder, and drafts
   useEffect(() => {
@@ -157,7 +157,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
     if (result.isCorrect) {
       soundService.playCorrect();
-      setPetMood('happy');
+      const willHitCombo = (progress.streak + 1) % 5 === 0;
+      setPetMood(willHitCombo ? 'celebrate' : 'happy');
     } else if (result.isSelfReview) {
       soundService.playClick();
       setPetMood('idle');
@@ -275,8 +276,16 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
     return (
       <div className="max-w-2xl mx-auto quest-card p-6 md:p-8 space-y-6 text-center">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-amber-100 text-amber-500 mx-auto">
-          <Trophy className="w-11 h-11" />
+        <div className="flex items-center justify-center gap-4">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-amber-100 text-amber-500">
+            <Trophy className="w-11 h-11" />
+          </div>
+          <PetBadge
+            petId={progress.petId}
+            petAccessoryId={progress.petAccessoryId}
+            size={76}
+            mood={scorePercent >= 70 ? 'celebrate' : 'encourage'}
+          />
         </div>
 
         <div className="space-y-1">
@@ -396,7 +405,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <PetBadge petId={progress.petId} size={42} mood={petMood} />
+          <PetBadge
+            petId={progress.petId}
+            petAccessoryId={progress.petAccessoryId}
+            size={44}
+            mood={petMood}
+          />
         </div>
       </div>
 

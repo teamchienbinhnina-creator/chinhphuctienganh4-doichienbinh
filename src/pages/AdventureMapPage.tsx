@@ -4,15 +4,17 @@ import {
   BookMarked,
   CheckCircle2,
   Compass,
+  Gamepad2,
   Play,
-  Shield,
   Sparkles,
+  Swords,
   Volume2,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
 import { UNITS_DATA } from '../data/units';
 import { getApprovedQuestionsByUnit } from '../data/officialQuestions';
 import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
+import { BOSSES_CATALOG, getBossForUnit } from '../games/gamePool';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 
@@ -71,10 +73,14 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     return map;
   }, [progress.attemptsHistory]);
 
+  const unitBossId = getBossForUnit(selectedUnit.id);
+  const unitBossMeta =
+    BOSSES_CATALOG.find((b) => b.id === unitBossId) || BOSSES_CATALOG[0];
+
   const pathPoints = ISLAND_COORDS.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6 animate-scene-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <button
@@ -92,13 +98,38 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             Bản đồ 10 Đảo Bay – Adventure Map
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Chạm vào bất kỳ hòn đảo nào để khám phá từ vựng, ngữ pháp và luyện câu hỏi chính thức của Unit đó (không khóa Unit).
+            Chạm vào bất kỳ hòn đảo nào để học Từ vựng, luyện Đề cương, chơi Mini Game hoặc khiêu chiến Boss của đảo đó!
           </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'mini-games', unitId: selectedUnit.id });
+            }}
+            className="btn-3d btn-3d-orange px-4 py-2 text-sm"
+          >
+            <Gamepad2 className="w-4 h-4" />
+            8 Mini Games
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'boss-battle', bossId: unitBossId, unitId: selectedUnit.id });
+            }}
+            className="btn-3d btn-3d-purple px-4 py-2 text-sm"
+          >
+            <Swords className="w-4 h-4" />
+            Đấu Trường Boss
+          </button>
         </div>
       </div>
 
       {/* Interactive Fantasy Floating Islands Map */}
-      <div className="rounded-3xl overflow-hidden border-2 border-sky-300 shadow-[0_8px_0_#BAE6FD] bg-gradient-to-b from-[#38BDF8] via-[#7DD3FC] to-[#E0F2FE] p-3 sm:p-5">
+      <div className="rounded-3xl overflow-hidden border-2 border-sky-300 shadow-[0_8px_0_#BAE6FD] bg-gradient-to-b from-[#0EA5E9] via-[#7DD3FC] to-[#E0F2FE] p-3 sm:p-5">
         <div className="relative w-full overflow-x-auto">
           <svg
             viewBox="0 0 1000 500"
@@ -107,18 +138,31 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             aria-label="Bản đồ 10 đảo bay Unit 1 đến Unit 10"
           >
             <defs>
+              <radialGradient id="sunGlowMap" cx="85%" cy="15%" r="32%">
+                <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.85" />
+                <stop offset="50%" stopColor="#FDE047" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+              </radialGradient>
               <linearGradient id="skyPathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#FDE047" />
                 <stop offset="50%" stopColor="#FB923C" />
                 <stop offset="100%" stopColor="#FBBF24" />
               </linearGradient>
+              <linearGradient id="waterfallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.92" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.15" />
+              </linearGradient>
               <filter id="islandShadow" x="-15%" y="-15%" width="130%" height="140%">
-                <feDropShadow dx="0" dy="8" stdDeviation="5" floodColor="#0369A1" floodOpacity="0.22" />
+                <feDropShadow dx="0" dy="8" stdDeviation="4" floodColor="#0369A1" floodOpacity="0.22" />
               </filter>
             </defs>
 
+            {/* Warm Sunlight Horizon Glow */}
+            <rect x="0" y="0" width="1000" height="500" fill="url(#sunGlowMap)" />
+            <circle cx="910" cy="48" r="28" fill="#FEF08A" opacity="0.9" />
+
             {/* Soft decorative clouds */}
-            <g className="animate-float-cloud" opacity="0.85">
+            <g className="animate-float-cloud" opacity="0.88">
               <ellipse cx="180" cy="48" rx="52" ry="18" fill="#FFFFFF" />
               <ellipse cx="210" cy="42" rx="34" ry="15" fill="#FFFFFF" />
               <ellipse cx="590" cy="52" rx="60" ry="19" fill="#FFFFFF" />
@@ -132,8 +176,17 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             <polyline
               points={pathPoints}
               fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="12"
+              strokeOpacity="0.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <polyline
+              points={pathPoints}
+              fill="none"
               stroke="url(#skyPathGrad)"
-              strokeWidth="8"
+              strokeWidth="7"
               strokeDasharray="14 10"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -144,7 +197,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               const coord = ISLAND_COORDS[idx];
               const isSelected = unit.id === selectedUnit.id;
               const stats = unitStatsByUnitId[unit.id] || { total: 0, mastered: 0 };
-              const done = stats.total > 0 && stats.mastered >= stats.total;
+              const stars =
+                stats.mastered >= 12 ? 3 : stats.mastered >= 6 ? 2 : stats.mastered >= 2 ? 1 : 0;
+              const done = stars >= 2;
 
               return (
                 <g
@@ -162,28 +217,44 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     <circle
                       cx="0"
                       cy="0"
-                      r="56"
+                      r="58"
                       fill="#FFFFFF"
                       fillOpacity="0.35"
                       stroke="#FBBF24"
-                      strokeWidth="4"
+                      strokeWidth="4.5"
                     />
                   )}
 
-                  {/* Floating rock underside */}
-                  <polygon points="-42,10 42,10 22,40 -18,38" fill="#92400E" />
-                  <polygon points="-32,12 18,12 8,36 -14,34" fill="#B45309" />
+                  {/* Decorative sky waterfall on alternating islands */}
+                  {idx % 2 === 1 && (
+                    <rect
+                      x="14"
+                      y="10"
+                      width="10"
+                      height="36"
+                      rx="5"
+                      fill="url(#waterfallGrad)"
+                    />
+                  )}
+
+                  {/* Floating rock underside with 3D facet shading */}
+                  <polygon points="-44,10 44,10 22,40 -18,38" fill="#92400E" />
+                  <polygon points="-34,12 18,12 8,36 -14,34" fill="#B45309" />
+                  <polygon points="18,12 42,10 22,40 8,36" fill="#78350F" opacity="0.55" />
 
                   {/* Grassy island cap */}
                   <ellipse
                     cx="0"
                     cy="6"
-                    rx="46"
-                    ry="20"
+                    rx="48"
+                    ry="21"
                     fill={done ? '#22C55E' : '#4ADE80'}
                     stroke="#FFFFFF"
                     strokeWidth="3"
                   />
+                  {/* Mini cartoon tree accent */}
+                  <circle cx="-30" cy="-4" r="7" fill="#16A34A" />
+                  <circle cx="31" cy="-3" r="6" fill="#15803D" />
 
                   {/* Unit landmark badge */}
                   <circle
@@ -206,11 +277,26 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     U{unit.number}
                   </text>
 
+                  {/* 3-Star mastery indicator above badge */}
+                  <text
+                    x="0"
+                    y="-40"
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="900"
+                    fill={stars > 0 ? '#FBBF24' : '#FFFFFF'}
+                    stroke="#0F172A"
+                    strokeWidth="0.6"
+                  >
+                    {'★'.repeat(stars)}
+                    {'☆'.repeat(3 - stars)}
+                  </text>
+
                   {/* Island name pillplate */}
                   <rect
-                    x="-68"
+                    x="-70"
                     y="38"
-                    width="136"
+                    width="140"
                     height="26"
                     rx="11"
                     fill={isSelected ? '#0F172A' : '#FFFFFF'}
@@ -368,16 +454,52 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               </p>
             </button>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 space-y-1">
-              <div className="font-display font-bold text-sm text-slate-700 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-slate-500" />
-                Island Mini Boss · Phase 6
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({
+                  page: 'boss-battle',
+                  bossId: unitBossId,
+                  unitId: selectedUnit.id,
+                });
+              }}
+              className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 hover:border-orange-500 text-left space-y-1.5 transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
+                  <Swords className="w-5 h-5 text-orange-600" />
+                  Đấu Boss: {unitBossMeta.nameEn}
+                </span>
+                <span className="text-xs font-extrabold text-orange-700">+200 XP</span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">
-                Thử thách Mini Boss cuối đảo để săn huy hiệu và mở đường tới Final Boss.
+              <p className="text-xs font-semibold text-slate-600">
+                Khiêu chiến {unitBossMeta.nameVi} ({unitBossMeta.hp} HP) để săn huy hiệu và mở đường tới Final Boss!
               </p>
-            </div>
+            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'mini-games', unitId: selectedUnit.id });
+            }}
+            className="w-full p-3.5 rounded-2xl bg-sky-50/80 border-2 border-sky-200 hover:border-sky-400 flex items-center justify-between gap-3 transition-all cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <Gamepad2 className="w-5 h-5 text-sky-600 shrink-0" />
+              <div className="text-left">
+                <div className="font-display font-extrabold text-sm text-slate-900">
+                  Chơi Mini Game riêng cho Unit {selectedUnit.number}
+                </div>
+                <div className="text-xs font-semibold text-slate-600">
+                  Rabbit Harvest, Racing, Treasure Hunt, Space, Balloon Pop, Word Puzzle, Memory Cards...
+                </div>
+              </div>
+            </div>
+            <span className="text-xs font-extrabold text-sky-700 shrink-0">Mở ngay →</span>
+          </button>
         </div>
 
         {/* Right: Quick Vocabulary Preview with click-to-pronounce */}

@@ -11,6 +11,7 @@ import {
 import type { AppRoute } from '../types/curriculum';
 import { useGame } from '../game-engine/GameContext';
 import {
+  CURRENT_SCHEMA_VERSION,
   buildExportBackupPayload,
   validateImportedProgressJson,
 } from '../services/storageService';
@@ -56,9 +57,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       if (!validation.ok || !validation.data) {
         setStatusMsg({ type: 'err', text: validation.errorVi || 'File không hợp lệ.' });
       } else {
-        importFullProgress(validation.data);
+        importFullProgress(validation.data, validation.settings);
         soundService.playComplete();
-        setStatusMsg({ type: 'ok', text: 'Đã khôi phục tiến độ học tập từ file JSON thành công!' });
+        setStatusMsg({
+          type: 'ok',
+          text: `Khôi phục tiến độ thành công! ${validation.summaryVi || ''}`,
+        });
       }
     } catch {
       setStatusMsg({ type: 'err', text: 'Không thể đọc tệp đã chọn.' });
@@ -85,7 +89,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           Cài Đặt & Quản Lý Dữ Liệu Học Tập
         </h1>
         <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Website không yêu cầu đăng nhập và không thu thập thông tin cá nhân. Toàn bộ tiến độ lưu cục bộ trên máy ({storageEngine}).
+          Website không yêu cầu đăng nhập và không thu thập thông tin cá nhân. Toàn bộ tiến độ lưu cục bộ trên máy ({storageEngine} · Schema v{CURRENT_SCHEMA_VERSION}).
         </p>
       </div>
 
@@ -203,7 +207,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             Sao lưu & Khôi phục tiến độ (JSON)
           </h2>
           <p className="text-sm font-semibold text-slate-600 mt-0.5">
-            Chuyển tiến độ học tập giữa máy tính, máy tính bảng và điện thoại bằng file JSON (có kiểm tra schema trước khi khôi phục).
+            Chuyển tiến độ học tập (XP, Level, Vàng, Ngọc, 25 Part, Huy hiệu, Túi đồ, Nhân vật & Pet) giữa các thiết bị bằng file JSON. Hỗ trợ tự động nâng cấp dữ liệu từ Schema v1 lên v{CURRENT_SCHEMA_VERSION} mà không mất tiến độ cũ.
           </p>
         </div>
 

@@ -230,6 +230,15 @@ export type AvatarId =
 
 export type PetId = 'baby-dragon' | 'magic-owl' | 'little-fox' | 'robot-pet';
 
+export type PetMood = 'idle' | 'happy' | 'celebrate' | 'encourage';
+
+export interface AvatarLoadout {
+  outfitId: string;
+  hatId: string;
+  glassesId: string;
+  accessoryId: string;
+}
+
 export interface AppSettings {
   soundEnabled: boolean;
   soundVolume: number; // 0..1
@@ -304,6 +313,8 @@ export interface DailyQuestState {
   dateKey: string; // YYYY-MM-DD
   answeredToday: number;
   correctToday: number;
+  simulationsToday: number;
+  mistakesFixedToday: number;
   claimedIds: string[];
 }
 
@@ -315,9 +326,17 @@ export interface PlayerProgressData {
   gems: number;
   streak: number;
   bestCombo: number;
+  dailyStreakDays: number;
+  lastActiveDateKey: string;
   avatarId: AvatarId;
   avatarColor: string;
+  avatarLoadout: AvatarLoadout;
   petId: PetId;
+  petAccessoryId: string;
+  ownedItemIds: string[];
+  unlockedAchievementIds: string[];
+  claimedAchievementIds: string[];
+  completedUnitIds: string[];
   awardedEventIds: string[];
   partProgress: Record<number, PartProgress>;
   attemptsHistory: QuestionAttempt[];
@@ -339,16 +358,37 @@ export type SimulationId =
   | 'vocab-flashcards'
   | 'listening-speaking';
 
+export type MiniGameId =
+  | 'rabbit-harvest'
+  | 'english-racing'
+  | 'treasure-hunt'
+  | 'space-adventure'
+  | 'word-puzzle'
+  | 'golden-bell'
+  | 'memory-cards'
+  | 'balloon-pop';
+
+export type BossId =
+  | 'word-monster'
+  | 'clock-robot'
+  | 'sentence-dragon'
+  | 'grammar-giant'
+  | 'reading-wizard'
+  | 'final-boss';
+
 export type AppRoute =
   | { page: 'hub' }
   | { page: 'official-review' }
   | { page: 'extended-practice'; unitId?: string; difficulty?: DifficultyLevel }
   | { page: 'interactive-lab'; simId?: SimulationId }
+  | { page: 'mini-games'; gameId?: MiniGameId; unitId?: string }
+  | { page: 'boss-battle'; bossId?: BossId; unitId?: string }
   | { page: 'adventure-map'; selectedUnitId?: string }
   | { page: 'skill-training'; selectedType?: QuestionType }
   | { page: 'vocab-grammar'; unitId?: string }
   | { page: 'mistakes' }
   | { page: 'reports' }
+  | { page: 'hall-of-fame' }
   | { page: 'avatar-pet' }
   | { page: 'settings' }
   | {
@@ -365,9 +405,12 @@ export type AppRoute =
         | 'official-review'
         | 'extended-practice'
         | 'interactive-lab'
+        | 'mini-games'
+        | 'boss-battle'
         | 'adventure-map'
         | 'skill-training'
         | 'mistakes'
+        | 'hall-of-fame'
         | 'hub';
     };
 

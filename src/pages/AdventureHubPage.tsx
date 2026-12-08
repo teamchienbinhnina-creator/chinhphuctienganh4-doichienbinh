@@ -23,6 +23,11 @@ import { GENERATED_IMAGES } from '../data/assets';
 import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
 import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
 import { OFFICIAL_PARTS } from '../data/parts';
+import {
+  ACHIEVEMENT_CATALOG,
+  DAILY_QUEST_CATALOG,
+  INVENTORY_CATALOG,
+} from '../data/gamificationCatalog';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { AvatarBadge, PetBadge } from '../components/AvatarPetArt';
 import { soundService } from '../services/soundService';
@@ -58,26 +63,45 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     [progress.mistakes]
   );
 
-  const dailyQuests = [
-    {
-      id: 'dq-answer-5',
-      title: 'Khởi động đảo bay: Làm 5 câu hỏi hôm nay',
-      current: Math.min(5, progress.dailyQuest.answeredToday),
-      target: 5,
-      xp: 50,
-      gold: 20,
-      gems: 1,
-    },
-    {
-      id: 'dq-correct-3',
-      title: 'Chiến binh chính xác: Trả lời đúng 3 câu hôm nay',
-      current: Math.min(3, progress.dailyQuest.correctToday),
-      target: 3,
-      xp: 50,
-      gold: 25,
-      gems: 2,
-    },
-  ];
+  const dailyQuests = DAILY_QUEST_CATALOG.slice(0, 3).map((q) => ({
+    id: q.id,
+    title: q.titleVi,
+    current: q.getCurrent(progress),
+    target: q.target,
+    xp: q.xp,
+    gold: q.gold,
+    gems: q.gems,
+  }));
+
+  const unlockedBadgesCount = useMemo(
+    () =>
+      ACHIEVEMENT_CATALOG.filter(
+        (ach) =>
+          ach.getProgress(progress) >= ach.target ||
+          progress.unlockedAchievementIds.includes(ach.id)
+      ).length,
+    [progress]
+  );
+
+  const wonMiniGamesCount = useMemo(
+    () =>
+      new Set(
+        progress.awardedEventIds
+          .filter((e) => e.startsWith('minigame-win:'))
+          .map((e) => e.split(':')[1])
+      ).size,
+    [progress.awardedEventIds]
+  );
+
+  const defeatedBossesCount = useMemo(
+    () =>
+      new Set(
+        progress.awardedEventIds
+          .filter((e) => e.startsWith('boss-win:'))
+          .map((e) => e.split(':')[1])
+      ).size,
+    [progress.awardedEventIds]
+  );
 
   const activeHubModules = [
     {
@@ -99,6 +123,24 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       route: { page: 'extended-practice' } as AppRoute,
     },
     {
+      id: 'mini-games',
+      title: 'Mini Games giáo dục (8 trò chơi)',
+      enSubtitle: 'Arcade & Vocabulary Games · Phase 6',
+      meta: `Đã chinh phục ${wonMiniGamesCount}/8 game · Rabbit Harvest, Racing, Space, Balloon Pop, Memory...`,
+      accent: 'from-[#F97316] to-[#EA580C]',
+      icon: <Gamepad2 className="w-7 h-7 text-white" />,
+      route: { page: 'mini-games' } as AppRoute,
+    },
+    {
+      id: 'boss-battle',
+      title: 'Đấu Trường Boss (6 Boss)',
+      enSubtitle: 'Boss Battle Arena · +200 XP / Boss',
+      meta: `Đã đánh bại ${defeatedBossesCount}/6 Boss · Word Monster, Clock Robot, Dragon, Giant, Wizard & Final Boss`,
+      accent: 'from-[#EF4444] to-[#B91C1C]',
+      icon: <Shield className="w-7 h-7 text-white" />,
+      route: { page: 'boss-battle' } as AppRoute,
+    },
+    {
       id: 'interactive-lab',
       title: 'Mô phỏng tương tác (10 Labs)',
       enSubtitle: 'Interactive Learning · Phase 4',
@@ -111,7 +153,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       id: 'adventure-map',
       title: 'Bản đồ khám phá 10 Unit',
       enSubtitle: 'Adventure Map · Floating Islands',
-      meta: '10 hòn đảo bay · Đề cương + Luyện mở rộng SGK',
+      meta: '10 hòn đảo bay nâng cấp · Đề cương, Mở rộng SGK & Đấu Boss theo đảo',
       accent: 'from-[#22C55E] to-[#15803D]',
       icon: <Map className="w-7 h-7 text-white" />,
       route: { page: 'adventure-map' } as AppRoute,
@@ -156,10 +198,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       route: { page: 'reports' } as AppRoute,
     },
     {
+      id: 'hall-of-fame',
+      title: 'Đại sảnh vinh danh',
+      enSubtitle: 'Personal Hall of Fame · Huy hiệu cá nhân',
+      meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Kỷ lục Combo x${progress.bestCombo} · Riêng tư trên máy`,
+      accent: 'from-[#F59E0B] to-[#D97706]',
+      icon: <Award className="w-7 h-7 text-white" />,
+      route: { page: 'hall-of-fame' } as AppRoute,
+    },
+    {
       id: 'avatar-pet',
-      title: 'Tùy chỉnh Avatar & Pet',
-      enSubtitle: 'Character & Companion',
-      meta: '6 nhân vật Chibi & 4 thú cưng đồng hành',
+      title: 'Nhân vật, Pet & Túi đồ',
+      enSubtitle: 'Chibi 3D Studio & Inventory',
+      meta: `6 Chibi, 4 Pet hoạt hình · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} vật phẩm`,
       accent: 'from-[#A855F7] to-[#7C3AED]',
       icon: <UserCheck className="w-7 h-7 text-white" />,
       route: { page: 'avatar-pet' } as AppRoute,
@@ -167,7 +218,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     {
       id: 'settings',
       title: 'Cài đặt & Sao lưu dữ liệu',
-      enSubtitle: 'Settings · JSON Backup',
+      enSubtitle: 'Settings · JSON Backup & Migration v2',
       meta: 'Âm thanh, giảm chuyển động, xuất/nhập tiến độ',
       accent: 'from-[#64748B] to-[#334155]',
       icon: <Settings className="w-7 h-7 text-white" />,
@@ -179,38 +230,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     {
       id: 'mock-test',
       title: 'Thi thử học kỳ',
-      subtitle: 'Mock Test · Phase 5',
-      phase: 'Phase 5',
+      subtitle: 'Mock Test · Giai đoạn tiếp theo',
+      phase: 'Sắp ra mắt',
       descriptionVi:
         'Bao gồm Quick Test (10 câu), Mini Test (20 câu), Full Test (30–40 câu), đồng hồ đếm giờ, đánh dấu câu xem lại và chấm điểm sau khi nộp bài.',
       icon: <ClipboardCheck className="w-6 h-6 text-slate-600" />,
-    },
-    {
-      id: 'hall-of-fame',
-      title: 'Đại sảnh vinh danh',
-      subtitle: 'Hall of Fame · Phase 5',
-      phase: 'Phase 5',
-      descriptionVi:
-        'Bảng thành tích cá nhân ngay trên thiết bị: huy hiệu hoàn thành 10 Unit, kỷ lục combo và danh hiệu Đội Chiến Binh (không thu thập thông tin cá nhân).',
-      icon: <Award className="w-6 h-6 text-slate-600" />,
-    },
-    {
-      id: 'mini-games',
-      title: 'Mini Games giáo dục',
-      subtitle: '8 trò chơi tương tác · Phase 6',
-      phase: 'Phase 6',
-      descriptionVi:
-        'Rabbit Harvest, English Racing, Treasure Hunt, Space Adventure, Word Puzzle, Golden Bell, Memory Cards và Balloon Pop dùng chung Question Engine và ngân hàng câu hỏi.',
-      icon: <Gamepad2 className="w-6 h-6 text-slate-600" />,
-    },
-    {
-      id: 'boss-battle',
-      title: 'Boss Battle',
-      subtitle: '6 Boss thân thiện · Phase 6',
-      phase: 'Phase 6',
-      descriptionVi:
-        'Chinh phục Word Monster, Clock Robot, Sentence Dragon, Grammar Giant, Reading Wizard và Final Boss (10–20 câu/trận, không bắt làm lại từ đầu khi sai).',
-      icon: <Shield className="w-6 h-6 text-slate-600" />,
     },
   ];
 
@@ -277,7 +301,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <AvatarBadge avatarId={progress.avatarId} color={progress.avatarColor} size={62} />
+                <AvatarBadge
+                  avatarId={progress.avatarId}
+                  color={progress.avatarColor}
+                  loadout={progress.avatarLoadout}
+                  size={64}
+                  animated
+                />
                 <div>
                   <div className="text-xs font-extrabold text-[#0284C7]">CHIẾN BINH CỦA BẠN</div>
                   <div className="text-xl font-display font-extrabold text-slate-900">
@@ -286,7 +316,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   <div className="text-sm font-bold text-slate-600">{lvl.titleVi}</div>
                 </div>
               </div>
-              <PetBadge petId={progress.petId} size={56} mood="idle" />
+              <PetBadge
+                petId={progress.petId}
+                petAccessoryId={progress.petAccessoryId}
+                size={58}
+                mood="idle"
+              />
             </div>
 
             {/* XP Bar */}
@@ -308,11 +343,21 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
 
           {/* Daily Quests */}
           <div className="space-y-3 border-t border-slate-100 pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-display font-extrabold text-slate-900 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                Nhiệm vụ mỗi ngày (Daily Quest)
+                Nhiệm vụ mỗi ngày
               </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onNavigate({ page: 'hall-of-fame' });
+                }}
+                className="text-xs font-extrabold text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                Xem tất cả
+              </button>
             </div>
             <div className="space-y-2.5">
               {dailyQuests.map((q) => {
@@ -407,7 +452,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
             </p>
           </div>
           <div className="text-xs font-bold text-slate-500 tabular-nums">
-            Phase 4 · 25/25 Part Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length} câu) + {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng + 10 Mô phỏng tương tác
+            Phase 6 · 25 Part Đề cương + {EXTENDED_BANK_STATUS.totalApproved} Mở rộng + 10 Mô phỏng + 8 Mini Games + 6 Boss Battle
           </div>
         </div>
 
@@ -447,14 +492,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       <section className="space-y-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-800">
-            Các khu vực mở rộng theo lộ trình (Phase 5 – Phase 6)
+            Các khu vực mở rộng theo lộ trình (Phase 6)
           </h2>
           <p className="text-sm text-slate-500 font-semibold">
-            Các chế độ nâng cao này thuộc các giai đoạn tiếp theo. Nhấn vào từng thẻ để xem kế hoạch triển khai chi tiết.
+            Các chế độ nâng cao này thuộc giai đoạn tiếp theo. Nhấn vào từng thẻ để xem kế hoạch triển khai chi tiết.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {upcomingFeatures.map((item) => (
             <button
               key={item.id}
@@ -510,7 +555,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               {upcomingModal.descriptionVi}
             </p>
             <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900">
-              Ở Phase 4 hiện tại, bạn đã có trọn bộ 25 Part Đề cương chính thức, Ngân hàng Mở rộng SGK Global Success 4 ({EXTENDED_BANK_STATUS.totalApproved} câu + {EXTENDED_BANK_STATUS.totalPassages} bài đọc), 10 Mô phỏng tương tác (Interactive Labs), Bản đồ 10 Unit, Từ vựng kèm IPA & Phonics và Sổ tay câu sai thích ứng!
+              Hiện tại bạn đã có trọn bộ 25 Part Đề cương chính thức, Ngân hàng Mở rộng SGK ({EXTENDED_BANK_STATUS.totalApproved} câu), 10 Mô phỏng tương tác, 8 Mini Games học tập, Đấu Trường 6 Boss, Đại sảnh vinh danh và Xưởng Chibi 3D & Thú cưng!
             </div>
             <button
               type="button"
