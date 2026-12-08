@@ -13,12 +13,28 @@ import islandExtendedPracticeImg from '../assets/images/island_extended_practice
 import islandInteractiveLabImg from '../assets/images/island_interactive_lab_1796719425376.jpg';
 import islandMiniGamesImg from '../assets/images/island_mini_games_1796719427661.jpg';
 import islandBossBattleImg from '../assets/images/island_boss_battle_1796719426433.jpg';
+import gearGoldenCrownImg from '../assets/images/gear_golden_crown_1796721890426.jpg';
+import gearWizardHatImg from '../assets/images/gear_wizard_hat_1796721888190.jpg';
+import gearRoyalCapeImg from '../assets/images/gear_royal_cape_1796721892501.jpg';
+import gearStarArmorImg from '../assets/images/gear_star_armor_1796721893792.jpg';
+import gearSkyWingsImg from '../assets/images/gear_sky_wings_1796721892782.jpg';
+import gearStarWandImg from '../assets/images/gear_star_wand_1796721893583.jpg';
 
 export const STUDIO_BACKDROPS = {
   floatingIsland: '/assets/aistudio/image_4dda1329.png',
   heroWarrior: '/assets/aistudio/image_05c15982.png',
   skyTrack: '/assets/aistudio/image_24842b74.png',
 } as const;
+
+export const EQUIPMENT_ITEM_IMAGES: Partial<Record<string, string>> = {
+  'hat-golden-crown': gearGoldenCrownImg,
+  'pet-acc-crown': gearGoldenCrownImg,
+  'hat-wizard-star': gearWizardHatImg,
+  'outfit-royal-cape': gearRoyalCapeImg,
+  'outfit-star-armor': gearStarArmorImg,
+  'acc-angel-wings': gearSkyWingsImg,
+  'acc-magic-wand': gearStarWandImg,
+};
 
 export const PORTAL_ISLAND_IMAGES = {
   'official-review': islandOfficialReviewImg,

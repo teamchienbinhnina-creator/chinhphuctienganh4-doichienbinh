@@ -22,7 +22,9 @@ import { getApprovedQuestionsByPart } from '../data/officialQuestions';
 import {
   ACHIEVEMENT_CATALOG,
   INVENTORY_CATALOG,
+  NONE_ITEM_BY_CATEGORY,
   type AchievementDef,
+  type InventoryCategory,
   evaluateNewlyUnlockedAchievements,
 } from '../data/gamificationCatalog';
 
@@ -98,6 +100,8 @@ interface GameContextValue {
   }) => void;
   unlockInventoryItem: (itemId: string) => { ok: boolean; reasonVi?: string };
   equipInventoryItem: (itemId: string) => boolean;
+  unequipInventoryCategory: (category: InventoryCategory) => void;
+  unequipAllEquipment: () => void;
   recordQuestionResult: (params: {
     question: QuestionItem;
     isCorrect: boolean;
@@ -291,6 +295,46 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [commitProgress]
   );
+
+  const unequipInventoryCategory = useCallback(
+    (category: InventoryCategory) => {
+      const noneId = NONE_ITEM_BY_CATEGORY[category];
+      commitProgress((curr) => {
+        if (category === 'petAccessory') {
+          return { ...curr, petAccessoryId: noneId };
+        }
+        const loadoutKey: keyof AvatarLoadout =
+          category === 'outfit'
+            ? 'outfitId'
+            : category === 'hat'
+              ? 'hatId'
+              : category === 'glasses'
+                ? 'glassesId'
+                : 'accessoryId';
+        return {
+          ...curr,
+          avatarLoadout: {
+            ...curr.avatarLoadout,
+            [loadoutKey]: noneId,
+          },
+        };
+      });
+    },
+    [commitProgress]
+  );
+
+  const unequipAllEquipment = useCallback(() => {
+    commitProgress((curr) => ({
+      ...curr,
+      avatarLoadout: {
+        outfitId: NONE_ITEM_BY_CATEGORY.outfit,
+        hatId: NONE_ITEM_BY_CATEGORY.hat,
+        glassesId: NONE_ITEM_BY_CATEGORY.glasses,
+        accessoryId: NONE_ITEM_BY_CATEGORY.accessory,
+      },
+      petAccessoryId: NONE_ITEM_BY_CATEGORY.petAccessory,
+    }));
+  }, [commitProgress]);
 
   const unlockInventoryItem = useCallback(
     (itemId: string): { ok: boolean; reasonVi?: string } => {
@@ -801,6 +845,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateAvatarAndPet,
       unlockInventoryItem,
       equipInventoryItem,
+      unequipInventoryCategory,
+      unequipAllEquipment,
       recordQuestionResult,
       awardBonusOnce,
       saveActiveSession,
@@ -828,6 +874,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       saveActiveSession,
       settings,
       storageEngine,
+      unequipAllEquipment,
+      unequipInventoryCategory,
       unlockInventoryItem,
       unlockedBadgeModal,
       updateAvatarAndPet,

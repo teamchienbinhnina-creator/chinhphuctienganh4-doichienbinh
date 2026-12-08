@@ -8,14 +8,17 @@ import {
   Gem,
   Lock,
   Palette,
+  RotateCcw,
   Sparkles,
   Trophy,
   UserCheck,
+  X,
 } from 'lucide-react';
 import type { AppRoute, PetMood } from '../types/curriculum';
 import { AVATAR_CATALOG, PET_CATALOG, STUDIO_BACKDROPS } from '../data/assets';
 import {
   INVENTORY_CATALOG,
+  isNoneInventoryItem,
   type InventoryCategory,
   type InventoryItemDef,
 } from '../data/gamificationCatalog';
@@ -57,6 +60,8 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
     updateAvatarAndPet,
     unlockInventoryItem,
     equipInventoryItem,
+    unequipInventoryCategory,
+    unequipAllEquipment,
   } = useGame();
 
   const [studioTab, setStudioTab] = useState<'avatars' | 'pets' | 'customize' | 'inventory'>('avatars');
@@ -81,15 +86,45 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
 
   const equippedSummary = useMemo(() => {
     const findName = (id: string) =>
-      INVENTORY_CATALOG.find((item) => item.id === id)?.nameVi || 'Mặc định';
+      INVENTORY_CATALOG.find((item) => item.id === id)?.nameVi || 'Không mặc';
     return [
-      { label: 'Trang phục', value: findName(progress.avatarLoadout.outfitId) },
-      { label: 'Mũ đội', value: findName(progress.avatarLoadout.hatId) },
-      { label: 'Kính', value: findName(progress.avatarLoadout.glassesId) },
-      { label: 'Phụ kiện', value: findName(progress.avatarLoadout.accessoryId) },
-      { label: 'Phụ kiện Pet', value: findName(progress.petAccessoryId) },
+      {
+        category: 'outfit' as InventoryCategory,
+        label: 'Trang phục',
+        itemId: progress.avatarLoadout.outfitId,
+        value: findName(progress.avatarLoadout.outfitId),
+      },
+      {
+        category: 'hat' as InventoryCategory,
+        label: 'Mũ đội',
+        itemId: progress.avatarLoadout.hatId,
+        value: findName(progress.avatarLoadout.hatId),
+      },
+      {
+        category: 'glasses' as InventoryCategory,
+        label: 'Kính',
+        itemId: progress.avatarLoadout.glassesId,
+        value: findName(progress.avatarLoadout.glassesId),
+      },
+      {
+        category: 'accessory' as InventoryCategory,
+        label: 'Phụ kiện',
+        itemId: progress.avatarLoadout.accessoryId,
+        value: findName(progress.avatarLoadout.accessoryId),
+      },
+      {
+        category: 'petAccessory' as InventoryCategory,
+        label: 'Phụ kiện Pet',
+        itemId: progress.petAccessoryId,
+        value: findName(progress.petAccessoryId),
+      },
     ];
   }, [progress.avatarLoadout, progress.petAccessoryId]);
+
+  const hasAnyEquippedGear = useMemo(
+    () => equippedSummary.some((slot) => !isNoneInventoryItem(slot.itemId)),
+    [equippedSummary]
+  );
 
   const isEquipped = (item: InventoryItemDef): boolean => {
     if (item.category === 'petAccessory') return progress.petAccessoryId === item.id;
@@ -99,14 +134,54 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
     return progress.avatarLoadout.accessoryId === item.id;
   };
 
+  const handleUnequipSlot = (category: InventoryCategory, labelVi?: string) => {
+    soundService.playClick();
+    unequipInventoryCategory(category);
+    setPetMoodPreview('idle');
+    setFeedbackMsg({
+      type: 'ok',
+      text: labelVi
+        ? `Đã tháo ${labelVi.toLowerCase()} — giữ nguyên vẻ tự nhiên của nhân vật!`
+        : 'Đã tháo trang bị thành công!',
+    });
+  };
+
+  const handleUnequipAll = () => {
+    soundService.playClick();
+    unequipAllEquipment();
+    setPetMoodPreview('idle');
+    setFeedbackMsg({
+      type: 'ok',
+      text: 'Đã tháo toàn bộ trang bị — Chiến binh và Thú cưng trở về diện mạo nguyên bản!',
+    });
+  };
+
   const handleItemAction = (item: InventoryItemDef) => {
+    const equipped = isEquipped(item);
+    const isNone = isNoneInventoryItem(item.id);
+
     if (ownedSet.has(item.id)) {
       soundService.playClick();
+      if (equipped && !isNone) {
+        unequipInventoryCategory(item.category);
+        setPetMoodPreview('idle');
+        setFeedbackMsg({
+          type: 'ok',
+          text: `Đã tháo "${item.nameVi}" khỏi đội hình của em!`,
+        });
+        return;
+      }
       equipInventoryItem(item.id);
-      setPetMoodPreview('happy');
-      setFeedbackMsg({ type: 'ok', text: `Đã trang bị "${item.nameVi}" cho đội hình của em!` });
+      setPetMoodPreview(isNone ? 'idle' : 'happy');
+      setFeedbackMsg({
+        type: 'ok',
+        text: isNone
+          ? `Đã chọn "${item.nameVi}" cho mục ${CATEGORY_LABELS[item.category].toLowerCase()}.`
+          : `Đã trang bị "${item.nameVi}" cho đội hình của em!`,
+      });
       return;
     }
+
     const res = unlockInventoryItem(item.id);
     if (res.ok) {
       setPetMoodPreview('celebrate');
@@ -257,14 +332,54 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Equipped Build Strip */}
-          <div className="relative z-10 pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {equippedSummary.map((slot) => (
-              <div key={slot.label} className="min-w-0">
-                <div className="text-[11px] font-semibold text-sky-300/80">{slot.label}</div>
-                <div className="text-xs font-extrabold text-white truncate">{slot.value}</div>
-              </div>
-            ))}
+          {/* Equipped Build Strip with per-slot & 1-click Unequip All */}
+          <div className="relative z-10 pt-4 border-t border-white/10 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-sky-200">
+                Trang bị đang mặc
+              </span>
+              {hasAnyEquippedGear && (
+                <button
+                  type="button"
+                  onClick={handleUnequipAll}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-rose-500/25 border border-white/20 hover:border-rose-300/60 text-xs font-bold text-sky-100 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Tháo hết trang bị
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {equippedSummary.map((slot) => {
+                const worn = !isNoneInventoryItem(slot.itemId);
+                return (
+                  <div key={slot.label} className="min-w-0 flex items-start justify-between gap-1.5">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-sky-300/80">{slot.label}</div>
+                      <div
+                        className={`text-sm font-extrabold truncate ${
+                          worn ? 'text-white' : 'text-slate-400'
+                        }`}
+                      >
+                        {slot.value}
+                      </div>
+                    </div>
+                    {worn && (
+                      <button
+                        type="button"
+                        onClick={() => handleUnequipSlot(slot.category, slot.label)}
+                        className="mt-0.5 w-6 h-6 rounded-md bg-white/10 hover:bg-rose-500/35 text-sky-200 hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        title={`Tháo ${slot.label.toLowerCase()}`}
+                        aria-label={`Tháo ${slot.label.toLowerCase()}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -604,13 +719,13 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 className="text-2xl font-display font-extrabold text-slate-900">
-                  Phụ kiện cho {activePet.nameVi}
+                  Phụ kiện 3D cho {activePet.nameVi}
                 </h2>
-                <p className="text-sm font-semibold text-slate-600">
-                  Xem trước phụ kiện trực tiếp trên thú cưng hiện tại và mở khóa bằng Vàng học tập.
+                <p className="text-base font-semibold text-slate-600">
+                  Chọn đeo phụ kiện 3D cho thú cưng hoặc bấm lại để tháo ra bất cứ lúc nào.
                 </p>
               </div>
-              <span className="text-xs font-bold text-slate-500 tabular-nums">
+              <span className="text-sm font-bold text-slate-500 tabular-nums">
                 {petAccessoryItems.filter((i) => ownedSet.has(i.id)).length}/{petAccessoryItems.length} đã sở hữu
               </span>
             </div>
@@ -619,34 +734,44 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
               {petAccessoryItems.map((item) => {
                 const owned = ownedSet.has(item.id);
                 const equipped = isEquipped(item);
+                const isNone = isNoneInventoryItem(item.id);
                 const canAfford = progress.gold >= item.costGold;
                 return (
                   <div
                     key={item.id}
-                    className={`portal-card flex flex-col justify-between ${
+                    className={`portal-card flex flex-col justify-between group ${
                       equipped ? 'ring-2 ring-emerald-500 border-emerald-500' : ''
                     }`}
                   >
-                    {/* Preview Stage */}
-                    <div className="relative p-5 bg-gradient-to-br from-[#0F1E3F] to-[#1A3466] flex items-center justify-center gap-3">
-                      <PetBadge
-                        petId={progress.petId}
-                        petAccessoryId={item.id}
-                        size={88}
-                        mood={equipped ? 'happy' : 'idle'}
-                      />
-                      <div className="self-end">
-                        <CosmeticItemArtwork itemId={item.id} size={46} />
+                    {/* Full-Bleed 3D Pedestal Item Banner + Live Pet Try-on Inset */}
+                    <div className="relative h-52 w-full bg-[#08122B] overflow-hidden">
+                      <CosmeticItemArtwork itemId={item.id} fill label={item.nameVi} />
+                      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#060D24]/85 via-transparent to-transparent pointer-events-none" />
+
+                      {/* Live Pet Preview Badge in bottom-left corner */}
+                      <div className="absolute bottom-3 left-3 p-1 rounded-2xl bg-[#0F1E3F]/90 border border-sky-300/35 shadow-lg">
+                        <PetBadge
+                          petId={progress.petId}
+                          petAccessoryId={item.id}
+                          size={54}
+                          mood={equipped ? 'happy' : 'idle'}
+                        />
                       </div>
+
+                      {equipped && (
+                        <div className="absolute top-3 right-3 w-8 h-8 rounded-xl bg-emerald-400 text-slate-950 flex items-center justify-center shadow-md">
+                          <Check className="w-5 h-5 stroke-[3]" />
+                        </div>
+                      )}
                     </div>
 
-                    <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-1">
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-1.5">
                         <div className="text-xs font-bold text-slate-500">{item.nameEn}</div>
-                        <div className="font-display font-extrabold text-base text-slate-900">
+                        <div className="font-display font-extrabold text-lg text-slate-900 leading-snug">
                           {item.nameVi}
                         </div>
-                        <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                        <p className="text-sm font-semibold text-slate-600 leading-relaxed">
                           {item.descriptionVi}
                         </p>
                       </div>
@@ -654,29 +779,44 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => handleItemAction(item)}
-                        className={`btn-3d w-full py-2 text-xs whitespace-nowrap ${
+                        className={`btn-3d w-full py-2.5 text-sm whitespace-nowrap ${
                           equipped
-                            ? 'btn-3d-green'
+                            ? isNone
+                              ? 'btn-3d-surface'
+                              : 'btn-3d-green'
                             : owned
-                              ? 'btn-3d-sky'
+                              ? isNone
+                                ? 'btn-3d-surface'
+                                : 'btn-3d-sky'
                               : canAfford
                                 ? 'btn-3d-gold'
                                 : 'btn-3d-surface'
                         }`}
                       >
                         {equipped ? (
-                          <>
-                            <Check className="w-4 h-4" />
-                            Đang đeo
-                          </>
+                          isNone ? (
+                            <>
+                              <Check className="w-4 h-4" />
+                              Đang để tự nhiên
+                            </>
+                          ) : (
+                            <>
+                              <X className="w-4 h-4" />
+                              Đang đeo · Bấm để tháo
+                            </>
+                          )
                         ) : owned ? (
-                          'Đeo cho Thú cưng'
+                          isNone ? (
+                            'Chọn không đeo'
+                          ) : (
+                            'Đeo cho Thú cưng'
+                          )
                         ) : (
                           <>
                             {canAfford ? (
                               <Coins className="w-4 h-4" />
                             ) : (
-                              <Lock className="w-3.5 h-3.5" />
+                              <Lock className="w-4 h-4" />
                             )}
                             Mở khóa · {item.costGold} Vàng
                           </>
@@ -691,41 +831,43 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
         </section>
       )}
 
-      {/* TAB 3: EQUIPMENT WORKSHOP (OUTFITS, HATS, GLASSES, ACCESSORIES) */}
+      {/* TAB 3: 3D WARRIOR EQUIPMENT WORKSHOP */}
       {studioTab === 'customize' && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
               <h2 className="text-2xl font-display font-extrabold text-slate-900">
                 Cửa hàng Trang bị Chiến binh
               </h2>
-              <p className="text-sm font-semibold text-slate-600">
-                Thử trực tiếp mũ, kính, trang phục và phụ kiện lên {activeAvatar.nameVi} trước khi mở khóa.
+              <p className="text-base font-semibold text-slate-600">
+                Toàn bộ trang bị 3D đồng bộ phong cách Chiến binh. Em có thể mặc thử, mở khóa bằng Vàng hoặc chọn không mặc bất cứ lúc nào.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
-              {(['hat', 'glasses', 'outfit', 'accessory'] as const).map((cat) => {
-                const catItems = INVENTORY_CATALOG.filter((i) => i.category === cat);
-                const ownedInCat = catItems.filter((i) => ownedSet.has(i.id)).length;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setItemCategory(cat);
-                    }}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
-                      itemCategory === cat
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {CATEGORY_LABELS[cat]} ({ownedInCat}/{catItems.length})
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap gap-1.5 p-1.5 bg-white rounded-xl border border-slate-200">
+                {(['hat', 'glasses', 'outfit', 'accessory'] as const).map((cat) => {
+                  const catItems = INVENTORY_CATALOG.filter((i) => i.category === cat);
+                  const ownedInCat = catItems.filter((i) => ownedSet.has(i.id)).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setItemCategory(cat);
+                      }}
+                      className={`min-h-[40px] px-3.5 py-2 rounded-lg text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                        itemCategory === cat
+                          ? 'bg-[#2563EB] text-white'
+                          : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {CATEGORY_LABELS[cat]} ({ownedInCat}/{catItems.length})
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -733,6 +875,7 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
             {filteredAvatarItems.map((item) => {
               const owned = ownedSet.has(item.id);
               const equipped = isEquipped(item);
+              const isNone = isNoneInventoryItem(item.id);
               const previewLoadout = {
                 ...progress.avatarLoadout,
                 ...(item.category === 'outfit' ? { outfitId: item.id } : {}),
@@ -745,30 +888,40 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
               return (
                 <div
                   key={item.id}
-                  className={`portal-card flex flex-col justify-between ${
+                  className={`portal-card flex flex-col justify-between group ${
                     equipped ? 'ring-2 ring-emerald-500 border-emerald-500' : ''
                   }`}
                 >
-                  {/* Dual Preview Stage: Live Avatar + Item Icon */}
-                  <div className="relative p-5 bg-gradient-to-br from-[#0F1E3F] to-[#1A3466] flex items-center justify-center gap-3">
-                    <AvatarBadge
-                      avatarId={progress.avatarId}
-                      color={progress.avatarColor}
-                      loadout={previewLoadout}
-                      size={92}
-                    />
-                    <div className="self-end">
-                      <CosmeticItemArtwork itemId={item.id} size={48} />
+                  {/* Full-Bleed 3D Pedestal Equipment Render + Live Warrior Try-on Inset */}
+                  <div className="relative h-52 w-full bg-[#08122B] overflow-hidden">
+                    <CosmeticItemArtwork itemId={item.id} fill label={item.nameVi} />
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#060D24]/85 via-transparent to-transparent pointer-events-none" />
+
+                    {/* Live Warrior Try-on Preview in bottom-left */}
+                    <div className="absolute bottom-3 left-3 p-1 rounded-2xl bg-[#0F1E3F]/92 border border-sky-300/35 shadow-lg">
+                      <AvatarBadge
+                        avatarId={progress.avatarId}
+                        color={progress.avatarColor}
+                        loadout={previewLoadout}
+                        size={56}
+                      />
                     </div>
+
+                    {/* Top-right status check */}
+                    {equipped && (
+                      <div className="absolute top-3 right-3 w-8 h-8 rounded-xl bg-emerald-400 text-slate-950 flex items-center justify-center shadow-md">
+                        <Check className="w-5 h-5 stroke-[3]" />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-1">
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-1.5">
                       <div className="text-xs font-bold text-slate-500">{item.nameEn}</div>
-                      <div className="font-display font-extrabold text-base text-slate-900">
+                      <div className="font-display font-extrabold text-lg text-slate-900 leading-snug">
                         {item.nameVi}
                       </div>
-                      <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                      <p className="text-sm font-semibold text-slate-600 leading-relaxed">
                         {item.descriptionVi}
                       </p>
                     </div>
@@ -776,29 +929,44 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                     <button
                       type="button"
                       onClick={() => handleItemAction(item)}
-                      className={`btn-3d w-full py-2 text-xs whitespace-nowrap ${
+                      className={`btn-3d w-full py-2.5 text-sm whitespace-nowrap ${
                         equipped
-                          ? 'btn-3d-green'
+                          ? isNone
+                            ? 'btn-3d-surface'
+                            : 'btn-3d-green'
                           : owned
-                            ? 'btn-3d-sky'
+                            ? isNone
+                              ? 'btn-3d-surface'
+                              : 'btn-3d-sky'
                             : canAfford
                               ? 'btn-3d-gold'
                               : 'btn-3d-surface'
                       }`}
                     >
                       {equipped ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          Đang trang bị
-                        </>
+                        isNone ? (
+                          <>
+                            <Check className="w-4 h-4" />
+                            Đang để trống
+                          </>
+                        ) : (
+                          <>
+                            <X className="w-4 h-4" />
+                            Đang mặc · Bấm để tháo
+                          </>
+                        )
                       ) : owned ? (
-                        'Trang bị ngay'
+                        isNone ? (
+                          'Chọn không mặc'
+                        ) : (
+                          'Trang bị ngay'
+                        )
                       ) : (
                         <>
                           {canAfford ? (
                             <Coins className="w-4 h-4" />
                           ) : (
-                            <Lock className="w-3.5 h-3.5" />
+                            <Lock className="w-4 h-4" />
                           )}
                           Mở khóa · {item.costGold} Vàng
                         </>
@@ -812,100 +980,139 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
         </section>
       )}
 
-      {/* TAB 4: OWNED INVENTORY */}
+      {/* TAB 4: OWNED 3D INVENTORY */}
       {studioTab === 'inventory' && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
               <h2 className="text-2xl font-display font-extrabold text-slate-900">
                 Túi đồ của em
               </h2>
-              <p className="text-sm font-semibold text-slate-600 tabular-nums">
-                Đang có {ownedItemsList.length}/{INVENTORY_CATALOG.length} trang bị. Nhấn vào bất kỳ món đồ nào để trang bị ngay.
+              <p className="text-base font-semibold text-slate-600 tabular-nums">
+                Đang sở hữu {ownedItemsList.length}/{INVENTORY_CATALOG.length} món trang bị 3D. Nhấn để mặc ngay hoặc nhấn lần nữa để tháo ra.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 p-1 bg-white rounded-xl border border-slate-200">
-              {(
-                [
-                  { id: 'all', label: 'Tất cả' },
-                  { id: 'outfit', label: 'Trang phục' },
-                  { id: 'hat', label: 'Mũ' },
-                  { id: 'glasses', label: 'Kính' },
-                  { id: 'accessory', label: 'Phụ kiện' },
-                  { id: 'petAccessory', label: 'Thú cưng' },
-                ] as const
-              ).map((f) => (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {hasAnyEquippedGear && (
                 <button
-                  key={f.id}
                   type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setInventoryFilter(f.id);
-                  }}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                    inventoryFilter === f.id
-                      ? 'bg-[#0F1E3F] text-white'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+                  onClick={handleUnequipAll}
+                  className="btn-3d btn-3d-surface px-4 py-2 text-sm whitespace-nowrap"
                 >
-                  {f.label}
+                  <RotateCcw className="w-4 h-4" />
+                  Tháo hết trang bị
                 </button>
-              ))}
+              )}
+
+              <div className="flex flex-wrap gap-1.5 p-1.5 bg-white rounded-xl border border-slate-200">
+                {(
+                  [
+                    { id: 'all', label: 'Tất cả' },
+                    { id: 'outfit', label: 'Trang phục' },
+                    { id: 'hat', label: 'Mũ' },
+                    { id: 'glasses', label: 'Kính' },
+                    { id: 'accessory', label: 'Phụ kiện' },
+                    { id: 'petAccessory', label: 'Thú cưng' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setInventoryFilter(f.id);
+                    }}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                      inventoryFilter === f.id
+                        ? 'bg-[#0F1E3F] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {visibleInventoryItems.length === 0 ? (
             <div className="quest-card p-8 text-center space-y-2">
-              <div className="font-display font-extrabold text-lg text-slate-900">
+              <div className="font-display font-extrabold text-xl text-slate-900">
                 Chưa có trang bị nào ở mục này
               </div>
-              <p className="text-sm font-semibold text-slate-600">
+              <p className="text-base font-semibold text-slate-600">
                 Em có thể ghé Cửa hàng Trang bị hoặc mục Thú cưng đồng hành để mở khóa thêm bằng Vàng học tập.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {visibleInventoryItems.map((item) => {
                 const equipped = isEquipped(item);
+                const isNone = isNoneInventoryItem(item.id);
                 return (
                   <div
                     key={item.id}
-                    className={`portal-card p-4 flex flex-col justify-between gap-4 ${
-                      equipped ? 'ring-2 ring-[#2563EB] border-[#2563EB] bg-sky-50/40' : ''
+                    className={`portal-card flex flex-col justify-between group ${
+                      equipped ? 'ring-2 ring-[#2563EB] border-[#2563EB]' : ''
                     }`}
                   >
-                    <div className="flex items-start gap-3.5">
-                      <CosmeticItemArtwork itemId={item.id} size={58} />
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="text-[11px] font-extrabold text-[#0284C7]">
+                    {/* Full-bleed 3D Pedestal Render */}
+                    <div className="relative h-44 w-full bg-[#08122B] overflow-hidden">
+                      <CosmeticItemArtwork itemId={item.id} fill label={item.nameVi} />
+                      <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#060D24]/85 via-transparent to-transparent pointer-events-none" />
+                      {equipped && (
+                        <div className="absolute top-3 right-3 w-8 h-8 rounded-xl bg-emerald-400 text-slate-950 flex items-center justify-center shadow-md">
+                          <Check className="w-5 h-5 stroke-[3]" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="text-xs font-extrabold text-[#0284C7]">
                           {CATEGORY_LABELS[item.category]}
                         </div>
-                        <div className="font-display font-extrabold text-base text-slate-900 leading-snug">
+                        <div className="font-display font-extrabold text-lg text-slate-900 leading-snug">
                           {item.nameVi}
                         </div>
-                        <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                        <p className="text-sm font-semibold text-slate-600 leading-relaxed">
                           {item.descriptionVi}
                         </p>
                       </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleItemAction(item)}
-                      className={`btn-3d w-full py-2 text-xs whitespace-nowrap ${
-                        equipped ? 'btn-3d-green' : 'btn-3d-surface'
-                      }`}
-                    >
-                      {equipped ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          Đang trang bị
-                        </>
-                      ) : (
-                        'Trang bị ngay'
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleItemAction(item)}
+                        className={`btn-3d w-full py-2.5 text-sm whitespace-nowrap ${
+                          equipped
+                            ? isNone
+                              ? 'btn-3d-surface'
+                              : 'btn-3d-green'
+                            : isNone
+                              ? 'btn-3d-surface'
+                              : 'btn-3d-sky'
+                        }`}
+                      >
+                        {equipped ? (
+                          isNone ? (
+                            <>
+                              <Check className="w-4 h-4" />
+                              Đang để trống
+                            </>
+                          ) : (
+                            <>
+                              <X className="w-4 h-4" />
+                              Đang mặc · Bấm để tháo
+                            </>
+                          )
+                        ) : isNone ? (
+                          'Chọn không mặc'
+                        ) : (
+                          'Trang bị ngay'
+                        )}
+                      </button>
+                    </div>
                   </div>
                 );
               })}

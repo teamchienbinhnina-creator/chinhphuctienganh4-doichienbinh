@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
 import type { AvatarId, AvatarLoadout, PetId, PetMood } from '../types/curriculum';
-import { AVATAR_CATALOG, PET_CATALOG } from '../data/assets';
-import { DEFAULT_AVATAR_LOADOUT } from '../data/gamificationCatalog';
+import { AVATAR_CATALOG, EQUIPMENT_ITEM_IMAGES, PET_CATALOG } from '../data/assets';
+import { DEFAULT_AVATAR_LOADOUT, isNoneInventoryItem } from '../data/gamificationCatalog';
 
 const OUTFIT_THEMES: Record<
   string,
   { ring: string; glow: string; badgeBg: string; labelVi: string }
 > = {
+  'outfit-none': {
+    ring: '#38BDF8',
+    glow: 'rgba(56, 189, 248, 0.3)',
+    badgeBg: '#0F1E3F',
+    labelVi: 'Nguyên bản',
+  },
   'outfit-explorer': {
     ring: '#38BDF8',
-    glow: 'rgba(56, 189, 248, 0.35)',
+    glow: 'rgba(56, 189, 248, 0.38)',
     badgeBg: '#0284C7',
     labelVi: 'Áo Thám Hiểm',
   },
@@ -367,9 +373,11 @@ export const AvatarBadge: React.FC<{
 }) => {
   const [imgError, setImgError] = useState(false);
   const item = AVATAR_CATALOG.find((a) => a.id === avatarId) || AVATAR_CATALOG[0];
-  const outfitTheme = OUTFIT_THEMES[loadout.outfitId] || OUTFIT_THEMES['outfit-explorer'];
+  const outfitTheme = OUTFIT_THEMES[loadout.outfitId] || OUTFIT_THEMES['outfit-none'];
   const effectiveBorder =
-    loadout.outfitId && loadout.outfitId !== 'outfit-explorer' ? outfitTheme.ring : color;
+    loadout.outfitId && loadout.outfitId !== 'outfit-none' && loadout.outfitId !== 'outfit-explorer'
+      ? outfitTheme.ring
+      : color;
 
   const hasImage = Boolean(item.image) && !imgError;
   const radiusClass = size >= 96 ? 'rounded-[24px]' : size >= 64 ? 'rounded-2xl' : 'rounded-xl';
@@ -619,182 +627,509 @@ export const PetBadge: React.FC<{
 };
 
 /**
- * Glossy 3D-styled RPG workshop item artwork for every cosmetic in INVENTORY_CATALOG.
+ * 3D Pixar-styled Warrior Equipment & Inventory artwork on a unified luminous
+ * royal-blue rune pedestal stage. Uses generated 3D Pixar renders for flagship
+ * items and sculpted volumetric 3D pedestal illustrations for all other items.
  */
 export const CosmeticItemArtwork: React.FC<{
   itemId: string;
   size?: number;
-}> = ({ itemId, size = 56 }) => {
-  const uid = `ci-${itemId}-${size}`;
+  fill?: boolean;
+  label?: string;
+}> = ({ itemId, size = 56, fill = false, label }) => {
+  const [imgError, setImgError] = useState(false);
+  const generatedSrc = EQUIPMENT_ITEM_IMAGES[itemId];
+  const showGeneratedImg = Boolean(generatedSrc) && !imgError;
+  const isNone = isNoneInventoryItem(itemId);
+  const uid = `ci3d-${itemId}-${fill ? 'fill' : size}`;
+
+  const containerStyle = fill ? undefined : { width: size, height: size };
+  const containerClasses = fill
+    ? 'w-full h-full relative overflow-hidden bg-[#08122B] flex items-center justify-center'
+    : 'rounded-2xl relative overflow-hidden bg-[#08122B] border border-sky-300/30 flex items-center justify-center shrink-0 shadow-inner';
+
+  if (showGeneratedImg && generatedSrc) {
+    return (
+      <div style={containerStyle} className={containerClasses}>
+        <img
+          src={generatedSrc}
+          alt={label || itemId}
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -16px 26px rgba(6,13,36,0.35)',
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div
-      style={{ width: size, height: size }}
-      className="rounded-2xl bg-gradient-to-br from-[#13264F] to-[#1E3A8A] border border-sky-300/25 flex items-center justify-center shrink-0 shadow-inner overflow-hidden"
-    >
-      <svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true">
+    <div style={containerStyle} className={containerClasses}>
+      <svg
+        viewBox="0 0 160 160"
+        className="w-full h-full"
+        role={label ? 'img' : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+      >
         <defs>
-          <linearGradient id={`${uid}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+          {/* Deep Twilight Starry Sky matching the 3D Pixar Warrior & Gear renders */}
+          <radialGradient id={`${uid}-bg`} cx="50%" cy="38%" r="72%">
+            <stop offset="0%" stopColor="#1B3C82" />
+            <stop offset="52%" stopColor="#0E204D" />
+            <stop offset="100%" stopColor="#060D24" />
+          </radialGradient>
+
+          {/* Pedestal energy beam & ring */}
+          <radialGradient id={`${uid}-beam`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.65" />
+            <stop offset="55%" stopColor="#2563EB" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#1E3A8A" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`${uid}-ped-top`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#60A5FA" />
+            <stop offset="50%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+          <linearGradient id={`${uid}-ped-side`} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#172554" />
+            <stop offset="48%" stopColor="#1E40AF" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+
+          {/* 3D Brushed Metallic Gold */}
+          <linearGradient id={`${uid}-gold`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#FEF9C3" />
+            <stop offset="28%" stopColor="#FDE047" />
+            <stop offset="65%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#92400E" />
+          </linearGradient>
+
+          {/* 3D Royal Sapphire Blue */}
+          <linearGradient id={`${uid}-cobalt`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#93C5FD" />
+            <stop offset="35%" stopColor="#3B82F6" />
+            <stop offset="72%" stopColor="#1D4ED8" />
+            <stop offset="100%" stopColor="#1E3A8A" />
+          </linearGradient>
+
+          {/* 3D Sky Azure */}
+          <linearGradient id={`${uid}-sky`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#E0F2FE" />
+            <stop offset="32%" stopColor="#38BDF8" />
+            <stop offset="75%" stopColor="#0284C7" />
+            <stop offset="100%" stopColor="#075985" />
+          </linearGradient>
+
+          {/* 3D Solar Amber-Orange */}
+          <linearGradient id={`${uid}-solar`} x1="15%" y1="0%" x2="85%" y2="100%">
             <stop offset="0%" stopColor="#FEF08A" />
-            <stop offset="50%" stopColor="#FBBF24" />
-            <stop offset="100%" stopColor="#D97706" />
+            <stop offset="30%" stopColor="#FB923C" />
+            <stop offset="72%" stopColor="#EA580C" />
+            <stop offset="100%" stopColor="#7C2D12" />
           </linearGradient>
-          <linearGradient id={`${uid}-purple`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#C084FC" />
-            <stop offset="100%" stopColor="#6D28D9" />
+
+          {/* 3D Royal Crimson-Rose */}
+          <linearGradient id={`${uid}-rose`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#FBCFE8" />
+            <stop offset="32%" stopColor="#EC4899" />
+            <stop offset="72%" stopColor="#BE185D" />
+            <stop offset="100%" stopColor="#701A3E" />
           </linearGradient>
-          <linearGradient id={`${uid}-sky`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#7DD3FC" />
-            <stop offset="100%" stopColor="#0284C7" />
+
+          {/* 3D Ruby Red */}
+          <linearGradient id={`${uid}-crimson`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#FCA5A5" />
+            <stop offset="32%" stopColor="#EF4444" />
+            <stop offset="72%" stopColor="#B91C1C" />
+            <stop offset="100%" stopColor="#7F1D1D" />
           </linearGradient>
-          <linearGradient id={`${uid}-green`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6EE7B7" />
-            <stop offset="100%" stopColor="#059669" />
+
+          {/* 3D Cyber Amethyst */}
+          <linearGradient id={`${uid}-violet`} x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="#E9D5FF" />
+            <stop offset="30%" stopColor="#8B5CF6" />
+            <stop offset="72%" stopColor="#5B21B6" />
+            <stop offset="100%" stopColor="#2E1065" />
           </linearGradient>
-          <linearGradient id={`${uid}-orange`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDBA74" />
-            <stop offset="100%" stopColor="#EA580C" />
+
+          {/* 3D Glass Lens Sheen */}
+          <linearGradient id={`${uid}-glass`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.68" />
+            <stop offset="38%" stopColor="#7DD3FC" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#0284C7" stopOpacity="0.52" />
           </linearGradient>
+
+          <filter id={`${uid}-shadow`} x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="5.5" floodColor="#020617" floodOpacity="0.6" />
+          </filter>
         </defs>
 
-        {/* Subtle ambient glow behind item */}
-        <circle cx="40" cy="40" r="28" fill="#38BDF8" opacity="0.14" />
+        {/* Twilight Starry Sky Backdrop */}
+        <rect width="160" height="160" fill={`url(#${uid}-bg)`} />
 
-        {/* OUTFITS */}
-        {itemId === 'outfit-explorer' && (
-          <g>
-            <path d="M22 26 L32 20 L40 27 L48 20 L58 26 L64 38 L55 42 L53 60 L27 60 L25 42 L16 38 Z" fill={`url(#${uid}-sky)`} stroke="#E0F2FE" strokeWidth="2" strokeLinejoin="round" />
-            <polygon points="40,34 42,39 47,39.5 43,43 44,48 40,45.5 36,48 37,43 33,39.5 38,39" fill={`url(#${uid}-gold)`} />
-          </g>
-        )}
-        {itemId === 'outfit-royal-cape' && (
-          <g>
-            <path d="M24 22 Q40 16 56 22 L66 60 Q40 66 14 60 Z" fill={`url(#${uid}-purple)`} stroke="#FBBF24" strokeWidth="2.4" strokeLinejoin="round" />
-            <circle cx="40" cy="24" r="5" fill={`url(#${uid}-gold)`} stroke="#92400E" strokeWidth="1.5" />
-            <circle cx="30" cy="46" r="2" fill="#FEF08A" />
-            <circle cx="50" cy="42" r="2.2" fill="#FEF08A" />
-          </g>
-        )}
-        {itemId === 'outfit-star-armor' && (
-          <g>
-            <path d="M24 22 L40 17 L56 22 L53 56 L40 64 L27 56 Z" fill={`url(#${uid}-green)`} stroke="#A7F3D0" strokeWidth="2.2" strokeLinejoin="round" />
-            <polygon points="40,28 43,36 51,37 45,42 46.5,50 40,46 33.5,50 35,42 29,37 37,36" fill={`url(#${uid}-gold)`} />
-          </g>
-        )}
-        {itemId === 'outfit-solar-jacket' && (
-          <g>
-            <path d="M20 26 L32 20 L40 28 L48 20 L60 26 L65 39 L55 43 L54 60 L26 60 L25 43 L15 39 Z" fill={`url(#${uid}-orange)`} stroke="#FEF08A" strokeWidth="2" strokeLinejoin="round" />
-            <line x1="40" y1="28" x2="40" y2="60" stroke="#FEF08A" strokeWidth="2.2" />
-          </g>
-        )}
+        {/* Soft ambient sky stars */}
+        <g fill="#FFFFFF">
+          <circle cx="24" cy="24" r="1.4" opacity="0.7" />
+          <circle cx="134" cy="28" r="1.6" opacity="0.8" />
+          <circle cx="38" cy="52" r="1" opacity="0.55" />
+          <circle cx="122" cy="56" r="1.1" opacity="0.6" />
+          <circle cx="19" cy="84" r="1.2" opacity="0.45" />
+          <circle cx="142" cy="78" r="1.3" opacity="0.55" />
+          <circle cx="80" cy="18" r="1.2" opacity="0.7" />
+        </g>
+        <g fill="#FEF08A" opacity="0.85">
+          <polygon points="28,34 29.4,37.4 33,38 29.4,38.6 28,42 26.6,38.6 23,38 26.6,37.4" />
+          <polygon points="131,42 132.2,44.8 135,45.2 132.2,45.6 131,48.5 129.8,45.6 127,45.2 129.8,44.8" />
+        </g>
 
-        {/* HATS */}
-        {(itemId === 'hat-golden-crown' || itemId === 'pet-acc-crown') && (
-          <g>
-            <path d="M16 54 L22 24 L34 38 L40 18 L46 38 L58 24 L64 54 Z" fill={`url(#${uid}-gold)`} stroke="#92400E" strokeWidth="2.4" strokeLinejoin="round" />
-            <circle cx="40" cy="44" r="4" fill="#EF4444" stroke="#FEF08A" strokeWidth="1.2" />
-            <circle cx="27" cy="45" r="2.5" fill="#38BDF8" />
-            <circle cx="53" cy="45" r="2.5" fill="#38BDF8" />
-          </g>
-        )}
-        {itemId === 'hat-wizard-star' && (
-          <g>
-            <ellipse cx="40" cy="54" rx="28" ry="8" fill="#5B21B6" stroke="#FBBF24" strokeWidth="2" />
-            <path d="M20 52 L40 14 L60 52 Z" fill={`url(#${uid}-purple)`} stroke="#FDE047" strokeWidth="1.8" />
-            <polygon points="40,28 42.2,34 48.5,34.5 43.6,38.2 45,44 40,40.8 35,44 36.4,38.2 31.5,34.5 37.8,34" fill="#FEF08A" />
-          </g>
-        )}
-        {itemId === 'hat-explorer-cap' && (
-          <g>
-            <path d="M18 48 C20 24 58 24 60 48 Z" fill={`url(#${uid}-sky)`} stroke="#E0F2FE" strokeWidth="2" />
-            <path d="M16 48 Q42 42 68 51 Q50 58 16 48 Z" fill="#0369A1" stroke="#BAE6FD" strokeWidth="1.6" />
-            <circle cx="39" cy="36" r="4" fill={`url(#${uid}-gold)`} />
-          </g>
-        )}
-        {itemId === 'hat-scholar-beret' && (
-          <g>
-            <ellipse cx="40" cy="44" rx="26" ry="13" fill="#EC4899" stroke="#FBCFE8" strokeWidth="2.2" />
-            <line x1="40" y1="31" x2="45" y2="23" stroke="#FBCFE8" strokeWidth="3" strokeLinecap="round" />
-            <circle cx="52" cy="44" r="3.5" fill={`url(#${uid}-gold)`} />
-          </g>
-        )}
+        {/* Luminous Upward Energy Beam */}
+        <ellipse cx="80" cy="92" rx="52" ry="44" fill={`url(#${uid}-beam)`} />
 
-        {/* GLASSES */}
-        {itemId === 'glasses-round-smart' && (
-          <g stroke="#7DD3FC" strokeWidth="3.2" fill="#38BDF8" fillOpacity="0.28">
-            <circle cx="26" cy="42" r="12" />
-            <circle cx="54" cy="42" r="12" />
-            <line x1="38" y1="42" x2="42" y2="42" />
-          </g>
-        )}
-        {itemId === 'glasses-star-shades' && (
-          <g>
-            <rect x="12" y="31" width="24" height="17" rx="5" fill="#0F172A" stroke="#FBBF24" strokeWidth="2.5" />
-            <rect x="44" y="31" width="24" height="17" rx="5" fill="#0F172A" stroke="#FBBF24" strokeWidth="2.5" />
-            <line x1="36" y1="38" x2="44" y2="38" stroke="#FBBF24" strokeWidth="3" />
-            <polygon points="24,34 25.5,38 29,38.3 26.2,40.5 27,44 24,42 21,44 21.8,40.5 19,38.3 22.5,38" fill="#FEF08A" />
-            <polygon points="56,34 57.5,38 61,38.3 58.2,40.5 59,44 56,42 53,44 53.8,40.5 51,38.3 54.5,38" fill="#FEF08A" />
-          </g>
-        )}
-        {itemId === 'glasses-cyber-visor' && (
-          <g>
-            <rect x="12" y="29" width="56" height="22" rx="11" fill={`url(#${uid}-purple)`} fillOpacity="0.85" stroke="#BAE6FD" strokeWidth="2.5" />
-            <line x1="22" y1="36" x2="38" y2="36" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
-          </g>
-        )}
+        {/* 3D Glowing Royal-Blue Rune Pedestal */}
+        <g>
+          <ellipse cx="80" cy="142" rx="58" ry="12" fill="#020617" opacity="0.55" />
+          <path
+            d="M28 130 L28 139 A52 13 0 0 0 132 139 L132 130 Z"
+            fill={`url(#${uid}-ped-side)`}
+            stroke="#3B82F6"
+            strokeWidth="1.2"
+          />
+          <ellipse
+            cx="80"
+            cy="130"
+            rx="52"
+            ry="13"
+            fill={`url(#${uid}-ped-top)`}
+            stroke="#93C5FD"
+            strokeWidth="2"
+          />
+          <ellipse
+            cx="80"
+            cy="130"
+            rx="38"
+            ry="8.5"
+            fill="none"
+            stroke="#BAE6FD"
+            strokeWidth="1.4"
+            strokeDasharray="6 4"
+            opacity="0.85"
+          />
+          <ellipse cx="80" cy="130" rx="22" ry="4.5" fill="#7DD3FC" opacity="0.32" />
+        </g>
 
-        {/* ACCESSORIES */}
-        {itemId === 'acc-hero-scarf' && (
-          <g>
-            <rect x="16" y="28" width="48" height="14" rx="7" fill={`url(#${uid}-orange)`} stroke="#FEF08A" strokeWidth="2" />
-            <path d="M44 38 L58 62 L46 66 L35 42 Z" fill="#F97316" stroke="#FEF08A" strokeWidth="1.8" />
-          </g>
-        )}
-        {itemId === 'acc-angel-wings' && (
-          <g>
-            <path d="M36 46 C12 36 12 18 32 30 C22 38 24 50 36 56 Z" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="2.2" />
-            <path d="M44 46 C68 36 68 18 48 30 C58 38 56 50 44 56 Z" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="2.2" />
-          </g>
-        )}
-        {itemId === 'acc-magic-wand' && (
-          <g>
-            <line x1="20" y1="62" x2="48" y2="32" stroke="#C084FC" strokeWidth="4.5" strokeLinecap="round" />
-            <polygon points="52,14 55.5,23 65,24 57.5,30 59.5,39 52,34 44.5,39 46.5,30 39,24 48.5,23" fill={`url(#${uid}-gold)`} stroke="#92400E" strokeWidth="1.6" />
-          </g>
-        )}
-        {itemId === 'acc-golden-medal' && (
-          <g>
-            <path d="M30 16 L40 36 L50 16 Z" fill="#EF4444" stroke="#FCA5A5" strokeWidth="1.5" />
-            <circle cx="40" cy="46" r="15" fill={`url(#${uid}-gold)`} stroke="#FEF08A" strokeWidth="2.2" />
-            <polygon points="40,36 42.5,42.5 49,43 44,47.2 45.5,53.5 40,50 34.5,53.5 36,47.2 31,43 37.5,42.5" fill="#FFFBEB" />
-          </g>
-        )}
+        {/* ===================== 3D SCULPTED EQUIPMENT MODELS ===================== */}
+        <g filter={`url(#${uid}-shadow)`}>
+          {/* OUTFIT: Classic Explorer Blue-Gold Tunic */}
+          {itemId === 'outfit-explorer' && (
+            <g>
+              {/* Shoulder pauldrons */}
+              <ellipse cx="42" cy="54" rx="14" ry="11" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.8" />
+              <ellipse cx="118" cy="54" rx="14" ry="11" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.8" />
+              {/* Main sculpted chest tunic */}
+              <path
+                d="M44 46 L62 36 Q80 44 98 36 L116 46 L124 72 L106 78 L103 114 Q80 124 57 114 L54 78 L36 72 Z"
+                fill={`url(#${uid}-cobalt)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              {/* Collar & neck */}
+              <path d="M62 36 Q80 48 98 36 Q80 28 62 36 Z" fill="#172554" stroke={`url(#${uid}-gold)`} strokeWidth="2.4" />
+              {/* Utility explorer belt with pouches */}
+              <rect x="55" y="92" width="50" height="10" rx="4" fill="#78350F" stroke={`url(#${uid}-gold)`} strokeWidth="1.8" />
+              <rect x="74" y="90" width="12" height="14" rx="3" fill={`url(#${uid}-gold)`} />
+              {/* Glowing 3D chest star emblem */}
+              <polygon
+                points="80,52 84.5,63 96.5,64 87.2,71.5 90,83 80,76.8 70,83 72.8,71.5 63.5,64 75.5,63"
+                fill={`url(#${uid}-gold)`}
+                stroke="#92400E"
+                strokeWidth="1.5"
+              />
+              {/* Specular gloss */}
+              <path d="M52 52 Q62 46 70 50" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.45" fill="none" />
+            </g>
+          )}
 
-        {/* PET ACCESSORIES */}
-        {itemId === 'pet-acc-bowtie' && (
-          <g>
-            <polygon points="16,26 40,40 16,54" fill="#EF4444" stroke="#FCA5A5" strokeWidth="2" strokeLinejoin="round" />
-            <polygon points="64,26 40,40 64,54" fill="#EF4444" stroke="#FCA5A5" strokeWidth="2" strokeLinejoin="round" />
-            <circle cx="40" cy="40" r="7" fill={`url(#${uid}-gold)`} stroke="#991B1B" strokeWidth="2" />
-          </g>
-        )}
-        {itemId === 'pet-acc-halo' && (
-          <g>
-            <ellipse cx="40" cy="40" rx="24" ry="9" fill="none" stroke="#FEF08A" strokeWidth="5.5" />
-            <ellipse cx="40" cy="40" rx="24" ry="9" fill="none" stroke="#F59E0B" strokeWidth="2" />
-          </g>
-        )}
+          {/* OUTFIT: Solar Adventurer Jacket */}
+          {itemId === 'outfit-solar-jacket' && (
+            <g>
+              <path
+                d="M42 46 L60 36 Q80 44 100 36 L118 46 L128 74 L110 80 L106 114 Q80 123 54 114 L50 80 L32 74 Z"
+                fill={`url(#${uid}-solar)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+              {/* Royal navy inner collar & zip seam */}
+              <path d="M61 37 Q80 51 99 37 L91 58 L80 65 L69 58 Z" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2" />
+              <line x1="80" y1="65" x2="80" y2="117" stroke={`url(#${uid}-gold)`} strokeWidth="3.2" />
+              {/* Sunburst shoulder stripes */}
+              <path d="M40 56 L55 62" stroke="#FEF08A" strokeWidth="3" strokeLinecap="round" />
+              <path d="M120 56 L105 62" stroke="#FEF08A" strokeWidth="3" strokeLinecap="round" />
+              {/* Chest sun medallion */}
+              <circle cx="96" cy="74" r="9" fill={`url(#${uid}-gold)`} stroke="#9A3412" strokeWidth="1.8" />
+              <circle cx="96" cy="74" r="4.5" fill="#FEF9C3" />
+              <path d="M49 50 Q58 45 64 49" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" opacity="0.5" fill="none" />
+            </g>
+          )}
 
-        {/* STARTER / DEFAULT NONE ITEMS */}
-        {(itemId === 'hat-none' ||
-          itemId === 'glasses-none' ||
-          itemId === 'acc-none' ||
-          itemId === 'pet-acc-none') && (
-          <g>
-            <circle cx="40" cy="40" r="18" fill="none" stroke="#93C5FD" strokeWidth="2.5" strokeDasharray="5 4" />
-            <polygon points="40,29 42.5,36 49.5,36.5 44,41 45.5,48 40,44.2 34.5,48 36,41 30.5,36.5 37.5,36" fill="#BAE6FD" />
-          </g>
-        )}
+          {/* HAT: Sky Island Explorer Cap */}
+          {itemId === 'hat-explorer-cap' && (
+            <g>
+              {/* 3D Curved Visor */}
+              <path
+                d="M36 90 Q86 78 136 96 Q104 114 36 90 Z"
+                fill={`url(#${uid}-cobalt)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              {/* 3D Rounded Cap Crown */}
+              <path
+                d="M36 90 C36 44 112 42 114 88 Q76 96 36 90 Z"
+                fill={`url(#${uid}-sky)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+              />
+              {/* Center seam & top golden button */}
+              <path d="M75 48 Q84 68 82 90" fill="none" stroke="#E0F2FE" strokeWidth="1.8" opacity="0.6" />
+              <circle cx="75" cy="46" r="5" fill={`url(#${uid}-gold)`} stroke="#92400E" strokeWidth="1.5" />
+              {/* Golden Winged Star Crest */}
+              <circle cx="76" cy="71" r="11" fill="#172554" stroke={`url(#${uid}-gold)`} strokeWidth="2.2" />
+              <polygon
+                points="76,63 78.3,68.5 84,69 79.6,72.8 81,78.5 76,75.3 71,78.5 72.4,72.8 68,69 73.7,68.5"
+                fill={`url(#${uid}-gold)`}
+              />
+              <path d="M48 64 Q58 53 68 52" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" opacity="0.5" fill="none" />
+            </g>
+          )}
+
+          {/* HAT: Scholar Beret */}
+          {itemId === 'hat-scholar-beret' && (
+            <g>
+              {/* Stem */}
+              <path d="M78 52 Q82 38 92 34" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="4.5" strokeLinecap="round" />
+              {/* Velvet sculpted beret body */}
+              <path
+                d="M28 84 C26 52 134 44 134 78 C134 98 96 104 72 102 C46 100 30 96 28 84 Z"
+                fill={`url(#${uid}-rose)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.8"
+              />
+              {/* Bottom gold-trimmed headband */}
+              <path
+                d="M42 94 Q80 106 118 92 L114 103 Q80 115 46 103 Z"
+                fill="#4C0519"
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.2"
+              />
+              {/* Golden scholar star pin */}
+              <circle cx="106" cy="78" r="10.5" fill={`url(#${uid}-gold)`} stroke="#831843" strokeWidth="2" />
+              <polygon
+                points="106,71 108,75.5 113,76 109.2,79 110.3,84 106,81.4 101.7,84 102.8,79 99,76 104,75.5"
+                fill="#FFFBEB"
+              />
+              <path d="M46 66 Q66 55 88 56" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.42" fill="none" />
+            </g>
+          )}
+
+          {/* GLASSES: Smart Round Glasses */}
+          {itemId === 'glasses-round-smart' && (
+            <g>
+              {/* Temple arms in perspective */}
+              <path d="M26 78 L36 62 L52 64" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M134 78 L124 62 L108 64" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              {/* Glowing lenses */}
+              <circle cx="52" cy="84" r="24" fill={`url(#${uid}-glass)`} stroke={`url(#${uid}-gold)`} strokeWidth="5.5" />
+              <circle cx="108" cy="84" r="24" fill={`url(#${uid}-glass)`} stroke={`url(#${uid}-gold)`} strokeWidth="5.5" />
+              {/* Inner azure metallic bezel */}
+              <circle cx="52" cy="84" r="20.5" fill="none" stroke="#38BDF8" strokeWidth="2.2" />
+              <circle cx="108" cy="84" r="20.5" fill="none" stroke="#38BDF8" strokeWidth="2.2" />
+              {/* Nose bridge */}
+              <path d="M76 80 Q80 73 84 80" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="5" strokeLinecap="round" />
+              {/* Specular lens glints */}
+              <path d="M39 74 Q45 67 54 68" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.85" fill="none" />
+              <path d="M95 74 Q101 67 110 68" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.85" fill="none" />
+            </g>
+          )}
+
+          {/* GLASSES: Star Shades */}
+          {itemId === 'glasses-star-shades' && (
+            <g>
+              {/* Arms */}
+              <path d="M22 76 L34 60 L50 62" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="4.2" strokeLinecap="round" />
+              <path d="M138 76 L126 60 L110 62" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="4.2" strokeLinecap="round" />
+              {/* Dark sapphire glossy shades framed in thick gold */}
+              <rect x="24" y="64" width="48" height="36" rx="12" fill="#0F172A" stroke={`url(#${uid}-gold)`} strokeWidth="5" />
+              <rect x="88" y="64" width="48" height="36" rx="12" fill="#0F172A" stroke={`url(#${uid}-gold)`} strokeWidth="5" />
+              <path d="M72 78 Q80 72 88 78" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="5.5" strokeLinecap="round" />
+              {/* Radiant golden stars reflected inside lenses */}
+              <polygon
+                points="48,71 51,78.5 59,79.2 53,84.4 54.8,92 48,87.8 41.2,92 43,84.4 37,79.2 45,78.5"
+                fill={`url(#${uid}-gold)`}
+              />
+              <polygon
+                points="112,71 115,78.5 123,79.2 117,84.4 118.8,92 112,87.8 105.2,92 107,84.4 101,79.2 109,78.5"
+                fill={`url(#${uid}-gold)`}
+              />
+              <line x1="32" y1="71" x2="40" y2="71" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+              <line x1="96" y1="71" x2="104" y2="71" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+            </g>
+          )}
+
+          {/* GLASSES: Cyber Explorer Visor */}
+          {itemId === 'glasses-cyber-visor' && (
+            <g>
+              {/* Side tech pods */}
+              <rect x="18" y="68" width="16" height="28" rx="6" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.4" />
+              <rect x="126" y="68" width="16" height="28" rx="6" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.4" />
+              {/* Curved futuristic visor shield */}
+              <path
+                d="M28 66 Q80 54 132 66 L128 96 Q80 108 32 96 Z"
+                fill={`url(#${uid}-violet)`}
+                stroke="#BAE6FD"
+                strokeWidth="3.5"
+                strokeLinejoin="round"
+              />
+              {/* Holographic HUD horizon & gloss */}
+              <path d="M40 74 Q80 65 120 74" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.72" fill="none" />
+              <path d="M48 88 L64 88 M72 88 L112 88" stroke="#7DD3FC" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
+              <circle cx="26" cy="82" r="3.2" fill="#38BDF8" />
+              <circle cx="134" cy="82" r="3.2" fill="#38BDF8" />
+            </g>
+          )}
+
+          {/* ACCESSORY: Warrior Scarf */}
+          {itemId === 'acc-hero-scarf' && (
+            <g>
+              {/* Flowing tail */}
+              <path
+                d="M84 74 C106 86 122 100 128 118 L104 124 C96 106 86 92 72 84 Z"
+                fill={`url(#${uid}-solar)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+              />
+              {/* Golden trim stripes on scarf tail */}
+              <path d="M100 112 L122 107" stroke="#FEF08A" strokeWidth="3.2" strokeLinecap="round" />
+              {/* Sculpted 3D wrapped neck loop */}
+              <path
+                d="M34 62 C34 46 126 46 126 62 C126 84 96 90 80 90 C64 90 34 84 34 62 Z"
+                fill={`url(#${uid}-crimson)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.8"
+              />
+              <ellipse cx="80" cy="60" rx="34" ry="11" fill="#450A0A" stroke={`url(#${uid}-gold)`} strokeWidth="2" />
+              {/* Central golden star clasp */}
+              <circle cx="80" cy="84" r="11" fill={`url(#${uid}-gold)`} stroke="#9A3412" strokeWidth="2" />
+              <polygon
+                points="80,76.5 82.2,81.5 87.5,82 83.4,85.4 84.6,90.5 80,87.8 75.4,90.5 76.6,85.4 72.5,82 77.8,81.5"
+                fill="#FFFBEB"
+              />
+            </g>
+          )}
+
+          {/* ACCESSORY: Golden Honor Medal */}
+          {itemId === 'acc-golden-medal' && (
+            <g>
+              {/* Sculpted Royal Ribbon */}
+              <path d="M52 24 L74 72 L86 72 L108 24 L90 24 L80 50 L70 24 Z" fill={`url(#${uid}-crimson)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.4" strokeLinejoin="round" />
+              <path d="M62 24 L80 62 L98 24" fill="none" stroke={`url(#${uid}-cobalt)`} strokeWidth="5" opacity="0.85" />
+              {/* Outer ornate golden ring */}
+              <circle cx="80" cy="90" r="30" fill={`url(#${uid}-gold)`} stroke="#FEF9C3" strokeWidth="2.6" />
+              <circle cx="80" cy="90" r="23" fill={`url(#${uid}-cobalt)`} stroke={`url(#${uid}-gold)`} strokeWidth="2.4" />
+              {/* Sculpted central star */}
+              <polygon
+                points="80,72 85,84 98,85 88,93 91,106 80,99 69,106 72,93 62,85 75,84"
+                fill={`url(#${uid}-gold)`}
+                stroke="#92400E"
+                strokeWidth="1.4"
+              />
+              <path d="M62 76 Q70 67 82 67" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" opacity="0.55" fill="none" />
+            </g>
+          )}
+
+          {/* PET ACCESSORY: Red Bowtie */}
+          {itemId === 'pet-acc-bowtie' && (
+            <g>
+              {/* Left sculpted wing */}
+              <path
+                d="M78 80 L30 52 C22 68 22 92 30 108 Z"
+                fill={`url(#${uid}-crimson)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+              />
+              {/* Right sculpted wing */}
+              <path
+                d="M82 80 L130 52 C138 68 138 92 130 108 Z"
+                fill={`url(#${uid}-crimson)`}
+                stroke={`url(#${uid}-gold)`}
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+              />
+              {/* Soft fabric fold shadows */}
+              <path d="M40 74 L68 79 M40 86 L68 81" stroke="#7F1D1D" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+              <path d="M120 74 L92 79 M120 86 L92 81" stroke="#7F1D1D" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+              {/* Golden knot with star gem */}
+              <rect x="69" y="67" width="22" height="26" rx="9" fill={`url(#${uid}-gold)`} stroke="#92400E" strokeWidth="2.2" />
+              <polygon
+                points="80,73 82,77.8 87,78.3 83.2,81.4 84.3,86.2 80,83.6 75.7,86.2 76.8,81.4 73,78.3 78,77.8"
+                fill="#FFFBEB"
+              />
+            </g>
+          )}
+
+          {/* PET ACCESSORY: Star Halo */}
+          {itemId === 'pet-acc-halo' && (
+            <g>
+              {/* Outer luminous aura */}
+              <ellipse cx="80" cy="76" rx="50" ry="18" fill="none" stroke="#FDE047" strokeWidth="14" opacity="0.22" />
+              {/* Sculpted golden ring */}
+              <ellipse cx="80" cy="76" rx="46" ry="15" fill="none" stroke={`url(#${uid}-gold)`} strokeWidth="9" />
+              <ellipse cx="80" cy="74" rx="46" ry="15" fill="none" stroke="#FEF9C3" strokeWidth="2.4" opacity="0.9" />
+              {/* Floating mini guardian stars */}
+              <polygon
+                points="80,46 83,54 91.5,54.8 85,60 87,68 80,63.5 73,68 75,60 68.5,54.8 77,54"
+                fill={`url(#${uid}-gold)`}
+                stroke="#92400E"
+                strokeWidth="1.2"
+              />
+              <polygon points="36,56 38,61 43,61.5 39,64.8 40.2,70 36,67 31.8,70 33,64.8 29,61.5 34,61" fill="#FEF08A" />
+              <polygon points="124,56 126,61 131,61.5 127,64.8 128.2,70 124,67 119.8,70 121,64.8 117,61.5 122,61" fill="#FEF08A" />
+            </g>
+          )}
+
+          {/* NONE / UNEQUIPPED EMPTY RUNE PEDESTAL */}
+          {isNone && (
+            <g>
+              <circle
+                cx="80"
+                cy="74"
+                r="30"
+                fill="#0F2352"
+                fillOpacity="0.65"
+                stroke="#7DD3FC"
+                strokeWidth="2.8"
+                strokeDasharray="7 5"
+              />
+              <circle cx="80" cy="74" r="21" fill="none" stroke="#38BDF8" strokeWidth="1.5" opacity="0.55" />
+              <line x1="65" y1="89" x2="95" y2="59" stroke="#BAE6FD" strokeWidth="4.2" strokeLinecap="round" />
+              <polygon
+                points="80,48 82,53 87,53.5 83,56.5 84.2,61.5 80,58.8 75.8,61.5 77,56.5 73,53.5 78,53"
+                fill={`url(#${uid}-gold)`}
+                opacity="0.85"
+              />
+            </g>
+          )}
+        </g>
       </svg>
     </div>
   );

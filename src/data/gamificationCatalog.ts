@@ -22,8 +22,20 @@ export interface InventoryItemDef {
   requiredAchievementId?: string;
 }
 
+export const NONE_ITEM_BY_CATEGORY: Record<InventoryCategory, string> = {
+  outfit: 'outfit-none',
+  hat: 'hat-none',
+  glasses: 'glasses-none',
+  accessory: 'acc-none',
+  petAccessory: 'pet-acc-none',
+};
+
+export function isNoneInventoryItem(itemId: string): boolean {
+  return Object.values(NONE_ITEM_BY_CATEGORY).includes(itemId);
+}
+
 export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
-  outfitId: 'outfit-explorer',
+  outfitId: 'outfit-none',
   hatId: 'hat-none',
   glassesId: 'glasses-none',
   accessoryId: 'acc-none',
@@ -31,6 +43,17 @@ export const DEFAULT_AVATAR_LOADOUT: AvatarLoadout = {
 
 export const INVENTORY_CATALOG: InventoryItemDef[] = [
   // Outfits
+  {
+    id: 'outfit-none',
+    category: 'outfit',
+    nameVi: 'Không mặc trang phục',
+    nameEn: 'Original Style',
+    descriptionVi: 'Giữ nguyên dáng vẻ gốc của Chiến binh, không phủ thêm hào quang trang phục.',
+    costGold: 0,
+    starter: true,
+    previewColor: '#94A3B8',
+    accentColor: '#64748B',
+  },
   {
     id: 'outfit-explorer',
     category: 'outfit',
@@ -77,9 +100,9 @@ export const INVENTORY_CATALOG: InventoryItemDef[] = [
   {
     id: 'hat-none',
     category: 'hat',
-    nameVi: 'Mũ Mặc Định',
-    nameEn: 'Default Style',
-    descriptionVi: 'Giữ nguyên kiểu mũ đặc trưng của từng nhân vật.',
+    nameVi: 'Không đội mũ',
+    nameEn: 'No Hat',
+    descriptionVi: 'Giữ nguyên mái tóc hoặc mũ gốc của nhân vật, không đội thêm mũ.',
     costGold: 0,
     starter: true,
     previewColor: '#94A3B8',
@@ -173,9 +196,9 @@ export const INVENTORY_CATALOG: InventoryItemDef[] = [
   {
     id: 'acc-none',
     category: 'accessory',
-    nameVi: 'Không Phụ Kiện',
+    nameVi: 'Không đeo phụ kiện',
     nameEn: 'No Accessory',
-    descriptionVi: 'Gọn gàng, sẵn sàng lên đường.',
+    descriptionVi: 'Gọn gàng, không đeo thêm cánh, khăn hay đũa phép.',
     costGold: 0,
     starter: true,
     previewColor: '#CBD5E1',
@@ -226,9 +249,9 @@ export const INVENTORY_CATALOG: InventoryItemDef[] = [
   {
     id: 'pet-acc-none',
     category: 'petAccessory',
-    nameVi: 'Thú Cưng Tự Nhiên',
+    nameVi: 'Không đeo phụ kiện',
     nameEn: 'Natural Pet',
-    descriptionVi: 'Vẻ đáng yêu nguyên bản của thú cưng đồng hành.',
+    descriptionVi: 'Giữ vẻ đáng yêu tự nhiên của thú cưng đồng hành.',
     costGold: 0,
     starter: true,
     previewColor: '#CBD5E1',
