@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Baloo 2", "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --color-sky-quest: #38BDF8;
+  --color-sky-deep: #0284C7;
+  --color-magic-purple: #7C3AED;
+  --color-magic-deep: #5B21B6;
+  --color-treasure-gold: #FBBF24;
+  --color-treasure-deep: #D97706;
+  --color-success-green: #22C55E;
+  --color-success-deep: #15803D;
+  --color-adventure-orange: #FB923C;
+  --color-adventure-deep: #EA580C;
+  --color-soft-white: #F8FAFC;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    background: linear-gradient(180deg, #E0F2FE 0%, #F8FAFC 38%, #F1F5F9 100%);
+    min-height: 100vh;
+    color: #0F172A;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Tactile 3D cartoon game buttons with crisp press feedback */
+.btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: 1rem;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+  user-select: none;
+  cursor: pointer;
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.btn-3d:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-3d-sky {
+  background: linear-gradient(180deg, #38BDF8 0%, #0EA5E9 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #0369A1, 0 8px 18px rgba(2, 132, 199, 0.25);
+}
+.btn-3d-sky:hover:not(:disabled) {
+  background: linear-gradient(180deg, #52C8FA 0%, #0284C7 100%);
+}
+.btn-3d-sky:active:not(:disabled) {
+  box-shadow: 0 2px 0 #0369A1, 0 3px 8px rgba(2, 132, 199, 0.2);
+}
+
+.btn-3d-purple {
+  background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #5B21B6, 0 8px 18px rgba(124, 58, 237, 0.25);
+}
+.btn-3d-purple:hover:not(:disabled) {
+  background: linear-gradient(180deg, #9A6FFA 0%, #6D28D9 100%);
+}
+.btn-3d-purple:active:not(:disabled) {
+  box-shadow: 0 2px 0 #5B21B6, 0 3px 8px rgba(124, 58, 237, 0.2);
+}
+
+.btn-3d-green {
+  background: linear-gradient(180deg, #34D399 0%, #22C55E 100%);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 #15803D, 0 8px 18px rgba(34, 197, 94, 0.25);
+}
+.btn-3d-green:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+}
+.btn-3d-green:active:not(:disabled) {
+  box-shadow: 0 2px 0 #15803D, 0 3px 8px rgba(34, 197, 94, 0.2);
+}
+
+.btn-3d-orange {
+  background: linear-gradient(180deg, #FDBA74 0%, #FB923C 100%);
+  color: #431407;
+  box-shadow: 0 5px 0 #C2410C, 0 8px 18px rgba(251, 146, 60, 0.25);
+}
+.btn-3d-orange:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FED7AA 0%, #F97316 100%);
+}
+.btn-3d-orange:active:not(:disabled) {
+  box-shadow: 0 2px 0 #C2410C, 0 3px 8px rgba(251, 146, 60, 0.2);
+}
+
+.btn-3d-gold {
+  background: linear-gradient(180deg, #FDE047 0%, #FBBF24 100%);
+  color: #451A03;
+  box-shadow: 0 5px 0 #B45309, 0 8px 18px rgba(251, 191, 36, 0.28);
+}
+.btn-3d-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
+}
+.btn-3d-gold:active:not(:disabled) {
+  box-shadow: 0 2px 0 #B45309, 0 3px 8px rgba(251, 191, 36, 0.2);
+}
+
+.btn-3d-surface {
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 2px solid #CBD5E1;
+  box-shadow: 0 4px 0 #CBD5E1;
+}
+.btn-3d-surface:hover:not(:disabled) {
+  border-color: #38BDF8;
+  background: #F0F9FF;
+}
+.btn-3d-surface:active:not(:disabled) {
+  box-shadow: 0 1px 0 #CBD5E1;
+}
+
+/* Tactile floating card depth (single elevation) */
+.quest-card {
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  border-radius: 1.5rem;
+  box-shadow: 0 6px 0 #E2E8F0, 0 12px 24px rgba(15, 23, 42, 0.06);
+}
+
+.quest-card-interactive {
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  border-radius: 1.5rem;
+  box-shadow: 0 6px 0 #CBD5E1, 0 12px 24px rgba(15, 23, 42, 0.06);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.quest-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: #38BDF8;
+  box-shadow: 0 9px 0 #BAE6FD, 0 16px 28px rgba(2, 132, 199, 0.12);
+}
+
+.quest-card-interactive:active {
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 #CBD5E1;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes floatCloud {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(10px); }
+}
+
+@keyframes xpPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+  20% { opacity: 1; transform: translateY(0px) scale(1.04); }
+  80% { opacity: 1; transform: translateY(-16px) scale(1); }
+  100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.2s ease-in-out infinite;
+}
+
+.animate-float-cloud {
+  animation: floatCloud 8s ease-in-out infinite;
+}
+
+.animate-xp-pop {
+  animation: xpPop 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Honor user reduced motion setting and system preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-cloud,
+  .animate-xp-pop {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-motion .animate-float-slow,
+.reduced-motion .animate-float-cloud,
+.reduced-motion .animate-xp-pop {
+  animation: none !important;
+}
+
+.reduced-motion * {
+  transition-duration: 0.01ms !important;
+}

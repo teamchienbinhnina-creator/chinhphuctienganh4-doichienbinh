@@ -1,0 +1,9 @@
+{
+  "bankType": "EXTENDED_PRACTICE",
+  "version": "1.0.0",
+  "targetGoal": 1000,
+  "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+  "sgkLoaded": false,
+  "noteVi": "Ngân hàng câu hỏi mở rộng được tách biệt tuyệt đối với officialQuestions.json. Tệp SGK Global Success 4 Tập 1 chưa được hệ thống tải vào phiên này nên chưa sinh câu hỏi mở rộng.",
+  "questions": []
+}

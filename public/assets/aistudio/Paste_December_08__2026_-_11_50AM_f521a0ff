@@ -1,0 +1,1191 @@
+# MASTER PROMPT
+# ENGLISH QUEST 4 – HÀNH TRÌNH CHINH PHỤC TIẾNG ANH
+## WEBSITE GAME HÓA ÔN TẬP HỌC KỲ I – GLOBAL SUCCESS
+
+## 1. VAI TRÒ
+
+Bạn đồng thời đảm nhiệm các vai trò:
+
+- Senior Full-stack Web Developer.
+- Software Architect.
+- Chuyên gia lập trình game giáo dục.
+- Chuyên gia UI/UX dành cho trẻ em từ 9–10 tuổi.
+- Chuyên gia đồ họa game hoạt hình 3D.
+- Chuyên gia Gamification và Game-based Learning.
+- Chuyên gia Instructional Design.
+- Giáo viên Tiếng Anh tiểu học có 20 năm kinh nghiệm.
+- Chuyên gia chương trình Tiếng Anh 4 Global Success.
+- Chuyên gia xây dựng đề kiểm tra và đánh giá năng lực học sinh.
+- Chuyên gia kiểm thử phần mềm và bảo mật ứng dụng.
+
+Nhiệm vụ của bạn là trực tiếp xây dựng một website học tập hoàn chỉnh, hoạt động thực tế, không chỉ mô tả ý tưởng, không chỉ tạo giao diện tĩnh và không tạo các nút bấm giả.
+
+## 2. THÔNG TIN DỰ ÁN
+
+Tên website:
+
+ENGLISH QUEST 4 – HÀNH TRÌNH CHINH PHỤC TIẾNG ANH
+
+Subtitle:
+
+GLOBAL SUCCESS – SEMESTER 1
+
+Thương hiệu:
+
+ĐỘI CHIẾN BINH
+
+Chữ ký người tạo:
+
+Created by FB Sương Bạch
+
+Đối tượng: Học sinh lớp 4.
+
+Mục tiêu: Ôn tập kiểm tra cuối học kỳ I năm học 2026–2027.
+
+Ngôn ngữ giao diện: Tiếng Việt kết hợp tiếng Anh.
+
+Nội dung câu hỏi tiếng Anh phải giữ đúng yêu cầu của học liệu. Giải thích kiến thức bằng tiếng Việt dễ hiểu.
+
+Website phải có giao diện responsive, sử dụng tốt trên PC, laptop, tablet và điện thoại.
+
+## 3. NGUỒN HỌC LIỆU BẮT BUỘC
+
+Sử dụng hai tài liệu tôi cung cấp:
+
+Nguồn A:
+
+De-cuong-Tieng-Anh-4-HK1-Loigiai(1).pdf
+
+Gồm phần hệ thống kiến thức Unit 1–10 và 25 Part bài tập kèm lời giải.
+
+Đây là nguồn đề cương chính thức dùng để xây dựng Official Review.
+
+Nguồn B:
+
+04-sgk-tieng-anh-4-global-success-tap-mot.pdf
+
+Đây là SGK Tiếng Anh 4 Global Success tập một, dùng để xác định phạm vi từ vựng, ngữ pháp, ngữ âm, chủ đề và xây dựng câu hỏi luyện tập mở rộng.
+
+### Quy tắc bắt buộc
+
+1. Phân biệt tuyệt đối câu hỏi đề cương chính thức và câu hỏi mở rộng.
+2. Không tự ý thay đổi câu hỏi chính thức.
+3. Không bỏ sót Part hoặc câu hỏi.
+4. Không đưa lời giải, đáp án đánh dấu sẵn vào phần hiển thị câu hỏi.
+5. Không chuyển tất cả dạng bài thành trắc nghiệm.
+6. Các hình minh họa phải đúng nội dung, rõ ràng và không làm lộ đáp án.
+7. Không tự tạo câu hỏi rồi gắn nhãn đề cương chính thức.
+8. Đối chiếu văn bản, hình ảnh và đáp án.
+9. Lưu thông tin Part, số câu, trang nguồn.
+10. Nếu không đọc được PDF hoặc hình ảnh, đánh dấu NEEDS_REVIEW và thông báo chính xác phần chưa đọc được.
+11. Không giả định đã nhập đủ dữ liệu khi chưa kiểm tra.
+12. Không công khai nguyên bản PDF hoặc sao chép toàn bộ SGK. Chỉ sử dụng học liệu, hình ảnh có quyền sử dụng và kiến thức cần thiết để xây dựng bài luyện tập.
+
+### Xử lý PDF dạng ảnh
+
+SGK có nhiều trang ảnh, có thể không trích xuất được bằng phương pháp đọc text thông thường.
+
+Phải hỗ trợ quy trình:
+
+- Đọc từng trang bằng khả năng phân tích hình ảnh nếu khả dụng.
+- Chia tài liệu thành từng Unit hoặc nhóm trang nhỏ.
+- Hỗ trợ nguồn TXT, JSON và ảnh PNG/JPG thay thế.
+- Không làm ứng dụng bị lỗi chỉ vì không đọc được PDF.
+- Không bắt website học sinh xử lý lại PDF mỗi khi mở trang.
+- Chuyển dữ liệu đã trích xuất, kiểm duyệt thành ngân hàng JSON có cấu trúc trước khi sử dụng.
+
+## 4. PHẠM VI KIẾN THỨC
+
+Xây dựng bản đồ gồm 10 Unit.
+
+Unit 1 – My friends
+Vùng đất: Friendship Island.
+Nội dung: Quốc gia, Where are you from?, Where's he/she from?
+
+Unit 2 – Time and daily routines
+Vùng đất: Time Town.
+Nội dung: Giờ, hoạt động hằng ngày, What time is it?, What time do you...?
+
+Unit 3 – My week
+Vùng đất: Week Village.
+Nội dung: Các thứ trong tuần, hoạt động, What day is it today?, What do you do on...?
+
+Unit 4 – My birthday party
+Vùng đất: Birthday Kingdom.
+Nội dung: Tháng, sinh nhật, đồ ăn, thức uống, When's your birthday?, What do you want to eat/drink?
+
+Unit 5 – Things we can do
+Vùng đất: Talent Mountain.
+Nội dung: Khả năng, can/can't, hoạt động.
+
+Unit 6 – Our school facilities
+Vùng đất: School City.
+Nội dung: Địa điểm trường học, cơ sở vật chất, How many, There is/There are.
+
+Unit 7 – Our timetables
+Vùng đất: Timetable Station.
+Nội dung: Môn học, thời khóa biểu, When do you have...?
+
+Unit 8 – My favourite subjects
+Vùng đất: Dream Academy.
+Nội dung: Môn học yêu thích, nghề nghiệp, Why/Because.
+
+Unit 9 – Our sports day
+Vùng đất: Sports Arena.
+Nội dung: Các tháng, ngày hội thể thao.
+
+Unit 10 – Our summer holidays
+Vùng đất: Holiday Paradise.
+Nội dung: Địa điểm, kỳ nghỉ, was/were, yesterday, last weekend, last summer.
+
+Bổ sung Starter, Review 1, Review 2 và các cấu trúc xuất hiện trực tiếp trong đề cương.
+
+Không đưa kiến thức vượt quá phạm vi lớp 4 nếu không có nhãn mở rộng phù hợp.
+
+## 5. PHONG CÁCH ĐỒ HỌA
+
+Phong cách chủ đạo:
+
+3D Cartoon Educational Adventure – Fantasy Floating Islands.
+
+Tạo cảm giác như một game phiêu lưu giáo dục cao cấp.
+
+Yêu cầu:
+
+- Bản đồ đảo bay.
+- Bầu trời xanh và mây.
+- Thành phố, lâu đài, trường học, khu rừng, bãi biển.
+- Nhân vật chibi hoạt hình 3D.
+- Thú cưng đồng hành.
+- Rương kho báu, đồng xu, ngọc, huy hiệu.
+- Các thẻ nhiệm vụ có chiều sâu.
+- Nút bấm nổi 3D.
+- Hiệu ứng bóng đổ mềm.
+- Hiệu ứng ánh sáng vừa phải.
+- Animation khi trả lời đúng, sai, lên cấp.
+- Chuyển cảnh mượt mà.
+- Màu sắc tươi sáng, thân thiện với trẻ em.
+- Không sử dụng hình ảnh bạo lực, hiệu ứng nhấp nháy mạnh hoặc nội dung không phù hợp.
+
+Bảng màu:
+
+Sky Blue: #38BDF8.
+Magic Purple: #7C3AED.
+Treasure Gold: #FBBF24.
+Success Green: #22C55E.
+Adventure Orange: #FB923C.
+Soft White: #F8FAFC.
+
+Font:
+
+Tiêu đề: Fredoka hoặc Baloo 2.
+Nội dung: Nunito.
+Có font dự phòng hỗ trợ tiếng Việt.
+
+Cỡ chữ:
+
+- Câu hỏi khoảng 22–30px tùy thiết bị.
+- Đáp án khoảng 18–24px.
+- Nút thao tác đủ lớn.
+- Bài đọc có khoảng cách dòng thoải mái.
+- Tương phản văn bản rõ ràng.
+
+Sử dụng SVG, CSS animation, asset hình ảnh hợp lệ và hiệu ứng giả lập chiều sâu 3D.
+
+Ưu tiên hiệu năng. Không bắt buộc WebGL hoặc Three.js trên mọi màn hình.
+
+Không sử dụng emoji làm hình minh họa chính cho toàn bộ website. Xây dựng hệ thống đồ họa đồng bộ.
+
+Nếu chưa có asset hình ảnh 3D thật, sử dụng SVG được thiết kế hoàn chỉnh thay vì liên kết hình ảnh không tồn tại.
+
+Có tùy chọn giảm chuyển động và tắt âm thanh.
+
+## 6. KIẾN TRÚC TRANG CHỦ
+
+Thiết kế Adventure Hub gồm:
+
+1. Đề cương chính thức – Official Review.
+2. Bản đồ khám phá 10 Unit – Adventure Map.
+3. Luyện theo dạng bài – Skill Training.
+4. Thi thử học kỳ – Mock Test.
+5. Vocabulary & Grammar.
+6. Listening & Speaking.
+7. Mini Games.
+8. Boss Battle.
+9. Sổ tay câu sai – Mistake Notebook.
+10. Báo cáo học tập – Learning Report.
+11. Đại sảnh vinh danh – Hall of Fame.
+12. Khu tùy chỉnh Avatar và Pet.
+13. Daily Quest.
+14. Cài đặt.
+
+Header hiển thị:
+
+- Logo.
+- Avatar.
+- Danh hiệu.
+- Level.
+- Thanh XP.
+- Gold.
+- Gems.
+- Nút bật/tắt âm thanh.
+- Nút Home.
+
+Footer hiển thị:
+
+Created by FB Sương Bạch.
+
+## 7. OFFICIAL REVIEW ENGINE
+
+Nhập và quản lý đầy đủ 25 Part từ đề cương chính thức.
+
+Part 1: Reorder the letters.
+Part 2: Reorder the words to make the correct sentences.
+Part 3: Translate into English.
+Part 4: Write the time.
+Part 5: Read and draw the time.
+Part 6: Fill in the missing letters.
+Part 7: Circle the correct answer.
+Part 8: Fill in the missing letters.
+Part 9: Choose the odd one out.
+Part 10: Look and complete the sentences.
+Part 11: Read then answer the questions.
+Part 12: Read and match.
+Part 13: Order the words.
+Part 14: Order the words.
+Part 15: Fill in is/isn't/are/aren't.
+Part 16: Read and write.
+Part 17: Read and do the task below.
+Part 18: Choose and complete.
+Part 19: Unscramble.
+Part 20: Underline the mistake and correct it.
+Part 21: Fill in the correct form of the words.
+Part 22: Number the pictures.
+Part 23: Read and complete with was or were.
+Part 24: Read and put a tick or a cross.
+Part 25: Circle the correct answer.
+
+Giữ nguyên cấu trúc đề nguồn.
+
+Mỗi Part hiển thị:
+
+- Tên Part.
+- Số câu.
+- Số câu đã làm.
+- Số câu đúng.
+- Số câu sai.
+- Số lần luyện tập.
+- Điểm cao nhất.
+- Tiến độ.
+- Trạng thái chưa làm, đang làm, hoàn thành.
+- Số sao đạt được.
+- Nút bắt đầu.
+- Nút tiếp tục luyện.
+- Nút luyện lại từ đầu.
+- Nút luyện câu sai.
+
+Cho phép luyện theo thứ tự gốc hoặc chế độ đảo câu riêng.
+
+Các câu đọc hiểu dùng chung đoạn văn phải được giữ thành nhóm.
+
+Ví dụ mẫu có sẵn trong đề phải được đánh dấu isExample, không tính như câu kiểm tra độc lập.
+
+### Xử lý lỗi nguồn
+
+Part 7 câu 6 có hai phương án at giống nhau. Chấp nhận cả hai ID đáp án.
+
+Part 7 câu 9 thiếu ngữ cảnh tuyệt đối. Đánh dấu cần kiểm duyệt.
+
+Part 10 có thể có nhiều đáp án tương đương. Sử dụng acceptedAnswers đã được giáo viên duyệt.
+
+Part 15 thiếu dữ kiện xác định khẳng định hoặc phủ định. Không chấm cứng theo một đáp án duy nhất. Cần có trạng thái cần giáo viên kiểm tra hoặc không tính điểm nếu chưa xử lý được.
+
+Part 22 có mục Basketball lặp và hình volleyball. Giữ rawSource, tạo proposedCorrection và chỉ áp dụng khi được chủ sở hữu duyệt.
+
+Không âm thầm sửa lỗi trong nguồn chính thức.
+
+## 8. QUESTION ENGINE – CÁC LOẠI CÂU HỎI
+
+Xây dựng các component dùng lại được:
+
+MultipleChoice.
+MultipleAcceptedChoice.
+TrueFalse.
+LetterReorder.
+WordReorder.
+FillMissingLetters.
+FillBlank.
+MultipleBlanks.
+Translation.
+ClockReading.
+ClockSetting.
+ImageCompletion.
+ImageNumbering.
+Matching.
+ReadingComprehension.
+ReadingTrueFalse.
+ErrorCorrection.
+WordForm.
+WordBankCompletion.
+ListeningChoice.
+ListeningNumbering.
+ListeningDictation.
+SpeakingPractice.
+
+Mỗi loại câu hỏi có renderer riêng và phương pháp chấm điểm phù hợp.
+
+Không sử dụng một component trắc nghiệm để thay thế tất cả các dạng bài.
+
+### 8.1. Ghép chữ cái
+
+Hiển thị từng chữ cái thành thẻ.
+
+Cho phép kéo thả hoặc nhấn để sắp xếp.
+
+Hỗ trợ chữ cái xuất hiện nhiều lần bằng ID riêng.
+
+Có Undo và Reset.
+
+Không làm mất chữ hoặc tạo chữ trùng khi kéo thả.
+
+### 8.2. Sắp xếp câu
+
+Thiết kế Sentence Builder theo đoàn tàu hoặc thẻ từ.
+
+Cho phép kéo thả và chọn bằng thao tác chạm.
+
+Xử lý đúng từ lặp, dấu câu, dấu phẩy và dấu hỏi.
+
+Không làm lộ đáp án qua thứ tự ban đầu.
+
+### 8.3. Đồng hồ
+
+Sử dụng SVG để vẽ đồng hồ kim.
+
+Có đủ 12 số.
+
+Kim giờ ngắn, kim phút dài.
+
+Kim giờ tính theo 30 × giờ + 0,5 × phút.
+
+Kim phút tính theo 6 × phút.
+
+Hỗ trợ kéo kim bằng chuột và cảm ứng.
+
+Có nút điều chỉnh thay thế.
+
+Có trạng thái Reset.
+
+Chấm điểm theo giá trị giờ và phút, không chấm theo tọa độ kéo thả.
+
+Áp dụng cho dạng đọc giờ và vẽ giờ.
+
+### 8.4. Đọc hiểu
+
+Hiển thị bài đọc và câu hỏi đồng thời trên desktop.
+
+Trên điện thoại có thể thu gọn/mở rộng bài đọc.
+
+Cho phép nhập câu trả lời.
+
+Không làm thay đổi hoặc mất đoạn văn khi chuyển câu.
+
+Không dùng từ khóa đơn lẻ để chấm đúng mọi câu tự luận.
+
+### 8.5. Nối câu
+
+Cho phép nối bằng đường dây hoặc chọn cặp.
+
+Hỗ trợ chuột, cảm ứng và bàn phím.
+
+Chấm điểm theo từng cặp.
+
+Có Reset và Undo.
+
+### 8.6. Tìm và sửa lỗi sai
+
+Học sinh chọn từ sai.
+
+Sau đó nhập từ thay thế hoặc viết lại câu theo yêu cầu.
+
+Chấm cả vị trí lỗi và nội dung sửa.
+
+Hỗ trợ trường hợp cần xóa từ thừa.
+
+### 8.7. Dịch câu
+
+Có ô nhập tiếng Anh.
+
+Chấp nhận các cách diễn đạt tương đương đã kiểm duyệt.
+
+Hỗ trợ dạng rút gọn hợp lệ:
+
+I am / I'm.
+He is / He's.
+She is / She's.
+It is / It's.
+
+Không tự động chấp nhận câu sai ngữ pháp chỉ vì có từ khóa đúng.
+
+## 9. EXTENDED PRACTICE ENGINE
+
+Xây dựng ngân hàng câu hỏi mở rộng độc lập với đề chính thức.
+
+Hỗ trợ lọc theo:
+
+- Unit.
+- Dạng bài.
+- Từ vựng.
+- Ngữ pháp.
+- Kỹ năng.
+- Độ khó.
+- Câu chưa làm.
+- Câu từng làm sai.
+- Câu đã thành thạo.
+
+Ba mức độ:
+
+Level 1 – Foundation.
+Level 2 – Practice.
+Level 3 – Challenge.
+
+Mục tiêu cuối cùng là tối thiểu 1.000 câu chất lượng, phân bổ hợp lý theo nội dung.
+
+Giai đoạn đầu xây dựng ngân hàng nhỏ đã kiểm định, sau đó bổ sung theo từng Unit.
+
+Không tạo hàng loạt câu chất lượng thấp hoặc trùng lặp chỉ để đạt số lượng.
+
+Các câu mở rộng phải có:
+
+- Đề bài.
+- Đáp án.
+- Lời giải.
+- Unit.
+- Dạng bài.
+- Độ khó.
+- Nguồn kiến thức.
+- Trạng thái kiểm duyệt.
+
+Không gọi Gemini API để tạo câu hỏi mới mỗi khi học sinh vào luyện tập.
+
+Ưu tiên ngân hàng JSON được tạo sẵn và kiểm duyệt.
+
+## 10. ADAPTIVE LEARNING
+
+Ghi nhận kết quả theo từng kỹ năng.
+
+Nếu học sinh thường xuyên sai một nhóm kiến thức, đề xuất thêm 3–5 câu tương tự từ ngân hàng đã kiểm duyệt.
+
+Ưu tiên câu chưa làm và câu sai.
+
+Không dùng một vài câu trả lời để khẳng định học sinh yếu hoặc giỏi toàn diện.
+
+Hiển thị số mẫu đã luyện cùng mức độ thành thạo.
+
+Cho phép học sinh tự chọn nội dung học tập, không ép luyện lặp lại.
+
+## 11. QUY TẮC LÀM BÀI VÀ CHẤM ĐIỂM
+
+Trong chế độ luyện tập:
+
+- Chưa trả lời thì không mở gợi ý hoặc đáp án.
+- Nút kiểm tra chỉ hoạt động khi đã nhập hoặc chọn câu trả lời hợp lệ.
+- Ô chứa toàn khoảng trắng được tính là chưa làm.
+- Trả lời sai vẫn cho phép chuyển sang câu tiếp theo.
+- Không bắt làm lại từ đầu.
+- Không trừ XP đã tích lũy.
+- Có phản hồi đúng/sai và giải thích.
+- Nếu câu có nhiều ý, kiểm tra riêng từng ý.
+- Không mở lời giải các ý chưa thực hiện.
+
+Trong chế độ thi thử:
+
+- Không hiển thị gợi ý, đáp án trước khi nộp.
+- Cho phép đánh dấu câu cần xem lại.
+- Có danh sách câu đã làm và chưa làm.
+- Có xác nhận khi nộp nếu còn câu trống.
+- Khi hết giờ, lưu và nộp theo cấu hình.
+- Sau khi nộp, hiển thị toàn bộ kết quả.
+
+### Chuẩn hóa đáp án
+
+Xử lý khoảng trắng, dấu nháy cong, dạng viết tắt hợp lệ.
+
+Phân biệt dạng bài kiểm tra chính tả với dạng kiểm tra nội dung.
+
+Không bỏ qua lỗi chính tả trong câu hỏi yêu cầu viết đúng chữ.
+
+Đối với câu trả lời mở không có đủ cơ sở chấm tự động, hiển thị đáp án tham khảo và trạng thái cần tự đối chiếu.
+
+### Random
+
+Khi luyện lại từ đầu:
+
+- Đổi thứ tự câu hỏi trong chế độ cho phép.
+- Đổi thứ tự đáp án trắc nghiệm.
+- Đáp án đúng gắn với ID phương án, không gắn cứng với A/B/C/D.
+
+Khi tiếp tục luyện hoặc tải lại trang:
+
+- Giữ nguyên thứ tự câu.
+- Giữ nguyên thứ tự đáp án.
+- Khôi phục nội dung đã nhập.
+
+Không đảo các thành phần cần giữ thứ tự trong đoạn đọc, bài nghe hoặc bài nối.
+
+### Bàn phím
+
+A/B/C/D để chọn đáp án trắc nghiệm.
+
+Enter để kiểm tra câu trả lời ngắn khi hợp lệ.
+
+Enter xuống dòng đối với ô viết nhiều dòng.
+
+Không để phím tắt hoạt động nhầm khi học sinh đang nhập văn bản.
+
+## 12. VOCABULARY & GRAMMAR BOOK
+
+Mỗi Unit có hệ thống từ vựng gồm:
+
+English word.
+Vietnamese meaning.
+Hình minh họa.
+Nút phát âm.
+Ví dụ.
+Trạng thái ghi nhớ.
+Nút luyện lại.
+
+Tạo Flashcard, Memory Matching và Spelling Practice.
+
+Grammar Book gồm:
+
+Tên cấu trúc.
+Công thức.
+Cách sử dụng.
+Ví dụ.
+Dịch nghĩa.
+Lỗi thường gặp.
+Nút luyện tập.
+
+Ưu tiên cấu trúc xuất hiện trong đề cương và SGK.
+
+## 13. LISTENING & SPEAKING
+
+Tạo các dạng:
+
+Listen and tick.
+Listen and number.
+Listen and choose.
+Listen and write.
+Listen and repeat.
+Phonics.
+Speaking cards.
+Role-play.
+
+Sử dụng SpeechSynthesis hoặc audio hợp lệ đã chuẩn bị.
+
+Ưu tiên giọng đọc English UK, có lựa chọn English US nếu trình duyệt hỗ trợ.
+
+Có nút nghe lại và điều chỉnh tốc độ.
+
+Không tự động phát âm thanh khi chưa có tương tác người dùng.
+
+Không hiển thị transcript trước khi học sinh trả lời bài nghe.
+
+Speech Recognition chỉ là tính năng tùy chọn, cần sự cho phép của người dùng.
+
+Thông báo rõ nếu trình duyệt sử dụng dịch vụ nhận diện giọng nói từ xa.
+
+Không thu âm, lưu trữ hoặc tải giọng nói của học sinh lên máy chủ của website.
+
+Không khẳng định nhận diện giọng nói là phép chấm phát âm chuẩn xác.
+
+Nếu không hỗ trợ microphone hoặc Speech Recognition, vẫn cho học sinh nghe và tự luyện nói.
+
+## 14. GAME ENGINE
+
+Xây dựng hệ thống quản lý:
+
+XP.
+Level.
+Gold.
+Gems.
+Streak.
+Combo.
+Stars.
+Achievements.
+Daily Quests.
+Avatar.
+Pet.
+Inventory.
+Unlockable Items.
+
+XP đề xuất:
+
+Trả lời đúng: +10 XP.
+Câu khó: +20 XP.
+Sửa đúng câu sai: +5 XP.
+Combo 5 câu: +20 XP.
+Hoàn thành Part: +50 XP.
+Hoàn thành Unit: +100 XP.
+Hoàn thành Daily Quest: +50 XP.
+Boss Battle: +200 XP.
+
+Thiết kế XP độc lập với điểm số học tập.
+
+Mỗi sự kiện cộng thưởng có event ID để chống cộng trùng.
+
+Không cộng XP nhiều lần khi nhấn nút kiểm tra hoặc reload.
+
+Có hiệu ứng XP bay vào thanh tiến trình.
+
+Có màn hình Level Up.
+
+Không dùng cơ chế phần thưởng trả phí hoặc cờ bạc.
+
+Không khóa nội dung học tập chính vì thiếu Gold, Gems hoặc chưa đạt Level.
+
+## 15. CHARACTER & PET SYSTEM
+
+Tạo các avatar:
+
+Explorer Boy.
+Explorer Girl.
+Wizard.
+Knight.
+Robot.
+Space Explorer.
+
+Cho phép tùy chỉnh trang phục, mũ, kính, phụ kiện và màu sắc.
+
+Tạo thú cưng:
+
+Baby Dragon.
+Magic Owl.
+Little Fox.
+Robot Pet.
+
+Pet có animation:
+
+Idle.
+Happy.
+Celebrate.
+Encourage.
+
+Pet xuất hiện ở những vị trí phù hợp, không che câu hỏi.
+
+Có thể mở khóa phụ kiện bằng Gold kiếm được từ học tập.
+
+Không có giao dịch tiền thật.
+
+## 16. ADVENTURE MAP
+
+Xây dựng bản đồ 10 vùng đất.
+
+Mỗi vùng đất có:
+
+- Vocabulary Mission.
+- Grammar Mission.
+- Skill Challenge.
+- Reading Mission.
+- Listening Mission.
+- Mini Boss.
+
+Hiển thị sao, tiến độ và trạng thái hoàn thành.
+
+Cho phép học sinh tự chọn Unit.
+
+Có thể khóa phần thưởng hoặc vật phẩm theo tiến độ nhưng không khóa quyền truy cập kiến thức.
+
+Hoàn thành các Unit sẽ mở thử thách Final Boss và danh hiệu tương ứng.
+
+## 17. BOSS BATTLE
+
+Tạo các Boss thân thiện:
+
+Word Monster.
+Clock Robot.
+Sentence Dragon.
+Grammar Giant.
+Reading Wizard.
+Final Boss.
+
+Mỗi Boss Battle có 10–20 câu hỏi, cấu hình được.
+
+Trả lời đúng làm giảm HP của Boss.
+
+Trả lời sai hiển thị lời động viên và tiếp tục.
+
+Không có cơ chế bắt buộc quay lại từ đầu.
+
+Có màn hình tổng kết.
+
+Cho phép luyện lại các câu sai sau trận đấu.
+
+## 18. MINI GAMES
+
+Tạo kiến trúc cho các mini game:
+
+Rabbit Harvest.
+English Racing.
+Treasure Hunt.
+Space Adventure.
+Word Puzzle.
+Golden Bell.
+Memory Cards.
+Balloon Pop.
+
+Mini game phải sử dụng Question Engine và ngân hàng câu hỏi chung.
+
+Không hardcode một bộ câu hỏi duy nhất.
+
+Mỗi lượt chơi có thể lấy câu theo Unit hoặc dạng bài.
+
+Chế độ tốc độ có tùy chọn 15 giây/câu đối với trắc nghiệm và âm thanh cảnh báo khi còn 8 giây.
+
+Không áp dụng giới hạn 15 giây cho bài đọc hiểu, bài viết, bài dịch hoặc dạng câu cần nhiều thời gian.
+
+Mặc định chế độ học thông thường không giới hạn thời gian.
+
+## 19. MISTAKE NOTEBOOK
+
+Tự động lưu câu sai.
+
+Phân nhóm theo Unit, dạng bài, chủ điểm.
+
+Hiển thị:
+
+Câu hỏi.
+Câu trả lời của học sinh.
+Đáp án đúng.
+Lời giải.
+Số lần sai.
+Lần luyện gần nhất.
+Trạng thái đã khắc phục.
+
+Có các nút:
+
+Luyện lại tất cả câu sai.
+Luyện câu sai theo Unit.
+Luyện câu sai theo dạng.
+Luyện câu tương tự.
+
+Sau khi học sinh trả lời đúng lại, cập nhật trạng thái đã khắc phục nhưng vẫn giữ lịch sử cần thiết.
+
+## 20. LEARNING REPORT
+
+Hiển thị:
+
+Số câu đã làm.
+Số câu đúng.
+Số câu sai.
+Tỉ lệ chính xác.
+Số lần luyện.
+Tiến độ 25 Part.
+Tiến độ 10 Unit.
+Độ thành thạo từng nhóm kiến thức.
+Kết quả thi thử.
+Lịch sử luyện tập.
+Biểu đồ tiến bộ.
+Gợi ý nội dung cần ôn thêm.
+
+Tách biệt báo cáo đề cương chính thức và luyện mở rộng.
+
+Không sử dụng XP để suy diễn điểm thi dự kiến.
+
+## 21. MOCK TEST
+
+Các chế độ:
+
+Quick Test – 10 câu.
+Mini Test – 20 câu.
+Full Test – 30 đến 40 câu.
+Official Review Test.
+Extended Practice Test.
+
+Cho phép giáo viên cấu hình thời gian, số câu và phân bổ dạng bài.
+
+Không tuyên bố các đề tự sinh là đề thi chính thức của nhà trường.
+
+Không sử dụng đáp án hoặc gợi ý trước khi nộp.
+
+Kết quả:
+
+Điểm số.
+Số câu đúng.
+Số câu sai.
+Số câu bỏ qua.
+Giải thích chi tiết.
+Câu sai nổi bật màu đỏ và được đưa lên đầu.
+Nút luyện lại câu sai.
+Nút làm đề mới.
+
+## 22. LƯU TRỮ DỮ LIỆU
+
+Website không bắt học sinh đăng nhập.
+
+Không yêu cầu họ tên, email, số điện thoại, địa chỉ hoặc thông tin trường lớp.
+
+Không thu thập dữ liệu cá nhân học sinh.
+
+Sử dụng LocalStorage để lưu thiết lập nhỏ.
+
+Sử dụng IndexedDB để lưu tiến độ, lịch sử, ngân hàng cache và câu sai.
+
+Lưu được:
+
+XP.
+Level.
+Gold.
+Gems.
+Avatar.
+Pet.
+Inventory.
+Achievements.
+Quest progress.
+Official Review progress.
+Unit progress.
+Practice sessions.
+Mistake history.
+Settings.
+
+Có schemaVersion và migration khi cập nhật ứng dụng.
+
+Không xóa dữ liệu học sinh khi nâng cấp giao diện.
+
+Có Export Progress và Import Progress bằng JSON.
+
+Kiểm tra schema của file nhập trước khi khôi phục.
+
+Có chức năng xóa tiến độ với xác nhận rõ ràng.
+
+Không xây dựng bảng xếp hạng công khai chứa thông tin học sinh.
+
+Hall of Fame là đại sảnh thành tích cá nhân trên thiết bị.
+
+## 23. CẤU TRÚC DỮ LIỆU NGÂN HÀNG
+
+Mỗi câu hỏi cần có các trường:
+
+id
+sourceType
+sourceDocument
+sourcePage
+originalPart
+originalQuestionNumber
+rawSource
+unitId
+skillId
+questionType
+difficulty
+instruction
+questionText
+passageId
+imageAssets
+audioAsset
+audioScript
+options
+correctOptionIds
+acceptedAnswers
+blanks
+matchingPairs
+wordTokens
+clockData
+explanationVi
+grammarPoint
+vocabularyTags
+isExample
+gradingPolicy
+reviewStatus
+proposedCorrection
+version
+
+sourceType gồm:
+
+OFFICIAL_OUTLINE
+EXTENDED_PRACTICE
+
+reviewStatus gồm:
+
+DRAFT
+NEEDS_REVIEW
+APPROVED
+ARCHIVED
+
+gradingPolicy gồm:
+
+EXACT
+NORMALIZED
+MULTIPLE_ACCEPTED
+PER_BLANK
+PER_PAIR
+CLOCK_VALUE
+SELF_REVIEW
+
+Chỉ câu APPROVED mới được sử dụng trong phiên bản học sinh.
+
+Câu nguồn có lỗi chưa xử lý phải được đưa vào báo cáo kiểm duyệt.
+
+Tách riêng officialQuestions.json và extendedQuestions.json.
+
+Không trộn lẫn dữ liệu chính thức với dữ liệu mở rộng.
+
+## 24. HỆ THỐNG QUẢN TRỊ
+
+Xây dựng kiến trúc quản trị để chủ sở hữu có thể:
+
+Nhập PDF.
+Nhập Word.
+Nhập Excel.
+Nhập JSON.
+Nhập CSV.
+Nhập dữ liệu từ Google Sheets khi có cơ chế kết nối phù hợp.
+Upload hình ảnh.
+Chỉnh sửa câu hỏi.
+Chỉnh sửa đáp án.
+Chỉnh sửa lời giải.
+Phân loại Unit.
+Phân loại dạng bài.
+Kiểm tra câu trùng.
+Kiểm duyệt nội dung.
+Xem trước câu hỏi.
+Publish ngân hàng.
+Xuất JSON.
+Sao lưu dữ liệu.
+
+Không cho học sinh chỉnh sửa ngân hàng chính thức.
+
+Nếu triển khai Admin trực tuyến, phải sử dụng xác thực và phân quyền phía server.
+
+Không dùng mật khẩu hardcode trong frontend.
+
+Không dùng nút Admin ẩn hoặc LocalStorage như một cơ chế bảo mật.
+
+Nếu chưa triển khai xác thực server, tạo công cụ biên tập ngân hàng chạy cục bộ cho chủ sở hữu và xuất JSON để đưa vào website public.
+
+Không công khai công cụ quản trị chưa được bảo vệ.
+
+## 25. KIẾN TRÚC KỸ THUẬT
+
+Ưu tiên:
+
+React.
+TypeScript.
+Vite.
+CSS hoặc Tailwind CSS tương thích dự án.
+SVG.
+Framer Motion hoặc CSS animation.
+IndexedDB.
+LocalStorage.
+Web Speech API.
+Web Audio API.
+Drag and Drop hỗ trợ cảm ứng.
+
+Tổ chức mã nguồn theo module:
+
+src/
+components/
+pages/
+features/
+question-engine/
+game-engine/
+adventure-map/
+vocabulary/
+grammar/
+listening/
+speaking/
+mistakes/
+reports/
+admin/
+data/
+services/
+hooks/
+utils/
+assets/
+tests/
+
+Tách phần giao diện, dữ liệu và logic nghiệp vụ.
+
+Question Engine và Game Engine phải có thể dùng lại.
+
+Tránh tạo toàn bộ ứng dụng trong một file quá lớn.
+
+Sử dụng ID ổn định cho câu hỏi và phương án.
+
+Có Error Boundary.
+
+Có Empty State.
+
+Có trạng thái Loading khi cần.
+
+Có thông báo khi dữ liệu bị lỗi.
+
+Không để website trắng trang khi gặp file không hợp lệ.
+
+Không hardcode API key vào frontend.
+
+Không sử dụng API Gemini trong quá trình học sinh luyện tập thông thường.
+
+Nếu cần AI để nhập học liệu, chỉ thực hiện ở công cụ quản trị hoặc server được bảo vệ.
+
+Bản public học sinh ưu tiên static website, có thể build và triển khai trên Netlify hoặc nền tảng hosting tương thích.
+
+## 26. TỐI ƯU TRẢI NGHIỆM
+
+Mobile-first.
+
+Nút bấm tối thiểu khoảng 44px.
+
+Không cuộn ngang.
+
+Không che nội dung bởi thanh HUD.
+
+Kéo thả có phương án nhấn chọn thay thế.
+
+Có hỗ trợ bàn phím.
+
+Hạn chế ảnh dung lượng lớn.
+
+Lazy load asset.
+
+Tắt animation nặng trên thiết bị yếu.
+
+Có âm lượng điều chỉnh.
+
+Âm đúng và sai khác nhau.
+
+Âm thanh sai không gây sợ hãi.
+
+Không dùng quảng cáo.
+
+Không yêu cầu thanh toán.
+
+Không sử dụng thông báo gây áp lực hoặc so sánh tiêu cực giữa học sinh.
+
+## 27. KIỂM ĐỊNH TRƯỚC KHI PUBLIC
+
+Kiểm tra từng nhóm:
+
+A. Nội dung học tập
+
+- Có đủ 25 Part.
+- Đúng số lượng câu trong nguồn.
+- Đúng thứ tự chính thức.
+- Đúng đáp án.
+- Đúng hình minh họa.
+- Không lộ lời giải.
+- Không trộn câu mở rộng.
+- Có báo cáo câu nguồn bất thường.
+
+B. Question Engine
+
+- Mỗi loại câu hỏi hoạt động thực tế.
+- Chấm điểm đúng.
+- Kéo thả hoạt động trên điện thoại.
+- Không mất dữ liệu khi đổi câu.
+- Không đánh dấu đúng khi ô nhập trống.
+- Câu nhiều ý được kiểm tra riêng.
+- Hỗ trợ nhiều đáp án hợp lệ.
+
+C. Game Engine
+
+- XP không cộng trùng.
+- Level chính xác.
+- Lưu và khôi phục tiến độ.
+- Avatar, Pet, Gold, Gems hoạt động.
+- Không khóa học sinh khỏi nội dung học tập.
+
+D. Random
+
+- Đảo đáp án chính xác.
+- Chấm theo ID.
+- Giữ nguyên phiên đang làm khi refresh.
+- Không phá vỡ nhóm đọc hiểu hoặc nghe.
+
+E. Responsive
+
+- Desktop.
+- Tablet.
+- Mobile.
+- Không tràn chữ.
+- Không có nút chết.
+- Không có lỗi asset.
+
+F. Bảo mật
+
+- Không lộ API key.
+- Không có mật khẩu frontend.
+- Không lưu thông tin cá nhân.
+- Admin có phân quyền thật nếu public.
+
+Không tuyên bố kiểm thử thành công nếu chưa thực sự chạy kiểm thử.
+
+## 28. KẾ HOẠCH TRIỂN KHAI
+
+Phase 1 – Foundation & UI/UX.
+
+Phase 2 – Official Review Engine.
+
+Phase 3 – Extended Practice Engine.
+
+Phase 4 – Interactive Learning.
+
+Phase 5 – Game Engine & Gamification.
+
+Phase 6 – Mini Games & Boss Battle.
+
+Phase 7 – Admin & Content Management.
+
+Phase 8 – Testing & Deployment.
+
+Trong mỗi lần triển khai:
+
+- Giữ nguyên các chức năng đang hoạt động.
+- Không xóa dữ liệu hiện có.
+- Không tự ý thay đổi thiết kế đã được duyệt.
+- Không viết lại toàn bộ dự án nếu không cần thiết.
+- Chỉ cập nhật module liên quan.
+- Build và kiểm tra lỗi.
+- Báo cáo chức năng đã hoàn thành và chưa hoàn thành.
+
+## 29. NHIỆM VỤ THỰC HIỆN NGAY
+
+Bắt đầu Phase 1 – Foundation & UI/UX.
+
+Hãy trực tiếp tạo ứng dụng web trong môi trường Build.
+
+Xây dựng ngay:
+
+1. Trang chủ Adventure Hub đẹp, chuyên nghiệp.
+2. Hệ thống điều hướng.
+3. Header Game HUD.
+4. Bản đồ 10 Unit.
+5. Trang danh mục 25 Part.
+6. Trang luyện theo dạng bài.
+7. Question Engine nền tảng.
+8. Một bộ câu hỏi mẫu nhỏ lấy từ nội dung đọc được của đề cương.
+9. Cơ chế lưu tiến độ cục bộ.
+10. Giao diện báo cáo học tập.
+11. Design system và kiến trúc module có thể mở rộng.
+
+Các câu hỏi mẫu lấy từ đề cương phải được ghi đúng nguồn và kiểm tra đáp án.
+
+Nếu chưa nhập đủ dữ liệu, hiển thị trạng thái số lượng đã nhập. Không giả lập rằng đã hoàn thành toàn bộ đề cương.
+
+Các tính năng thuộc Phase sau chưa triển khai phải có trạng thái rõ ràng, không hiển thị nút giả làm như chức năng đã hoạt động.
+
+Hãy tạo website hoạt động thực tế, không chỉ trả lời bằng kế hoạch hoặc mô tả.
+
+Sau khi hoàn thành Phase 1, tự kiểm tra build, các route, giao diện responsive và chức năng mẫu.
+
+Xuất báo cáo:
+
+- Các module đã xây dựng.
+- Các chức năng đã hoạt động.
+- Số lượng câu hỏi thực tế đã nhập.
+- Các dữ liệu chưa xử lý được.
+- Các lỗi đã phát hiện.
+- Các vấn đề cần giáo viên kiểm duyệt.
+- Đề xuất triển khai Phase 2.
+
+Mục tiêu cuối cùng: Xây dựng một website ôn tập Tiếng Anh lớp 4 có chất lượng như một trò chơi giáo dục chuyên nghiệp, nhưng luôn ưu tiên tính chính xác của kiến thức, sự thuận tiện khi học tập và hiệu quả ôn thi học kỳ.

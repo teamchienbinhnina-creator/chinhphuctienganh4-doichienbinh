@@ -1,0 +1,335 @@
+export type SourceType = 'OFFICIAL_OUTLINE' | 'EXTENDED_PRACTICE';
+
+export type ReviewStatus = 'DRAFT' | 'NEEDS_REVIEW' | 'APPROVED' | 'ARCHIVED';
+
+export type GradingPolicy =
+  | 'EXACT'
+  | 'NORMALIZED'
+  | 'MULTIPLE_ACCEPTED'
+  | 'PER_BLANK'
+  | 'PER_PAIR'
+  | 'CLOCK_VALUE'
+  | 'ERROR_CORRECTION'
+  | 'SELF_REVIEW';
+
+export type QuestionType =
+  | 'MultipleChoice'
+  | 'MultipleAcceptedChoice'
+  | 'TrueFalse'
+  | 'LetterReorder'
+  | 'WordReorder'
+  | 'FillMissingLetters'
+  | 'FillBlank'
+  | 'MultipleBlanks'
+  | 'Translation'
+  | 'ClockReading'
+  | 'ClockSetting'
+  | 'ImageCompletion'
+  | 'ImageNumbering'
+  | 'Matching'
+  | 'ReadingComprehension'
+  | 'ReadingTrueFalse'
+  | 'ErrorCorrection'
+  | 'WordForm'
+  | 'WordBankCompletion'
+  | 'ListeningChoice'
+  | 'ListeningNumbering'
+  | 'ListeningDictation'
+  | 'SpeakingPractice';
+
+export type DifficultyLevel = 1 | 2 | 3;
+
+export interface QuestionOption {
+  id: string;
+  label?: string;
+  text: string;
+}
+
+export interface BlankDefinition {
+  id: string;
+  acceptedAnswers: string[];
+  placeholder?: string;
+  hintLength?: number;
+  expectedLength?: number;
+}
+
+export interface MatchingPair {
+  id: string;
+  leftId: string;
+  leftText: string;
+  rightId: string;
+  rightText: string;
+}
+
+export interface ImageNumberingPicture {
+  id: string;
+  imageAsset: string;
+  altVi: string;
+  acceptedNumbers: number[];
+  canonicalNumber: number;
+  anomalyNoteVi?: string;
+}
+
+export interface ImageNumberingBoard {
+  words: Array<{ number: number; label: string; proposedLabel?: string }>;
+  pictures: ImageNumberingPicture[];
+}
+
+export interface ClockData {
+  hour: number; // 1-12
+  minute: number; // 0-59
+  mode: 'read' | 'set';
+  promptLabel?: string;
+}
+
+export interface ErrorCorrectionData {
+  sentenceTokens: string[];
+  wrongTokenIndex: number;
+  acceptedReplacements: string[];
+  isDeletion?: boolean;
+  correctedSentence: string;
+}
+
+export interface ProposedCorrection {
+  summary: string;
+  proposedText?: string;
+  status: 'PENDING_OWNER_APPROVAL' | 'APPROVED_BY_OWNER';
+}
+
+export interface QuestionItem {
+  id: string;
+  sourceType: SourceType;
+  sourceDocument: string;
+  sourcePage: number;
+  originalPart: number;
+  originalQuestionNumber: number;
+  rawSource: string;
+  unitId: string; // 'unit-1' .. 'unit-10' | 'review'
+  skillId: string;
+  questionType: QuestionType;
+  difficulty: DifficultyLevel;
+  instruction: string;
+  questionText: string;
+  passageId?: string;
+  imageAssets?: string[];
+  audioAsset?: string;
+  audioScript?: string;
+  options?: QuestionOption[];
+  correctOptionIds?: string[];
+  acceptedAnswers?: string[];
+  blanks?: BlankDefinition[];
+  sentenceSegments?: string[]; // Text segments surrounding blanks for MultipleBlanks
+  wordBank?: string[];
+  wordFormBase?: string;
+  imageNumbering?: ImageNumberingBoard;
+  matchingPairs?: MatchingPair[];
+  wordTokens?: string[];
+  letterTiles?: string[];
+  missingLetterTemplate?: string;
+  clockData?: ClockData;
+  errorCorrection?: ErrorCorrectionData;
+  explanationVi: string;
+  grammarPoint: string;
+  vocabularyTags: string[];
+  isExample: boolean;
+  gradingPolicy: GradingPolicy;
+  reviewStatus: ReviewStatus;
+  proposedCorrection?: ProposedCorrection;
+  version: string;
+}
+
+export interface PassageItem {
+  id: string;
+  title: string;
+  sourceDocument: string;
+  sourcePage: number;
+  originalPart: number;
+  content: string;
+}
+
+export interface PartMeta {
+  partNumber: number;
+  title: string;
+  vietnameseTitle: string;
+  sourcePage: string;
+  primaryQuestionType: QuestionType;
+  totalSourceQuestions: number;
+  exampleCount: number;
+  unitIds: string[];
+  importPhase: 'PHASE_2_COMPLETE' | 'PHASE_2_NEEDS_REVIEW' | 'PHASE_1_SAMPLE' | 'PHASE_2_PENDING';
+  hasSourceAnomaly?: boolean;
+  anomalyNoteVi?: string;
+  allowShuffle: boolean;
+}
+
+export interface VocabItem {
+  word: string;
+  meaningVi: string;
+  example: string;
+  category: string;
+}
+
+export interface GrammarRule {
+  title: string;
+  formula: string;
+  usageVi: string;
+  exampleEn: string;
+  exampleVi: string;
+  commonMistakeVi: string;
+}
+
+export interface UnitMeta {
+  id: string;
+  number: number;
+  title: string;
+  islandName: string;
+  islandThemeVi: string;
+  accentColor: string;
+  skyTint: string;
+  summaryVi: string;
+  vocabulary: VocabItem[];
+  grammar: GrammarRule[];
+}
+
+export interface SourceAnomalyReport {
+  id: string;
+  partNumber: number;
+  questionNumber: string;
+  sourcePage: number;
+  severity: 'RESOLVED_MULTI_ACCEPT' | 'NEEDS_TEACHER_REVIEW' | 'PENDING_SOURCE_FILE';
+  titleVi: string;
+  rawSource: string;
+  proposedActionVi: string;
+}
+
+// ---------- Game & Progress Types ----------
+
+export type AvatarId =
+  | 'explorer-boy'
+  | 'explorer-girl'
+  | 'wizard'
+  | 'knight'
+  | 'robot'
+  | 'space-explorer';
+
+export type PetId = 'baby-dragon' | 'magic-owl' | 'little-fox' | 'robot-pet';
+
+export interface AppSettings {
+  soundEnabled: boolean;
+  soundVolume: number; // 0..1
+  reducedMotion: boolean;
+  voiceAccent: 'en-GB' | 'en-US';
+  speechRate: number; // 0.75..1.15
+}
+
+export interface QuestionAttempt {
+  questionId: string;
+  sourceType: SourceType;
+  partNumber: number;
+  unitId: string;
+  questionType: QuestionType;
+  isCorrect: boolean;
+  studentAnswerDisplay: string;
+  correctAnswerDisplay: string;
+  attemptedAt: number;
+}
+
+export interface MistakeRecord {
+  questionId: string;
+  partNumber: number;
+  unitId: string;
+  questionType: QuestionType;
+  lastStudentAnswer: string;
+  correctAnswerDisplay: string;
+  mistakeCount: number;
+  lastPracticedAt: number;
+  resolved: boolean;
+  resolvedAt?: number;
+}
+
+export interface PartProgress {
+  partNumber: number;
+  attemptsCount: number;
+  bestScorePercent: number;
+  answeredIds: string[];
+  correctIds: string[];
+  wrongIds: string[];
+  stars: 0 | 1 | 2 | 3;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  lastPracticedAt: number;
+}
+
+export interface ActivePracticeSession {
+  sessionKey: string; // e.g., 'part-2' or 'skill-WordReorder'
+  title: string;
+  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES';
+  partNumber?: number;
+  questionOrder: string[];
+  optionOrders: Record<string, string[]>; // questionId -> shuffled optionIds
+  currentIndex: number;
+  draftAnswers: Record<string, unknown>;
+  checkedResults: Record<
+    string,
+    {
+      isCorrect: boolean;
+      scoreRatio: number;
+      studentDisplay: string;
+      correctDisplay: string;
+      details?: Record<string, boolean>;
+      isSelfReview?: boolean;
+      selfReviewMessageVi?: string;
+    }
+  >;
+  startedAt: number;
+  updatedAt: number;
+}
+
+export interface DailyQuestState {
+  dateKey: string; // YYYY-MM-DD
+  answeredToday: number;
+  correctToday: number;
+  claimedIds: string[];
+}
+
+export interface PlayerProgressData {
+  schemaVersion: number;
+  xp: number;
+  level: number;
+  gold: number;
+  gems: number;
+  streak: number;
+  bestCombo: number;
+  avatarId: AvatarId;
+  avatarColor: string;
+  petId: PetId;
+  awardedEventIds: string[];
+  partProgress: Record<number, PartProgress>;
+  attemptsHistory: QuestionAttempt[];
+  mistakes: Record<string, MistakeRecord>;
+  activeSessions: Record<string, ActivePracticeSession>;
+  dailyQuest: DailyQuestState;
+  updatedAt: number;
+}
+
+export type AppRoute =
+  | { page: 'hub' }
+  | { page: 'official-review' }
+  | { page: 'adventure-map'; selectedUnitId?: string }
+  | { page: 'skill-training'; selectedType?: QuestionType }
+  | { page: 'vocab-grammar'; unitId?: string }
+  | { page: 'mistakes' }
+  | { page: 'reports' }
+  | { page: 'avatar-pet' }
+  | { page: 'settings' }
+  | {
+      page: 'practice';
+      sessionKey: string;
+      title: string;
+      subtitle: string;
+      sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES';
+      partNumber?: number;
+      questionIds: string[];
+      forceRestart?: boolean;
+      shuffleQuestions?: boolean;
+      returnTo: 'official-review' | 'adventure-map' | 'skill-training' | 'mistakes' | 'hub';
+    };
