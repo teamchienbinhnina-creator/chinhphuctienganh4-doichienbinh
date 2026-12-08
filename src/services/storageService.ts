@@ -39,6 +39,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reducedMotion: false,
   voiceAccent: 'en-GB',
   speechRate: 0.92,
+  fontScale: 'large',
+  eyeComfort: false,
 };
 
 export function createDefaultProgress(): PlayerProgressData {
@@ -84,6 +86,10 @@ export function loadSettings(): AppSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const fontScale =
+      parsed.fontScale === 'normal' || parsed.fontScale === 'large' || parsed.fontScale === 'xlarge'
+        ? parsed.fontScale
+        : DEFAULT_SETTINGS.fontScale;
     return {
       soundEnabled:
         typeof parsed.soundEnabled === 'boolean'
@@ -102,6 +108,11 @@ export function loadSettings(): AppSettings {
         typeof parsed.speechRate === 'number'
           ? Math.max(0.7, Math.min(1.2, parsed.speechRate))
           : DEFAULT_SETTINGS.speechRate,
+      fontScale,
+      eyeComfort:
+        typeof parsed.eyeComfort === 'boolean'
+          ? parsed.eyeComfort
+          : DEFAULT_SETTINGS.eyeComfort,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

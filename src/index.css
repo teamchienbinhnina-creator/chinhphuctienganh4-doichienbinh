@@ -20,20 +20,51 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 17px;
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
 
+  html.font-scale-normal {
+    font-size: 16px;
+  }
+
+  html.font-scale-large {
+    font-size: 17px;
+  }
+
+  html.font-scale-xlarge {
+    font-size: 18.5px;
+  }
+
   body {
     overflow-x: hidden;
-    background: linear-gradient(180deg, #E8F4FD 0%, #F4F8FC 32%, #EFF5FB 100%);
+    background: linear-gradient(180deg, #E9F3FC 0%, #F3F7FC 35%, #EDF3FA 100%);
     min-height: 100vh;
     color: #0F172A;
+    line-height: 1.62;
+  }
+
+  html.eye-comfort body {
+    background: linear-gradient(180deg, #F5EFE2 0%, #FAF6EC 45%, #F3ECE0 100%);
+    color: #1F242D;
+  }
+
+  html.eye-comfort .portal-card,
+  html.eye-comfort .quest-card,
+  html.eye-comfort .quest-card-interactive {
+    background: #FFFDF7;
+    border-color: #E3DAC8;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid #2563EB;
+    outline-offset: 2px;
   }
 }
 

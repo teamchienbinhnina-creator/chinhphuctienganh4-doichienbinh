@@ -25,7 +25,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
   const {
     progress,
     settings,
-    storageEngine,
     updateSettings,
     importFullProgress,
     resetAllProgress,
@@ -86,30 +85,114 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           Quay lại Thế giới
         </button>
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-          Cài Đặt & Quản Lý Dữ Liệu Học Tập
+          Cài Đặt & Bảo Vệ Mắt
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Website không yêu cầu đăng nhập và không thu thập thông tin cá nhân. Toàn bộ tiến độ lưu cục bộ trên máy ({storageEngine} · Schema v{CURRENT_SCHEMA_VERSION}).
+        <p className="text-base text-slate-600 font-semibold">
+          Điều chỉnh cỡ chữ, chế độ dịu mắt, âm thanh và sao lưu tiến độ học tập ngay trên thiết bị (không cần đăng nhập).
         </p>
       </div>
 
-      {/* Audio & Accessibility Settings */}
+      {/* Reading Comfort & Font Size Settings */}
       <section className="quest-card p-6 space-y-5">
-        <h2 className="text-xl font-display font-extrabold text-slate-900">
-          Âm thanh, Giọng đọc & Trải nghiệm
+        <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900">
+          Hiển thị & Bảo vệ mắt
         </h2>
 
-        <div className="flex items-center justify-between gap-4 py-2 border-b border-slate-100">
-          <div>
-            <div className="font-bold text-slate-900">Âm thanh hiệu ứng game</div>
-            <div className="text-xs font-semibold text-slate-500">
-              Âm thanh chúc mừng khi trả lời đúng và âm báo nhẹ nhàng khi sai.
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-100">
+          <div className="space-y-0.5">
+            <div className="text-base font-bold text-slate-900">Cỡ chữ toàn trang</div>
+            <div className="text-sm font-medium text-slate-600">
+              Chọn cỡ chữ lớn giúp học sinh đọc câu hỏi và đoạn văn thoải mái, không mỏi mắt.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: 'normal', label: 'Vừa' },
+                { id: 'large', label: 'Lớn (Khuyên dùng)' },
+                { id: 'xlarge', label: 'Rất lớn' },
+              ] as const
+            ).map((opt) => {
+              const currentScale = settings.fontScale || 'large';
+              const active = currentScale === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    updateSettings({ fontScale: opt.id });
+                  }}
+                  className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-[#0F1E3F] text-[#FCD34D] shadow-sm'
+                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-100">
+          <div className="space-y-0.5">
+            <div className="text-base font-bold text-slate-900">Chế độ dịu mắt (Nền giấy ấm)</div>
+            <div className="text-sm font-medium text-slate-600">
+              Giảm ánh sáng chói khi học buổi tối hoặc luyện tập trong thời gian dài.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              updateSettings({ eyeComfort: !settings.eyeComfort });
+            }}
+            className={`btn-3d px-4 py-2 text-sm whitespace-nowrap ${
+              settings.eyeComfort ? 'btn-3d-gold' : 'btn-3d-surface'
+            }`}
+          >
+            {settings.eyeComfort ? 'Đang bật dịu mắt' : 'Ánh sáng ban ngày'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2">
+          <div className="space-y-0.5">
+            <div className="text-base font-bold text-slate-900">Giảm chuyển động</div>
+            <div className="text-sm font-medium text-slate-600">
+              Tắt hiệu ứng trôi nổi cho thiết bị cấu hình thấp hoặc mắt nhạy cảm.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}
+            className={`btn-3d px-4 py-2 text-sm whitespace-nowrap ${
+              settings.reducedMotion ? 'btn-3d-purple' : 'btn-3d-surface'
+            }`}
+          >
+            {settings.reducedMotion ? 'Đã bật giảm chuyển động' : 'Bình thường'}
+          </button>
+        </div>
+      </section>
+
+      {/* Audio & Voice Settings */}
+      <section className="quest-card p-6 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900">
+          Âm thanh & Giọng đọc Tiếng Anh
+        </h2>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-100">
+          <div className="space-y-0.5">
+            <div className="text-base font-bold text-slate-900">Âm thanh hiệu ứng học tập</div>
+            <div className="text-sm font-medium text-slate-600">
+              Âm thanh chúc mừng khi trả lời đúng và âm báo nhẹ nhàng khi cần thử lại.
             </div>
           </div>
           <button
             type="button"
             onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-            className={`btn-3d px-4 py-2 text-sm ${
+            className={`btn-3d px-4 py-2 text-sm whitespace-nowrap ${
               settings.soundEnabled ? 'btn-3d-green' : 'btn-3d-surface'
             }`}
           >
@@ -118,7 +201,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="space-y-2 py-2 border-b border-slate-100">
-          <div className="flex items-center justify-between text-sm font-bold text-slate-800">
+          <div className="flex items-center justify-between text-base font-bold text-slate-800">
             <label htmlFor="volume-slider">Âm lượng</label>
             <span className="tabular-nums text-[#0284C7]">{Math.round(settings.soundVolume * 100)}%</span>
           </div>
@@ -134,11 +217,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 py-2 border-b border-slate-100">
-          <div>
-            <div className="font-bold text-slate-900">Giọng đọc Tiếng Anh ưu tiên</div>
-            <div className="text-xs font-semibold text-slate-500">
-              Mặc định English UK (Anh – Anh) theo chuẩn Global Success, có thể đổi sang English US.
+        <div className="flex flex-wrap items-center justify-between gap-4 py-2">
+          <div className="space-y-0.5">
+            <div className="text-base font-bold text-slate-900">Giọng đọc Tiếng Anh ưu tiên</div>
+            <div className="text-sm font-medium text-slate-600">
+              Mặc định Anh – Anh (English UK) theo chuẩn Global Success, có thể đổi sang Anh – Mỹ.
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -148,7 +231,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 updateSettings({ voiceAccent: 'en-GB' });
                 soundService.speakEnglish('Hello! Welcome to English Quest 4.');
               }}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+              className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-bold cursor-pointer whitespace-nowrap ${
                 settings.voiceAccent === 'en-GB'
                   ? 'bg-[#0284C7] text-white'
                   : 'bg-slate-100 text-slate-700'
@@ -162,7 +245,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 updateSettings({ voiceAccent: 'en-US' });
                 soundService.speakEnglish('Hello! Welcome to English Quest 4.');
               }}
-              className={`px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+              className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-bold cursor-pointer whitespace-nowrap ${
                 settings.voiceAccent === 'en-US'
                   ? 'bg-[#0284C7] text-white'
                   : 'bg-slate-100 text-slate-700'
@@ -173,30 +256,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => soundService.speakEnglish('Where are you from? I am from Viet Nam.')}
-              className="w-10 h-10 rounded-xl bg-sky-100 text-[#0284C7] flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-xl bg-sky-100 text-[#0284C7] flex items-center justify-center cursor-pointer"
               title="Nghe thử giọng đọc"
+              aria-label="Nghe thử giọng đọc"
             >
               <Volume2 className="w-5 h-5" />
             </button>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-4 py-2">
-          <div>
-            <div className="font-bold text-slate-900">Giảm chuyển động (Reduced Motion)</div>
-            <div className="text-xs font-semibold text-slate-500">
-              Tắt hiệu ứng trôi nổi và chuyển động mạnh cho thiết bị yếu hoặc mắt nhạy cảm.
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}
-            className={`btn-3d px-4 py-2 text-sm ${
-              settings.reducedMotion ? 'btn-3d-purple' : 'btn-3d-surface'
-            }`}
-          >
-            {settings.reducedMotion ? 'Đã bật giảm chuyển động' : 'Bình thường'}
-          </button>
         </div>
       </section>
 

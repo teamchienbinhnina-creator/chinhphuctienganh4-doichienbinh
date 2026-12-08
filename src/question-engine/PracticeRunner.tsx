@@ -296,8 +296,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         </div>
 
         {isReviewOnlySession ? (
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 font-semibold">
-            Phiên này thuộc nhóm <strong>NEEDS_REVIEW</strong> (có lỗi/thiếu ngữ cảnh ở đề gốc) nên hệ thống hiển thị kết quả tự đối chiếu và không làm sai lệch điểm APPROVED hay Sổ tay câu sai của em.
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-base text-amber-900 font-semibold leading-relaxed">
+            Phiên này thuộc nhóm <strong>tự đối chiếu</strong> (do đề gốc có lưu ý về hình/ngữ cảnh) nên hệ thống hiển thị đáp án tham khảo và không làm ảnh hưởng đến điểm chuẩn hay Sổ tay câu sai của em.
           </div>
         ) : (
           <div className="flex items-center justify-center gap-3">
@@ -312,33 +312,33 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3.5">
           <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200">
             <div className="text-2xl md:text-3xl font-display font-extrabold text-[#0284C7] tabular-nums">
               {scorePercent}%
             </div>
-            <div className="text-xs font-bold text-slate-600">Tỷ lệ khớp</div>
+            <div className="text-sm font-bold text-slate-600 mt-0.5">Tỷ lệ đúng</div>
           </div>
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
             <div className="text-2xl md:text-3xl font-display font-extrabold text-emerald-600 tabular-nums">
               {correctCount}/{totalCount}
             </div>
-            <div className="text-xs font-bold text-slate-600">Đạt chuẩn</div>
+            <div className="text-sm font-bold text-slate-600 mt-0.5">Trả lời đúng</div>
           </div>
           <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200">
             <div className="text-2xl md:text-3xl font-display font-extrabold text-rose-600 tabular-nums">
               {wrongIds.length}
             </div>
-            <div className="text-xs font-bold text-slate-600">Cần xem lại</div>
+            <div className="text-sm font-bold text-slate-600 mt-0.5">Cần xem lại</div>
           </div>
         </div>
 
-        <p className="text-sm text-slate-600 font-medium">
+        <p className="text-base text-slate-700 font-medium leading-relaxed">
           {isReviewOnlySession
             ? 'Em có thể làm lại bất kỳ lúc nào để ghi nhớ kiến thức ngữ pháp và từ vựng của phần này.'
             : wrongIds.length > 0
-              ? 'Tất cả câu làm sai đã được tự động lưu vào Sổ tay câu sai để bạn ôn lại bất cứ lúc nào!'
-              : 'Xuất sắc! Bạn đã vượt qua toàn bộ câu hỏi một cách hoàn hảo!'}
+              ? 'Tất cả câu làm sai đã được tự động lưu vào Sổ tay câu sai để em ôn lại bất cứ lúc nào!'
+              : 'Xuất sắc! Em đã vượt qua toàn bộ câu hỏi một cách hoàn hảo!'}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -383,13 +383,13 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
+    <div className="max-w-5xl mx-auto space-y-6">
       {/* Top session bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onExit}
-          className="btn-3d btn-3d-surface px-4 py-2 text-sm whitespace-nowrap"
+          className="btn-3d btn-3d-surface px-4 py-2.5 text-sm whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" />
           Thoát (tự lưu)
@@ -399,7 +399,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           <h1 className="text-xl md:text-2xl font-display font-extrabold text-slate-900 leading-tight">
             {title}
           </h1>
-          <p className="text-xs md:text-sm text-slate-500 font-semibold">
+          <p className="text-sm text-slate-600 font-semibold mt-0.5 tabular-nums">
             {subtitle} · Câu {session.currentIndex + 1}/{totalCount} · Đã kiểm tra {checkedCount}/{totalCount}
           </p>
         </div>
@@ -408,7 +408,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           <PetBadge
             petId={progress.petId}
             petAccessoryId={progress.petAccessoryId}
-            size={44}
+            size={48}
             mood={petMood}
           />
         </div>
@@ -435,7 +435,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 setSession((prev) => ({ ...prev, currentIndex: idx }));
               }}
               aria-label={`Chuyển đến câu ${idx + 1}`}
-              className={`h-3 flex-1 rounded-full transition-all cursor-pointer ${barCls} ${
+              className={`h-3.5 flex-1 rounded-full transition-all cursor-pointer ${barCls} ${
                 isCurrent ? 'ring-2 ring-offset-1 ring-[#0284C7]' : ''
               }`}
             />
@@ -445,13 +445,13 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
       {/* Pre-filled Example banner (Part 4 Clock & Part 19 MSICU => MUSIC, never graded) */}
       {partExamples.length > 0 && session.currentIndex === 0 && (
-        <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 flex flex-col sm:flex-row items-center gap-4">
+        <div className="p-5 rounded-2xl bg-amber-50 border-2 border-amber-200 flex flex-col sm:flex-row items-center gap-4">
           {partExamples[0].clockData && (
             <ClockSVG
               hour={partExamples[0].clockData.hour}
               minute={partExamples[0].clockData.minute}
               interactive={false}
-              size={110}
+              size={112}
             />
           )}
           {partExamples[0].letterTiles && !partExamples[0].clockData && (
@@ -459,7 +459,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               {partExamples[0].letterTiles.map((ch, idx) => (
                 <span
                   key={idx}
-                  className="w-9 h-9 rounded-lg bg-white border-2 border-amber-300 text-amber-900 font-display font-extrabold text-lg flex items-center justify-center"
+                  className="w-10 h-10 rounded-lg bg-white border-2 border-amber-300 text-amber-900 font-display font-extrabold text-lg flex items-center justify-center"
                 >
                   {ch}
                 </span>
@@ -467,23 +467,23 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             </div>
           )}
           <div className="space-y-1 text-center sm:text-left">
-            <div className="text-xs font-extrabold text-amber-800">
+            <div className="text-sm font-extrabold text-amber-800">
               VÍ DỤ MẪU TRONG ĐỀ GỐC (Không tính điểm)
             </div>
             <div className="text-lg font-display font-bold text-slate-900">
               Câu 1 (mẫu): {partExamples[0].questionText}
             </div>
-            <p className="text-sm text-slate-600">{partExamples[0].explanationVi}</p>
+            <p className="text-base text-slate-700 leading-relaxed">{partExamples[0].explanationVi}</p>
           </div>
         </div>
       )}
 
       {/* Main Content Area: Split View for Reading, Single Card for others */}
-      <div className={currentPassage ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : ''}>
+      <div className={currentPassage ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : ''}>
         {currentPassage && (
-          <div className="lg:col-span-5 quest-card p-5 space-y-3 lg:sticky lg:top-24">
+          <div className="lg:col-span-5 quest-card p-5 sm:p-6 space-y-3.5 lg:sticky lg:top-24">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#7C3AED] font-display font-bold text-lg">
+              <div className="flex items-center gap-2 text-[#7C3AED] font-display font-extrabold text-xl">
                 <BookOpen className="w-5 h-5" />
                 <span>{currentPassage.title}</span>
               </div>
@@ -491,15 +491,15 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 <button
                   type="button"
                   onClick={() => soundService.speakEnglish(currentPassage.content)}
-                  className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center cursor-pointer"
                   title="Nghe đọc đoạn văn"
                 >
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobilePassageOpen((v) => !v)}
-                  className="lg:hidden px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1"
+                  className="lg:hidden px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold flex items-center gap-1"
                 >
                   {mobilePassageOpen ? 'Thu gọn' : 'Mở bài đọc'}
                   {mobilePassageOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -507,12 +507,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               </div>
             </div>
             <div className={`${mobilePassageOpen ? 'block' : 'hidden lg:block'}`}>
-              <p className="text-[17px] leading-relaxed text-slate-800 font-medium bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <p className="text-[19px] sm:text-[20px] leading-[1.85] text-slate-900 font-medium bg-[#FFFDF7] p-5 rounded-xl border border-amber-200/80">
                 {currentPassage.content}
               </p>
-              <p className="text-xs text-slate-400 mt-2">
+              <p className="text-sm text-slate-500 mt-2.5 font-semibold">
                 {currentPassage.originalPart > 0
-                  ? `Nguồn: Đề cương chính thức · Part ${currentPassage.originalPart} · Trang ${currentPassage.sourcePage}`
+                  ? `Nguồn: Đề cương chính thức · Phần ${currentPassage.originalPart} · Trang ${currentPassage.sourcePage}`
                   : `Nguồn: Luyện mở rộng SGK Global Success 4 · Trang ${currentPassage.sourcePage}`}
               </p>
             </div>
@@ -520,15 +520,15 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         )}
 
         <div className={currentPassage ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
-          <div className="quest-card p-5 md:p-7 space-y-5">
+          <div className="quest-card p-6 md:p-8 space-y-6">
             {/* Quiet unboxed metadata line */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-500 border-b border-slate-100 pb-3.5">
               <div>
                 {currentQuestion.sourceType === 'OFFICIAL_OUTLINE' ? (
                   <>
                     <span>Đề cương chính thức</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span>Part {currentQuestion.originalPart} – Câu {currentQuestion.originalQuestionNumber}</span>
+                    <span>Phần {currentQuestion.originalPart} – Câu {currentQuestion.originalQuestionNumber}</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>Trang {currentQuestion.sourcePage}</span>
                   </>
@@ -537,13 +537,11 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                     <span className="text-[#7C3AED]">Luyện mở rộng SGK</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>
-                      Level {currentQuestion.difficulty} (
                       {currentQuestion.difficulty === 1
-                        ? 'Foundation'
+                        ? 'Mức Cơ bản'
                         : currentQuestion.difficulty === 2
-                          ? 'Practice'
-                          : 'Challenge'}
-                      )
+                          ? 'Mức Vận dụng'
+                          : 'Mức Nâng cao'}
                     </span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>SGK Trang {currentQuestion.sourcePage}</span>
@@ -552,7 +550,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 {currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
                   <>
                     <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span className="text-amber-700">NEEDS_REVIEW</span>
+                    <span className="text-amber-700">Tự đối chiếu</span>
                   </>
                 )}
               </div>
@@ -560,7 +558,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             </div>
 
             {/* Instruction */}
-            <div className="text-sm md:text-base font-bold text-[#0284C7]">
+            <div className="text-base md:text-lg font-extrabold text-[#0284C7] leading-relaxed">
               {currentQuestion.instruction}
             </div>
 
@@ -577,7 +575,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             {/* Feedback & Explanation (ONLY shown AFTER checking!) */}
             {currentResult && (
               <div
-                className={`p-4 md:p-5 rounded-2xl border-2 space-y-2.5 ${
+                className={`p-5 md:p-6 rounded-2xl border-2 space-y-3 ${
                   currentResult.isCorrect
                     ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
                     : currentResult.isSelfReview
@@ -593,7 +591,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   ) : (
                     <XCircle className="w-6 h-6 text-rose-500 shrink-0" />
                   )}
-                  <span className="text-lg font-display font-extrabold">
+                  <span className="text-xl font-display font-extrabold">
                     {currentResult.isCorrect
                       ? 'Chính xác! Làm tốt lắm!'
                       : currentResult.isSelfReview
@@ -603,15 +601,15 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 </div>
 
                 {currentResult.selfReviewMessageVi && (
-                  <p className="text-sm font-semibold text-sky-900 bg-white/80 p-3 rounded-xl border border-sky-200">
+                  <p className="text-base font-semibold text-sky-900 bg-white/85 p-3.5 rounded-xl border border-sky-200 leading-relaxed">
                     {currentResult.selfReviewMessageVi}
                   </p>
                 )}
 
                 {(!currentResult.isCorrect || currentResult.isSelfReview) && (
-                  <div className="text-sm md:text-base space-y-1 bg-white/80 p-3 rounded-xl border border-amber-200">
+                  <div className="text-base space-y-1.5 bg-white/85 p-4 rounded-xl border border-amber-200">
                     <div>
-                      <span className="font-bold text-slate-600">Câu trả lời của bạn: </span>
+                      <span className="font-bold text-slate-600">Câu trả lời của em: </span>
                       <span
                         className={`font-bold ${
                           currentResult.isCorrect ? 'text-emerald-700' : 'text-rose-600'
@@ -630,7 +628,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 )}
 
                 {currentQuestion.audioScript && (
-                  <div className="p-3 rounded-xl bg-white/85 border border-sky-200 flex items-center justify-between gap-3 text-sm">
+                  <div className="p-3.5 rounded-xl bg-white/90 border border-sky-200 flex items-center justify-between gap-3 text-base">
                     <div>
                       <span className="font-extrabold text-[#0284C7]">Lời thoại bài nghe: </span>
                       <span className="font-semibold text-slate-800">{currentQuestion.audioScript}</span>
@@ -638,28 +636,28 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                     <button
                       type="button"
                       onClick={() => soundService.speakEnglish(currentQuestion.audioScript!, 0.9)}
-                      className="w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-10 h-10 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
                       title="Nghe lại lời thoại"
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-5 h-5" />
                     </button>
                   </div>
                 )}
 
-                <div className="flex items-start gap-2 text-sm md:text-base font-semibold text-slate-800 pt-1">
-                  <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 text-base md:text-[17px] font-semibold text-slate-800 pt-1 leading-relaxed">
+                  <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-1" />
                   <span>{currentQuestion.explanationVi}</span>
                 </div>
               </div>
             )}
 
             {/* Action bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <button
                 type="button"
                 disabled={session.currentIndex === 0}
                 onClick={handlePrev}
-                className="btn-3d btn-3d-surface px-4 py-2.5 text-base whitespace-nowrap"
+                className="btn-3d btn-3d-surface px-5 py-3 text-base whitespace-nowrap"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Câu trước
@@ -670,7 +668,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   type="button"
                   disabled={!canCheck}
                   onClick={handleCheck}
-                  className="btn-3d btn-3d-green px-7 py-3 text-lg whitespace-nowrap"
+                  className="btn-3d btn-3d-green px-7 py-3.5 text-lg whitespace-nowrap"
                 >
                   Kiểm tra đáp án
                 </button>
@@ -678,7 +676,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="btn-3d btn-3d-sky px-7 py-3 text-lg whitespace-nowrap"
+                  className="btn-3d btn-3d-sky px-7 py-3.5 text-lg whitespace-nowrap"
                 >
                   {session.currentIndex < totalCount - 1 ? 'Câu tiếp theo' : 'Xem tổng kết'}
                   <ArrowRight className="w-5 h-5" />

@@ -9,7 +9,7 @@ import {
   Shuffle,
   Star,
 } from 'lucide-react';
-import type { AppRoute, PartMeta } from '../types/curriculum';
+import type { AppRoute, PartMeta, QuestionType } from '../types/curriculum';
 import { OFFICIAL_PARTS } from '../data/parts';
 import {
   APPROVED_OFFICIAL_QUESTIONS,
@@ -26,6 +26,32 @@ interface OfficialReviewPageProps {
 }
 
 type FilterMode = 'all' | 'approved' | 'review' | 'in-progress' | 'completed';
+
+const QUESTION_TYPE_VI: Record<QuestionType, string> = {
+  LetterReorder: 'Ghép chữ cái',
+  WordReorder: 'Sắp xếp câu',
+  MultipleChoice: 'Trắc nghiệm',
+  MultipleAcceptedChoice: 'Trắc nghiệm mở',
+  ClockReading: 'Đọc đồng hồ',
+  ClockSetting: 'Kéo kim đồng hồ',
+  ImageCompletion: 'Nhìn tranh hoàn thành',
+  ImageNumbering: 'Đánh số tranh',
+  Matching: 'Đọc và nối cặp',
+  ReadingTrueFalse: 'Đọc hiểu Đúng/Sai',
+  ReadingComprehension: 'Đọc hiểu trả lời',
+  MultipleBlanks: 'Điền nhiều chỗ trống',
+  WordBankCompletion: 'Điền từ vào đoạn văn',
+  FillMissingLetters: 'Điền chữ cái',
+  FillBlank: 'Điền từ',
+  WordForm: 'Chia dạng từ',
+  ErrorCorrection: 'Tìm và sửa lỗi',
+  Translation: 'Dịch câu',
+  TrueFalse: 'Chọn Đúng/Sai',
+  ListeningChoice: 'Nghe chọn đáp án',
+  ListeningNumbering: 'Nghe đánh số',
+  ListeningDictation: 'Nghe chép chính tả',
+  SpeakingPractice: 'Luyện nói',
+};
 
 export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
@@ -67,7 +93,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     if (mode === 'review-only' || approved.length === 0) {
       questionIds = reviewOnly.map((q) => q.id);
       sessionKey = `part-${part.partNumber}-review`;
-      subtitle = `${part.vietnameseTitle} · Chế độ tự đối chiếu NEEDS_REVIEW (${part.sourcePage})`;
+      subtitle = `${part.vietnameseTitle} · Chế độ tự đối chiếu (${part.sourcePage})`;
     } else if (mode === 'mistakes') {
       const prog = progress.partProgress[part.partNumber];
       questionIds = (prog?.wrongIds || []).filter((id) => approved.some((q) => q.id === id));
@@ -82,7 +108,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     onNavigate({
       page: 'practice',
       sessionKey,
-      title: `Part ${part.partNumber}: ${part.title}`,
+      title: `Phần ${part.partNumber}: ${part.title}`,
       subtitle,
       sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
       partNumber: part.partNumber,
@@ -94,61 +120,61 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header & Honest Phase 2 Counter */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+    <div className="max-w-7xl mx-auto space-y-7">
+      {/* Header & Summary */}
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div className="space-y-2">
           <button
             type="button"
             onClick={() => {
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-base font-bold text-[#0284C7] hover:underline flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Thế giới
+            Quay lại Trang chủ
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
             Đề cương chính thức – Trọn bộ 25 Phần
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 font-semibold">
+          <p className="text-base text-slate-600 font-semibold leading-relaxed">
             Nguồn chuẩn: Đề cương Tiếng Anh 4 HK1 (Trang 3–18) · Giữ nguyên thứ tự, dạng bài và lời giải gốc.
           </p>
         </div>
 
         {/* Official Outline Summary */}
-        <div className="quest-card px-5 py-3.5 flex flex-wrap items-center gap-5 text-sm">
+        <div className="quest-card px-6 py-4 flex flex-wrap items-center gap-6">
           <div>
-            <div className="text-xs font-bold text-slate-500">Câu hỏi chuẩn</div>
+            <div className="text-sm font-bold text-slate-500">Câu hỏi chuẩn</div>
             <div className="text-xl font-display font-extrabold text-[#0284C7] tabular-nums">
               {APPROVED_OFFICIAL_QUESTIONS.length} câu (+{OFFICIAL_EXAMPLES.length} mẫu)
             </div>
           </div>
-          <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+          <div className="h-9 w-px bg-slate-200 hidden sm:block" />
           <div>
-            <div className="text-xs font-bold text-slate-500">Đề cương HK1</div>
+            <div className="text-sm font-bold text-slate-500">Đề cương HK1</div>
             <div className="text-xl font-display font-extrabold text-emerald-600 tabular-nums">
               25 / 25 Phần
             </div>
           </div>
-          <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+          <div className="h-9 w-px bg-slate-200 hidden sm:block" />
           <div>
-            <div className="text-xs font-bold text-slate-500">Tách riêng NEEDS_REVIEW</div>
+            <div className="text-sm font-bold text-slate-500">Tự đối chiếu</div>
             <div className="text-xl font-display font-extrabold text-amber-600 tabular-nums">
-              {NEEDS_REVIEW_OFFICIAL_QUESTIONS.length} mục ({reviewPartsCount} Part + P7 Q9)
+              {NEEDS_REVIEW_OFFICIAL_QUESTIONS.length} mục ({reviewPartsCount} phần + P7 câu 9)
             </div>
           </div>
         </div>
       </div>
 
       {/* Controls Bar: Filters + Shuffle toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border-2 border-slate-200">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border-2 border-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'all', label: 'Tất cả 25 Part' },
-              { id: 'approved', label: `Chuẩn APPROVED (${approvedPartsCount})` },
+              { id: 'all', label: 'Tất cả 25 phần' },
+              { id: 'approved', label: `Sẵn sàng chấm điểm (${approvedPartsCount})` },
               {
                 id: 'review',
                 label: `Có lưu ý nguồn (${OFFICIAL_PARTS.filter((p) => p.hasSourceAnomaly).length})`,
@@ -164,7 +190,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 soundService.playClick();
                 setFilter(tab.id);
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 filter === tab.id
                   ? 'bg-[#0284C7] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
@@ -181,7 +207,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             soundService.playClick();
             setShuffleMode((v) => !v);
           }}
-          className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 transition-colors whitespace-nowrap cursor-pointer ${
+          className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 border-2 transition-colors whitespace-nowrap cursor-pointer ${
             shuffleMode
               ? 'bg-purple-50 border-[#7C3AED] text-[#7C3AED]'
               : 'bg-white border-slate-200 text-slate-700 hover:border-sky-300'
@@ -189,12 +215,12 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           title="Áp dụng khi bắt đầu mới hoặc luyện lại (tự động giữ nguyên thứ tự bài đọc hiểu, nối cặp và điền khung từ)"
         >
           <Shuffle className="w-4 h-4" />
-          {shuffleMode ? 'Chế độ: Đảo câu hợp lệ' : 'Chế độ: Thứ tự đề gốc'}
+          {shuffleMode ? 'Thứ tự: Trộn câu hợp lệ' : 'Thứ tự: Theo đề gốc'}
         </button>
       </div>
 
       {/* 25 Parts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {filteredParts.map((part) => {
           const approvedQuestions = getApprovedQuestionsByPart(part.partNumber);
           const reviewQuestions = getReviewQuestionsByPart(part.partNumber);
@@ -214,7 +240,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               : 0;
 
           const statusLabel = isReviewOnlyPart
-            ? 'Tự đối chiếu (NEEDS_REVIEW)'
+            ? 'Tự đối chiếu'
             : prog?.status === 'COMPLETED'
               ? 'Hoàn thành'
               : activeSession || answeredCount > 0
@@ -229,37 +255,41 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 ? 'text-amber-600'
                 : 'text-[#0284C7]';
 
+          const typeLabelVi = QUESTION_TYPE_VI[part.primaryQuestionType] || part.primaryQuestionType;
+
           return (
             <div
               key={part.partNumber}
-              className={`quest-card p-5 flex flex-col justify-between gap-4 ${
+              className={`quest-card p-6 flex flex-col justify-between gap-5 ${
                 isReviewOnlyPart ? 'border-amber-300 bg-amber-50/20' : ''
               }`}
             >
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {/* Quiet metadata top row */}
-                <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <div className="flex items-center justify-between gap-2 text-sm font-bold">
                   <span className="text-slate-500">
-                    Part {part.partNumber} · {part.sourcePage} · {part.primaryQuestionType}
+                    Phần {part.partNumber} · {part.sourcePage} · {typeLabelVi}
                   </span>
                   <span className={`flex items-center gap-1 shrink-0 ${statusColor}`}>
-                    {prog?.status === 'COMPLETED' && !isReviewOnlyPart && <CheckCircle2 className="w-3.5 h-3.5" />}
-                    {isReviewOnlyPart && <AlertTriangle className="w-3.5 h-3.5" />}
+                    {prog?.status === 'COMPLETED' && !isReviewOnlyPart && <CheckCircle2 className="w-4 h-4" />}
+                    {isReviewOnlyPart && <AlertTriangle className="w-4 h-4" />}
                     {statusLabel}
                   </span>
                 </div>
 
                 {/* Title */}
                 <div>
-                  <h2 className="text-lg font-display font-extrabold text-slate-900 leading-snug">
-                    Part {part.partNumber}: {part.title}
+                  <h2 className="text-xl font-display font-extrabold text-slate-900 leading-snug">
+                    Phần {part.partNumber}: {part.title}
                   </h2>
-                  <p className="text-sm font-semibold text-slate-600 mt-0.5">{part.vietnameseTitle}</p>
+                  <p className="text-base font-semibold text-slate-600 mt-1 leading-relaxed">
+                    {part.vietnameseTitle}
+                  </p>
                 </div>
 
                 {/* Stars & Score */}
                 {!isReviewOnlyPart ? (
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 tabular-nums">
+                  <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-600 tabular-nums">
                     <div className="flex items-center gap-1">
                       {[1, 2, 3].map((n) => (
                         <Star
@@ -278,14 +308,14 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     <span>Lần luyện: {prog?.attemptsCount || 0}</span>
                   </div>
                 ) : (
-                  <div className="text-xs font-bold text-amber-800">
+                  <div className="text-sm font-bold text-amber-800">
                     Luyện tập mở — Không tính điểm chuẩn hay ghi vào Sổ tay câu sai
                   </div>
                 )}
 
                 {/* Progress bar + exact counters */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-sm font-bold text-slate-600 tabular-nums">
                     <span>
                       {part.partNumber === 12
                         ? '1 bảng nối (5 cặp)'
@@ -301,7 +331,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     )}
                   </div>
                   {!isReviewOnlyPart && (
-                    <div className="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                    <div className="h-3 rounded-full bg-slate-200 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${
                           prog?.status === 'COMPLETED' ? 'bg-emerald-500' : 'bg-[#38BDF8]'
@@ -314,20 +344,20 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
                 {/* Source Anomaly notice */}
                 {part.hasSourceAnomaly && part.anomalyNoteVi && (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900 flex items-start gap-2.5 leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-1" />
                     <span>{part.anomalyNoteVi}</span>
                   </div>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100">
                 {isReviewOnlyPart ? (
                   <button
                     type="button"
                     onClick={() => startPart(part, 'review-only')}
-                    className="btn-3d btn-3d-orange flex-1 px-4 py-2 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-orange flex-1 px-4 py-2.5 text-sm whitespace-nowrap"
                   >
                     <Eye className="w-4 h-4" />
                     {activeSession ? 'Tiếp tục tự đối chiếu' : 'Luyện tự đối chiếu'}
@@ -338,7 +368,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startPart(part, 'continue')}
-                        className="btn-3d btn-3d-green flex-1 px-4 py-2 text-sm whitespace-nowrap"
+                        className="btn-3d btn-3d-green flex-1 px-4 py-2.5 text-sm whitespace-nowrap"
                       >
                         <Play className="w-4 h-4" />
                         Tiếp tục luyện
@@ -347,7 +377,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startPart(part, 'start')}
-                        className="btn-3d btn-3d-sky flex-1 px-4 py-2 text-sm whitespace-nowrap"
+                        className="btn-3d btn-3d-sky flex-1 px-4 py-2.5 text-sm whitespace-nowrap"
                       >
                         <Play className="w-4 h-4" />
                         {prog?.status === 'COMPLETED' ? 'Luyện tiếp' : 'Bắt đầu'}
@@ -358,7 +388,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startPart(part, 'restart')}
-                        className="btn-3d btn-3d-surface px-3 py-2 text-xs whitespace-nowrap"
+                        className="btn-3d btn-3d-surface px-3.5 py-2.5 text-sm whitespace-nowrap"
                         title="Luyện lại từ đầu"
                       >
                         <RotateCcw className="w-4 h-4" />
@@ -370,7 +400,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startPart(part, 'mistakes')}
-                        className="btn-3d btn-3d-orange px-3 py-2 text-xs whitespace-nowrap"
+                        className="btn-3d btn-3d-orange px-3.5 py-2.5 text-sm whitespace-nowrap"
                       >
                         Luyện {wrongCount} câu sai
                       </button>
@@ -380,10 +410,10 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startPart(part, 'review-only')}
-                        className="btn-3d btn-3d-surface px-3 py-2 text-xs text-amber-800 whitespace-nowrap"
-                        title="Xem câu NEEDS_REVIEW riêng"
+                        className="btn-3d btn-3d-surface px-3.5 py-2.5 text-sm text-amber-800 whitespace-nowrap"
+                        title="Xem câu tự đối chiếu riêng"
                       >
-                        Xem câu #{reviewQuestions[0].originalQuestionNumber} (Review)
+                        Xem câu #{reviewQuestions[0].originalQuestionNumber} (tự đối chiếu)
                       </button>
                     )}
                   </>

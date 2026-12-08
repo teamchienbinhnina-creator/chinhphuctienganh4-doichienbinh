@@ -59,18 +59,18 @@ const AppShell: React.FC = () => {
 
       {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz so it never steals focus) */}
       {route.page !== 'practice' && (
-        <div className="lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2 overflow-x-auto">
-          <div className="flex items-center gap-1.5 min-w-max">
+        <div className="lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2.5 overflow-x-auto">
+          <div className="flex items-center gap-2 min-w-max">
             {(
               [
-                { page: 'hub', label: 'Thế giới', icon: <Home className="w-3.5 h-3.5" /> },
-                { page: 'official-review', label: 'Đề cương', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
-                { page: 'extended-practice', label: 'Mở rộng', icon: <Sparkles className="w-3.5 h-3.5" /> },
-                { page: 'interactive-lab', label: 'Thực hành', icon: <Layers className="w-3.5 h-3.5" /> },
-                { page: 'mini-games', label: 'Trò chơi', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
-                { page: 'boss-battle', label: 'Đấu Boss', icon: <Swords className="w-3.5 h-3.5" /> },
-                { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-3.5 h-3.5" /> },
-                { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-3.5 h-3.5" /> },
+                { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
+                { page: 'official-review', label: 'Đề cương', icon: <BookOpenCheck className="w-4 h-4" /> },
+                { page: 'extended-practice', label: 'Mở rộng', icon: <Sparkles className="w-4 h-4" /> },
+                { page: 'interactive-lab', label: 'Thực hành', icon: <Layers className="w-4 h-4" /> },
+                { page: 'mini-games', label: 'Trò chơi', icon: <Gamepad2 className="w-4 h-4" /> },
+                { page: 'boss-battle', label: 'Đấu Boss', icon: <Swords className="w-4 h-4" /> },
+                { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-4 h-4" /> },
+                { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-4 h-4" /> },
               ] as const
             ).map((item) => {
               const active = route.page === item.page;
@@ -82,7 +82,7 @@ const AppShell: React.FC = () => {
                     soundService.playClick();
                     navigate({ page: item.page } as AppRoute);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#0F1E3F] text-[#FCD34D]'
                       : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
@@ -97,7 +97,7 @@ const AppShell: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 px-4 sm:px-6 py-7 sm:py-9">
         {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
         {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
         {route.page === 'extended-practice' && (

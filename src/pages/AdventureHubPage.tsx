@@ -235,8 +235,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     },
   ];
 
-  // Section 2: 6 Clean Supporting Tools & Profile Modules
-  const supportTools = [
+  // Section 2A: Study & Review Tools
+  const studyTools = [
     {
       id: 'skill-training',
       title: 'Luyện theo Dạng bài',
@@ -250,7 +250,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       id: 'vocab-grammar',
       title: 'Từ vựng & Ngữ pháp',
       meta: 'Unit 1–10 · Có phát âm & IPA',
-      description: 'Tra cứu từ vựng SGK, luyện ngữ âm Phonics và công thức câu ngắn gọn dễ nhớ.',
+      description: 'Tra cứu từ vựng SGK, luyện ngữ âm và công thức câu ngắn gọn dễ nhớ.',
       iconBg: 'bg-orange-100 text-orange-700',
       icon: <BookMarked className="w-5 h-5" />,
       route: { page: 'vocab-grammar' } as AppRoute,
@@ -261,11 +261,24 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       meta:
         unresolvedMistakesCount > 0
           ? `${unresolvedMistakesCount} câu đang cần rèn lại`
-          : 'Tuyệt vời! Chưa có câu sai tồn đọng',
-      description: 'Tự động gom mọi câu làm nhầm để em ôn tập nhanh và nhận thưởng +5 XP khi sửa đúng.',
+          : 'Chưa có câu sai tồn đọng',
+      description: 'Tự động gom mọi câu làm nhầm để em ôn tập lại và nhận thưởng +5 XP khi sửa đúng.',
       iconBg: 'bg-rose-100 text-rose-700',
       icon: <NotebookPen className="w-5 h-5" />,
       route: { page: 'mistakes' } as AppRoute,
+    },
+  ];
+
+  // Section 2B: Student Profile, Reports & Eye-Care Settings
+  const profileTools = [
+    {
+      id: 'avatar-pet',
+      title: 'Nhân vật & Thú cưng',
+      meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} trang bị`,
+      description: 'Chọn Chiến binh 3D, Thú cưng đồng hành và mở khóa phụ kiện bằng Vàng học tập.',
+      iconBg: 'bg-amber-100 text-amber-700',
+      icon: <UserCheck className="w-5 h-5" />,
+      route: { page: 'avatar-pet' } as AppRoute,
     },
     {
       id: 'reports',
@@ -277,19 +290,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       route: { page: 'reports' } as AppRoute,
     },
     {
-      id: 'avatar-pet',
-      title: 'Nhân vật & Thú cưng',
-      meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} trang bị`,
-      description: 'Tùy chỉnh Chiến binh Chibi, chọn Thú cưng đồng hành và mở khóa phụ kiện từ điểm học.',
-      iconBg: 'bg-amber-100 text-amber-700',
-      icon: <UserCheck className="w-5 h-5" />,
-      route: { page: 'avatar-pet' } as AppRoute,
-    },
-    {
       id: 'settings',
-      title: 'Cài đặt & Sao lưu',
-      meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Lưu trên máy`,
-      description: 'Chỉnh âm thanh, tốc độ đọc tiếng Anh, chế độ siêu mượt và xuất/nhập file tiến độ.',
+      title: 'Cài đặt & Bảo vệ mắt',
+      meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Chỉnh cỡ chữ & dịu mắt`,
+      description: 'Chỉnh cỡ chữ to dễ đọc, bật nền dịu mắt, âm thanh và sao lưu tiến độ trên máy.',
       iconBg: 'bg-slate-100 text-slate-700',
       icon: <Settings className="w-5 h-5" />,
       route: { page: 'settings' } as AppRoute,
@@ -299,11 +303,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
   const starPercent = Math.min(100, Math.round((totalStars / Math.max(1, maxOfficialStars)) * 100));
 
   return (
-    <div className="max-w-7xl mx-auto space-y-9 animate-scene-enter">
-      {/* HERO COMMAND BANNER (Inspired by Image 2 — Unified Deep Navy Command Center) */}
+    <div className="max-w-7xl mx-auto space-y-11 animate-scene-enter">
+      {/* ZONE 1: HERO COMMAND BANNER */}
       <section className="rounded-3xl overflow-hidden bg-[#0F1E3F] border border-[#1E3A6E] shadow-[0_18px_40px_rgba(15,23,42,0.18)] grid grid-cols-1 lg:grid-cols-12">
-        {/* Left 8 Cols: Atmospheric Floating-Island Scene + Clear Title & CTAs */}
-        <div className="lg:col-span-8 relative p-6 sm:p-8 lg:p-10 flex flex-col justify-center min-h-[300px]">
+        {/* Left 8 Cols: Atmospheric Floating-Island Scene + Clear Primary & Secondary CTAs */}
+        <div className="lg:col-span-8 relative p-7 sm:p-9 lg:p-10 flex flex-col justify-center min-h-[320px]">
           {!heroImgError && (
             <img
               src={GENERATED_IMAGES.heroFloatingIslands}
@@ -313,44 +317,32 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               className="absolute inset-0 w-full h-full object-cover opacity-80"
             />
           )}
-          {/* Rich left-to-right navy gradient scrim for crisp legibility */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/95 via-[#0E1E40]/82 to-[#0F1E3F]/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/96 via-[#0E1E40]/84 to-[#0F1E3F]/58" />
 
-          <div className="relative z-10 space-y-4 max-w-2xl">
-            <div className="text-xs sm:text-sm font-extrabold tracking-wider text-[#38BDF8] uppercase">
-              ENGLISH QUEST 4 · GLOBAL SUCCESS HỌC KỲ I
+          <div className="relative z-10 space-y-5 max-w-2xl">
+            <div className="text-sm font-extrabold tracking-wide text-[#7DD3FC]">
+              English Quest 4 · Tiếng Anh Lớp 4 Học Kỳ I
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-display font-extrabold text-white leading-[1.15]">
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.7rem] font-display font-extrabold text-white leading-[1.16]">
               Đại bản doanh Chiến binh Tiếng Anh Lớp 4
             </h1>
-            <p className="text-sm sm:text-base text-slate-200 font-semibold leading-relaxed max-w-xl">
+            <p className="text-base sm:text-[17px] text-slate-100 font-semibold leading-relaxed max-w-xl">
               Ôn luyện trọn bộ {APPROVED_OFFICIAL_QUESTIONS.length} câu Đề cương và{' '}
-              {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng SGK kèm lời giải tiếng Việt chi tiết,
-              đồng hồ tương tác, 8 Mini Games và Đấu Trường 6 Boss.
+              {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng SGK kèm lời giải tiếng Việt dễ hiểu,
+              10 góc thực hành, 8 Mini Games và Đấu Trường 6 Boss.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <button
                 type="button"
                 onClick={() => {
                   soundService.playClick();
                   onNavigate({ page: 'official-review' });
                 }}
-                className="btn-3d btn-3d-gold px-5 py-3 text-sm sm:text-base whitespace-nowrap"
+                className="btn-3d btn-3d-gold px-6 py-3 text-base whitespace-nowrap"
               >
-                <Play className="w-4 h-4 fill-current" />
-                Bắt đầu Đề cương
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'boss-battle' });
-                }}
-                className="btn-3d btn-3d-sky px-5 py-3 text-sm sm:text-base whitespace-nowrap"
-              >
-                <Swords className="w-4 h-4" />
-                Vào Đấu trường Boss
+                <Play className="w-5 h-5 fill-current" />
+                Bắt đầu ôn Đề cương
               </button>
               <button
                 type="button"
@@ -358,43 +350,43 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   soundService.playClick();
                   onNavigate({ page: 'adventure-map' });
                 }}
-                className="h-[44px] px-4 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/25 text-white font-display font-bold text-sm sm:text-base flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+                className="min-h-[48px] px-5 py-3 rounded-2xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-base flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Compass className="w-4 h-4 text-[#7DD3FC]" />
-                Bản đồ 10 Unit
+                <Compass className="w-5 h-5 text-[#7DD3FC]" />
+                Bản đồ 10 Hòn đảo
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right 4 Cols: Integrated Dark-Glass Achievement & Companion Panel */}
-        <div className="lg:col-span-4 bg-[#122246]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-6 flex flex-col justify-between gap-4">
+        {/* Right 4 Cols: Achievement Summary & Clickable Companion Pet Panel */}
+        <div className="lg:col-span-4 bg-[#122246]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-6 sm:p-7 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-              <span className="text-[#FBBF24]">Thành tích Chiến binh</span>
+            <div className="flex items-center justify-between gap-2 text-sm font-extrabold">
+              <span className="text-[#FBBF24]">Thành tích của em</span>
               <button
                 type="button"
                 onClick={() => {
                   soundService.playClick();
                   onNavigate({ page: 'hall-of-fame' });
                 }}
-                className="text-[#38BDF8] hover:text-sky-200 transition-colors cursor-pointer"
+                className="text-[#7DD3FC] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
               >
-                Đại sảnh Vinh danh →
+                Vinh danh →
               </button>
             </div>
 
             <div>
-              <div className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
+              <div className="font-display text-2xl font-extrabold text-white leading-tight">
                 {lvl.titleVi}
               </div>
-              <div className="flex items-center justify-between text-xs font-bold text-slate-300 mt-2.5 tabular-nums">
-                <span>Sao vinh quang đã đạt</span>
+              <div className="flex items-center justify-between text-sm font-bold text-slate-200 mt-2.5 tabular-nums">
+                <span>Sao vinh quang</span>
                 <span className="text-[#FBBF24] font-extrabold inline-flex items-center gap-1">
-                  {totalStars} / {maxOfficialStars} <Star className="w-3.5 h-3.5 fill-[#FBBF24]" />
+                  {totalStars} / {maxOfficialStars} <Star className="w-4 h-4 fill-[#FBBF24]" />
                 </span>
               </div>
-              <div className="h-2.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
+              <div className="h-3 rounded-full bg-white/12 overflow-hidden mt-2">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#22C55E] via-[#FBBF24] to-[#38BDF8] transition-all duration-300"
                   style={{ width: `${Math.max(4, starPercent)}%` }}
@@ -402,7 +394,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               </div>
             </div>
 
-            {/* 2 Dark Stat Tiles */}
+            {/* 2 Clean Stat Tiles */}
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -410,10 +402,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   soundService.playClick();
                   onNavigate({ page: 'official-review' });
                 }}
-                className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-3 text-left transition-colors cursor-pointer"
+                className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 p-3.5 text-left transition-colors cursor-pointer"
               >
-                <div className="text-xs font-semibold text-slate-300">Phần đã hoàn thành</div>
-                <div className="font-display text-xl font-extrabold text-white tabular-nums mt-0.5">
+                <div className="text-sm font-semibold text-slate-200">Đề cương</div>
+                <div className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
                   {completedPartsCount}/{OFFICIAL_PARTS.length}
                 </div>
               </button>
@@ -423,33 +415,40 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   soundService.playClick();
                   onNavigate({ page: 'mistakes' });
                 }}
-                className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 p-3 text-left transition-colors cursor-pointer"
+                className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 p-3.5 text-left transition-colors cursor-pointer"
               >
-                <div className="text-xs font-semibold text-slate-300">Câu cần rèn lại</div>
-                <div className="font-display text-xl font-extrabold text-white tabular-nums mt-0.5">
+                <div className="text-sm font-semibold text-slate-200">Câu cần ôn</div>
+                <div className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
                   {unresolvedMistakesCount} <span className="text-sm font-bold text-slate-300">câu</span>
                 </div>
               </button>
             </div>
           </div>
 
-          {/* Pet Companion Dialogue Box */}
-          <div className="rounded-2xl bg-white/[0.06] border border-white/12 p-3.5 flex items-center gap-3">
+          {/* Clickable Pet Companion Box */}
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'avatar-pet' });
+            }}
+            className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 p-3.5 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+          >
             <PetBadge
               petId={progress.petId}
               petAccessoryId={progress.petAccessoryId}
-              size={52}
+              size={58}
               mood="idle"
             />
             <div className="min-w-0">
-              <div className="text-xs font-extrabold text-[#38BDF8]">
-                Thú cưng đồng hành · Level {lvl.level}
+              <div className="text-sm font-extrabold text-[#7DD3FC]">
+                Thú cưng đồng hành · Cấp {lvl.level}
               </div>
-              <p className="text-xs font-semibold text-slate-200 leading-snug mt-0.5">
-                Chào Chiến binh! Chọn một Hòn đảo bên dưới để bắt đầu hành trình chinh phục Tiếng Anh 4 nhé!
+              <p className="text-sm font-semibold text-slate-100 leading-snug mt-0.5">
+                Chọn một Hòn đảo bên dưới để bắt đầu học ngay nhé!
               </p>
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
@@ -560,10 +559,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               </div>
 
               {/* Clean White Card Body */}
-              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold text-slate-800">{card.statsLine}</div>
-                  <p className="text-sm font-medium text-slate-600 leading-relaxed line-clamp-2">
+              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="text-sm font-extrabold text-slate-800">{card.statsLine}</div>
+                  <p className="text-[15px] font-medium text-slate-600 leading-relaxed line-clamp-2">
                     {card.description}
                   </p>
                 </div>
@@ -571,11 +570,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                 <div className="space-y-3 pt-3 border-t border-slate-100">
                   {/* Progress Bar */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-bold">
+                    <div className="flex items-center justify-between text-sm font-bold">
                       <span className="text-slate-700">Tiến độ</span>
-                      <span className="text-slate-800 tabular-nums">{card.progressPercent}%</span>
+                      <span className="text-slate-900 tabular-nums">{card.progressPercent}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${card.progressBarColor}`}
                         style={{ width: `${card.progressPercent}%` }}
@@ -584,7 +583,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   </div>
 
                   {/* Card Footer Action Row */}
-                  <div className="flex items-center justify-between gap-2 pt-0.5 text-xs sm:text-sm font-extrabold">
+                  <div className="flex items-center justify-between gap-2 pt-1 text-sm font-extrabold">
                     {card.mistakesCount && card.mistakesCount > 0 ? (
                       <button
                         type="button"
@@ -593,13 +592,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                           soundService.playClick();
                           onNavigate({ page: 'mistakes' });
                         }}
-                        className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
+                        <RotateCcw className="w-4 h-4" />
                         Ôn {card.mistakesCount} câu sai
                       </button>
                     ) : (
-                      <span className="text-xs font-semibold text-slate-500 truncate">
+                      <span className="text-sm font-semibold text-slate-500 truncate">
                         {card.footerLeftText}
                       </span>
                     )}
@@ -618,19 +617,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
         </div>
       </section>
 
-      {/* COMPACT DAILY QUEST STRIP */}
-      <section className="rounded-3xl bg-white border border-[#DCE7F5] shadow-[0_6px_20px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-              <Award className="w-5 h-5" />
+      {/* ZONE 3A: DAILY QUESTS */}
+      <section className="quest-card p-6 sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+              <Award className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">
                 Nhiệm vụ hôm nay
               </h2>
-              <p className="text-xs font-semibold text-slate-500">
-                Hoàn thành để nhận thêm XP, Vàng và Ngọc nâng cấp Chiến binh
+              <p className="text-sm font-semibold text-slate-600">
+                Hoàn thành mỗi ngày để nhận thêm XP, Vàng và Ngọc nâng cấp Chiến binh
               </p>
             </div>
           </div>
@@ -640,51 +639,53 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               soundService.playClick();
               onNavigate({ page: 'hall-of-fame' });
             }}
-            className="text-xs sm:text-sm font-extrabold text-[#0284C7] hover:underline cursor-pointer"
+            className="text-sm font-extrabold text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
           >
             Xem tất cả huy hiệu →
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {dailyQuests.map((q) => {
             const claimed = progress.dailyQuest.claimedIds.includes(q.id);
             const ready = q.current >= q.target && !claimed;
             return (
               <div
                 key={q.id}
-                className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 flex flex-col justify-between gap-2.5"
+                className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 flex flex-col justify-between gap-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                  <span className="text-[15px] font-bold text-slate-800 leading-snug">
                     {q.title}
                   </span>
-                  <span className="text-xs font-extrabold text-[#0284C7] tabular-nums shrink-0">
+                  <span className="text-sm font-extrabold text-[#0284C7] tabular-nums shrink-0">
                     {q.current}/{q.target}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-emerald-500 transition-all"
                       style={{ width: `${Math.round((q.current / q.target) * 100)}%` }}
                     />
                   </div>
                   {claimed ? (
-                    <span className="text-xs font-extrabold text-emerald-600 inline-flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="text-sm font-extrabold text-emerald-600 inline-flex items-center gap-1 shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
                       Đã nhận
                     </span>
                   ) : ready ? (
                     <button
                       type="button"
                       onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
-                      className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       Nhận +{q.xp} XP
                     </button>
                   ) : (
-                    <span className="text-xs font-bold text-slate-500 shrink-0">+{q.xp} XP</span>
+                    <span className="text-sm font-bold text-slate-600 shrink-0 tabular-nums">
+                      +{q.xp} XP
+                    </span>
                   )}
                 </div>
               </div>
@@ -693,54 +694,108 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
         </div>
       </section>
 
-      {/* SECTION 2: SUPPORTING TOOLS & PROFILE */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <div className="text-xs sm:text-sm font-extrabold text-[#0284C7] tracking-wide">
-              Khu vực 2 · Công cụ Ôn luyện & Hồ sơ Chiến binh
+      {/* ZONE 3B: SCIENTIFICALLY GROUPED STUDY & PROFILE TOOLS */}
+      <section className="space-y-8">
+        {/* Sub-group 1: Ôn luyện & Tra cứu */}
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <div className="text-sm font-extrabold text-[#0284C7]">
+                Ôn luyện chuyên sâu & Tra cứu nhanh
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
+                Rèn kỹ năng và sửa lỗi sai
+              </h2>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Rèn kỹ năng chuyên sâu & Theo dõi tiến bộ
-            </h2>
+            <span className="text-sm font-semibold text-slate-500">
+              Chọn đúng kỹ năng em muốn củng cố
+            </span>
           </div>
-          <div className="text-xs sm:text-sm font-bold text-slate-500">
-            Lưu tiến độ tự động trên máy · Không cần đăng nhập
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {studyTools.map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onNavigate(tool.route);
+                }}
+                className="quest-card-interactive p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+              >
+                <div className="flex items-start gap-4">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tool.iconBg}`}
+                  >
+                    {tool.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-extrabold text-slate-900 leading-snug">
+                      {tool.title}
+                    </h3>
+                    <div className="text-sm font-bold text-[#0284C7] mt-0.5">{tool.meta}</div>
+                  </div>
+                </div>
+                <p className="text-[15px] font-medium text-slate-600 leading-relaxed">
+                  {tool.description}
+                </p>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-sm font-extrabold text-slate-700 group-hover:text-[#0284C7]">
+                  Mở ngay <ArrowRight className="w-4 h-4 ml-1" />
+                </div>
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {supportTools.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate(tool.route);
-              }}
-              className="quest-card-interactive p-5 text-left flex flex-col justify-between gap-3.5 cursor-pointer group"
-            >
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tool.iconBg}`}
-                >
-                  {tool.icon}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-extrabold text-slate-900 leading-snug">
-                    {tool.title}
-                  </h3>
-                  <div className="text-xs font-bold text-[#0284C7] mt-0.5">{tool.meta}</div>
-                </div>
+        {/* Sub-group 2: Hồ sơ, Báo cáo & Cài đặt */}
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <div className="text-sm font-extrabold text-[#0284C7]">
+                Góc cá nhân & Cài đặt hiển thị
               </div>
-              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-                {tool.description}
-              </p>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end text-xs font-extrabold text-slate-700 group-hover:text-[#0284C7]">
-                Truy cập <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </div>
-            </button>
-          ))}
+              <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
+                Hồ sơ Chiến binh, Báo cáo & Bảo vệ mắt
+              </h2>
+            </div>
+            <span className="text-sm font-semibold text-slate-500">
+              Tự động lưu trên máy · Không cần tài khoản
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {profileTools.map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onNavigate(tool.route);
+                }}
+                className="quest-card-interactive p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+              >
+                <div className="flex items-start gap-4">
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tool.iconBg}`}
+                  >
+                    {tool.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-extrabold text-slate-900 leading-snug">
+                      {tool.title}
+                    </h3>
+                    <div className="text-sm font-bold text-[#0284C7] mt-0.5">{tool.meta}</div>
+                  </div>
+                </div>
+                <p className="text-[15px] font-medium text-slate-600 leading-relaxed">
+                  {tool.description}
+                </p>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-sm font-extrabold text-slate-700 group-hover:text-[#0284C7]">
+                  Truy cập <ArrowRight className="w-4 h-4 ml-1" />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
     </div>

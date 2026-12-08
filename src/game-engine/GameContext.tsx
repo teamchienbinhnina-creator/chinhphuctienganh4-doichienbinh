@@ -132,11 +132,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     soundService.updateSettings(settings);
-    if (settings.reducedMotion) {
-      document.documentElement.classList.add('reduced-motion');
-    } else {
-      document.documentElement.classList.remove('reduced-motion');
-    }
+    const root = document.documentElement;
+    root.classList.toggle('reduced-motion', Boolean(settings.reducedMotion));
+    root.classList.toggle('eye-comfort', Boolean(settings.eyeComfort));
+    root.classList.remove('font-scale-normal', 'font-scale-large', 'font-scale-xlarge');
+    const scale = settings.fontScale || 'large';
+    root.classList.add(`font-scale-${scale}`);
   }, [settings]);
 
   useEffect(() => {

@@ -245,6 +245,8 @@ export interface AppSettings {
   reducedMotion: boolean;
   voiceAccent: 'en-GB' | 'en-US';
   speechRate: number; // 0.75..1.15
+  fontScale?: 'normal' | 'large' | 'xlarge';
+  eyeComfort?: boolean;
 }
 
 export interface QuestionAttempt {
