@@ -64,3 +64,50 @@ export function getSimilarExtendedQuestions(
     .slice(0, limit)
     .map((entry) => entry.question);
 }
+
+/**
+ * Selects up to `limit` questions (10 / 20 / 30 / 'all') while keeping questions
+ * that share a reading `passageId` grouped in logical order so students never face
+ * scrambled passage items.
+ */
+export function selectExtendedSessionQuestions(
+  pool: QuestionItem[],
+  limit: number | 'all',
+  shuffle: boolean
+): QuestionItem[] {
+  if (pool.length === 0) return [];
+
+  // Group into atomic blocks: passage blocks stay ordered internally; standalone items are singletons
+  const blocks: QuestionItem[][] = [];
+  const passageMap = new Map<string, QuestionItem[]>();
+
+  for (const q of pool) {
+    if (q.passageId) {
+      const existing = passageMap.get(q.passageId);
+      if (existing) {
+        existing.push(q);
+      } else {
+        const arr = [q];
+        passageMap.set(q.passageId, arr);
+        blocks.push(arr);
+      }
+    } else {
+      blocks.push([q]);
+    }
+  }
+
+  const orderedBlocks = [...blocks];
+  if (shuffle) {
+    for (let i = orderedBlocks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [orderedBlocks[i], orderedBlocks[j]] = [orderedBlocks[j], orderedBlocks[i]];
+    }
+  }
+
+  const flattened = orderedBlocks.flat();
+  if (limit === 'all' || flattened.length <= limit) {
+    return flattened;
+  }
+  return flattened.slice(0, limit);
+}
+

@@ -615,6 +615,23 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   </div>
                 )}
 
+                {currentQuestion.audioScript && (
+                  <div className="p-3 rounded-xl bg-white/85 border border-sky-200 flex items-center justify-between gap-3 text-sm">
+                    <div>
+                      <span className="font-extrabold text-[#0284C7]">Lời thoại bài nghe: </span>
+                      <span className="font-semibold text-slate-800">{currentQuestion.audioScript}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => soundService.speakEnglish(currentQuestion.audioScript!, 0.9)}
+                      className="w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+                      title="Nghe lại lời thoại"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex items-start gap-2 text-sm md:text-base font-semibold text-slate-800 pt-1">
                   <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5" />
                   <span>{currentQuestion.explanationVi}</span>

@@ -99,6 +99,15 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       route: { page: 'extended-practice' } as AppRoute,
     },
     {
+      id: 'interactive-lab',
+      title: 'Mô phỏng tương tác (10 Labs)',
+      enSubtitle: 'Interactive Learning · Phase 4',
+      meta: 'Đồng hồ, Tàu ghép câu, Thời khóa biểu, Tiệc sinh nhật, Nghe & Nói',
+      accent: 'from-[#EC4899] to-[#BE185D]',
+      icon: <Headphones className="w-7 h-7 text-white" />,
+      route: { page: 'interactive-lab' } as AppRoute,
+    },
+    {
       id: 'adventure-map',
       title: 'Bản đồ khám phá 10 Unit',
       enSubtitle: 'Adventure Map · Floating Islands',
@@ -170,20 +179,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     {
       id: 'mock-test',
       title: 'Thi thử học kỳ',
-      subtitle: 'Mock Test · Phase 4',
-      phase: 'Phase 4',
+      subtitle: 'Mock Test · Phase 5',
+      phase: 'Phase 5',
       descriptionVi:
-        'Bao gồm Quick Test (10 câu), Mini Test (20 câu), Full Test (30–40 câu), đồng hồ đếm giờ, đánh dấu câu xem lại và chấm điểm sau khi nộp bài. Đang được triển khai sau khi nhập đầy đủ 25 Part ở Phase 2.',
+        'Bao gồm Quick Test (10 câu), Mini Test (20 câu), Full Test (30–40 câu), đồng hồ đếm giờ, đánh dấu câu xem lại và chấm điểm sau khi nộp bài.',
       icon: <ClipboardCheck className="w-6 h-6 text-slate-600" />,
-    },
-    {
-      id: 'listening-speaking',
-      title: 'Nghe & Nói',
-      subtitle: 'Listening & Speaking · Phase 4',
-      phase: 'Phase 4',
-      descriptionVi:
-        'Các bài Listen and tick/number/choose/write, Phonics và Speaking Cards sử dụng giọng đọc chuẩn English UK/US. Không thu âm hay gửi giọng nói lên máy chủ.',
-      icon: <Headphones className="w-6 h-6 text-slate-600" />,
     },
     {
       id: 'hall-of-fame',
@@ -407,7 +407,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
             </p>
           </div>
           <div className="text-xs font-bold text-slate-500 tabular-nums">
-            Phase 3 · 25/25 Part Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length} câu) + {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng SGK
+            Phase 4 · 25/25 Part Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length} câu) + {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng + 10 Mô phỏng tương tác
           </div>
         </div>
 
@@ -447,14 +447,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       <section className="space-y-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-800">
-            Các khu vực mở rộng theo lộ trình (Phase 4 – Phase 6)
+            Các khu vực mở rộng theo lộ trình (Phase 5 – Phase 6)
           </h2>
           <p className="text-sm text-slate-500 font-semibold">
             Các chế độ nâng cao này thuộc các giai đoạn tiếp theo. Nhấn vào từng thẻ để xem kế hoạch triển khai chi tiết.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {upcomingFeatures.map((item) => (
             <button
               key={item.id}
@@ -510,7 +510,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               {upcomingModal.descriptionVi}
             </p>
             <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900">
-              Ở Phase 3 hiện tại, bạn đã có trọn bộ 25 Part Đề cương chính thức, Ngân hàng Mở rộng SGK Global Success 4 ({EXTENDED_BANK_STATUS.totalApproved} câu + {EXTENDED_BANK_STATUS.totalPassages} bài đọc), Bản đồ 10 Unit, Từ vựng kèm IPA & Phonics và Sổ tay câu sai thích ứng!
+              Ở Phase 4 hiện tại, bạn đã có trọn bộ 25 Part Đề cương chính thức, Ngân hàng Mở rộng SGK Global Success 4 ({EXTENDED_BANK_STATUS.totalApproved} câu + {EXTENDED_BANK_STATUS.totalPassages} bài đọc), 10 Mô phỏng tương tác (Interactive Labs), Bản đồ 10 Unit, Từ vựng kèm IPA & Phonics và Sổ tay câu sai thích ứng!
             </div>
             <button
               type="button"

@@ -83,6 +83,47 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     });
   }, [extendedAttempts]);
 
+  const extendedByUnit = useMemo(() => {
+    const correctIds = new Set(
+      extendedAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)
+    );
+    const groups = [
+      ...UNITS_DATA.map((u) => ({ id: u.id, label: `U${u.number}` })),
+      { id: 'review', label: 'Rev' },
+    ];
+    return groups.map((g) => {
+      const inUnit = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === g.id);
+      const done = inUnit.filter((q) => correctIds.has(q.id)).length;
+      return { ...g, total: inUnit.length, done };
+    });
+  }, [extendedAttempts]);
+
+  const extendedListeningCount = useMemo(
+    () =>
+      APPROVED_EXTENDED_QUESTIONS.filter(
+        (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
+      ).length,
+    []
+  );
+
+  const interactiveLabStats = useMemo(() => {
+    const simAttempts = progress.attemptsHistory.filter((a) => a.questionId.startsWith('sim-'));
+    const simCorrect = simAttempts.filter((a) => a.isCorrect).length;
+    const simAccuracy =
+      simAttempts.length > 0 ? Math.round((simCorrect / simAttempts.length) * 100) : null;
+    const speakingDone = progress.awardedEventIds.filter((id) => id.startsWith('sim-speak-')).length;
+    const flashcardUnits = progress.awardedEventIds.filter((id) =>
+      id.startsWith('sim-flashcards-')
+    ).length;
+    return {
+      attempts: simAttempts.length,
+      correct: simCorrect,
+      accuracy: simAccuracy,
+      speakingDone,
+      flashcardUnits,
+    };
+  }, [progress.attemptsHistory, progress.awardedEventIds]);
+
   const completedPartsCount = useMemo(
     () => Object.values(progress.partProgress).filter((p) => p.status === 'COMPLETED').length,
     [progress.partProgress]
@@ -234,7 +275,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
-              {EXTENDED_BANK_STATUS.totalPassages} bài đọc SGK · 10 Unit + Review 1–2
+              {EXTENDED_BANK_STATUS.totalPassages} bài đọc · {extendedListeningCount} câu Nghe · 10 Unit + Review
             </div>
           </div>
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
@@ -252,7 +293,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {extendedAttempts.length > 0 ? `${extendedAccuracy}%` : '—'}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
-              Thành thạo {extendedMasteredCount}/{EXTENDED_BANK_STATUS.totalApproved} câu
+              Đã chinh phục {extendedMasteredCount}/{EXTENDED_BANK_STATUS.totalApproved} câu
             </div>
           </div>
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100 space-y-1">
@@ -270,6 +311,66 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Compact per-unit breakdown for Extended Bank */}
+        <div className="pt-1 space-y-2">
+          <div className="text-xs font-extrabold text-slate-600">
+            Phân bổ & tiến độ Ngân hàng Mở rộng theo Unit (30 câu/Unit + 30 câu Review):
+          </div>
+          <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
+            {extendedByUnit.map((item) => {
+              const isDone = item.total > 0 && item.done >= item.total;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    onNavigate({ page: 'extended-practice', unitId: item.id });
+                  }}
+                  className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-transform hover:scale-105 ${
+                    isDone
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                      : item.done > 0
+                        ? 'bg-purple-50 border-purple-300 text-purple-800'
+                        : 'bg-white border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <div className="font-display font-extrabold text-xs">{item.label}</div>
+                  <div className="text-[11px] font-bold tabular-nums">
+                    {item.done}/{item.total}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Phase 4 Interactive Learning Summary Strip */}
+        <div className="pt-3 border-t border-purple-200/70 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-extrabold text-[#7C3AED]">
+              MÔ PHỎNG TƯƠNG TÁC (10 INTERACTIVE LABS · PHASE 4)
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
+              Nhiệm vụ mô phỏng: {interactiveLabStats.attempts} lượt (
+              {interactiveLabStats.accuracy !== null ? `${interactiveLabStats.accuracy}% đúng` : 'chưa làm'}) ·
+              Luyện nói: {interactiveLabStats.speakingDone}/10 Unit · Flashcards đạt chuẩn:{' '}
+              {interactiveLabStats.flashcardUnits}/10 Unit
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'interactive-lab' });
+            }}
+            className="btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
+          >
+            <Play className="w-3.5 h-3.5" />
+            Mở 10 Mô phỏng tương tác
+          </button>
         </div>
       </section>
 

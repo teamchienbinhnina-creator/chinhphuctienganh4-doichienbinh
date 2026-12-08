@@ -327,10 +327,23 @@ export interface PlayerProgressData {
   updatedAt: number;
 }
 
+export type SimulationId =
+  | 'time-workshop'
+  | 'sentence-train'
+  | 'word-builder'
+  | 'grammar-detective'
+  | 'timetable-builder'
+  | 'birthday-party'
+  | 'build-your-school'
+  | 'holiday-adventure'
+  | 'vocab-flashcards'
+  | 'listening-speaking';
+
 export type AppRoute =
   | { page: 'hub' }
   | { page: 'official-review' }
   | { page: 'extended-practice'; unitId?: string; difficulty?: DifficultyLevel }
+  | { page: 'interactive-lab'; simId?: SimulationId }
   | { page: 'adventure-map'; selectedUnitId?: string }
   | { page: 'skill-training'; selectedType?: QuestionType }
   | { page: 'vocab-grammar'; unitId?: string }
@@ -351,8 +364,10 @@ export type AppRoute =
       returnTo:
         | 'official-review'
         | 'extended-practice'
+        | 'interactive-lab'
         | 'adventure-map'
         | 'skill-training'
         | 'mistakes'
         | 'hub';
     };
+

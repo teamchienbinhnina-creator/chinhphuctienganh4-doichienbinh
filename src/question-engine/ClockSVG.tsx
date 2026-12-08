@@ -94,23 +94,45 @@ export const ClockSVG: React.FC<ClockSVGProps> = ({
     onChange(nextHour, nextMin);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!interactive || disabled) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepMinute(5);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepMinute(-5);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      stepHour(1);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      stepHour(-1);
+    }
+  };
+
   const numbers = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="relative flex items-center justify-center rounded-full bg-gradient-to-b from-sky-100 to-sky-200 p-3 shadow-md border-4 border-[#38BDF8]">
+      <div className="relative max-w-full flex items-center justify-center rounded-full bg-gradient-to-b from-sky-100 to-sky-200 p-3 shadow-md border-4 border-[#38BDF8]">
         <svg
           ref={svgRef}
           width={size}
           height={size}
           viewBox="0 0 220 220"
-          role="img"
-          aria-label={`Analog clock showing ${displayHour}:${String(displayMinute).padStart(2, '0')}`}
+          role={interactive ? 'slider' : 'img'}
+          tabIndex={interactive && !disabled ? 0 : undefined}
+          aria-label={`Đồng hồ kim đang chỉ ${displayHour}:${String(displayMinute).padStart(2, '0')}. Dùng mũi tên Lên/Xuống chỉnh giờ, Trái/Phải chỉnh phút.`}
+          aria-valuetext={`${displayHour}:${String(displayMinute).padStart(2, '0')}`}
+          onKeyDown={handleKeyDown}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`select-none touch-none ${interactive && !disabled ? 'cursor-pointer' : ''}`}
+          className={`max-w-full h-auto select-none touch-none rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7C3AED] ${
+            interactive && !disabled ? 'cursor-pointer' : ''
+          }`}
         >
           {/* Clock face */}
           <circle cx="110" cy="110" r="102" fill="#FFFFFF" stroke="#0284C7" strokeWidth="5" />

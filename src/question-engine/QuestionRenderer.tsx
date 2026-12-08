@@ -1,5 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Eraser, RotateCcw, Trash2, Undo2, Volume2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Eraser,
+  Gauge,
+  Headphones,
+  RotateCcw,
+  Trash2,
+  Undo2,
+  Volume2,
+  X,
+} from 'lucide-react';
 import type { QuestionItem, QuestionOption } from '../types/curriculum';
 import type { ClockAnswerValue, ErrorCorrectionAnswerValue, GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
@@ -46,13 +57,17 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return [...ordered, ...missing];
   }, [question.options, optionOrder]);
 
-  // Keyboard shortcuts A/B/C/D for Multiple Choice (disabled when typing inside inputs)
+  // Keyboard shortcuts A/B/C/D for Multiple Choice & Listening Choice (disabled when typing inside inputs)
   useEffect(() => {
     if (
       locked ||
-      !['MultipleChoice', 'MultipleAcceptedChoice', 'TrueFalse', 'ReadingTrueFalse'].includes(
-        question.questionType
-      )
+      ![
+        'MultipleChoice',
+        'MultipleAcceptedChoice',
+        'TrueFalse',
+        'ReadingTrueFalse',
+        'ListeningChoice',
+      ].includes(question.questionType)
     ) {
       return;
     }
@@ -76,16 +91,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [locked, question.questionType, orderedOptions, onChange, value, onTriggerCheck]);
 
-  // ===================== 1. MULTIPLE CHOICE / TRUE-FALSE (TICK/CROSS) =====================
+  // ===================== 1. MULTIPLE CHOICE / TRUE-FALSE / LISTENING CHOICE =====================
   if (
     question.questionType === 'MultipleChoice' ||
     question.questionType === 'MultipleAcceptedChoice' ||
     question.questionType === 'TrueFalse' ||
-    question.questionType === 'ReadingTrueFalse'
+    question.questionType === 'ReadingTrueFalse' ||
+    question.questionType === 'ListeningChoice'
   ) {
     const selectedId = typeof value === 'string' ? value : '';
     const correctIds = question.correctOptionIds || [];
     const isTickCross = question.questionType === 'TrueFalse';
+    const isListening = question.questionType === 'ListeningChoice';
 
     return (
       <div className="space-y-5">
@@ -97,19 +114,58 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
+        {isListening && question.audioScript && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                <Headphones className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-slate-900">
+                  Bài nghe Tiếng Anh (Nhấn để nghe lại không giới hạn)
+                </div>
+                <div className="text-xs font-semibold text-slate-600">
+                  Lời thoại chỉ hiển thị sau khi bạn kiểm tra đáp án để rèn kỹ năng nghe thật.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
+                className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+              >
+                <Volume2 className="w-4 h-4" />
+                Nghe chuẩn
+              </button>
+              <button
+                type="button"
+                onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
+                className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+                title="Nghe chậm 0.78x"
+              >
+                <Gauge className="w-4 h-4 text-[#7C3AED]" />
+                Nghe chậm
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex items-start justify-between gap-3">
           <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
             {question.questionText}
           </p>
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-            className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center transition-colors cursor-pointer"
-            title="Nghe đọc câu hỏi"
-            aria-label="Nghe đọc câu hỏi"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
+          {!isListening && (
+            <button
+              type="button"
+              onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
+              className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center transition-colors cursor-pointer"
+              title="Nghe đọc câu hỏi"
+              aria-label="Nghe đọc câu hỏi"
+            >
+              <Volume2 className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -501,6 +557,73 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
             />
           )}
+        </div>
+      </div>
+    );
+  }
+
+  // ===================== 14B. LISTENING DICTATION (Nghe và điền từ / viết câu) =====================
+  if (question.questionType === 'ListeningDictation') {
+    const textVal = typeof value === 'string' ? value : '';
+    return (
+      <div className="space-y-5">
+        {question.audioScript && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                <Headphones className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-slate-900">
+                  Nghe và điền thông tin còn thiếu
+                </div>
+                <div className="text-xs font-semibold text-slate-600">
+                  Nhấn &ldquo;Nghe chuẩn&rdquo; hoặc &ldquo;Nghe chậm&rdquo; rồi gõ từ nghe được vào ô bên dưới.
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
+                className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+              >
+                <Volume2 className="w-4 h-4" />
+                Nghe chuẩn
+              </button>
+              <button
+                type="button"
+                onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
+                className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+              >
+                <Gauge className="w-4 h-4 text-[#7C3AED]" />
+                Nghe chậm
+              </button>
+            </div>
+          </div>
+        )}
+
+        <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
+          {question.questionText}
+        </p>
+
+        <div className="space-y-2">
+          <label className="block text-sm font-bold text-slate-600">
+            Nhập từ / cụm từ nghe được vào chỗ trống:
+          </label>
+          <input
+            type="text"
+            disabled={locked}
+            value={textVal}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                onTriggerCheck();
+              }
+            }}
+            placeholder="Nhập đáp án nghe được..."
+            className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+          />
         </div>
       </div>
     );

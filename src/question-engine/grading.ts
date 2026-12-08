@@ -80,6 +80,7 @@ export function hasValidAnswer(question: QuestionItem, answer: unknown): boolean
     case 'MultipleAcceptedChoice':
     case 'TrueFalse':
     case 'ReadingTrueFalse':
+    case 'ListeningChoice':
       return typeof answer === 'string' && answer.trim().length > 0;
 
     case 'LetterReorder':
@@ -110,6 +111,7 @@ export function hasValidAnswer(question: QuestionItem, answer: unknown): boolean
     case 'ReadingComprehension':
     case 'WordBankCompletion':
     case 'WordForm':
+    case 'ListeningDictation':
       return typeof answer === 'string' && answer.trim().length > 0;
 
     case 'ClockSetting': {
@@ -149,7 +151,8 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
     case 'MultipleChoice':
     case 'MultipleAcceptedChoice':
     case 'TrueFalse':
-    case 'ReadingTrueFalse': {
+    case 'ReadingTrueFalse':
+    case 'ListeningChoice': {
       const selectedId = String(answer || '');
       const correctIds = question.correctOptionIds || [];
       const isCorrect = correctIds.includes(selectedId);
@@ -296,7 +299,8 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
 
     case 'ImageCompletion':
     case 'Translation':
-    case 'ClockReading': {
+    case 'ClockReading':
+    case 'ListeningDictation': {
       const raw = normalizeApostrophesAndSpaces(String(answer || ''));
       const normStudent = normalizeForContentComparison(raw);
       const accepted = question.acceptedAnswers || [];

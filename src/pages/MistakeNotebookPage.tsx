@@ -166,7 +166,9 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                     <span>
                       {q.sourceType === 'OFFICIAL_OUTLINE'
                         ? `Đề cương · Part ${m.partNumber}`
-                        : `Mở rộng SGK · Level ${q.difficulty}`}
+                        : q.id.startsWith('sim-')
+                          ? `Mô phỏng · Interactive Lab`
+                          : `Mở rộng SGK · Level ${q.difficulty}`}
                     </span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>{unit ? `Unit ${unit.number} (${unit.title})` : 'Review SGK'}</span>

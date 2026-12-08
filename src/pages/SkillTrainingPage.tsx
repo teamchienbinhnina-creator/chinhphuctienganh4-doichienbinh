@@ -8,6 +8,7 @@ import {
   FileSearch,
   GitCompareArrows,
   Grid2x2Check,
+  Headphones,
   Image as ImageIcon,
   Languages,
   Layers,
@@ -39,10 +40,22 @@ interface SkillCategory {
   icon: React.ReactNode;
   accent: string;
   includeReview?: boolean;
+  extendedOnly?: boolean;
   allowShuffle: boolean;
 }
 
 const SKILL_CATEGORIES: SkillCategory[] = [
+  {
+    id: 'listening-skills',
+    titleVi: 'Luyện Nghe & Chép chính tả',
+    enName: 'Listening Comprehension & Dictation (SGK Mở rộng)',
+    descriptionVi: 'Nghe giọng đọc chuẩn (1x hoặc chậm 0.78x) rồi chọn đáp án đúng hoặc gõ cụm từ nghe được, không lộ lời thoại trước khi kiểm tra.',
+    types: ['ListeningChoice', 'ListeningDictation'],
+    icon: <Headphones className="w-6 h-6 text-white" />,
+    accent: 'from-[#9333EA] to-[#6B21A8]',
+    extendedOnly: true,
+    allowShuffle: true,
+  },
   {
     id: 'letter-reorder',
     titleVi: 'Kéo thả chữ cái',
@@ -184,7 +197,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
   const visibleCategories = useMemo(
     () =>
       sourceBank === 'OFFICIAL'
-        ? SKILL_CATEGORIES
+        ? SKILL_CATEGORIES.filter((c) => !c.extendedOnly)
         : SKILL_CATEGORIES.filter((c) => !c.includeReview && c.id !== 'image-tasks'),
     [sourceBank]
   );

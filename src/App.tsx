@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { BarChart3, BookOpenCheck, Home, Layers, Map, Sparkles } from 'lucide-react';
+import { BarChart3, BookOpenCheck, Gamepad2, Home, Layers, Map, Sparkles } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
@@ -14,6 +14,7 @@ import { Footer } from './components/Footer';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfficialReviewPage } from './pages/OfficialReviewPage';
 import { ExtendedPracticePage } from './pages/ExtendedPracticePage';
+import { InteractiveLabPage } from './pages/InteractiveLabPage';
 import { AdventureMapPage } from './pages/AdventureMapPage';
 import { SkillTrainingPage } from './pages/SkillTrainingPage';
 import { VocabGrammarPage } from './pages/VocabGrammarPage';
@@ -61,6 +62,7 @@ const AppShell: React.FC = () => {
                 { page: 'hub', label: 'Trang chủ', icon: <Home className="w-3.5 h-3.5" /> },
                 { page: 'official-review', label: '25 Part', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
                 { page: 'extended-practice', label: 'Mở rộng SGK', icon: <Sparkles className="w-3.5 h-3.5" /> },
+                { page: 'interactive-lab', label: '10 Mô phỏng', icon: <Gamepad2 className="w-3.5 h-3.5" /> },
                 { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-3.5 h-3.5" /> },
                 { page: 'skill-training', label: 'Dạng bài', icon: <Layers className="w-3.5 h-3.5" /> },
                 { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-3.5 h-3.5" /> },
@@ -99,6 +101,9 @@ const AppShell: React.FC = () => {
             initialDifficulty={route.difficulty}
             onNavigate={navigate}
           />
+        )}
+        {route.page === 'interactive-lab' && (
+          <InteractiveLabPage initialSimId={route.simId} onNavigate={navigate} />
         )}
         {route.page === 'adventure-map' && (
           <AdventureMapPage initialUnitId={route.selectedUnitId} onNavigate={navigate} />

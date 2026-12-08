@@ -1,19 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
+  Award,
   BookOpen,
   Compass,
   Filter,
+  Headphones,
+  Layers,
   Play,
   Shuffle,
   Sparkles,
   Target,
+  Zap,
 } from 'lucide-react';
 import type { AppRoute, DifficultyLevel, QuestionType } from '../types/curriculum';
 import {
   APPROVED_EXTENDED_QUESTIONS,
   EXTENDED_BANK_STATUS,
   getSimilarExtendedQuestions,
+  selectExtendedSessionQuestions,
 } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
@@ -28,6 +34,7 @@ interface ExtendedPracticePageProps {
 
 type TypeGroupId =
   | 'all'
+  | 'listening'
   | 'phonics-mcq'
   | 'reorder'
   | 'reading'
@@ -36,10 +43,30 @@ type TypeGroupId =
   | 'fill-wordform'
   | 'challenge';
 
-type LearningStatusFilter = 'all' | 'unseen' | 'mistake' | 'mastered';
+type SkillTopicId =
+  | 'all'
+  | 'listening'
+  | 'phonics'
+  | 'vocab-spelling'
+  | 'grammar-wordform'
+  | 'reading'
+  | 'order-matching'
+  | 'clock'
+  | 'error-translation';
+
+type MasteryFilterId =
+  | 'all'
+  | 'unseen'
+  | 'mistake'
+  | 'not-mastered'
+  | 'learning'
+  | 'mastered';
+
+type SessionSizeOption = 10 | 20 | 30 | 'all';
 
 const TYPE_GROUPS: Array<{ id: TypeGroupId; label: string; types: QuestionType[] }> = [
   { id: 'all', label: 'Tất cả dạng bài', types: [] },
+  { id: 'listening', label: 'Luyện Nghe (Listening)', types: ['ListeningChoice', 'ListeningDictation'] },
   { id: 'phonics-mcq', label: 'Phonics & Trắc nghiệm', types: ['MultipleChoice', 'MultipleAcceptedChoice'] },
   { id: 'reorder', label: 'Sắp xếp chữ & câu', types: ['LetterReorder', 'WordReorder'] },
   {
@@ -53,11 +80,39 @@ const TYPE_GROUPS: Array<{ id: TypeGroupId; label: string; types: QuestionType[]
   { id: 'challenge', label: 'Sửa lỗi & Dịch câu', types: ['ErrorCorrection', 'Translation'] },
 ];
 
+const SKILL_TOPICS: Array<{ id: SkillTopicId; label: string; skills: string[] }> = [
+  { id: 'all', label: 'Tất cả chủ điểm', skills: [] },
+  { id: 'listening', label: 'Nghe hiểu', skills: ['listening'] },
+  { id: 'phonics', label: 'Ngữ âm (Phonics)', skills: ['phonics'] },
+  { id: 'vocab-spelling', label: 'Từ vựng & Chính tả', skills: ['vocabulary', 'spelling'] },
+  { id: 'grammar-wordform', label: 'Ngữ pháp & Dạng từ', skills: ['grammar', 'word-form', 'word-bank'] },
+  { id: 'reading', label: 'Đọc hiểu', skills: ['reading'] },
+  { id: 'order-matching', label: 'Ghép câu & Nối cặp', skills: ['sentence-order', 'matching'] },
+  { id: 'clock', label: 'Đọc & Kéo giờ', skills: ['clock'] },
+  { id: 'error-translation', label: 'Sửa lỗi & Dịch câu', skills: ['error-correction', 'translation'] },
+];
+
 const DIFFICULTY_OPTIONS: Array<{ id: 'all' | DifficultyLevel; label: string; sub: string }> = [
   { id: 'all', label: 'Tất cả độ khó', sub: 'Level 1–3' },
   { id: 1, label: 'Level 1 · Foundation', sub: 'Nhận biết & từ vựng' },
   { id: 2, label: 'Level 2 · Practice', sub: 'Vận dụng & đọc hiểu' },
   { id: 3, label: 'Level 3 · Challenge', sub: 'Sửa lỗi & viết câu' },
+];
+
+const MASTERY_OPTIONS: Array<{ id: MasteryFilterId; label: string; sub: string }> = [
+  { id: 'all', label: 'Tất cả câu', sub: 'Toàn bộ ngân hàng' },
+  { id: 'unseen', label: 'Câu chưa làm', sub: 'Chưa từng thử' },
+  { id: 'mistake', label: 'Câu đang sai', sub: 'Trong sổ tay lỗi' },
+  { id: 'not-mastered', label: 'Chưa thành thạo', sub: '0 lần đúng' },
+  { id: 'learning', label: 'Đang củng cố', sub: 'Đúng 1 lần' },
+  { id: 'mastered', label: 'Thành thạo vững', sub: 'Đúng ≥ 2 lần' },
+];
+
+const SESSION_SIZE_OPTIONS: Array<{ value: SessionSizeOption; label: string }> = [
+  { value: 10, label: '10 câu' },
+  { value: 20, label: '20 câu' },
+  { value: 30, label: '30 câu' },
+  { value: 'all', label: 'Tất cả' },
 ];
 
 export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
@@ -71,45 +126,108 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     initialDifficulty || 'all'
   );
   const [typeGroup, setTypeGroup] = useState<TypeGroupId>('all');
-  const [statusFilter, setStatusFilter] = useState<LearningStatusFilter>('all');
-  const [shuffleEnabled, setShuffleEnabled] = useState(false);
+  const [skillTopic, setSkillTopic] = useState<SkillTopicId>('all');
+  const [masteryFilter, setMasteryFilter] = useState<MasteryFilterId>('all');
+  const [sessionSize, setSessionSize] = useState<SessionSizeOption>(10);
+  const [shuffleEnabled, setShuffleEnabled] = useState(true);
+  const [quickMasteryTier, setQuickMasteryTier] = useState<'not-mastered' | 'learning' | 'mastered'>(
+    'not-mastered'
+  );
 
-  const extendedAttemptMap = useMemo(() => {
+  // Per-question attempt & mastery statistics (strictly EXTENDED_PRACTICE only)
+  const masteryStats = useMemo(() => {
     const seen = new Set<string>();
-    const mastered = new Set<string>();
+    const correctCount: Record<string, number> = {};
+    const unresolvedMistakes = new Set<string>();
+
     progress.attemptsHistory.forEach((a) => {
       if (a.sourceType === 'EXTENDED_PRACTICE') {
         seen.add(a.questionId);
-        if (a.isCorrect) mastered.add(a.questionId);
+        if (a.isCorrect) {
+          correctCount[a.questionId] = (correctCount[a.questionId] || 0) + 1;
+        }
       }
     });
-    return { seen, mastered };
-  }, [progress.attemptsHistory]);
+
+    const extendedIdSet = new Set(APPROVED_EXTENDED_QUESTIONS.map((q) => q.id));
+    Object.values(progress.mistakes).forEach((m) => {
+      if (!m.resolved && extendedIdSet.has(m.questionId)) {
+        unresolvedMistakes.add(m.questionId);
+      }
+    });
+
+    const unseenQuestions = APPROVED_EXTENDED_QUESTIONS.filter((q) => !seen.has(q.id));
+    const mistakeQuestions = APPROVED_EXTENDED_QUESTIONS.filter((q) =>
+      unresolvedMistakes.has(q.id)
+    );
+    const notMasteredQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+      (q) => (correctCount[q.id] || 0) === 0 || unresolvedMistakes.has(q.id)
+    );
+    const learningQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+      (q) => (correctCount[q.id] || 0) === 1 && !unresolvedMistakes.has(q.id)
+    );
+    const masteredStrongQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+      (q) => (correctCount[q.id] || 0) >= 2 && !unresolvedMistakes.has(q.id)
+    );
+    const answeredCorrectOnceOrMore = APPROVED_EXTENDED_QUESTIONS.filter(
+      (q) => (correctCount[q.id] || 0) >= 1
+    );
+    const listeningQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+      (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
+    );
+
+    return {
+      seen,
+      correctCount,
+      unresolvedMistakes,
+      unseenQuestions,
+      mistakeQuestions,
+      notMasteredQuestions,
+      learningQuestions,
+      masteredStrongQuestions,
+      answeredCorrectOnceOrMore,
+      listeningQuestions,
+    };
+  }, [progress.attemptsHistory, progress.mistakes]);
 
   const filteredQuestions = useMemo(() => {
     const groupDef = TYPE_GROUPS.find((g) => g.id === typeGroup);
+    const skillDef = SKILL_TOPICS.find((s) => s.id === skillTopic);
+
     return APPROVED_EXTENDED_QUESTIONS.filter((q) => {
       if (unitFilter !== 'all' && q.unitId !== unitFilter) return false;
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
       if (groupDef && groupDef.types.length > 0 && !groupDef.types.includes(q.questionType)) {
         return false;
       }
-      if (statusFilter === 'unseen' && extendedAttemptMap.seen.has(q.id)) return false;
-      if (statusFilter === 'mastered' && !extendedAttemptMap.mastered.has(q.id)) return false;
-      if (statusFilter === 'mistake') {
-        const m = progress.mistakes[q.id];
-        if (!m || m.resolved) return false;
+      if (skillDef && skillDef.skills.length > 0 && !skillDef.skills.includes(q.skillId)) {
+        return false;
       }
+
+      const cCount = masteryStats.correctCount[q.id] || 0;
+      const isMistake = masteryStats.unresolvedMistakes.has(q.id);
+
+      if (masteryFilter === 'unseen' && masteryStats.seen.has(q.id)) return false;
+      if (masteryFilter === 'mistake' && !isMistake) return false;
+      if (masteryFilter === 'not-mastered' && cCount > 0 && !isMistake) return false;
+      if (masteryFilter === 'learning' && (cCount !== 1 || isMistake)) return false;
+      if (masteryFilter === 'mastered' && (cCount < 2 || isMistake)) return false;
+
       return true;
     });
   }, [
     unitFilter,
     difficultyFilter,
     typeGroup,
-    statusFilter,
-    extendedAttemptMap,
-    progress.mistakes,
+    skillTopic,
+    masteryFilter,
+    masteryStats,
   ]);
+
+  const plannedCount =
+    sessionSize === 'all'
+      ? filteredQuestions.length
+      : Math.min(sessionSize, filteredQuestions.length);
 
   // Adaptive non-forcing recommendation based on unresolved mistakes across Official or Extended
   const adaptiveRecommendation = useMemo(() => {
@@ -120,11 +238,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
     if (unresolvedMistakeQuestions.length === 0) return null;
 
-    const similar = getSimilarExtendedQuestions(
-      unresolvedMistakeQuestions,
-      Array.from(extendedAttemptMap.mastered),
-      5
-    );
+    const alreadyStrongIds = masteryStats.masteredStrongQuestions.map((q) => q.id);
+    const similar = getSimilarExtendedQuestions(unresolvedMistakeQuestions, alreadyStrongIds, 5);
     if (similar.length === 0) return null;
 
     const unitNames = Array.from(
@@ -140,7 +255,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       questions: similar,
       unitSummary: unitNames.join(', '),
     };
-  }, [progress.mistakes, extendedAttemptMap.mastered]);
+  }, [progress.mistakes, masteryStats.masteredStrongQuestions]);
 
   const unitCards = useMemo(() => {
     const items = [
@@ -162,36 +277,71 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
     return items.map((item) => {
       const qs = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === item.id);
-      const masteredCount = qs.filter((q) => extendedAttemptMap.mastered.has(q.id)).length;
+      const correctOnceCount = qs.filter((q) => (masteryStats.correctCount[q.id] || 0) >= 1).length;
+      const listeningCount = qs.filter(
+        (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
+      ).length;
       return {
         ...item,
         questions: qs,
-        masteredCount,
+        correctOnceCount,
+        listeningCount,
       };
     });
-  }, [extendedAttemptMap.mastered]);
+  }, [masteryStats.correctCount]);
+
+  const launchPool = (
+    pool: typeof APPROVED_EXTENDED_QUESTIONS,
+    options: {
+      sessionKey: string;
+      title: string;
+      subtitle: string;
+      limit: SessionSizeOption;
+      shuffle: boolean;
+      forceRestart?: boolean;
+    }
+  ) => {
+    const picked = selectExtendedSessionQuestions(pool, options.limit, options.shuffle);
+    if (picked.length === 0) return;
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey: options.sessionKey,
+      title: options.title,
+      subtitle: `${options.subtitle} · ${picked.length} câu`,
+      sourceMode: 'EXTENDED',
+      questionIds: picked.map((q) => q.id),
+      forceRestart: options.forceRestart ?? true,
+      shuffleQuestions: false, // Already coherently ordered/shuffled by selectExtendedSessionQuestions
+      returnTo: 'extended-practice',
+    });
+  };
 
   const startFilteredSession = () => {
     if (filteredQuestions.length === 0) return;
-    soundService.playClick();
-    const hasReading = filteredQuestions.some((q) => Boolean(q.passageId));
-    onNavigate({
-      page: 'practice',
-      sessionKey: `ext-filter-${unitFilter}-${difficultyFilter}-${typeGroup}-${statusFilter}`,
+    launchPool(filteredQuestions, {
+      sessionKey: `ext-filter-${unitFilter}-${difficultyFilter}-${typeGroup}-${skillTopic}-${masteryFilter}-${sessionSize}-${Date.now()}`,
       title:
         unitFilter === 'all'
           ? 'Luyện mở rộng SGK Global Success 4'
           : unitFilter === 'review'
             ? 'Luyện mở rộng: Review 1 & 2 (SGK)'
             : `Luyện mở rộng: ${UNITS_DATA.find((u) => u.id === unitFilter)?.title || unitFilter}`,
-      subtitle: `Ngân hàng SGK mở rộng · ${filteredQuestions.length} câu đã chọn`,
-      sourceMode: 'EXTENDED',
-      questionIds: filteredQuestions.map((q) => q.id),
+      subtitle: 'Ngân hàng SGK mở rộng',
+      limit: sessionSize,
+      shuffle: shuffleEnabled,
       forceRestart: true,
-      shuffleQuestions: shuffleEnabled && !hasReading,
-      returnTo: 'extended-practice',
     });
   };
+
+  const quickMasteryPool =
+    quickMasteryTier === 'not-mastered'
+      ? masteryStats.notMasteredQuestions
+      : quickMasteryTier === 'learning'
+        ? masteryStats.learningQuestions
+        : masteryStats.masteredStrongQuestions;
+
+  const quickSizeLabel = sessionSize === 'all' ? 20 : sessionSize;
 
   return (
     <div className="max-w-7xl mx-auto space-y-7">
@@ -213,19 +363,244 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             Luyện Tập Mở Rộng – SGK Global Success 4
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold max-w-3xl">
-            Ngân hàng câu hỏi chuẩn hóa trực tiếp từ 83 trang SGK Tiếng Anh 4 Tập 1 (Phonics, Bài đọc, Đồng hồ, Nối câu, Sửa lỗi, Dịch câu). Tách biệt hoàn toàn với Đề cương 25 Part.
+            Ngân hàng câu hỏi kiểm duyệt bám sát SGK Tiếng Anh 4 Tập 1 (Nghe hiểu Listening, Phonics, Bài đọc mới, Đồng hồ, Nối câu, Sửa lỗi, Dịch câu). Tách biệt hoàn toàn với 25 Part Đề cương chính thức.
           </p>
         </div>
 
         <div className="text-left sm:text-right text-xs font-bold text-slate-600 tabular-nums space-y-0.5">
           <div className="text-[#7C3AED] font-extrabold text-sm">
-            {EXTENDED_BANK_STATUS.totalApproved} câu APPROVED · {EXTENDED_BANK_STATUS.totalPassages} bài đọc SGK
+            {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal} câu APPROVED · {EXTENDED_BANK_STATUS.totalPassages} bài đọc
           </div>
           <div>
-            Đã thành thạo {extendedAttemptMap.mastered.size}/{EXTENDED_BANK_STATUS.totalApproved} câu · Mục tiêu dài hạn {EXTENDED_BANK_STATUS.targetGoal} câu
+            Đã chinh phục {masteryStats.answeredCorrectOnceOrMore.length}/{EXTENDED_BANK_STATUS.totalApproved} câu · Thành thạo vững {masteryStats.masteredStrongQuestions.length} câu
           </div>
         </div>
       </div>
+
+      {/* Quick Practice Modes Strip (10 / 20 / 30 câu · Chưa làm · Câu sai · Theo độ thành thạo · Luyện Nghe) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
+            <Zap className="w-5 h-5 text-[#F59E0B]" />
+            Chế độ luyện nhanh theo mục tiêu
+          </h2>
+          <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border-2 border-slate-200">
+            <span className="text-xs font-extrabold text-slate-500 px-2">Số câu mỗi lượt:</span>
+            {SESSION_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={String(opt.value)}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setSessionSize(opt.value);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+                  sessionSize === opt.value
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'text-slate-700 hover:bg-purple-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Mode 1: Unseen questions */}
+          <div className="quest-card p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-extrabold text-[#0284C7]">
+                <span className="flex items-center gap-1.5">
+                  <Layers className="w-4 h-4" />
+                  CÂU CHƯA LÀM
+                </span>
+                <span className="tabular-nums">{masteryStats.unseenQuestions.length} câu</span>
+              </div>
+              <div className="font-display font-extrabold text-base text-slate-900">
+                Khám phá câu hỏi mới
+              </div>
+              <p className="text-xs font-semibold text-slate-600">
+                Ưu tiên các câu chưa từng thử qua tất cả 10 Unit & Review 1–2.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={masteryStats.unseenQuestions.length === 0}
+              onClick={() =>
+                launchPool(masteryStats.unseenQuestions, {
+                  sessionKey: `ext-unseen-${quickSizeLabel}-${Date.now()}`,
+                  title: 'Luyện câu chưa làm (Mở rộng SGK)',
+                  subtitle: 'Ưu tiên câu hỏi mới chưa thử',
+                  limit: sessionSize,
+                  shuffle: true,
+                })
+              }
+              className="btn-3d btn-3d-sky w-full py-2 text-xs whitespace-nowrap"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {masteryStats.unseenQuestions.length > 0
+                ? `Luyện ${Math.min(
+                    sessionSize === 'all' ? masteryStats.unseenQuestions.length : sessionSize,
+                    masteryStats.unseenQuestions.length
+                  )} câu chưa làm`
+                : 'Đã thử toàn bộ ngân hàng'}
+            </button>
+          </div>
+
+          {/* Mode 2: Extended mistakes */}
+          <div className="quest-card p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-extrabold text-rose-600">
+                <span className="flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4" />
+                  LUYỆN CÂU SAI
+                </span>
+                <span className="tabular-nums">{masteryStats.mistakeQuestions.length} câu</span>
+              </div>
+              <div className="font-display font-extrabold text-base text-slate-900">
+                Sửa dứt điểm lỗi Mở rộng
+              </div>
+              <p className="text-xs font-semibold text-slate-600">
+                Ôn lại ngay các câu làm sai thuộc ngân hàng Mở rộng SGK.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={masteryStats.mistakeQuestions.length === 0}
+              onClick={() =>
+                launchPool(masteryStats.mistakeQuestions, {
+                  sessionKey: `ext-mistakes-${Date.now()}`,
+                  title: 'Luyện câu sai (Mở rộng SGK)',
+                  subtitle: 'Ôn tập các câu cần sửa lỗi',
+                  limit: sessionSize,
+                  shuffle: true,
+                })
+              }
+              className="btn-3d btn-3d-orange w-full py-2 text-xs whitespace-nowrap"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {masteryStats.mistakeQuestions.length > 0
+                ? `Ôn ngay ${Math.min(
+                    sessionSize === 'all' ? masteryStats.mistakeQuestions.length : sessionSize,
+                    masteryStats.mistakeQuestions.length
+                  )} câu sai`
+                : 'Chưa có lỗi sai Mở rộng'}
+            </button>
+          </div>
+
+          {/* Mode 3: By Mastery Level */}
+          <div className="quest-card p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-extrabold text-emerald-700">
+                <span className="flex items-center gap-1.5">
+                  <Award className="w-4 h-4" />
+                  THEO ĐỘ THÀNH THẠO
+                </span>
+                <span className="tabular-nums">{quickMasteryPool.length} câu</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: 'not-mastered', label: '0 đúng' },
+                    { id: 'learning', label: '1 đúng' },
+                    { id: 'mastered', label: '≥2 đúng' },
+                  ] as const
+                ).map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setQuickMasteryTier(tier.id);
+                    }}
+                    className={`px-1.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap ${
+                      quickMasteryTier === tier.id
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    {tier.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs font-semibold text-slate-600">
+                {quickMasteryTier === 'not-mastered'
+                  ? 'Chưa đạt: câu chưa đúng lần nào hoặc đang sai.'
+                  : quickMasteryTier === 'learning'
+                    ? 'Đang củng cố: làm đúng thêm 1 lần để thành thạo vững.'
+                    : 'Giữ phong độ: ôn nhanh các câu đã thành thạo ≥ 2 lần.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={quickMasteryPool.length === 0}
+              onClick={() =>
+                launchPool(quickMasteryPool, {
+                  sessionKey: `ext-mastery-${quickMasteryTier}-${Date.now()}`,
+                  title:
+                    quickMasteryTier === 'not-mastered'
+                      ? 'Luyện câu chưa thành thạo (0 lần đúng)'
+                      : quickMasteryTier === 'learning'
+                        ? 'Củng cố câu mới đúng 1 lần'
+                        : 'Giữ phong độ câu đã thành thạo (≥2 lần)',
+                  subtitle: 'Luyện theo mức độ thành thạo',
+                  limit: sessionSize,
+                  shuffle: true,
+                })
+              }
+              className="btn-3d btn-3d-green w-full py-2 text-xs whitespace-nowrap"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {quickMasteryPool.length > 0
+                ? `Luyện ${Math.min(
+                    sessionSize === 'all' ? quickMasteryPool.length : sessionSize,
+                    quickMasteryPool.length
+                  )} câu mức này`
+                : 'Chưa có câu ở mức này'}
+            </button>
+          </div>
+
+          {/* Mode 4: Listening Challenge */}
+          <div className="quest-card p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-extrabold text-[#7C3AED]">
+                <span className="flex items-center gap-1.5">
+                  <Headphones className="w-4 h-4" />
+                  LUYỆN NGHE TIẾNG ANH
+                </span>
+                <span className="tabular-nums">{masteryStats.listeningQuestions.length} câu</span>
+              </div>
+              <div className="font-display font-extrabold text-base text-slate-900">
+                Nghe hiểu & Chép chính tả
+              </div>
+              <p className="text-xs font-semibold text-slate-600">
+                Nghe giọng chuẩn (1x & chậm 0.78x), chọn đáp án hoặc điền từ nghe được.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={masteryStats.listeningQuestions.length === 0}
+              onClick={() =>
+                launchPool(masteryStats.listeningQuestions, {
+                  sessionKey: `ext-listening-${Date.now()}`,
+                  title: 'Luyện Nghe Tiếng Anh (Listening Unit 1–10)',
+                  subtitle: 'Nghe hiểu & Nghe chép chính tả',
+                  limit: sessionSize,
+                  shuffle: true,
+                })
+              }
+              className="btn-3d btn-3d-purple w-full py-2 text-xs whitespace-nowrap"
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              Luyện nghe ({Math.min(
+                sessionSize === 'all' ? masteryStats.listeningQuestions.length : sessionSize,
+                masteryStats.listeningQuestions.length
+              )} câu)
+            </button>
+          </div>
+        </div>
+      </section>
 
       {/* Adaptive Learning Suggestion (only shown if student has unresolved mistakes, never forces) */}
       {adaptiveRecommendation && (
@@ -271,10 +646,10 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 font-display font-extrabold text-xl text-slate-900">
             <Filter className="w-5 h-5 text-[#0284C7]" />
-            <span>Bộ lọc luyện tập thông minh</span>
+            <span>Bộ lọc luyện tập chuyên sâu (Unit · Chủ điểm · Dạng bài · Độ khó · Thành thạo)</span>
           </div>
           <div className="text-sm font-extrabold text-[#0284C7] tabular-nums">
-            Tìm thấy {filteredQuestions.length} câu phù hợp
+            Khớp {filteredQuestions.length} câu · Sẽ luyện {plannedCount} câu
           </div>
         </div>
 
@@ -330,8 +705,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           </div>
         </div>
 
-        {/* Row 2: Difficulty + Type + Learning Status */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Row 2: 2x2 Grid for Difficulty, Type Group, Skill Topic, Mastery Status */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-2">
             <div className="text-xs font-extrabold text-slate-500">2. Độ khó (Level 1 – Level 3)</div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -357,7 +732,31 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-extrabold text-slate-500">3. Nhóm dạng bài tương tác</div>
+            <div className="text-xs font-extrabold text-slate-500">3. Mức độ thành thạo & Trạng thái</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {MASTERY_OPTIONS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setMasteryFilter(s.id);
+                  }}
+                  className={`px-2.5 py-2 rounded-xl text-left border-2 transition-colors cursor-pointer ${
+                    masteryFilter === s.id
+                      ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold whitespace-nowrap">{s.label}</div>
+                  <div className="text-[11px] font-semibold opacity-80 truncate">{s.sub}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-extrabold text-slate-500">4. Nhóm dạng bài tương tác</div>
             <div className="flex flex-wrap gap-1.5">
               {TYPE_GROUPS.map((g) => (
                 <button
@@ -380,48 +779,64 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-extrabold text-slate-500">4. Trạng thái học tập</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'Tất cả câu' },
-                  { id: 'unseen', label: 'Chưa từng làm' },
-                  { id: 'mistake', label: 'Đang cần ôn sai' },
-                  { id: 'mastered', label: 'Đã thành thạo' },
-                ] as const
-              ).map((s) => (
+            <div className="text-xs font-extrabold text-slate-500">5. Chủ điểm kiến thức (Skill)</div>
+            <div className="flex flex-wrap gap-1.5">
+              {SKILL_TOPICS.map((sk) => (
                 <button
-                  key={s.id}
+                  key={sk.id}
                   type="button"
                   onClick={() => {
                     soundService.playClick();
-                    setStatusFilter(s.id);
+                    setSkillTopic(sk.id);
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
-                    statusFilter === s.id
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+                    skillTopic === sk.id
+                      ? 'bg-[#7C3AED] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
                   }`}
                 >
-                  {s.label}
+                  {sk.label}
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Action row */}
+        {/* Action row: Session Size (10 / 20 / 30 / All) + Shuffle + Start */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100">
-          <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={shuffleEnabled}
-              onChange={(e) => setShuffleEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#7C3AED]"
-            />
-            <Shuffle className="w-4 h-4 text-[#7C3AED]" />
-            <span>Trộn thứ tự câu (tự giữ nguyên thứ tự cho câu đọc hiểu chung đoạn văn)</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-extrabold text-slate-600">Độ dài phiên:</span>
+              {SESSION_SIZE_OPTIONS.map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setSessionSize(opt.value);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+                    sessionSize === opt.value
+                      ? 'bg-[#0284C7] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <label className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={shuffleEnabled}
+                onChange={(e) => setShuffleEnabled(e.target.checked)}
+                className="w-4 h-4 accent-[#7C3AED]"
+              />
+              <Shuffle className="w-4 h-4 text-[#7C3AED]" />
+              <span>Trộn thứ tự câu (tự giữ liền mạch bài đọc)</span>
+            </label>
+          </div>
 
           <button
             type="button"
@@ -431,7 +846,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           >
             <Play className="w-5 h-5" />
             {filteredQuestions.length > 0
-              ? `Bắt đầu luyện (${filteredQuestions.length} câu)`
+              ? `Bắt đầu luyện (${plannedCount} câu)`
               : 'Không có câu phù hợp bộ lọc'}
           </button>
         </div>
@@ -443,10 +858,10 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           <div>
             <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
               <Compass className="w-6 h-6 text-[#7C3AED]" />
-              Luyện nhanh theo từng Unit & Review (SGK Tập 1)
+              Luyện nhanh theo từng Unit & Review (30 câu/chặng)
             </h2>
             <p className="text-sm font-semibold text-slate-600">
-              Mỗi Unit gồm đủ 3 mức độ (Foundation · Practice · Challenge), bài Phonics Lesson 3 và bài đọc hiểu SGK.
+              Mỗi Unit gồm đủ 30 câu (Level 1–3), bài Nghe hiểu (Listening), Phonics, 2 bài đọc hiểu, nối câu, sửa lỗi và dịch câu.
             </p>
           </div>
         </div>
@@ -455,9 +870,13 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           {unitCards.map((card) => {
             const pct =
               card.questions.length > 0
-                ? Math.round((card.masteredCount / card.questions.length) * 100)
+                ? Math.round((card.correctOnceCount / card.questions.length) * 100)
                 : 0;
             const hasSession = Boolean(progress.activeSessions[`ext-unit-${card.id}`]);
+            const unseenOrWeak = card.questions.filter(
+              (q) => (masteryStats.correctCount[q.id] || 0) === 0
+            );
+            const quick10Pool = unseenOrWeak.length >= 10 ? unseenOrWeak : card.questions;
 
             return (
               <div key={card.id} className="quest-card p-5 flex flex-col justify-between gap-4">
@@ -467,7 +886,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       {card.label} · {card.subtitle}
                     </span>
                     <span className="tabular-nums">
-                      {card.masteredCount}/{card.questions.length} câu đúng
+                      {card.correctOnceCount}/{card.questions.length} câu đúng
                     </span>
                   </div>
 
@@ -482,12 +901,29 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                     />
                   </div>
 
-                  <div className="text-xs font-semibold text-slate-500">
-                    Đủ Level 1–3 · Phonics · Bài đọc hiểu · Luyện viết & sửa lỗi
+                  <div className="text-xs font-semibold text-slate-500 tabular-nums">
+                    {card.questions.length} câu APPROVED · {card.listeningCount} câu Nghe · Phonics · Đọc hiểu · Sửa lỗi
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchPool(quick10Pool, {
+                        sessionKey: `ext-unit-10-${card.id}-${Date.now()}`,
+                        title: `Luyện nhanh 10 câu – ${card.label}`,
+                        subtitle: `${card.title} · Ưu tiên câu chưa đúng`,
+                        limit: 10,
+                        shuffle: true,
+                      })
+                    }
+                    className="btn-3d btn-3d-sky flex-1 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                  >
+                    <Zap className="w-4 h-4" />
+                    Nhanh 10 câu
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -496,7 +932,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                         page: 'practice',
                         sessionKey: `ext-unit-${card.id}`,
                         title: `Mở rộng ${card.label}: ${card.title}`,
-                        subtitle: 'Ngân hàng SGK Global Success 4 · 10 câu chuẩn hóa',
+                        subtitle: `Ngân hàng SGK Global Success 4 · Trọn bộ ${card.questions.length} câu`,
                         sourceMode: 'EXTENDED',
                         questionIds: card.questions.map((q) => q.id),
                         forceRestart: false,
@@ -504,11 +940,12 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                         returnTo: 'extended-practice',
                       });
                     }}
-                    className="btn-3d btn-3d-sky flex-1 py-2.5 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-purple flex-1 py-2.5 text-xs sm:text-sm whitespace-nowrap"
                   >
                     <Play className="w-4 h-4" />
-                    {hasSession ? 'Tiếp tục luyện' : 'Luyện ngay (10 câu)'}
+                    {hasSession ? 'Tiếp tục' : `Trọn ${card.questions.length} câu`}
                   </button>
+
                   {card.id !== 'review' && (
                     <button
                       type="button"

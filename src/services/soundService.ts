@@ -88,7 +88,7 @@ class SoundService {
     });
   }
 
-  speakEnglish(text: string) {
+  speakEnglish(text: string, rateMultiplier = 1) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -103,7 +103,7 @@ class SoundService {
         utterance.voice = matchedVoice;
       }
       utterance.lang = preferredLang;
-      utterance.rate = this.settings.speechRate;
+      utterance.rate = Math.max(0.55, Math.min(1.4, this.settings.speechRate * rateMultiplier));
       utterance.volume = this.settings.soundEnabled ? this.settings.soundVolume : 0.8;
       window.speechSynthesis.speak(utterance);
     } catch {
