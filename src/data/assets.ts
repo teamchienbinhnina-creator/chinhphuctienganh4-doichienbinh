@@ -8,11 +8,25 @@ import petBabyDragonImg from '../assets/images/pet_baby_dragon_1796705513096.jpg
 import petMagicOwlImg from '../assets/images/pet_magic_owl_1796718068943.jpg';
 import petLittleFoxImg from '../assets/images/pet_little_fox_1796718070475.jpg';
 import petRobotCompanionImg from '../assets/images/pet_robot_companion_1796718077525.jpg';
+import islandOfficialReviewImg from '../assets/images/island_official_review_1796719422929.jpg';
+import islandExtendedPracticeImg from '../assets/images/island_extended_practice_1796719423262.jpg';
+import islandInteractiveLabImg from '../assets/images/island_interactive_lab_1796719425376.jpg';
+import islandMiniGamesImg from '../assets/images/island_mini_games_1796719427661.jpg';
+import islandBossBattleImg from '../assets/images/island_boss_battle_1796719426433.jpg';
 
 export const STUDIO_BACKDROPS = {
   floatingIsland: '/assets/aistudio/image_4dda1329.png',
   heroWarrior: '/assets/aistudio/image_05c15982.png',
   skyTrack: '/assets/aistudio/image_24842b74.png',
+} as const;
+
+export const PORTAL_ISLAND_IMAGES = {
+  'official-review': islandOfficialReviewImg,
+  'extended-practice': islandExtendedPracticeImg,
+  'adventure-map': STUDIO_BACKDROPS.floatingIsland,
+  'interactive-lab': islandInteractiveLabImg,
+  'mini-games': islandMiniGamesImg,
+  'boss-battle': islandBossBattleImg,
 } as const;
 
 export const GENERATED_IMAGES = {

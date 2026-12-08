@@ -494,19 +494,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
         </section>
       )}
 
-      {/* SECTION 1: 6 FLOATING-ISLAND WORLD PORTAL CARDS (Matching Image 1 & Image 2) */}
+      {/* SECTION 1: 6 FLOATING-ISLAND WORLD PORTAL CARDS */}
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <div className="text-xs sm:text-sm font-extrabold text-[#0284C7] tracking-wide">
-              Khu vực 1 · Bản đồ Thế giới Phiêu lưu
+              Bản đồ Thế giới Phiêu lưu
             </div>
             <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
               Chọn Hòn đảo để bắt đầu nhiệm vụ
             </h2>
           </div>
           <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
-            6 khu vực chính · {APPROVED_OFFICIAL_QUESTIONS.length + EXTENDED_BANK_STATUS.totalApproved}{' '}
+            6 hòn đảo nhiệm vụ · {APPROVED_OFFICIAL_QUESTIONS.length + EXTENDED_BANK_STATUS.totalApproved}{' '}
             câu hỏi · 10 Unit HK1
           </div>
         </div>
@@ -530,19 +530,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               }}
               className="portal-card flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
-              {/* Top Floating Island Artwork Banner */}
-              <div className="relative h-48 w-full overflow-hidden bg-sky-100">
-                <div className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]">
+              {/* Top Sunlit 3D Floating Island Diorama (4:3 framing preserves full clouds-to-cliff silhouette) */}
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1D78D8]">
+                <div className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
                   <IslandPortalArt variant={card.id} />
                 </div>
 
-                {/* Top-right floating white square emblem (exact Image 1 signature!) */}
-                <div className="absolute top-3.5 right-3.5 w-11 h-11 rounded-2xl bg-white/95 shadow-md border border-white flex items-center justify-center">
+                {/* Top-right floating emblem */}
+                <div className="absolute top-3.5 right-3.5 w-11 h-11 rounded-2xl bg-white/95 shadow-md border border-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                   {card.cornerIcon}
                 </div>
 
-                {/* Crisp dark bottom scrim for white text */}
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/88 via-slate-950/48 to-transparent" />
+                {/* Measured navy bottom scrim for high-contrast white/gold typography */}
+                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#09142B]/92 via-[#09142B]/48 to-transparent" />
 
                 <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2">
                   <div className="min-w-0">
@@ -553,13 +553,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                       {card.title}
                     </h3>
                   </div>
-                  <div className="text-sm font-extrabold text-white/95 tabular-nums whitespace-nowrap shrink-0">
+                  <div className="text-sm font-extrabold text-white/95 tabular-nums whitespace-nowrap shrink-0 drop-shadow-sm">
                     {card.countLabel}
                   </div>
                 </div>
               </div>
 
-              {/* Clean White Card Body (exact Image 1 structure!) */}
+              {/* Clean White Card Body */}
               <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="text-xs font-extrabold text-slate-800">{card.statsLine}</div>
@@ -593,7 +593,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                           soundService.playClick();
                           onNavigate({ page: 'mistakes' });
                         }}
-                        className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Ôn {card.mistakesCount} câu sai

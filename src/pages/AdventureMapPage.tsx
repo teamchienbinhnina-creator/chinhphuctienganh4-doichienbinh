@@ -17,11 +17,25 @@ import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
 import { BOSSES_CATALOG, getBossForUnit } from '../games/gamePool';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
+import { IslandPortalArt, type PortalIslandVariant } from '../components/IslandPortalArt';
 
 interface AdventureMapPageProps {
   initialUnitId?: string;
   onNavigate: (route: AppRoute) => void;
 }
+
+const UNIT_ISLAND_ART: Record<string, PortalIslandVariant> = {
+  'unit-1': 'adventure-map',
+  'unit-2': 'official-review',
+  'unit-3': 'adventure-map',
+  'unit-4': 'mini-games',
+  'unit-5': 'mini-games',
+  'unit-6': 'extended-practice',
+  'unit-7': 'interactive-lab',
+  'unit-8': 'extended-practice',
+  'unit-9': 'boss-battle',
+  'unit-10': 'adventure-map',
+};
 
 // Coordinates for 10 floating islands across a 1000x520 sky map SVG
 const ISLAND_COORDS: Array<{ x: number; y: number }> = [
@@ -95,10 +109,10 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             Quay lại Thế giới
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 mt-1">
-            Bản đồ 10 Đảo Bay – Adventure Map
+            Bản đồ 10 Hòn Đảo Tri Thức
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Chạm vào bất kỳ hòn đảo nào để học Từ vựng, luyện Đề cương, chơi Mini Game hoặc khiêu chiến Boss của đảo đó!
+            Chọn bất kỳ hòn đảo nào từ Unit 1 đến Unit 10 để học Từ vựng, luyện Đề cương, chơi Mini Game hoặc khiêu chiến Boss.
           </p>
         </div>
 
@@ -344,25 +358,33 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
 
       {/* Selected Island Detail Mission Deck */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 quest-card p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="text-xs font-extrabold text-[#0284C7]">
-                UNIT {selectedUnit.number} · {selectedUnit.islandThemeVi.toUpperCase()}
+        <div className="lg:col-span-7 portal-card overflow-hidden">
+          {/* Scenic 3D Floating Island Banner for Selected Unit */}
+          <div className="relative h-52 sm:h-56 w-full bg-[#1D78D8] overflow-hidden">
+            <IslandPortalArt variant={UNIT_ISLAND_ART[selectedUnit.id] || 'adventure-map'} />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#09142B]/95 via-[#09142B]/45 to-transparent" />
+            <div className="absolute inset-x-5 bottom-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-[#FDE047]">
+                  Unit {selectedUnit.number} · {selectedUnit.islandThemeVi}
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight drop-shadow-sm">
+                  {selectedUnit.islandName} — {selectedUnit.title}
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-slate-200 mt-0.5 line-clamp-2 max-w-xl">
+                  {selectedUnit.summaryVi}
+                </p>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
-                {selectedUnit.islandName} — {selectedUnit.title}
-              </h2>
-              <p className="text-sm font-semibold text-slate-600 mt-1">{selectedUnit.summaryVi}</p>
-            </div>
-            <div className="text-right tabular-nums">
-              <div className="text-xs font-bold text-slate-500">Đề cương · Mở rộng SGK</div>
-              <div className="text-xl font-display font-extrabold text-[#7C3AED]">
-                {unitQuestions.length} · {unitExtendedQuestions.length} câu
+              <div className="text-right tabular-nums shrink-0">
+                <div className="text-[11px] font-bold text-sky-200">Đề cương · Mở rộng</div>
+                <div className="text-lg font-display font-extrabold text-white">
+                  {unitQuestions.length} · {unitExtendedQuestions.length} câu
+                </div>
               </div>
             </div>
           </div>
 
+          <div className="p-5 sm:p-6 space-y-4">
           {/* Island Missions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <button
@@ -376,7 +398,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <BookMarked className="w-5 h-5 text-[#0284C7]" />
-                  Vocab, IPA & Phonics
+                  Từ vựng, Phát âm & Ngữ pháp
                 </span>
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
               </div>
@@ -500,6 +522,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             </div>
             <span className="text-xs font-extrabold text-sky-700 shrink-0">Mở ngay →</span>
           </button>
+          </div>
         </div>
 
         {/* Right: Quick Vocabulary Preview with click-to-pronounce */}
