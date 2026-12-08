@@ -7,6 +7,8 @@ import {
   ClipboardList,
   Database,
   Info,
+  Play,
+  Sparkles,
   Table2,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
@@ -21,7 +23,11 @@ import {
   OFFICIAL_EXAMPLES,
   OFFICIAL_QUESTIONS,
 } from '../data/officialQuestions';
-import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
+import {
+  APPROVED_EXTENDED_QUESTIONS,
+  EXTENDED_BANK_STATUS,
+  getExtendedQuestionById,
+} from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
@@ -46,6 +52,36 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   const officialWrong = officialAttempts.length - officialCorrect;
   const officialAccuracy =
     officialAttempts.length > 0 ? Math.round((officialCorrect / officialAttempts.length) * 100) : 0;
+
+  const extendedAttempts = useMemo(
+    () => progress.attemptsHistory.filter((a) => a.sourceType === 'EXTENDED_PRACTICE'),
+    [progress.attemptsHistory]
+  );
+
+  const extendedCorrect = useMemo(
+    () => extendedAttempts.filter((a) => a.isCorrect).length,
+    [extendedAttempts]
+  );
+
+  const extendedAccuracy =
+    extendedAttempts.length > 0 ? Math.round((extendedCorrect / extendedAttempts.length) * 100) : 0;
+
+  const extendedMasteredCount = useMemo(
+    () => new Set(extendedAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)).size,
+    [extendedAttempts]
+  );
+
+  const extendedByDifficulty = useMemo(() => {
+    return ([1, 2, 3] as const).map((lvl) => {
+      const totalInBank = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.difficulty === lvl).length;
+      const mastered = new Set(
+        extendedAttempts
+          .filter((a) => a.isCorrect && getExtendedQuestionById(a.questionId)?.difficulty === lvl)
+          .map((a) => a.questionId)
+      ).size;
+      return { lvl, totalInBank, mastered };
+    });
+  }, [extendedAttempts]);
 
   const completedPartsCount = useMemo(
     () => Object.values(progress.partProgress).filter((p) => p.status === 'COMPLETED').length,
@@ -166,18 +202,74 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         </div>
       </section>
 
-      {/* SECTION B: SEPARATE EXTENDED PRACTICE STATUS */}
-      <section className="quest-card p-5 bg-slate-50/90 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-extrabold text-[#7C3AED]">
-            2. LUYỆN MỞ RỘNG (extendedQuestions.json) — TÁCH BIỆT ĐỀ CHÍNH THỨC
+      {/* SECTION B: SEPARATE EXTENDED PRACTICE ANALYTICS */}
+      <section className="quest-card p-6 space-y-4 bg-gradient-to-br from-purple-50/60 to-white">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
+              <Sparkles className="w-6 h-6 text-[#7C3AED]" />
+              2. Luyện mở rộng SGK (extendedQuestions.json) — Tách biệt Đề chính thức
+            </h2>
+            <p className="text-sm font-semibold text-slate-600 max-w-3xl">
+              {EXTENDED_BANK_STATUS.noteVi}
+            </p>
           </div>
-          <div className="text-lg font-display font-extrabold text-slate-900">
-            Đã nhập {EXTENDED_BANK_STATUS.totalImported} / {EXTENDED_BANK_STATUS.targetGoal} câu mục tiêu ({EXTENDED_BANK_STATUS.phase})
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'extended-practice' });
+            }}
+            className="btn-3d btn-3d-purple px-5 py-2.5 text-sm whitespace-nowrap"
+          >
+            <Play className="w-4 h-4" />
+            Mở Luyện mở rộng SGK
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
+            <div className="text-xs font-bold text-slate-500">Ngân hàng Phase 3</div>
+            <div className="text-2xl font-display font-extrabold text-[#7C3AED] mt-1 tabular-nums">
+              {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal}
+            </div>
+            <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
+              {EXTENDED_BANK_STATUS.totalPassages} bài đọc SGK · 10 Unit + Review 1–2
+            </div>
           </div>
-          <p className="text-sm font-medium text-slate-600 max-w-3xl">
-            {EXTENDED_BANK_STATUS.noteVi}
-          </p>
+          <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
+            <div className="text-xs font-bold text-slate-500">Lượt luyện mở rộng</div>
+            <div className="text-2xl font-display font-extrabold text-slate-900 mt-1 tabular-nums">
+              {extendedAttempts.length}
+            </div>
+            <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
+              Đúng {extendedCorrect} · Sai {extendedAttempts.length - extendedCorrect}
+            </div>
+          </div>
+          <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
+            <div className="text-xs font-bold text-slate-500">Tỉ lệ chính xác (Mở rộng)</div>
+            <div className="text-2xl font-display font-extrabold text-emerald-600 mt-1 tabular-nums">
+              {extendedAttempts.length > 0 ? `${extendedAccuracy}%` : '—'}
+            </div>
+            <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
+              Thành thạo {extendedMasteredCount}/{EXTENDED_BANK_STATUS.totalApproved} câu
+            </div>
+          </div>
+          <div className="p-4 rounded-2xl bg-white border-2 border-purple-100 space-y-1">
+            <div className="text-xs font-bold text-slate-500">Tiến độ theo độ khó</div>
+            <div className="text-xs font-extrabold text-slate-700 space-y-0.5 tabular-nums">
+              {extendedByDifficulty.map((d) => (
+                <div key={d.lvl} className="flex justify-between">
+                  <span>
+                    Level {d.lvl} ({d.lvl === 1 ? 'Foundation' : d.lvl === 2 ? 'Practice' : 'Challenge'})
+                  </span>
+                  <span className="text-[#7C3AED]">
+                    {d.mastered}/{d.totalInBank}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -375,7 +467,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
-                  {item.severity === 'RESOLVED_MULTI_ACCEPT' ? (
+                  {item.severity === 'RESOLVED_MULTI_ACCEPT' || item.severity === 'SOURCE_LOADED_VERIFIED' ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                   ) : (
                     <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
@@ -388,9 +480,11 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                 <span className="text-xs font-extrabold text-slate-500">
                   {item.severity === 'RESOLVED_MULTI_ACCEPT'
                     ? 'ĐÃ XỬ LÝ (CHẤP NHẬN NHIỀU ĐÁP ÁN)'
-                    : item.severity === 'PENDING_SOURCE_FILE'
-                      ? 'CHƯA TẢI ĐƯỢC TỆP NGUỒN'
-                      : 'NEEDS_REVIEW — CHỜ GIÁO VIÊN DUYỆT'}
+                    : item.severity === 'SOURCE_LOADED_VERIFIED'
+                      ? 'ĐÃ NẠP & KIỂM DUYỆT PHASE 3'
+                      : item.severity === 'PENDING_SOURCE_FILE'
+                        ? 'CHƯA TẢI ĐƯỢC TỆP NGUỒN'
+                        : 'NEEDS_REVIEW — CHỜ GIÁO VIÊN DUYỆT'}
                 </span>
               </div>
               <div className="text-xs font-mono text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200">

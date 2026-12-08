@@ -5,6 +5,8 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Mic,
+  Play,
   RotateCw,
   Volume2,
 } from 'lucide-react';
@@ -22,7 +24,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
   onNavigate,
 }) => {
   const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
-  const [tab, setTab] = useState<'vocab' | 'flashcard' | 'grammar'>('vocab');
+  const [tab, setTab] = useState<'vocab' | 'flashcard' | 'grammar' | 'phonics'>('vocab');
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -42,24 +44,38 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <div className="space-y-1.5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'hub' });
+            }}
+            className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Quay lại Adventure Hub
+          </button>
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
+            Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Unit 1 – 10)
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 font-semibold">
+            Chuẩn hóa đầy đủ phiên âm IPA (SGK tr. 78–80), Ngữ âm Phonics (Lesson 3) và cấu trúc ngữ pháp Global Success 4 Tập 1.
+          </p>
+        </div>
+
         <button
           type="button"
           onClick={() => {
             soundService.playClick();
-            onNavigate({ page: 'hub' });
+            onNavigate({ page: 'extended-practice', unitId: unit.id });
           }}
-          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+          className="btn-3d btn-3d-purple px-5 py-2.5 text-sm whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại Adventure Hub
+          <Play className="w-4 h-4" />
+          Luyện mở rộng Unit {unit.number}
         </button>
-        <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-          Sổ Tay Từ Vựng & Ngữ Pháp (Unit 1 – 10)
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Hệ thống đầy đủ từ vựng và mẫu câu chuẩn theo Trang 1–2 Đề cương chính thức Global Success 4 Học kỳ I.
-        </p>
       </div>
 
       {/* Unit selector bar */}
@@ -89,11 +105,12 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
           <p className="text-sm font-semibold text-slate-600">{unit.summaryVi}</p>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 bg-white rounded-2xl border-2 border-slate-200">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white rounded-2xl border-2 border-slate-200">
           {(
             [
               { id: 'vocab', label: `Từ vựng (${unit.vocabulary.length})` },
-              { id: 'flashcard', label: 'Flashcard lật thẻ' },
+              { id: 'flashcard', label: 'Flashcard' },
+              { id: 'phonics', label: `Ngữ âm (${unit.phonics?.length || 0})` },
               { id: 'grammar', label: `Ngữ pháp (${unit.grammar.length})` },
             ] as const
           ).map((t) => (
@@ -123,7 +140,12 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                 <div>
                   <div className="text-xs font-bold text-slate-500">{v.category}</div>
                   <div className="text-2xl font-display font-extrabold text-slate-900">{v.word}</div>
-                  <div className="text-base font-bold text-[#0284C7]">{v.meaningVi}</div>
+                  {v.ipa && (
+                    <div className="text-xs font-mono font-semibold text-purple-700 mt-0.5">
+                      {v.ipa}
+                    </div>
+                  )}
+                  <div className="text-base font-bold text-[#0284C7] mt-1">{v.meaningVi}</div>
                 </div>
                 <button
                   type="button"
@@ -164,7 +186,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               soundService.playClick();
               setFlipped((f) => !f);
             }}
-            className="w-full min-h-[260px] quest-card-interactive p-8 flex flex-col items-center justify-center gap-4 text-center cursor-pointer"
+            className="w-full min-h-[260px] quest-card-interactive p-8 flex flex-col items-center justify-center gap-3 text-center cursor-pointer"
           >
             {!flipped ? (
               <>
@@ -172,7 +194,12 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                 <div className="text-4xl sm:text-5xl font-display font-extrabold text-slate-900">
                   {currentCard.word}
                 </div>
-                <span className="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+                {currentCard.ipa && (
+                  <div className="text-base font-mono font-semibold text-purple-700">
+                    {currentCard.ipa}
+                  </div>
+                )}
+                <span className="text-sm font-semibold text-slate-500 flex items-center gap-1.5 mt-1">
                   <RotateCw className="w-4 h-4" />
                   Chạm để lật mặt sau
                 </span>
@@ -225,7 +252,61 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
         </div>
       )}
 
-      {/* TAB 3: GRAMMAR BOOK */}
+      {/* TAB 3: PHONICS (SGK LESSON 3) */}
+      {tab === 'phonics' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {(unit.phonics || []).map((p, idx) => (
+            <div key={idx} className="quest-card p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#38BDF8] text-white font-display font-extrabold text-2xl flex items-center justify-center shadow-md">
+                    {p.letters}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-500">
+                      SGK Lesson 3 · Trang {p.sgkPage}
+                    </div>
+                    <div className="text-2xl font-display font-extrabold text-slate-900">
+                      {p.exampleWord}
+                    </div>
+                    <div className="text-sm font-mono font-bold text-purple-700">
+                      Âm {p.ipa} · {p.wordIpa}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => soundService.speakEnglish(p.exampleWord)}
+                  className="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label={`Nghe phát âm ${p.exampleWord}`}
+                  title="Nghe từ mẫu"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-[#0284C7] mb-0.5">Câu mẫu SGK</div>
+                  <div className="text-base font-extrabold text-slate-900">{p.sentence}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => soundService.speakEnglish(p.sentence)}
+                  className="btn-3d btn-3d-sky px-3.5 py-2 text-xs shrink-0"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  Nghe câu
+                </button>
+              </div>
+
+              <p className="text-sm font-semibold text-slate-700">{p.noteVi}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 4: GRAMMAR BOOK */}
       {tab === 'grammar' && (
         <div className="space-y-4">
           {unit.grammar.map((g, idx) => (

@@ -1,14 +1,66 @@
-import type { QuestionItem } from '../types/curriculum';
+import type { DifficultyLevel, PassageItem, QuestionItem } from '../types/curriculum';
 import extendedJson from './extendedQuestions.json';
 
 // Strictly separated Extended Practice Question Bank loaded from extendedQuestions.json.
 // Never mixed with officialQuestions.json.
+export const EXTENDED_PASSAGES: Record<string, PassageItem> =
+  extendedJson.passages as Record<string, PassageItem>;
+
 export const EXTENDED_QUESTIONS: QuestionItem[] = extendedJson.questions as QuestionItem[];
+
+export const APPROVED_EXTENDED_QUESTIONS: QuestionItem[] = EXTENDED_QUESTIONS.filter(
+  (q) => !q.isExample && q.reviewStatus === 'APPROVED'
+);
 
 export const EXTENDED_BANK_STATUS = {
   totalImported: EXTENDED_QUESTIONS.length,
+  totalApproved: APPROVED_EXTENDED_QUESTIONS.length,
+  totalPassages: Object.keys(EXTENDED_PASSAGES).length,
   targetGoal: extendedJson.targetGoal,
   phase: 'Phase 3',
   sgkLoaded: extendedJson.sgkLoaded,
+  sourceDocument: extendedJson.sourceDocument,
   noteVi: extendedJson.noteVi,
 };
+
+export function getExtendedQuestionById(id: string): QuestionItem | undefined {
+  return EXTENDED_QUESTIONS.find((q) => q.id === id);
+}
+
+export function getExtendedQuestionsByUnit(unitId: string): QuestionItem[] {
+  return APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === unitId);
+}
+
+export function getExtendedQuestionsByDifficulty(level: DifficultyLevel): QuestionItem[] {
+  return APPROVED_EXTENDED_QUESTIONS.filter((q) => q.difficulty === level);
+}
+
+/**
+ * Adaptive Learning helper (non-forcing):
+ * Finds 3–5 verified APPROVED extended questions matching the same unit or skill/questionType
+ * as the missed questions so students can reinforce weak areas immediately.
+ */
+export function getSimilarExtendedQuestions(
+  referenceQuestions: QuestionItem[],
+  excludeIds: string[] = [],
+  limit = 5
+): QuestionItem[] {
+  const excluded = new Set([...excludeIds, ...referenceQuestions.map((q) => q.id)]);
+  const targetUnits = new Set(referenceQuestions.map((q) => q.unitId));
+  const targetTypes = new Set(referenceQuestions.map((q) => q.questionType));
+  const targetSkills = new Set(referenceQuestions.map((q) => q.skillId));
+
+  const scored = APPROVED_EXTENDED_QUESTIONS.filter((q) => !excluded.has(q.id)).map((q) => {
+    let score = 0;
+    if (targetUnits.has(q.unitId)) score += 3;
+    if (targetTypes.has(q.questionType)) score += 2;
+    if (targetSkills.has(q.skillId)) score += 1;
+    return { question: q, score };
+  });
+
+  return scored
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.question.difficulty - b.question.difficulty)
+    .slice(0, limit)
+    .map((entry) => entry.question);
+}

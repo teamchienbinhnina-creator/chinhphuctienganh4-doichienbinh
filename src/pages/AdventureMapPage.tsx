@@ -4,14 +4,15 @@ import {
   BookMarked,
   CheckCircle2,
   Compass,
-  Headphones,
   Play,
   Shield,
+  Sparkles,
   Volume2,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
 import { UNITS_DATA } from '../data/units';
 import { getApprovedQuestionsByUnit } from '../data/officialQuestions';
+import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 
@@ -51,10 +52,15 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     [selectedUnit.id]
   );
 
+  const unitExtendedQuestions = useMemo(
+    () => getExtendedQuestionsByUnit(selectedUnit.id),
+    [selectedUnit.id]
+  );
+
   const unitStatsByUnitId = useMemo(() => {
     const map: Record<string, { total: number; mastered: number }> = {};
     UNITS_DATA.forEach((u) => {
-      const qs = getApprovedQuestionsByUnit(u.id);
+      const qs = [...getApprovedQuestionsByUnit(u.id), ...getExtendedQuestionsByUnit(u.id)];
       const masteredSet = new Set(
         progress.attemptsHistory
           .filter((a) => a.unitId === u.id && a.isCorrect)
@@ -264,9 +270,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               <p className="text-sm font-semibold text-slate-600 mt-1">{selectedUnit.summaryVi}</p>
             </div>
             <div className="text-right tabular-nums">
-              <div className="text-xs font-bold text-slate-500">Câu hỏi Đề cương đã nhập</div>
-              <div className="text-2xl font-display font-extrabold text-[#7C3AED]">
-                {unitQuestions.length} câu
+              <div className="text-xs font-bold text-slate-500">Đề cương · Mở rộng SGK</div>
+              <div className="text-xl font-display font-extrabold text-[#7C3AED]">
+                {unitQuestions.length} · {unitExtendedQuestions.length} câu
               </div>
             </div>
           </div>
@@ -284,12 +290,12 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <BookMarked className="w-5 h-5 text-[#0284C7]" />
-                  Vocabulary & Grammar
+                  Vocab, IPA & Phonics
                 </span>
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
               </div>
               <p className="text-xs font-semibold text-slate-600">
-                {selectedUnit.vocabulary.length} từ vựng chuẩn đề cương · {selectedUnit.grammar.length} cấu trúc ngữ pháp + Flashcard
+                {selectedUnit.vocabulary.length} từ có IPA SGK · {selectedUnit.phonics?.length || 0} âm Phonics · {selectedUnit.grammar.length} cấu trúc ngữ pháp
               </p>
             </button>
 
@@ -302,7 +308,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                   page: 'practice',
                   sessionKey: `unit-${selectedUnit.number}-official`,
                   title: `Unit ${selectedUnit.number}: ${selectedUnit.islandName}`,
-                  subtitle: `Câu hỏi chính thức thuộc ${selectedUnit.title}`,
+                  subtitle: `Câu hỏi Đề cương chính thức thuộc ${selectedUnit.title}`,
                   sourceMode: 'UNIT',
                   questionIds: unitQuestions.map((q) => q.id),
                   forceRestart: false,
@@ -318,28 +324,49 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
                   <Play className="w-5 h-5 text-emerald-600" />
-                  Skill Challenge (Đề cương)
+                  Đề cương chính thức
                 </span>
                 <span className="text-xs font-extrabold text-emerald-700 tabular-nums">
-                  {unitQuestions.length > 0 ? `${unitQuestions.length} câu` : 'Phase 2'}
+                  {unitQuestions.length} câu
                 </span>
               </div>
               <p className="text-xs font-semibold text-slate-600">
                 {unitQuestions.length > 0
-                  ? 'Luyện ngay các câu hỏi chính thức đã nhập thuộc Unit này.'
-                  : 'Các câu hỏi thuộc Unit này nằm ở nhóm Part Phase 2 (VD: Part 22). Bạn vẫn có thể học trọn bộ Từ vựng & Ngữ pháp ngay!'}
+                  ? 'Luyện ngay các câu hỏi chính thức đã trích xuất từ Đề cương thuộc Unit này.'
+                  : 'Unit này thuộc bảng Part 22 tự đối chiếu trong Đề cương. Hãy luyện bộ Mở rộng SGK ngay bên cạnh!'}
               </p>
             </button>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 space-y-1">
-              <div className="font-display font-bold text-sm text-slate-700 flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-slate-500" />
-                Listening & Reading Mission · Phase 4
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({
+                  page: 'practice',
+                  sessionKey: `ext-unit-${selectedUnit.id}`,
+                  title: `Mở rộng SGK Unit ${selectedUnit.number}: ${selectedUnit.title}`,
+                  subtitle: 'Ngân hàng SGK Global Success 4 · Phonics, Bài đọc & Level 1–3',
+                  sourceMode: 'EXTENDED',
+                  questionIds: unitExtendedQuestions.map((q) => q.id),
+                  forceRestart: false,
+                  returnTo: 'adventure-map',
+                });
+              }}
+              className="p-4 rounded-2xl bg-purple-50 border-2 border-purple-300 hover:border-[#7C3AED] text-left space-y-1.5 transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[#7C3AED]" />
+                  Luyện mở rộng (SGK)
+                </span>
+                <span className="text-xs font-extrabold text-[#7C3AED] tabular-nums">
+                  {unitExtendedQuestions.length} câu
+                </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">
-                Sẽ mở khóa bộ bài nghe/đọc chuyên sâu theo từng hòn đảo ở Phase 4.
+              <p className="text-xs font-semibold text-slate-600">
+                Phonics Lesson 3, bài đọc hiểu SGK, ghép từ, sửa lỗi và dịch câu từ Level 1 đến Level 3.
               </p>
-            </div>
+            </button>
 
             <div className="p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 space-y-1">
               <div className="font-display font-bold text-sm text-slate-700 flex items-center gap-2">

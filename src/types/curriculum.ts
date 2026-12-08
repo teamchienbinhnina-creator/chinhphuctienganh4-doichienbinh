@@ -164,9 +164,20 @@ export interface PartMeta {
 
 export interface VocabItem {
   word: string;
+  ipa?: string;
   meaningVi: string;
   example: string;
   category: string;
+}
+
+export interface PhonicsRule {
+  letters: string;
+  ipa: string;
+  exampleWord: string;
+  wordIpa: string;
+  sentence: string;
+  noteVi: string;
+  sgkPage: number;
 }
 
 export interface GrammarRule {
@@ -189,6 +200,7 @@ export interface UnitMeta {
   summaryVi: string;
   vocabulary: VocabItem[];
   grammar: GrammarRule[];
+  phonics?: PhonicsRule[];
 }
 
 export interface SourceAnomalyReport {
@@ -196,7 +208,11 @@ export interface SourceAnomalyReport {
   partNumber: number;
   questionNumber: string;
   sourcePage: number;
-  severity: 'RESOLVED_MULTI_ACCEPT' | 'NEEDS_TEACHER_REVIEW' | 'PENDING_SOURCE_FILE';
+  severity:
+    | 'RESOLVED_MULTI_ACCEPT'
+    | 'NEEDS_TEACHER_REVIEW'
+    | 'PENDING_SOURCE_FILE'
+    | 'SOURCE_LOADED_VERIFIED';
   titleVi: string;
   rawSource: string;
   proposedActionVi: string;
@@ -262,7 +278,7 @@ export interface PartProgress {
 export interface ActivePracticeSession {
   sessionKey: string; // e.g., 'part-2' or 'skill-WordReorder'
   title: string;
-  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES';
+  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES' | 'EXTENDED';
   partNumber?: number;
   questionOrder: string[];
   optionOrders: Record<string, string[]>; // questionId -> shuffled optionIds
@@ -314,6 +330,7 @@ export interface PlayerProgressData {
 export type AppRoute =
   | { page: 'hub' }
   | { page: 'official-review' }
+  | { page: 'extended-practice'; unitId?: string; difficulty?: DifficultyLevel }
   | { page: 'adventure-map'; selectedUnitId?: string }
   | { page: 'skill-training'; selectedType?: QuestionType }
   | { page: 'vocab-grammar'; unitId?: string }
@@ -326,10 +343,16 @@ export type AppRoute =
       sessionKey: string;
       title: string;
       subtitle: string;
-      sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES';
+      sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES' | 'EXTENDED';
       partNumber?: number;
       questionIds: string[];
       forceRestart?: boolean;
       shuffleQuestions?: boolean;
-      returnTo: 'official-review' | 'adventure-map' | 'skill-training' | 'mistakes' | 'hub';
+      returnTo:
+        | 'official-review'
+        | 'extended-practice'
+        | 'adventure-map'
+        | 'skill-training'
+        | 'mistakes'
+        | 'hub';
     };

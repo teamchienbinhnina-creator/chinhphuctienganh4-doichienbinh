@@ -377,11 +377,11 @@ export const SOURCE_ANOMALIES: SourceAnomalyReport[] = [
     id: 'anom-sgk-missing',
     partNumber: 0,
     questionNumber: 'Nguồn B (SGK)',
-    sourcePage: 0,
-    severity: 'PENDING_SOURCE_FILE',
-    titleVi: 'Tệp SGK Global Success 4 Tập 1 chưa được hệ thống tải vào phiên hiện tại',
-    rawSource: '04-sgk-tieng-anh-4-global-success-tap-mot.pdf (omitted by uploader)',
+    sourcePage: 1,
+    severity: 'SOURCE_LOADED_VERIFIED',
+    titleVi: 'Đã nạp & đối chiếu trọn bộ 83 trang SGK Tiếng Anh 4 Global Success Tập 1',
+    rawSource: '04-sgk-tieng-anh-4-global-success-tap-mot.pdf (Book pp. 4–80: Book Map, Units 1–10, Review 1–2, Wordlist IPA)',
     proposedActionVi:
-      'Đã tách biệt hoàn toàn extendedQuestions.json (0 câu, không tự tạo câu thay thế). Sẽ bổ sung khi tệp SGK được nạp lại ở Phase 3.',
+      'Đã đối chiếu IPA (Wordlist tr. 78–80), Ngữ âm Phonics (Lesson 3 Unit 1–10), bài đọc và mẫu câu vào extendedQuestions.json — tách biệt hoàn toàn với officialQuestions.json.',
   },
 ];

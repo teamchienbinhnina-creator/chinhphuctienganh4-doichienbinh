@@ -22,6 +22,7 @@ import {
   APPROVED_OFFICIAL_QUESTIONS,
   NEEDS_REVIEW_OFFICIAL_QUESTIONS,
 } from '../data/officialQuestions';
+import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { soundService } from '../services/soundService';
 
@@ -177,12 +178,26 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 ];
 
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
+  const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>('OFFICIAL');
   const [unitFilter, setUnitFilter] = useState<string>('all');
+
+  const visibleCategories = useMemo(
+    () =>
+      sourceBank === 'OFFICIAL'
+        ? SKILL_CATEGORIES
+        : SKILL_CATEGORIES.filter((c) => !c.includeReview && c.id !== 'image-tasks'),
+    [sourceBank]
+  );
 
   const countsByCategory = useMemo(() => {
     const map: Record<string, string[]> = {};
-    SKILL_CATEGORIES.forEach((cat) => {
-      const pool = cat.includeReview ? NEEDS_REVIEW_OFFICIAL_QUESTIONS : APPROVED_OFFICIAL_QUESTIONS;
+    visibleCategories.forEach((cat) => {
+      const pool =
+        sourceBank === 'EXTENDED'
+          ? APPROVED_EXTENDED_QUESTIONS
+          : cat.includeReview
+            ? NEEDS_REVIEW_OFFICIAL_QUESTIONS
+            : APPROVED_OFFICIAL_QUESTIONS;
       const matched = pool.filter(
         (q) =>
           cat.types.includes(q.questionType) &&
@@ -191,28 +206,63 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       map[cat.id] = matched.map((q) => q.id);
     });
     return map;
-  }, [unitFilter]);
+  }, [unitFilter, sourceBank, visibleCategories]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <div className="space-y-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hub' });
-          }}
-          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại Adventure Hub
-        </button>
-        <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-          Luyện theo dạng bài – Skill Training
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Đầy đủ 13 nhóm tương tác chuyên biệt cho trọn bộ 25 Part — giữ nguyên bản sắc từng dạng bài, không chuyển thành trắc nghiệm.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'hub' });
+            }}
+            className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Quay lại Adventure Hub
+          </button>
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
+            Luyện theo dạng bài – Skill Training
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 font-semibold">
+            Giữ nguyên bản sắc từng dạng bài tương tác, tách riêng rõ ràng giữa Đề cương chính thức và Ngân hàng Mở rộng SGK.
+          </p>
+        </div>
+
+        {/* Strict Source Switcher */}
+        <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setSourceBank('OFFICIAL');
+              if (unitFilter === 'review') setUnitFilter('all');
+            }}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+              sourceBank === 'OFFICIAL'
+                ? 'bg-[#0284C7] text-white'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Đề cương chính thức ({APPROVED_OFFICIAL_QUESTIONS.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setSourceBank('EXTENDED');
+            }}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+              sourceBank === 'EXTENDED'
+                ? 'bg-[#7C3AED] text-white'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Mở rộng SGK ({APPROVED_EXTENDED_QUESTIONS.length})
+          </button>
+        </div>
       </div>
 
       {/* Unit Filter Bar */}
@@ -252,11 +302,27 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
             Unit {u.number}
           </button>
         ))}
+        {sourceBank === 'EXTENDED' && (
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setUnitFilter('review');
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              unitFilter === 'review'
+                ? 'bg-[#7C3AED] text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+            }`}
+          >
+            Review 1–2
+          </button>
+        )}
       </div>
 
       {/* Skill Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {SKILL_CATEGORIES.map((cat) => {
+        {visibleCategories.map((cat) => {
           const ids = countsByCategory[cat.id] || [];
           const hasQuestions = ids.length > 0;
 
@@ -281,7 +347,9 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 </div>
                 <div>
                   <h2 className="text-xl font-display font-extrabold text-slate-900">{cat.titleVi}</h2>
-                  <div className="text-xs font-bold text-[#0284C7]">{cat.enName}</div>
+                  <div className="text-xs font-bold text-[#0284C7]">
+                    {sourceBank === 'OFFICIAL' ? cat.enName : 'Ngân hàng SGK Mở rộng (Global Success 4)'}
+                  </div>
                 </div>
                 <p className="text-sm font-medium text-slate-600 leading-relaxed">{cat.descriptionVi}</p>
               </div>
@@ -293,10 +361,13 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                   soundService.playClick();
                   onNavigate({
                     page: 'practice',
-                    sessionKey: `skill-${cat.id}-${unitFilter}`,
+                    sessionKey: `skill-${sourceBank.toLowerCase()}-${cat.id}-${unitFilter}`,
                     title: `Luyện dạng: ${cat.titleVi}`,
-                    subtitle: `${cat.enName} · Nguồn Đề cương chính thức`,
-                    sourceMode: 'SKILL',
+                    subtitle:
+                      sourceBank === 'OFFICIAL'
+                        ? `${cat.enName} · Nguồn Đề cương chính thức`
+                        : `${cat.titleVi} · Nguồn Luyện mở rộng SGK`,
+                    sourceMode: sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
                     questionIds: ids,
                     forceRestart: true,
                     shuffleQuestions: cat.allowShuffle,
@@ -304,7 +375,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                   });
                 }}
                 className={`btn-3d w-full py-2.5 text-sm ${
-                  cat.includeReview ? 'btn-3d-orange' : 'btn-3d-sky'
+                  cat.includeReview ? 'btn-3d-orange' : sourceBank === 'EXTENDED' ? 'btn-3d-purple' : 'btn-3d-sky'
                 }`}
               >
                 <Play className="w-4 h-4" />

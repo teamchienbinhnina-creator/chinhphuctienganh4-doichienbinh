@@ -21,6 +21,7 @@ import {
 import type { AppRoute } from '../types/curriculum';
 import { GENERATED_IMAGES } from '../data/assets';
 import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
+import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { AvatarBadge, PetBadge } from '../components/AvatarPetArt';
@@ -89,10 +90,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       route: { page: 'official-review' } as AppRoute,
     },
     {
+      id: 'extended-practice',
+      title: 'Luyện mở rộng SGK',
+      enSubtitle: 'Extended Practice · Global Success 4',
+      meta: `${EXTENDED_BANK_STATUS.totalApproved} câu SGK (Level 1–3) · ${EXTENDED_BANK_STATUS.totalPassages} bài đọc · Tách biệt đề cương`,
+      accent: 'from-[#14B8A6] to-[#0F766E]',
+      icon: <Sparkles className="w-7 h-7 text-white" />,
+      route: { page: 'extended-practice' } as AppRoute,
+    },
+    {
       id: 'adventure-map',
       title: 'Bản đồ khám phá 10 Unit',
       enSubtitle: 'Adventure Map · Floating Islands',
-      meta: '10 hòn đảo bay Global Success Tập 1',
+      meta: '10 hòn đảo bay · Đề cương + Luyện mở rộng SGK',
       accent: 'from-[#22C55E] to-[#15803D]',
       icon: <Map className="w-7 h-7 text-white" />,
       route: { page: 'adventure-map' } as AppRoute,
@@ -108,9 +118,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     },
     {
       id: 'vocab-grammar',
-      title: 'Từ vựng & Ngữ pháp',
-      enSubtitle: 'Vocabulary & Grammar Book',
-      meta: 'Trọn bộ Unit 1–10 · Flashcard & phát âm UK/US',
+      title: 'Từ vựng, IPA & Phonics',
+      enSubtitle: 'Vocabulary, Phonics & Grammar Book',
+      meta: 'Trọn bộ Unit 1–10 · IPA SGK, Phonics Lesson 3 & Flashcard',
       accent: 'from-[#FB923C] to-[#EA580C]',
       icon: <BookMarked className="w-7 h-7 text-white" />,
       route: { page: 'vocab-grammar' } as AppRoute,
@@ -397,11 +407,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
             </p>
           </div>
           <div className="text-xs font-bold text-slate-500 tabular-nums">
-            Phase 2 hoàn thiện · 25/25 Part ({APPROVED_OFFICIAL_QUESTIONS.length} câu chuẩn APPROVED)
+            Phase 3 · 25/25 Part Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length} câu) + {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng SGK
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {activeHubModules.map((mod) => (
             <button
               key={mod.id}
@@ -500,7 +510,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               {upcomingModal.descriptionVi}
             </p>
             <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900">
-              Ở Phase 2 hiện tại, bạn đã có thể luyện tập đầy đủ trọn bộ 25 Part Đề cương chính thức, Bản đồ 10 Unit, 13 dạng bài tương tác, Từ vựng & Ngữ pháp và Sổ tay câu sai!
+              Ở Phase 3 hiện tại, bạn đã có trọn bộ 25 Part Đề cương chính thức, Ngân hàng Mở rộng SGK Global Success 4 ({EXTENDED_BANK_STATUS.totalApproved} câu + {EXTENDED_BANK_STATUS.totalPassages} bài đọc), Bản đồ 10 Unit, Từ vựng kèm IPA & Phonics và Sổ tay câu sai thích ứng!
             </div>
             <button
               type="button"

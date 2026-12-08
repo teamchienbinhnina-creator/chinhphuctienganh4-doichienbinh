@@ -1,9 +1,4666 @@
 {
-  "bankType": "EXTENDED_PRACTICE",
-  "version": "1.0.0",
-  "targetGoal": 1000,
+  "schemaVersion": 1,
+  "sourceType": "EXTENDED_PRACTICE",
+  "sgkLoaded": true,
   "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
-  "sgkLoaded": false,
-  "noteVi": "Ngân hàng câu hỏi mở rộng được tách biệt tuyệt đối với officialQuestions.json. Tệp SGK Global Success 4 Tập 1 chưa được hệ thống tải vào phiên này nên chưa sinh câu hỏi mở rộng.",
-  "questions": []
+  "targetGoal": 1000,
+  "noteVi": "Ngân hàng luyện mở rộng Phase 3 được biên soạn và kiểm duyệt trực tiếp từ 83 trang SGK Tiếng Anh 4 Global Success Tập 1 (Units 1–10, Review 1–2, Phonics & Bài đọc). Tách biệt hoàn toàn với officialQuestions.json.",
+  "passages": {
+    "ext-passage-u1-minh": {
+      "id": "ext-passage-u1-minh",
+      "title": "Unit 1 – Minh and his new friends (SGK tr. 15)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 15,
+      "originalPart": 0,
+      "content": "Hello. I am Minh. I am nine years old. I am from Viet Nam. I have two new friends, Tony and Laura. Tony is from America. Laura is from Australia. They are friendly."
+    },
+    "ext-passage-u2-routine": {
+      "id": "ext-passage-u2-routine",
+      "title": "Unit 2 – My daily routine (SGK tr. 21)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 21,
+      "originalPart": 0,
+      "content": "I am a pupil at Hoa Lan Primary School. I get up at six o’clock. I wash my face and clean my teeth. Then I have breakfast at six fifteen. I go to school at seven o’clock. I have lunch at school. I have dinner at home at seven thirty. I do my homework and go to bed at nine forty-five."
+    },
+    "ext-passage-u3-nam": {
+      "id": "ext-passage-u3-nam",
+      "title": "Unit 3 – Nam’s week (SGK tr. 27)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 27,
+      "originalPart": 0,
+      "content": "I am Nam. It is Monday today. It is a school day. I go to school on Mondays, Tuesdays, Wednesdays, Thursdays and Fridays. At the weekend, I stay at home. I do housework on Saturdays. I watch TV on Sundays. What do you do at the weekend?"
+    },
+    "ext-passage-u4-bill": {
+      "id": "ext-passage-u4-bill",
+      "title": "Unit 4 – Bill’s letter (SGK tr. 33)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 33,
+      "originalPart": 0,
+      "content": "Dear pen friend, My name’s Bill. I’m from Britain. I’m nine years old. My birthday’s in March. It’s coming soon. I want some chips and some lemonade at my party. What about you? When’s your birthday? What do you want to eat and drink at your party? Write to me soon. Bill"
+    },
+    "ext-passage-u5-friends": {
+      "id": "ext-passage-u5-friends",
+      "title": "Unit 5 – Things my friends can do (SGK tr. 39)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 39,
+      "originalPart": 0,
+      "content": "I have three friends, Ha, Khoa and Rosie. Ha can play badminton, but she can’t swim. Khoa can ride a bike, but he can’t ride a horse. Rosie can play the piano, but she can’t play the guitar. I can sing, but I can’t dance. We can all roller skate."
+    },
+    "ext-passage-r1-ben": {
+      "id": "ext-passage-r1-ben",
+      "title": "Review 1 – Ben’s school week (SGK tr. 41)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 41,
+      "originalPart": 0,
+      "content": "My name is Ben. I am nine years old. I am from Australia. I am a pupil at Rose Primary School. I go to school from Mondays to Fridays. I like sports and music. I play football on Tuesdays. I play the guitar on Wednesdays. At the weekend, I stay at home and do housework."
+    },
+    "ext-passage-u6-school": {
+      "id": "ext-passage-u6-school",
+      "title": "Unit 6 – Our school in the village (SGK tr. 49)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 49,
+      "originalPart": 0,
+      "content": "Our school is big. It is in the village. There are three buildings and a garden at our school. The garden has many trees and flowers. There is a big playground. We can play football, badminton and volleyball there."
+    },
+    "ext-passage-u7-minh": {
+      "id": "ext-passage-u7-minh",
+      "title": "Unit 7 – Minh’s timetable (SGK tr. 55)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 55,
+      "originalPart": 0,
+      "content": "My name is Minh. I go to school from Mondays to Fridays. I have Vietnamese and maths every school day. I have English on Mondays, Thursdays and Fridays. I have science on Wednesdays and Thursdays. I have music on Tuesdays. I like music very much."
+    },
+    "ext-passage-u8-peter": {
+      "id": "ext-passage-u8-peter",
+      "title": "Unit 8 – Peter’s favourite subjects (SGK tr. 61)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 61,
+      "originalPart": 0,
+      "content": "My name is Peter. It is Thursday today. I have English, PE, music, art and maths at school. My favourite subject is English. I like it because I want to be an English teacher. I also like music because I want to be a singer too. I do not like maths because I am not good at it."
+    },
+    "ext-passage-u9-sports": {
+      "id": "ext-passage-u9-sports",
+      "title": "Unit 9 – Our sports day (SGK tr. 67)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 67,
+      "originalPart": 0,
+      "content": "Our sports day is in November. It is in the school playground. There are many pupils and teachers. We play different sports and games. The boys play badminton. The girls play football. The teachers play basketball. It is a lot of fun!"
+    },
+    "ext-passage-u10-holidays": {
+      "id": "ext-passage-u10-holidays",
+      "title": "Unit 10 – Mai and Tony’s summer holidays (SGK tr. 73)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 73,
+      "originalPart": 0,
+      "content": "I am Mai. Last summer, I was on holiday in London. The city was busy. The food was good. The people were helpful. My holiday was great! — My name is Tony. I was on holiday in Ha Long Bay last summer. The bay was beautiful. The food was excellent. The people were friendly. My holiday was great!"
+    },
+    "ext-passage-r2-joe": {
+      "id": "ext-passage-r2-joe",
+      "title": "Review 2 – Joe’s email to Linh (SGK tr. 75)",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 75,
+      "originalPart": 0,
+      "content": "Dear Linh, My school is in the (1) ___. There are twenty classrooms, two (2) ___ and a beautiful garden. My favourite subject is (3) ___. I can play the piano and (4) ___ with my friends. It was our sports day yesterday. The activities (5) ___ fun there. It was great. Tell me about your school. Bye! Joe"
+    }
+  },
+  "questions": [
+    {
+      "id": "ext-u1-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 14,
+      "originalPart": 0,
+      "originalQuestionNumber": 1,
+      "rawSource": "SGK Unit 1 Lesson 3 (p. 14): Phonics a (America) vs ia (Australia)",
+      "unitId": "unit-1",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ có chứa tổ hợp âm \"ia\" /iə/ theo bài Phonics Unit 1.",
+      "questionText": "Which word has the \"ia\" sound like in \"Malaysia\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "America"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "Australia"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Japan"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "Britain"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Trong bài Phonics Unit 1 (SGK tr. 14), \"Australia\" (/ɒˈstreɪliə/) chứa tổ hợp âm \"ia\" giống \"Malaysia\", còn \"America\" chứa âm \"a\" /ə/.",
+      "grammarPoint": "Unit 1 Phonics: a / ia",
+      "vocabularyTags": [
+        "Australia",
+        "America",
+        "Malaysia"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 10,
+      "originalPart": 0,
+      "originalQuestionNumber": 2,
+      "rawSource": "SGK Unit 1 Lesson 1 (p. 10): Where are you from? – I’m from Viet Nam.",
+      "unitId": "unit-1",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn đáp án đúng để hoàn thành câu hỏi quê quán.",
+      "questionText": "Where ___ she from? – She’s from Thailand.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "am"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "are"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "is"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "do"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Với chủ ngữ số ít \"she\", ta dùng động từ to be \"is\": Where is she from?",
+      "grammarPoint": "Where is he/she from?",
+      "vocabularyTags": [
+        "Thailand",
+        "where"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 11,
+      "originalPart": 0,
+      "originalQuestionNumber": 3,
+      "rawSource": "SGK Unit 1 Lesson 1 (p. 11): Country vocabulary – SINGAPORE",
+      "unitId": "unit-1",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 1,
+      "instruction": "Sắp xếp các chữ cái thành tên quốc gia đúng theo SGK Unit 1.",
+      "questionText": "Ghép chữ cái thành tên đất nước Sing-ga-po:",
+      "acceptedAnswers": [
+        "SINGAPORE"
+      ],
+      "letterTiles": [
+        "S",
+        "N",
+        "I",
+        "A",
+        "G",
+        "O",
+        "P",
+        "E",
+        "R"
+      ],
+      "explanationVi": "SINGAPORE (/ˌsɪŋəˈpɔː/) nghĩa là nước Sing-ga-po.",
+      "grammarPoint": "Country spelling",
+      "vocabularyTags": [
+        "Singapore"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 12,
+      "originalPart": 0,
+      "originalQuestionNumber": 4,
+      "rawSource": "SGK Unit 1 Lesson 2 (p. 12): Malaysia",
+      "unitId": "unit-1",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền các chữ cái còn thiếu để hoàn thành tên quốc gia.",
+      "questionText": "Hoàn thành tên nước Ma-lai-xi-a:",
+      "acceptedAnswers": [
+        "Malaysia"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "i"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "M _ l _ y s _ a",
+      "explanationVi": "Cách viết đúng là M-a-l-a-y-s-i-a (/məˈleɪziə/).",
+      "grammarPoint": "Country spelling",
+      "vocabularyTags": [
+        "Malaysia"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 12,
+      "originalPart": 0,
+      "originalQuestionNumber": 5,
+      "rawSource": "SGK Unit 1 Lesson 2 (p. 12): Where is he from? He is from Britain.",
+      "unitId": "unit-1",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp các từ sau thành câu hỏi đúng ngữ pháp.",
+      "questionText": "Sắp xếp từ thành câu hỏi:",
+      "acceptedAnswers": [
+        "Where is he from?"
+      ],
+      "wordTokens": [
+        "from",
+        "is",
+        "he",
+        "Where",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi quê quán của anh ấy: Where is he from?",
+      "grammarPoint": "Where is he/she from?",
+      "vocabularyTags": [
+        "where",
+        "from"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 15,
+      "originalPart": 0,
+      "originalQuestionNumber": 6,
+      "rawSource": "SGK Unit 1 Lesson 3 Act 4 (p. 15): 1. Minh is nine years old. (True)",
+      "unitId": "unit-1",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Minh is nine years old.",
+      "passageId": "ext-passage-u1-minh",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Trong bài có câu \"I am Minh. I am nine years old.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Age",
+      "vocabularyTags": [
+        "nine",
+        "years old"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 15,
+      "originalPart": 0,
+      "originalQuestionNumber": 7,
+      "rawSource": "SGK Unit 1 Lesson 3 Act 4 (p. 15): 3. Tony is from Australia. (False)",
+      "unitId": "unit-1",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Tony is from Australia.",
+      "passageId": "ext-passage-u1-minh",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết \"Tony is from America.\" (Laura mới đến từ Australia) → False (Sai).",
+      "grammarPoint": "Reading comprehension – Countries",
+      "vocabularyTags": [
+        "America",
+        "Australia"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 15,
+      "originalPart": 0,
+      "originalQuestionNumber": 8,
+      "rawSource": "SGK Unit 1 Lesson 3 Act 4 (p. 15): 4. Laura is from America. (False)",
+      "unitId": "unit-1",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Laura is from America.",
+      "passageId": "ext-passage-u1-minh",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết \"Laura is from Australia.\" → False (Sai).",
+      "grammarPoint": "Reading comprehension – Countries",
+      "vocabularyTags": [
+        "Australia",
+        "America"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 13,
+      "originalPart": 0,
+      "originalQuestionNumber": 9,
+      "rawSource": "SGK Unit 1 Error practice: She are from Britain -> She is from Britain.",
+      "unitId": "unit-1",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào từ sai trong câu và nhập từ đúng để sửa lại.",
+      "questionText": "Tìm và sửa lỗi sai trong câu sau:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "She",
+          "are",
+          "from",
+          "Britain",
+          "."
+        ],
+        "wrongTokenIndex": 1,
+        "acceptedReplacements": [
+          "is"
+        ],
+        "correctedSentence": "She is from Britain."
+      },
+      "explanationVi": "Chủ ngữ số ít \"She\" đi với động từ to be \"is\" (không dùng \"are\"). Câu đúng: She is from Britain.",
+      "grammarPoint": "Subject-Verb Agreement (to be)",
+      "vocabularyTags": [
+        "Britain"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u1-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 12,
+      "originalPart": 0,
+      "originalQuestionNumber": 10,
+      "rawSource": "SGK Unit 1 Translation: Cô ấy đến từ nước Úc.",
+      "unitId": "unit-1",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo mẫu câu SGK Unit 1.",
+      "questionText": "Cô ấy đến từ nước Úc.",
+      "acceptedAnswers": [
+        "She's from Australia.",
+        "She is from Australia."
+      ],
+      "explanationVi": "\"Cô ấy đến từ...\" là \"She is from...\" (hoặc \"She’s from...\"), nước Úc là \"Australia\".",
+      "grammarPoint": "She is from + country",
+      "vocabularyTags": [
+        "Australia"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 20,
+      "originalPart": 0,
+      "originalQuestionNumber": 11,
+      "rawSource": "SGK Unit 2 Lesson 3 (p. 20): Phonics t (get) vs d (bed)",
+      "unitId": "unit-2",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ có âm cuối /d/ giống từ \"bed\" trong bài Phonics Unit 2.",
+      "questionText": "Which word ends with the /d/ sound like \"bed\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "get"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "at"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "read"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "breakfast"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Từ \"read\" (/riːd/) kết thúc bằng âm /d/ giống \"bed\" (/bed/). Các từ còn lại kết thúc bằng âm /t/.",
+      "grammarPoint": "Unit 2 Phonics: final t / d",
+      "vocabularyTags": [
+        "get",
+        "bed"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 17,
+      "originalPart": 0,
+      "originalQuestionNumber": 12,
+      "rawSource": "SGK Unit 2 Lesson 1 (p. 17): Clock reading 6:15",
+      "unitId": "unit-2",
+      "skillId": "clock",
+      "questionType": "ClockReading",
+      "difficulty": 1,
+      "instruction": "Quan sát đồng hồ và viết giờ bằng Tiếng Anh (ví dụ: It’s six fifteen.).",
+      "questionText": "What time is it?",
+      "acceptedAnswers": [
+        "It's six fifteen.",
+        "It is six fifteen.",
+        "six fifteen",
+        "6:15"
+      ],
+      "clockData": {
+        "hour": 6,
+        "minute": 15,
+        "mode": "read"
+      },
+      "explanationVi": "Kim giờ qua số 6 một chút, kim phút chỉ số 3 (15 phút) → It’s six fifteen.",
+      "grammarPoint": "Telling the time (fifteen)",
+      "vocabularyTags": [
+        "fifteen"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 17,
+      "originalPart": 0,
+      "originalQuestionNumber": 13,
+      "rawSource": "SGK Unit 2 Lesson 1 (p. 17): Clock reading 9:45",
+      "unitId": "unit-2",
+      "skillId": "clock",
+      "questionType": "ClockReading",
+      "difficulty": 2,
+      "instruction": "Quan sát đồng hồ và viết giờ bằng Tiếng Anh.",
+      "questionText": "What time is it?",
+      "acceptedAnswers": [
+        "It's nine forty-five.",
+        "It is nine forty-five.",
+        "nine forty-five",
+        "nine forty five",
+        "9:45"
+      ],
+      "clockData": {
+        "hour": 9,
+        "minute": 45,
+        "mode": "read"
+      },
+      "explanationVi": "Kim giờ gần đến số 10, kim phút chỉ số 9 (45 phút) → It’s nine forty-five.",
+      "grammarPoint": "Telling the time (forty-five)",
+      "vocabularyTags": [
+        "forty-five"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 18,
+      "originalPart": 0,
+      "originalQuestionNumber": 14,
+      "rawSource": "SGK Unit 2 Lesson 2 (p. 18): Set clock to 6:30",
+      "unitId": "unit-2",
+      "skillId": "clock",
+      "questionType": "ClockSetting",
+      "difficulty": 1,
+      "instruction": "Kéo kim đồng hồ đúng với thời gian được yêu cầu.",
+      "questionText": "I have breakfast at six thirty.",
+      "clockData": {
+        "hour": 6,
+        "minute": 30,
+        "mode": "set",
+        "promptLabel": "six thirty (6:30)"
+      },
+      "explanationVi": "Six thirty là 6 giờ 30 phút: kim giờ ở giữa số 6 và số 7, kim phút chỉ số 6.",
+      "grammarPoint": "Setting clock time",
+      "vocabularyTags": [
+        "have breakfast",
+        "thirty"
+      ],
+      "isExample": false,
+      "gradingPolicy": "CLOCK_VALUE",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 21,
+      "originalPart": 0,
+      "originalQuestionNumber": 15,
+      "rawSource": "SGK Unit 2 Lesson 3 (p. 21): Set clock to 9:45",
+      "unitId": "unit-2",
+      "skillId": "clock",
+      "questionType": "ClockSetting",
+      "difficulty": 2,
+      "instruction": "Kéo kim đồng hồ đúng với giờ đi ngủ trong bài đọc Unit 2.",
+      "questionText": "I go to bed at nine forty-five.",
+      "clockData": {
+        "hour": 9,
+        "minute": 45,
+        "mode": "set",
+        "promptLabel": "nine forty-five (9:45)"
+      },
+      "explanationVi": "Nine forty-five là 9 giờ 45 phút: kim giờ gần số 10, kim phút chỉ số 9.",
+      "grammarPoint": "Setting clock time",
+      "vocabularyTags": [
+        "go to bed",
+        "forty-five"
+      ],
+      "isExample": false,
+      "gradingPolicy": "CLOCK_VALUE",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 21,
+      "originalPart": 0,
+      "originalQuestionNumber": 16,
+      "rawSource": "SGK Unit 2 Lesson 3 Act 4 (p. 21): Read and match daily routines with clock times",
+      "unitId": "unit-2",
+      "skillId": "reading",
+      "questionType": "Matching",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn bên cạnh (SGK tr. 21) và nối từng hoạt động với khung giờ tương ứng.",
+      "questionText": "Read and match the daily activities with the times:",
+      "passageId": "ext-passage-u2-routine",
+      "matchingPairs": [
+        {
+          "id": "u2m1",
+          "leftId": "l1",
+          "leftText": "1. I get up",
+          "rightId": "r1",
+          "rightText": "6:00 AM (six o’clock)"
+        },
+        {
+          "id": "u2m2",
+          "leftId": "l2",
+          "leftText": "2. I go to school",
+          "rightId": "r2",
+          "rightText": "7:00 AM (seven o’clock)"
+        },
+        {
+          "id": "u2m3",
+          "leftId": "l3",
+          "leftText": "3. I have dinner",
+          "rightId": "r3",
+          "rightText": "7:30 PM (seven thirty)"
+        },
+        {
+          "id": "u2m4",
+          "leftId": "l4",
+          "leftText": "4. I go to bed",
+          "rightId": "r4",
+          "rightText": "9:45 PM (nine forty-five)"
+        }
+      ],
+      "explanationVi": "Theo bài đọc SGK tr. 21: get up (6:00), go to school (7:00), have dinner (7:30), go to bed (9:45).",
+      "grammarPoint": "Daily routines & times",
+      "vocabularyTags": [
+        "get up",
+        "go to school",
+        "go to bed"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_PAIR",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 18,
+      "originalPart": 0,
+      "originalQuestionNumber": 17,
+      "rawSource": "SGK Unit 2 Lesson 2 (p. 18): Preposition \"at\" before time",
+      "unitId": "unit-2",
+      "skillId": "grammar",
+      "questionType": "FillBlank",
+      "difficulty": 1,
+      "instruction": "Điền 1 giới từ đúng vào chỗ trống.",
+      "questionText": "I go to school ___ seven o’clock.",
+      "acceptedAnswers": [
+        "at"
+      ],
+      "explanationVi": "Luôn dùng giới từ \"at\" trước giờ giấc (at seven o’clock).",
+      "grammarPoint": "Preposition at + time",
+      "vocabularyTags": [
+        "at",
+        "o’clock",
+        "go to school"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 19,
+      "originalPart": 0,
+      "originalQuestionNumber": 18,
+      "rawSource": "SGK Unit 2 Lesson 2 (p. 19): What time do you have breakfast?",
+      "unitId": "unit-2",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp các từ sau thành câu hỏi hoàn chỉnh.",
+      "questionText": "Sắp xếp từ thành câu hỏi về giờ ăn sáng:",
+      "acceptedAnswers": [
+        "What time do you have breakfast?"
+      ],
+      "wordTokens": [
+        "do",
+        "time",
+        "have breakfast",
+        "What",
+        "you",
+        "?"
+      ],
+      "explanationVi": "Cấu trúc hỏi giờ làm hoạt động: What time do you + động từ nguyên mẫu?",
+      "grammarPoint": "What time do you...?",
+      "vocabularyTags": [
+        "have breakfast"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 19,
+      "originalPart": 0,
+      "originalQuestionNumber": 19,
+      "rawSource": "SGK Unit 2 Error practice: I get up on six o’clock. -> at",
+      "unitId": "unit-2",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào giới từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi sai trong câu sau:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "I",
+          "get",
+          "up",
+          "on",
+          "six",
+          "o’clock",
+          "."
+        ],
+        "wrongTokenIndex": 3,
+        "acceptedReplacements": [
+          "at"
+        ],
+        "correctedSentence": "I get up at six o’clock."
+      },
+      "explanationVi": "Trước giờ giấc ta dùng giới từ \"at\" (không dùng \"on\"). Câu đúng: I get up at six o’clock.",
+      "grammarPoint": "Preposition at + time",
+      "vocabularyTags": [
+        "get up",
+        "at"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u2-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 18,
+      "originalPart": 0,
+      "originalQuestionNumber": 20,
+      "rawSource": "SGK Unit 2 Translation: Mình đi ngủ lúc 9 giờ 30 phút.",
+      "unitId": "unit-2",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo mẫu câu SGK Unit 2.",
+      "questionText": "Mình đi ngủ lúc 9 giờ 30 phút.",
+      "acceptedAnswers": [
+        "I go to bed at nine thirty.",
+        "I go to bed at 9:30.",
+        "I go to bed at 9.30."
+      ],
+      "explanationVi": "\"Đi ngủ\" là \"go to bed\", \"lúc 9 giờ 30\" là \"at nine thirty\".",
+      "grammarPoint": "I + routine + at + time",
+      "vocabularyTags": [
+        "go to bed",
+        "thirty"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 26,
+      "originalPart": 0,
+      "originalQuestionNumber": 21,
+      "rawSource": "SGK Unit 3 Lesson 3 (p. 26): Phonics u /juː/ (music) vs u /ʌ/ (Sunday)",
+      "unitId": "unit-3",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ có chữ \"u\" phát âm là /ʌ/ giống từ \"Sunday\" (SGK tr. 26).",
+      "questionText": "Which word has the \"u\" pronounced /ʌ/ like in \"Sunday\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "music"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "study"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Tuesday"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "pupil"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Từ \"study\" (/ˈstʌdi/) có âm \"u\" đọc là /ʌ/ giống \"Sunday\" (/ˈsʌndeɪ/), còn music/Tuesday/pupil đọc /juː/.",
+      "grammarPoint": "Unit 3 Phonics: u (/juː/ vs /ʌ/)",
+      "vocabularyTags": [
+        "Sunday",
+        "music",
+        "study at school"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 22,
+      "originalPart": 0,
+      "originalQuestionNumber": 22,
+      "rawSource": "SGK Unit 3 Lesson 1 (p. 22): What day is it today?",
+      "unitId": "unit-3",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ để hỏi đúng để hoàn thành câu hỏi về thứ trong tuần.",
+      "questionText": "What ___ is it today? – It’s Thursday.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "time"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "day"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "month"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "subject"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Để hỏi hôm nay là thứ mấy, ta dùng mẫu câu \"What day is it today?\".",
+      "grammarPoint": "What day is it today?",
+      "vocabularyTags": [
+        "Thursday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 23,
+      "originalPart": 0,
+      "originalQuestionNumber": 23,
+      "rawSource": "SGK Unit 3 Lesson 1 (p. 23): Spelling WEDNESDAY",
+      "unitId": "unit-3",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp các chữ cái thành thứ Tư trong Tiếng Anh (chú ý chữ D ở giữa!).",
+      "questionText": "Ghép chữ cái thành Thứ Tư:",
+      "acceptedAnswers": [
+        "WEDNESDAY"
+      ],
+      "letterTiles": [
+        "W",
+        "D",
+        "E",
+        "E",
+        "N",
+        "S",
+        "D",
+        "A",
+        "Y"
+      ],
+      "explanationVi": "WEDNESDAY (/ˈwenzdeɪ/) có chữ \"d\" đứng trước \"n\": W-E-D-N-E-S-D-A-Y.",
+      "grammarPoint": "Days of the week spelling",
+      "vocabularyTags": [
+        "Wednesday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 24,
+      "originalPart": 0,
+      "originalQuestionNumber": 24,
+      "rawSource": "SGK Unit 3 Lesson 2 (p. 24): Spelling Saturday",
+      "unitId": "unit-3",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 1,
+      "instruction": "Điền các chữ cái còn thiếu để hoàn thành tên Thứ Bảy.",
+      "questionText": "Hoàn thành từ chỉ Thứ Bảy:",
+      "acceptedAnswers": [
+        "Saturday"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "u"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "S _ t _ r d _ y",
+      "explanationVi": "Thứ Bảy viết là S-a-t-u-r-d-a-y (/ˈsætədeɪ/).",
+      "grammarPoint": "Days of the week spelling",
+      "vocabularyTags": [
+        "Saturday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 24,
+      "originalPart": 0,
+      "originalQuestionNumber": 25,
+      "rawSource": "SGK Unit 3 Lesson 2 (p. 24): What do you do on Saturdays?",
+      "unitId": "unit-3",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi về hoạt động vào ngày thứ Bảy.",
+      "questionText": "Sắp xếp từ thành câu đúng:",
+      "acceptedAnswers": [
+        "What do you do on Saturdays?"
+      ],
+      "wordTokens": [
+        "on",
+        "do",
+        "What",
+        "you",
+        "Saturdays",
+        "do",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi hoạt động theo thứ: What do you do on + thứ (số nhiều)?",
+      "grammarPoint": "What do you do on + days?",
+      "vocabularyTags": [
+        "Saturday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 27,
+      "originalPart": 0,
+      "originalQuestionNumber": 26,
+      "rawSource": "SGK Unit 3 Lesson 3 Act 4 (p. 27): Nam’s reading – Tuesday & Thursday activity",
+      "unitId": "unit-3",
+      "skillId": "reading",
+      "questionType": "ReadingComprehension",
+      "difficulty": 1,
+      "instruction": "Đọc bài về tuần lễ của Nam (SGK tr. 27) và viết câu trả lời ngắn.",
+      "questionText": "What does Nam do on Tuesdays and Thursdays?",
+      "passageId": "ext-passage-u3-nam",
+      "acceptedAnswers": [
+        "go to school",
+        "He goes to school.",
+        "goes to school",
+        "I go to school"
+      ],
+      "explanationVi": "Trong bài Nam viết: \"I go to school on Mondays, Tuesdays, Wednesdays, Thursdays and Fridays.\"",
+      "grammarPoint": "Reading comprehension – Weekly schedule",
+      "vocabularyTags": [
+        "Tuesday",
+        "Thursday",
+        "go to school"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 27,
+      "originalPart": 0,
+      "originalQuestionNumber": 27,
+      "rawSource": "SGK Unit 3 Lesson 3 Act 4 (p. 27): Nam’s weekend activities (Saturday & Sunday)",
+      "unitId": "unit-3",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Nam (SGK tr. 27) và điền hoạt động vào 2 chỗ trống.",
+      "questionText": "At the weekend, Nam stays at home. On Saturdays, he does ___. On Sundays, he watches ___.",
+      "passageId": "ext-passage-u3-nam",
+      "acceptedAnswers": [
+        "housework / TV"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "housework"
+          ],
+          "placeholder": "hoạt động Thứ 7"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "TV",
+            "television"
+          ],
+          "placeholder": "hoạt động Chủ Nhật"
+        }
+      ],
+      "sentenceSegments": [
+        "On Saturdays, Nam does ",
+        ". On Sundays, he watches ",
+        "."
+      ],
+      "explanationVi": "Trong bài có câu: \"I do housework on Saturdays. I watch TV on Sundays.\"",
+      "grammarPoint": "Reading comprehension – Weekend routines",
+      "vocabularyTags": [
+        "do housework",
+        "Saturday",
+        "Sunday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 25,
+      "originalPart": 0,
+      "originalQuestionNumber": 28,
+      "rawSource": "SGK Unit 3 Lesson 2 (p. 25): Preposition \"on\" before days of the week",
+      "unitId": "unit-3",
+      "skillId": "grammar",
+      "questionType": "FillBlank",
+      "difficulty": 1,
+      "instruction": "Điền 1 giới từ thích hợp vào chỗ trống.",
+      "questionText": "I listen to music ___ Sundays.",
+      "acceptedAnswers": [
+        "on"
+      ],
+      "explanationVi": "Trước các thứ trong tuần luôn dùng giới từ \"on\" (on Sundays).",
+      "grammarPoint": "Preposition on + day",
+      "vocabularyTags": [
+        "listen to music",
+        "Sunday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 25,
+      "originalPart": 0,
+      "originalQuestionNumber": 29,
+      "rawSource": "SGK Unit 3 Error practice: I study at school in Mondays. -> on",
+      "unitId": "unit-3",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào từ sai trong câu và nhập từ đúng để sửa.",
+      "questionText": "Tìm và sửa lỗi sai về giới từ trong câu sau:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "I",
+          "study",
+          "at",
+          "school",
+          "in",
+          "Mondays",
+          "."
+        ],
+        "wrongTokenIndex": 4,
+        "acceptedReplacements": [
+          "on"
+        ],
+        "correctedSentence": "I study at school on Mondays."
+      },
+      "explanationVi": "Trước thứ trong tuần phải dùng \"on\" (không dùng \"in\"). Câu đúng: I study at school on Mondays.",
+      "grammarPoint": "Preposition on + day",
+      "vocabularyTags": [
+        "study at school",
+        "Monday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u3-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 24,
+      "originalPart": 0,
+      "originalQuestionNumber": 30,
+      "rawSource": "SGK Unit 3 Translation: Mình làm việc nhà vào các ngày Chủ Nhật.",
+      "unitId": "unit-3",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 3.",
+      "questionText": "Mình làm việc nhà vào các ngày Chủ Nhật.",
+      "acceptedAnswers": [
+        "I do housework on Sundays.",
+        "I do housework on Sunday."
+      ],
+      "explanationVi": "\"Làm việc nhà\" là \"do housework\", \"vào các ngày Chủ Nhật\" là \"on Sundays\".",
+      "grammarPoint": "I + activity + on + days",
+      "vocabularyTags": [
+        "do housework",
+        "Sunday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 32,
+      "originalPart": 0,
+      "originalQuestionNumber": 31,
+      "rawSource": "SGK Unit 4 Lesson 3 (p. 32): Phonics j (jam) vs w (water)",
+      "unitId": "unit-4",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ bắt đầu bằng âm /dʒ/ giống từ \"jam\" trong bài Phonics Unit 4.",
+      "questionText": "Which word starts with the /dʒ/ sound like \"jam\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "water"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "juice"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "grapes"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "chips"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "\"Juice\" (/dʒuːs/) bắt đầu bằng âm /dʒ/ giống \"jam\" (/dʒæm/). \"Water\" bắt đầu bằng âm /w/.",
+      "grammarPoint": "Unit 4 Phonics: j / w",
+      "vocabularyTags": [
+        "jam",
+        "juice",
+        "water"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 33,
+      "originalPart": 0,
+      "originalQuestionNumber": 32,
+      "rawSource": "SGK Unit 4 Lesson 3 Act 4 (p. 33): 1. Bill is from Britain.",
+      "unitId": "unit-4",
+      "skillId": "reading",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Đọc thư của Bill (SGK tr. 33) và chọn đáp án đúng.",
+      "questionText": "Bill is from ___.",
+      "passageId": "ext-passage-u4-bill",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Britain"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "Australia"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "America"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "Viet Nam"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Trong thư Bill viết: \"My name’s Bill. I’m from Britain.\"",
+      "grammarPoint": "Reading comprehension – Letter",
+      "vocabularyTags": [
+        "Britain"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 33,
+      "originalPart": 0,
+      "originalQuestionNumber": 33,
+      "rawSource": "SGK Unit 4 Lesson 3 Act 4 (p. 33): 2. His birthday is in March.",
+      "unitId": "unit-4",
+      "skillId": "reading",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Đọc thư của Bill (SGK tr. 33) và chọn đáp án đúng.",
+      "questionText": "His birthday is in ___.",
+      "passageId": "ext-passage-u4-bill",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "January"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "February"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "March"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "April"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Trong thư Bill viết: \"My birthday’s in March.\"",
+      "grammarPoint": "Reading comprehension – Months",
+      "vocabularyTags": [
+        "birthday",
+        "March"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 33,
+      "originalPart": 0,
+      "originalQuestionNumber": 34,
+      "rawSource": "SGK Unit 4 Lesson 3 Act 4 (p. 33): 3 & 4. Bill wants some chips and some lemonade.",
+      "unitId": "unit-4",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc thư của Bill (SGK tr. 33) và điền món ăn & đồ uống bạn ấy muốn.",
+      "questionText": "At his party, Bill wants some ___ and some ___.",
+      "passageId": "ext-passage-u4-bill",
+      "acceptedAnswers": [
+        "chips / lemonade"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "chips"
+          ],
+          "placeholder": "đồ ăn"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "lemonade"
+          ],
+          "placeholder": "đồ uống"
+        }
+      ],
+      "sentenceSegments": [
+        "At his party, Bill wants some ",
+        " and some ",
+        "."
+      ],
+      "explanationVi": "Trong thư Bill viết: \"I want some chips and some lemonade at my party.\"",
+      "grammarPoint": "Reading comprehension – Food & Drink",
+      "vocabularyTags": [
+        "chips",
+        "lemonade",
+        "party"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 29,
+      "originalPart": 0,
+      "originalQuestionNumber": 35,
+      "rawSource": "SGK Unit 4 Lesson 1 (p. 29): Spelling February",
+      "unitId": "unit-4",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền chữ cái còn thiếu để hoàn thành tên Tháng Hai.",
+      "questionText": "Hoàn thành tên Tháng Hai trong Tiếng Anh:",
+      "acceptedAnswers": [
+        "February"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "u"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "y"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "F _ b r _ a r _",
+      "explanationVi": "Tháng Hai viết là F-e-b-r-u-a-r-y (/ˈfebruəri/).",
+      "grammarPoint": "Months spelling",
+      "vocabularyTags": [
+        "February"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 30,
+      "originalPart": 0,
+      "originalQuestionNumber": 36,
+      "rawSource": "SGK Unit 4 Lesson 2 (p. 30): Spelling LEMONADE",
+      "unitId": "unit-4",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp chữ cái thành tên đồ uống \"nước chanh\".",
+      "questionText": "Ghép chữ cái thành nước chanh:",
+      "acceptedAnswers": [
+        "LEMONADE"
+      ],
+      "letterTiles": [
+        "L",
+        "M",
+        "E",
+        "O",
+        "A",
+        "N",
+        "E",
+        "D"
+      ],
+      "explanationVi": "LEMONADE (/ˌleməˈneɪd/) nghĩa là nước chanh.",
+      "grammarPoint": "Food & Drink spelling",
+      "vocabularyTags": [
+        "lemonade"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 28,
+      "originalPart": 0,
+      "originalQuestionNumber": 37,
+      "rawSource": "SGK Unit 4 Lesson 1 (p. 28): Preposition \"in\" before months",
+      "unitId": "unit-4",
+      "skillId": "grammar",
+      "questionType": "FillBlank",
+      "difficulty": 1,
+      "instruction": "Điền 1 giới từ đúng trước tên tháng.",
+      "questionText": "When’s your birthday? – It’s ___ April.",
+      "acceptedAnswers": [
+        "in"
+      ],
+      "explanationVi": "Trước tên tháng đứng một mình luôn dùng giới từ \"in\" (in April).",
+      "grammarPoint": "Preposition in + month",
+      "vocabularyTags": [
+        "April",
+        "birthday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 30,
+      "originalPart": 0,
+      "originalQuestionNumber": 38,
+      "rawSource": "SGK Unit 4 Lesson 2 (p. 30): What do you want to drink?",
+      "unitId": "unit-4",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi lịch sự về đồ uống.",
+      "questionText": "Sắp xếp các từ thành câu hỏi:",
+      "acceptedAnswers": [
+        "What do you want to drink?"
+      ],
+      "wordTokens": [
+        "to",
+        "you",
+        "want",
+        "What",
+        "drink",
+        "do",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi đồ uống: What do you want to drink?",
+      "grammarPoint": "What do you want to eat/drink?",
+      "vocabularyTags": [
+        "water",
+        "juice"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 30,
+      "originalPart": 0,
+      "originalQuestionNumber": 39,
+      "rawSource": "SGK Unit 4 Error practice: What do you want eat? -> to eat (or on January -> in)",
+      "unitId": "unit-4",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào giới từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi sai trong câu sau:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "My",
+          "birthday",
+          "is",
+          "on",
+          "January",
+          "."
+        ],
+        "wrongTokenIndex": 3,
+        "acceptedReplacements": [
+          "in"
+        ],
+        "correctedSentence": "My birthday is in January."
+      },
+      "explanationVi": "Trước tháng đứng một mình dùng \"in\" (in January), không dùng \"on\".",
+      "grammarPoint": "Preposition in + month",
+      "vocabularyTags": [
+        "January",
+        "birthday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u4-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 30,
+      "originalPart": 0,
+      "originalQuestionNumber": 40,
+      "rawSource": "SGK Unit 4 Translation: Mình muốn một ít quả nho.",
+      "unitId": "unit-4",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo mẫu câu SGK Unit 4.",
+      "questionText": "Mình muốn một ít quả nho.",
+      "acceptedAnswers": [
+        "I want some grapes."
+      ],
+      "explanationVi": "Mẫu câu: \"I want some + đồ ăn/đồ uống.\" Quả nho (số nhiều) là \"grapes\".",
+      "grammarPoint": "I want some + food/drink",
+      "vocabularyTags": [
+        "grapes"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 38,
+      "originalPart": 0,
+      "originalQuestionNumber": 41,
+      "rawSource": "SGK Unit 5 Lesson 3 (p. 38): Phonics y (yes) vs n (no)",
+      "unitId": "unit-5",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn cặp câu hỏi – trả lời có chứa cả hai từ Phonics \"yes\" và \"can\" (SGK tr. 38).",
+      "questionText": "Can you draw? – ___, I can.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Yes"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "No"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Not"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "But"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Vế sau là khẳng định \"I can\" nên câu trả lời là \"Yes, I can.\" (Phonics âm /j/ trong \"yes\").",
+      "grammarPoint": "Unit 5 Phonics: y (yes) / n (no)",
+      "vocabularyTags": [
+        "can",
+        "draw"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 36,
+      "originalPart": 0,
+      "originalQuestionNumber": 42,
+      "rawSource": "SGK Unit 5 Lesson 2 (p. 36): Conjunction \"but\" for contrast",
+      "unitId": "unit-5",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn liên từ thích hợp nối hai vế trái ngược nhau.",
+      "questionText": "He can ride a bike, ___ he can’t ride a horse.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "and"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "but"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "or"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "at"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Hai vế đối lập (\"can\" và \"can’t\") được nối với nhau bằng liên từ \"but\" (nhưng).",
+      "grammarPoint": "can ..., but ... can’t",
+      "vocabularyTags": [
+        "but",
+        "ride a bike",
+        "ride a horse"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 39,
+      "originalPart": 0,
+      "originalQuestionNumber": 43,
+      "rawSource": "SGK Unit 5 Lesson 3 Act 4 (p. 39): 1. Ha can swim. (False)",
+      "unitId": "unit-5",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Ha can swim.",
+      "passageId": "ext-passage-u5-friends",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết: \"Ha can play badminton, but she can’t swim.\" → False (Sai).",
+      "grammarPoint": "Reading comprehension – Abilities",
+      "vocabularyTags": [
+        "swim",
+        "can"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 39,
+      "originalPart": 0,
+      "originalQuestionNumber": 44,
+      "rawSource": "SGK Unit 5 Lesson 3 Act 4 (p. 39): 2. Khoa can’t ride a horse. (True)",
+      "unitId": "unit-5",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Khoa can’t ride a horse.",
+      "passageId": "ext-passage-u5-friends",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Trong bài viết: \"Khoa can ride a bike, but he can’t ride a horse.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Abilities",
+      "vocabularyTags": [
+        "ride a horse"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 39,
+      "originalPart": 0,
+      "originalQuestionNumber": 45,
+      "rawSource": "SGK Unit 5 Lesson 3 Act 4 (p. 39): 3. Rosie can play the guitar. (False)",
+      "unitId": "unit-5",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "Rosie can play the guitar.",
+      "passageId": "ext-passage-u5-friends",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết: \"Rosie can play the piano, but she can’t play the guitar.\" → False (Sai).",
+      "grammarPoint": "Reading comprehension – Abilities",
+      "vocabularyTags": [
+        "play the guitar",
+        "play the piano"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 39,
+      "originalPart": 0,
+      "originalQuestionNumber": 46,
+      "rawSource": "SGK Unit 5 Lesson 3 Act 4 (p. 39): 4. They can all roller skate. (True)",
+      "unitId": "unit-5",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "They can all roller skate.",
+      "passageId": "ext-passage-u5-friends",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Câu cuối bài đọc viết: \"We can all roller skate.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Abilities",
+      "vocabularyTags": [
+        "roller skate"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 35,
+      "originalPart": 0,
+      "originalQuestionNumber": 47,
+      "rawSource": "SGK Unit 5 Lesson 1 (p. 35): Spelling roller skate",
+      "unitId": "unit-5",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền các chữ cái còn thiếu để hoàn thành cụm từ \"trượt patin\".",
+      "questionText": "Hoàn thành cụm từ \"trượt patin\":",
+      "acceptedAnswers": [
+        "roller skate"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "o"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "r _ l l _ r  s k _ t e",
+      "explanationVi": "Cụm từ đúng là \"roller skate\" (/ˈrəʊlə skeɪt/).",
+      "grammarPoint": "Ability vocabulary spelling",
+      "vocabularyTags": [
+        "roller skate"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 36,
+      "originalPart": 0,
+      "originalQuestionNumber": 48,
+      "rawSource": "SGK Unit 5 Lesson 2 (p. 36): Can she play the piano?",
+      "unitId": "unit-5",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp các từ thành câu hỏi về khả năng chơi đàn pi-a-nô.",
+      "questionText": "Sắp xếp từ thành câu đúng:",
+      "acceptedAnswers": [
+        "Can she play the piano?"
+      ],
+      "wordTokens": [
+        "play",
+        "Can",
+        "the",
+        "she",
+        "piano",
+        "?"
+      ],
+      "explanationVi": "Câu hỏi với \"Can\": Can + chủ ngữ + động từ nguyên mẫu? Nhớ có \"the\" trước tên nhạc cụ (play the piano).",
+      "grammarPoint": "Can she + V?",
+      "vocabularyTags": [
+        "play the piano",
+        "can"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 36,
+      "originalPart": 0,
+      "originalQuestionNumber": 49,
+      "rawSource": "SGK Unit 5 Error practice: She cans cook very well. -> can",
+      "unitId": "unit-5",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi sai với động từ khuyết thiếu \"can\":",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "She",
+          "cans",
+          "cook",
+          "very",
+          "well",
+          "."
+        ],
+        "wrongTokenIndex": 1,
+        "acceptedReplacements": [
+          "can"
+        ],
+        "correctedSentence": "She can cook very well."
+      },
+      "explanationVi": "Động từ khuyết thiếu \"can\" không bao giờ thêm \"s\" với mọi chủ ngữ. Câu đúng: She can cook very well.",
+      "grammarPoint": "Modal verb can (no -s)",
+      "vocabularyTags": [
+        "can",
+        "cook"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u5-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 36,
+      "originalPart": 0,
+      "originalQuestionNumber": 50,
+      "rawSource": "SGK Unit 5 Translation: Cậu ấy biết chơi đàn ghi-ta.",
+      "unitId": "unit-5",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 5.",
+      "questionText": "Cậu ấy có thể chơi đàn ghi-ta.",
+      "acceptedAnswers": [
+        "He can play the guitar."
+      ],
+      "explanationVi": "\"Chơi đàn ghi-ta\" là \"play the guitar\" (nhớ có mạo từ \"the\" trước nhạc cụ).",
+      "grammarPoint": "He can play the + instrument",
+      "vocabularyTags": [
+        "play the guitar",
+        "can"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 48,
+      "originalPart": 0,
+      "originalQuestionNumber": 51,
+      "rawSource": "SGK Unit 6 Lesson 3 (p. 48): Phonics s (mountains) vs es (villages)",
+      "unitId": "unit-6",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ có đuôi số nhiều \"-es\" đọc là /ɪz/ giống \"villages\" (SGK tr. 48).",
+      "questionText": "Which plural word ends with \"-es\" pronounced /ɪz/ like \"villages\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "mountains"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "buildings"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "gardens"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "classes"
+        }
+      ],
+      "correctOptionIds": [
+        "d"
+      ],
+      "explanationVi": "Trong bài Phonics Unit 6 (SGK tr. 48), đuôi \"-es\" trong \"villages\" và \"classes\" đọc thêm 1 âm tiết /ɪz/.",
+      "grammarPoint": "Unit 6 Phonics: plural -s / -es",
+      "vocabularyTags": [
+        "mountains",
+        "village"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 44,
+      "originalPart": 0,
+      "originalQuestionNumber": 52,
+      "rawSource": "SGK Unit 6 Lesson 1 (p. 44): Where’s your school? – It’s in the city.",
+      "unitId": "unit-6",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn đáp án đúng hoàn thành câu hỏi vị trí trường học.",
+      "questionText": "___ is your school? – It’s in the town.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "What"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "When"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Where"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "Why"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Câu trả lời chỉ địa điểm \"in the town\" nên dùng từ để hỏi \"Where\" (ở đâu).",
+      "grammarPoint": "Where is your school?",
+      "vocabularyTags": [
+        "town"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 49,
+      "originalPart": 0,
+      "originalQuestionNumber": 53,
+      "rawSource": "SGK Unit 6 Lesson 3 Act 4 (p. 49): Village school – location & buildings count",
+      "unitId": "unit-6",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về ngôi trường (SGK tr. 49) và điền từ thích hợp vào 2 chỗ trống.",
+      "questionText": "The school is in the ___. There are ___ buildings at the school.",
+      "passageId": "ext-passage-u6-school",
+      "acceptedAnswers": [
+        "village / three"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "village"
+          ],
+          "placeholder": "địa điểm"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "three",
+            "3"
+          ],
+          "placeholder": "số lượng"
+        }
+      ],
+      "sentenceSegments": [
+        "The school is in the ",
+        ". There are ",
+        " buildings at the school."
+      ],
+      "explanationVi": "Trong bài viết: \"It is in the village. There are three buildings and a garden at our school.\"",
+      "grammarPoint": "Reading comprehension – School facilities",
+      "vocabularyTags": [
+        "village",
+        "building"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 49,
+      "originalPart": 0,
+      "originalQuestionNumber": 54,
+      "rawSource": "SGK Unit 6 Lesson 3 Act 4 (p. 49): Garden & Playground",
+      "unitId": "unit-6",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn (SGK tr. 49) và điền tên 2 khu vực của trường vào chỗ trống.",
+      "questionText": "The ___ has many trees and flowers. Pupils can play football in the big ___.",
+      "passageId": "ext-passage-u6-school",
+      "acceptedAnswers": [
+        "garden / playground"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "garden"
+          ],
+          "placeholder": "khu vườn"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "playground"
+          ],
+          "placeholder": "sân chơi"
+        }
+      ],
+      "sentenceSegments": [
+        "The ",
+        " has many trees and flowers. Pupils can play football in the big ",
+        "."
+      ],
+      "explanationVi": "Trong bài viết: \"The garden has many trees and flowers. There is a big playground.\"",
+      "grammarPoint": "Reading comprehension – School facilities",
+      "vocabularyTags": [
+        "garden",
+        "playground"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 46,
+      "originalPart": 0,
+      "originalQuestionNumber": 55,
+      "rawSource": "SGK Unit 6 Lesson 2 (p. 46): WordForm plural – buildings",
+      "unitId": "unit-6",
+      "skillId": "word-form",
+      "questionType": "WordForm",
+      "difficulty": 1,
+      "instruction": "Viết dạng số ít hoặc số nhiều đúng của từ trong ngoặc.",
+      "questionText": "How many ___ are there at your school? (building)",
+      "acceptedAnswers": [
+        "buildings"
+      ],
+      "wordFormBase": "building",
+      "explanationVi": "Sau \"How many\" luôn là danh từ đếm được số nhiều → buildings.",
+      "grammarPoint": "How many + plural noun",
+      "vocabularyTags": [
+        "building"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 46,
+      "originalPart": 0,
+      "originalQuestionNumber": 56,
+      "rawSource": "SGK Unit 6 Lesson 2 (p. 46): WordForm plural – computer rooms",
+      "unitId": "unit-6",
+      "skillId": "word-form",
+      "questionType": "WordForm",
+      "difficulty": 2,
+      "instruction": "Viết dạng đúng của cụm danh từ trong ngoặc.",
+      "questionText": "There are two ___ at my school. (computer room)",
+      "acceptedAnswers": [
+        "computer rooms"
+      ],
+      "wordFormBase": "computer room",
+      "explanationVi": "Số lượng là \"two\" (từ 2 trở lên) nên danh từ chính \"room\" thêm \"s\" → computer rooms.",
+      "grammarPoint": "There are + plural noun",
+      "vocabularyTags": [
+        "computer room"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 45,
+      "originalPart": 0,
+      "originalQuestionNumber": 57,
+      "rawSource": "SGK Unit 6 Lesson 1 (p. 45): Spelling mountains",
+      "unitId": "unit-6",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền chữ cái còn thiếu để hoàn thành từ \"vùng núi\".",
+      "questionText": "My school is in the ___.",
+      "acceptedAnswers": [
+        "mountains"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "o"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "s"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "m _ u n t _ i n _",
+      "explanationVi": "Vùng núi viết là m-o-u-n-t-a-i-n-s (/ˈmaʊntənz/).",
+      "grammarPoint": "School location vocabulary",
+      "vocabularyTags": [
+        "mountains"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 46,
+      "originalPart": 0,
+      "originalQuestionNumber": 58,
+      "rawSource": "SGK Unit 6 Lesson 2 (p. 46): How many gardens are there at your school?",
+      "unitId": "unit-6",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi số lượng khu vườn ở trường.",
+      "questionText": "Sắp xếp từ thành câu hỏi đúng:",
+      "acceptedAnswers": [
+        "How many gardens are there at your school?"
+      ],
+      "wordTokens": [
+        "are",
+        "How",
+        "gardens",
+        "many",
+        "there",
+        "at",
+        "your school",
+        "?"
+      ],
+      "explanationVi": "Cấu trúc: How many + danh từ số nhiều + are there at your school?",
+      "grammarPoint": "How many ... are there?",
+      "vocabularyTags": [
+        "garden"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 47,
+      "originalPart": 0,
+      "originalQuestionNumber": 59,
+      "rawSource": "SGK Unit 6 Error practice: There is three computer rooms. -> are",
+      "unitId": "unit-6",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi hòa hợp số ít / số nhiều:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "There",
+          "is",
+          "three",
+          "computer",
+          "rooms",
+          "."
+        ],
+        "wrongTokenIndex": 1,
+        "acceptedReplacements": [
+          "are"
+        ],
+        "correctedSentence": "There are three computer rooms."
+      },
+      "explanationVi": "\"three computer rooms\" là số nhiều nên phải dùng \"There are\", không dùng \"There is\".",
+      "grammarPoint": "There is vs There are",
+      "vocabularyTags": [
+        "computer room"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u6-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 44,
+      "originalPart": 0,
+      "originalQuestionNumber": 60,
+      "rawSource": "SGK Unit 6 Translation: Trường của mình ở trong thành phố.",
+      "unitId": "unit-6",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 6.",
+      "questionText": "Trường của mình ở trong thành phố.",
+      "acceptedAnswers": [
+        "My school is in the city.",
+        "My school's in the city."
+      ],
+      "explanationVi": "\"Ở trong thành phố\" là \"in the city\" (nhớ có mạo từ \"the\").",
+      "grammarPoint": "in the city/town/village",
+      "vocabularyTags": [
+        "city"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 54,
+      "originalPart": 0,
+      "originalQuestionNumber": 61,
+      "rawSource": "SGK Unit 7 Lesson 3 (p. 54): Phonics se (Vietnamese) vs ce (science)",
+      "unitId": "unit-7",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn tên môn học kết thúc bằng tổ hợp \"ce\" phát âm /s/ (SGK tr. 54).",
+      "questionText": "Which subject ends with \"ce\" (/s/) in Unit 7 Phonics?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Vietnamese"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "science"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "music"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "English"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Trong bài Phonics Unit 7 (SGK tr. 54): \"science\" kết thúc bằng \"ce\" (/s/), còn \"Vietnamese\" kết thúc bằng \"se\" (/z/).",
+      "grammarPoint": "Unit 7 Phonics: se / ce",
+      "vocabularyTags": [
+        "science",
+        "Vietnamese"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 55,
+      "originalPart": 0,
+      "originalQuestionNumber": 62,
+      "rawSource": "SGK Unit 7 Lesson 3 Act 4 (p. 55): 1. Minh has Vietnamese and maths every school day.",
+      "unitId": "unit-7",
+      "skillId": "reading",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Đọc thời khóa biểu của Minh (SGK tr. 55) và chọn đáp án đúng.",
+      "questionText": "Minh has ___ every school day.",
+      "passageId": "ext-passage-u7-minh",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Vietnamese and maths"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "English and science"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "music and art"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "science and maths"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Trong bài viết: \"I have Vietnamese and maths every school day.\"",
+      "grammarPoint": "Reading comprehension – Timetable",
+      "vocabularyTags": [
+        "Vietnamese",
+        "maths"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 55,
+      "originalPart": 0,
+      "originalQuestionNumber": 63,
+      "rawSource": "SGK Unit 7 Lesson 3 Act 4 (p. 55): 2. Minh has English on Mondays, Thursdays and Fridays.",
+      "unitId": "unit-7",
+      "skillId": "reading",
+      "questionType": "MultipleChoice",
+      "difficulty": 2,
+      "instruction": "Đọc thời khóa biểu của Minh (SGK tr. 55) và chọn đáp án đúng.",
+      "questionText": "He has English on Mondays, ___.",
+      "passageId": "ext-passage-u7-minh",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Tuesdays and Wednesdays"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "Wednesdays and Thursdays"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Thursdays and Fridays"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "Tuesdays and Fridays"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Trong bài viết: \"I have English on Mondays, Thursdays and Fridays.\"",
+      "grammarPoint": "Reading comprehension – Timetable",
+      "vocabularyTags": [
+        "English",
+        "Thursday",
+        "Friday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 55,
+      "originalPart": 0,
+      "originalQuestionNumber": 64,
+      "rawSource": "SGK Unit 7 Lesson 3 Act 4 (p. 55): 3. He has music on Tuesdays.",
+      "unitId": "unit-7",
+      "skillId": "reading",
+      "questionType": "ReadingComprehension",
+      "difficulty": 2,
+      "instruction": "Đọc bài về Minh (SGK tr. 55) và viết câu trả lời ngắn.",
+      "questionText": "When does Minh have music?",
+      "passageId": "ext-passage-u7-minh",
+      "acceptedAnswers": [
+        "on Tuesdays",
+        "Tuesdays",
+        "He has music on Tuesdays.",
+        "He has it on Tuesdays."
+      ],
+      "explanationVi": "Trong bài viết: \"I have music on Tuesdays.\"",
+      "grammarPoint": "When do you have + subject?",
+      "vocabularyTags": [
+        "music",
+        "Tuesday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 51,
+      "originalPart": 0,
+      "originalQuestionNumber": 65,
+      "rawSource": "SGK Unit 7 Lesson 1 (p. 51): Spelling SCIENCE",
+      "unitId": "unit-7",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 1,
+      "instruction": "Sắp xếp chữ cái thành tên môn Khoa học.",
+      "questionText": "Ghép chữ cái thành môn Khoa học:",
+      "acceptedAnswers": [
+        "SCIENCE"
+      ],
+      "letterTiles": [
+        "S",
+        "I",
+        "C",
+        "N",
+        "E",
+        "E",
+        "C"
+      ],
+      "explanationVi": "SCIENCE (/ˈsaɪəns/) là môn Khoa học.",
+      "grammarPoint": "Subject spelling",
+      "vocabularyTags": [
+        "science"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 51,
+      "originalPart": 0,
+      "originalQuestionNumber": 66,
+      "rawSource": "SGK Unit 7 Lesson 1 (p. 51): Spelling Vietnamese",
+      "unitId": "unit-7",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền chữ cái còn thiếu để hoàn thành tên môn Tiếng Việt.",
+      "questionText": "Hoàn thành tên môn Tiếng Việt:",
+      "acceptedAnswers": [
+        "Vietnamese"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "s"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "V i _ t n _ m e _ e",
+      "explanationVi": "Môn Tiếng Việt viết hoa chữ đầu là V-i-e-t-n-a-m-e-s-e (/ˌviːetnəˈmiːz/).",
+      "grammarPoint": "Subject spelling",
+      "vocabularyTags": [
+        "Vietnamese"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 52,
+      "originalPart": 0,
+      "originalQuestionNumber": 67,
+      "rawSource": "SGK Unit 7 Lesson 2 (p. 52): When do you have art?",
+      "unitId": "unit-7",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi thời khóa biểu.",
+      "questionText": "Sắp xếp từ thành câu hỏi đúng:",
+      "acceptedAnswers": [
+        "When do you have art?"
+      ],
+      "wordTokens": [
+        "have",
+        "When",
+        "you",
+        "art",
+        "do",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi khi nào có môn học: When do you have + môn học?",
+      "grammarPoint": "When do you have + subject?",
+      "vocabularyTags": [
+        "art"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 50,
+      "originalPart": 0,
+      "originalQuestionNumber": 68,
+      "rawSource": "SGK Unit 7 Lesson 1 (p. 50): What subjects do you have today?",
+      "unitId": "unit-7",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn đáp án đúng hoàn thành câu hỏi về các môn học hôm nay.",
+      "questionText": "What ___ do you have today? – I have maths and English.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "subject"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "subjects"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "day"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "days"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Khi hỏi các môn học trong ngày (nhiều môn), ta dùng danh từ số nhiều \"subjects\".",
+      "grammarPoint": "What subjects do you have today?",
+      "vocabularyTags": [
+        "maths",
+        "English"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 52,
+      "originalPart": 0,
+      "originalQuestionNumber": 69,
+      "rawSource": "SGK Unit 7 Error practice: When does you have music? -> do",
+      "unitId": "unit-7",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào trợ động từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi sai trong câu hỏi thời khóa biểu:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "When",
+          "does",
+          "you",
+          "have",
+          "music",
+          "?"
+        ],
+        "wrongTokenIndex": 1,
+        "acceptedReplacements": [
+          "do"
+        ],
+        "correctedSentence": "When do you have music?"
+      },
+      "explanationVi": "Chủ ngữ \"you\" đi với trợ động từ \"do\" (không dùng \"does\"). Câu đúng: When do you have music?",
+      "grammarPoint": "do vs does with you",
+      "vocabularyTags": [
+        "music"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u7-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 50,
+      "originalPart": 0,
+      "originalQuestionNumber": 70,
+      "rawSource": "SGK Unit 7 Translation: Hôm nay mình có môn Lịch sử và Địa lý.",
+      "unitId": "unit-7",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 7.",
+      "questionText": "Hôm nay mình có môn Lịch sử và Địa lý.",
+      "acceptedAnswers": [
+        "I have history and geography today.",
+        "Today I have history and geography."
+      ],
+      "explanationVi": "Môn Lịch sử và Địa lý trong SGK Unit 7 là \"history and geography\".",
+      "grammarPoint": "I have + subject + today",
+      "vocabularyTags": [
+        "history and geography"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 60,
+      "originalPart": 0,
+      "originalQuestionNumber": 71,
+      "rawSource": "SGK Unit 8 Lesson 3 (p. 60): Phonics ke (like) vs te (write)",
+      "unitId": "unit-8",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ kết thúc bằng \"te\" (/t/) giống từ \"write\" trong Phonics Unit 8 (SGK tr. 60).",
+      "questionText": "Which word ends with \"te\" (/t/) like \"write\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "like"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "bike"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "skate"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "cake"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "\"Skate\" (/skeɪt/) kết thúc bằng \"te\" (/t/) giống \"write\" (/raɪt/); còn like/bike/cake kết thúc bằng \"ke\" (/k/).",
+      "grammarPoint": "Unit 8 Phonics: -ke / -te",
+      "vocabularyTags": [
+        "why",
+        "because"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 58,
+      "originalPart": 0,
+      "originalQuestionNumber": 72,
+      "rawSource": "SGK Unit 8 Lesson 2 (p. 58): Why / Because",
+      "unitId": "unit-8",
+      "skillId": "grammar",
+      "questionType": "FillBlank",
+      "difficulty": 1,
+      "instruction": "Điền từ nối chỉ lý do thích hợp vào chỗ trống.",
+      "questionText": "Why do you like art? – ___ I want to be a painter.",
+      "acceptedAnswers": [
+        "Because"
+      ],
+      "explanationVi": "Trả lời cho câu hỏi \"Why...?\" (Tại sao?) luôn bắt đầu bằng \"Because\" (Bởi vì).",
+      "grammarPoint": "Why ...? – Because ...",
+      "vocabularyTags": [
+        "why",
+        "because",
+        "painter"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 61,
+      "originalPart": 0,
+      "originalQuestionNumber": 73,
+      "rawSource": "SGK Unit 8 Lesson 3 Act 4 (p. 61): 1. His name is Peter. (True)",
+      "unitId": "unit-8",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn về Peter (SGK tr. 61) và chọn True (Đúng) hoặc False (Sai).",
+      "questionText": "His name is Peter.",
+      "passageId": "ext-passage-u8-peter",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Câu mở đầu bài đọc viết: \"My name is Peter.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Details",
+      "vocabularyTags": [
+        "English"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 61,
+      "originalPart": 0,
+      "originalQuestionNumber": 74,
+      "rawSource": "SGK Unit 8 Lesson 3 Act 4 (p. 61): 2. He has four subjects at school today. (False – 5 subjects)",
+      "unitId": "unit-8",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc kỹ số lượng môn học của Peter (SGK tr. 61) và chọn True hoặc False.",
+      "questionText": "He has four subjects at school today.",
+      "passageId": "ext-passage-u8-peter",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Peter có 5 môn học hôm nay: English, PE, music, art và maths (không phải 4 môn) → False (Sai).",
+      "grammarPoint": "Reading comprehension – Counting details",
+      "vocabularyTags": [
+        "PE",
+        "English",
+        "maths"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 61,
+      "originalPart": 0,
+      "originalQuestionNumber": 75,
+      "rawSource": "SGK Unit 8 Lesson 3 Act 4 (p. 61): 3. His favourite subject is English. (True)",
+      "unitId": "unit-8",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn về Peter (SGK tr. 61) và chọn True hoặc False.",
+      "questionText": "His favourite subject is English.",
+      "passageId": "ext-passage-u8-peter",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Trong bài viết: \"My favourite subject is English.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Favourite subject",
+      "vocabularyTags": [
+        "English",
+        "English teacher"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 61,
+      "originalPart": 0,
+      "originalQuestionNumber": 76,
+      "rawSource": "SGK Unit 8 Lesson 3 Act 4 (p. 61): 4. Peter wants to be a singer too.",
+      "unitId": "unit-8",
+      "skillId": "reading",
+      "questionType": "ReadingComprehension",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Peter (SGK tr. 61) và trả lời ngắn.",
+      "questionText": "Why does Peter also like music?",
+      "passageId": "ext-passage-u8-peter",
+      "acceptedAnswers": [
+        "Because he wants to be a singer.",
+        "Because he wants to be a singer too.",
+        "He wants to be a singer.",
+        "a singer"
+      ],
+      "explanationVi": "Trong bài viết: \"I also like music because I want to be a singer too.\"",
+      "grammarPoint": "Why / Because + career dream",
+      "vocabularyTags": [
+        "singer",
+        "because"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 58,
+      "originalPart": 0,
+      "originalQuestionNumber": 77,
+      "rawSource": "SGK Unit 8 Lesson 2 (p. 58): Spelling painter",
+      "unitId": "unit-8",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 1,
+      "instruction": "Điền chữ cái còn thiếu để hoàn thành từ \"họa sĩ\".",
+      "questionText": "I want to be a ___.",
+      "acceptedAnswers": [
+        "painter"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "a"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "p _ i n t _ r",
+      "explanationVi": "Họa sĩ viết là p-a-i-n-t-e-r (/ˈpeɪntə/).",
+      "grammarPoint": "Job vocabulary spelling",
+      "vocabularyTags": [
+        "painter"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 58,
+      "originalPart": 0,
+      "originalQuestionNumber": 78,
+      "rawSource": "SGK Unit 8 Lesson 2 (p. 58): Why do you like English?",
+      "unitId": "unit-8",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi lý do thích một môn học.",
+      "questionText": "Sắp xếp từ thành câu hỏi đúng:",
+      "acceptedAnswers": [
+        "Why do you like English?"
+      ],
+      "wordTokens": [
+        "like",
+        "Why",
+        "you",
+        "English",
+        "do",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi lý do: Why do you like + môn học?",
+      "grammarPoint": "Why do you like...?",
+      "vocabularyTags": [
+        "why",
+        "English"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 58,
+      "originalPart": 0,
+      "originalQuestionNumber": 79,
+      "rawSource": "SGK Unit 8 Error practice: I want to be a English teacher. -> an",
+      "unitId": "unit-8",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào mạo từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi mạo từ trong câu sau:",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "I",
+          "want",
+          "to",
+          "be",
+          "a",
+          "English",
+          "teacher",
+          "."
+        ],
+        "wrongTokenIndex": 4,
+        "acceptedReplacements": [
+          "an"
+        ],
+        "correctedSentence": "I want to be an English teacher."
+      },
+      "explanationVi": "Từ \"English\" bắt đầu bằng âm nguyên âm nên phải dùng mạo từ \"an\": an English teacher.",
+      "grammarPoint": "Articles a / an",
+      "vocabularyTags": [
+        "English teacher"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u8-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 56,
+      "originalPart": 0,
+      "originalQuestionNumber": 80,
+      "rawSource": "SGK Unit 8 Translation: Môn học yêu thích của mình là Tin học.",
+      "unitId": "unit-8",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 8.",
+      "questionText": "Môn học yêu thích của mình là Tin học.",
+      "acceptedAnswers": [
+        "My favourite subject is IT.",
+        "My favorite subject is IT."
+      ],
+      "explanationVi": "Môn học yêu thích là \"favourite subject\", môn Tin học là \"IT\".",
+      "grammarPoint": "My favourite subject is...",
+      "vocabularyTags": [
+        "IT"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 66,
+      "originalPart": 0,
+      "originalQuestionNumber": 81,
+      "rawSource": "SGK Unit 9 Lesson 3 (p. 66): Phonics y /i/ (February) vs y /aɪ/ (July)",
+      "unitId": "unit-9",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn từ có chữ \"y\" cuối đọc là /aɪ/ giống từ \"July\" trong Phonics Unit 9 (SGK tr. 66).",
+      "questionText": "Which word has the final \"y\" pronounced /aɪ/ like in \"July\"?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "February"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "January"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "my"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "city"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Trong Phonics Unit 9 (SGK tr. 66), \"July\" (/dʒuˈlaɪ/) và \"my\" (/maɪ/) có chữ \"y\" đọc là /aɪ/; còn February, January, city đọc là /i/.",
+      "grammarPoint": "Unit 9 Phonics: final y (/i/ vs /aɪ/)",
+      "vocabularyTags": [
+        "July",
+        "February"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 62,
+      "originalPart": 0,
+      "originalQuestionNumber": 82,
+      "rawSource": "SGK Unit 9 Lesson 1 (p. 62): Is your sports day in May? – Yes, it is.",
+      "unitId": "unit-9",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn câu trả lời đúng với câu hỏi Yes/No.",
+      "questionText": "Is your sports day in June? – No, ___. It’s in May.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "it is"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "it isn't"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "it are"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "they aren't"
+        }
+      ],
+      "correctOptionIds": [
+        "b"
+      ],
+      "explanationVi": "Câu trả lời phủ định cho \"Is your sports day...?\" là \"No, it isn’t.\"",
+      "grammarPoint": "Is your sports day in + month?",
+      "vocabularyTags": [
+        "sports day",
+        "June",
+        "May"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 67,
+      "originalPart": 0,
+      "originalQuestionNumber": 83,
+      "rawSource": "SGK Unit 9 Lesson 3 Act 4 (p. 67): 1. The sports day is in November. (True)",
+      "unitId": "unit-9",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn về Ngày hội thể thao (SGK tr. 67) và chọn True hoặc False.",
+      "questionText": "The sports day is in November.",
+      "passageId": "ext-passage-u9-sports",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Câu đầu tiên viết: \"Our sports day is in November.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Sports day",
+      "vocabularyTags": [
+        "sports day",
+        "November"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 67,
+      "originalPart": 0,
+      "originalQuestionNumber": 84,
+      "rawSource": "SGK Unit 9 Lesson 3 Act 4 (p. 67): 2. The sports day is in the school gym. (False – playground)",
+      "unitId": "unit-9",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn (SGK tr. 67) và chọn True hoặc False.",
+      "questionText": "The sports day is in the school gym.",
+      "passageId": "ext-passage-u9-sports",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết: \"It is in the school playground.\" (ở sân chơi, không phải phòng gym) → False (Sai).",
+      "grammarPoint": "Reading comprehension – Location",
+      "vocabularyTags": [
+        "playground",
+        "sports day"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 67,
+      "originalPart": 0,
+      "originalQuestionNumber": 85,
+      "rawSource": "SGK Unit 9 Lesson 3 Act 4 (p. 67): 3. The boys play badminton. (True)",
+      "unitId": "unit-9",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 1,
+      "instruction": "Đọc đoạn văn (SGK tr. 67) và chọn True hoặc False.",
+      "questionText": "The boys play badminton.",
+      "passageId": "ext-passage-u9-sports",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "T"
+      ],
+      "explanationVi": "Trong bài viết: \"The boys play badminton.\" → True (Đúng).",
+      "grammarPoint": "Reading comprehension – Sports",
+      "vocabularyTags": [
+        "sports day"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 67,
+      "originalPart": 0,
+      "originalQuestionNumber": 86,
+      "rawSource": "SGK Unit 9 Lesson 3 Act 4 (p. 67): 4. The girls play basketball. (False – football)",
+      "unitId": "unit-9",
+      "skillId": "reading",
+      "questionType": "ReadingTrueFalse",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn (SGK tr. 67) và chọn True hoặc False.",
+      "questionText": "The girls play basketball.",
+      "passageId": "ext-passage-u9-sports",
+      "options": [
+        {
+          "id": "T",
+          "label": "True",
+          "text": "True (Đúng)"
+        },
+        {
+          "id": "F",
+          "label": "False",
+          "text": "False (Sai)"
+        }
+      ],
+      "correctOptionIds": [
+        "F"
+      ],
+      "explanationVi": "Trong bài viết: \"The girls play football. The teachers play basketball.\" → False (Sai).",
+      "grammarPoint": "Reading comprehension – Sports",
+      "vocabularyTags": [
+        "sports day"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 64,
+      "originalPart": 0,
+      "originalQuestionNumber": 87,
+      "rawSource": "SGK Unit 9 Lesson 2 (p. 64): Spelling NOVEMBER",
+      "unitId": "unit-9",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp các chữ cái thành tên Tháng Mười Một.",
+      "questionText": "Ghép chữ cái thành Tháng Mười Một:",
+      "acceptedAnswers": [
+        "NOVEMBER"
+      ],
+      "letterTiles": [
+        "N",
+        "V",
+        "O",
+        "M",
+        "E",
+        "E",
+        "B",
+        "R"
+      ],
+      "explanationVi": "NOVEMBER (/nəʊˈvembə/) là Tháng Mười Một.",
+      "grammarPoint": "Months spelling",
+      "vocabularyTags": [
+        "November"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 64,
+      "originalPart": 0,
+      "originalQuestionNumber": 88,
+      "rawSource": "SGK Unit 9 Lesson 2 (p. 64): Spelling September",
+      "unitId": "unit-9",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền các chữ cái còn thiếu để hoàn thành tên Tháng Chín.",
+      "questionText": "Hoàn thành tên Tháng Chín:",
+      "acceptedAnswers": [
+        "September"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "e"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "S _ p t _ m b _ r",
+      "explanationVi": "Tháng Chín có 3 chữ \"e\": S-e-p-t-e-m-b-e-r (/sepˈtembə/).",
+      "grammarPoint": "Months spelling",
+      "vocabularyTags": [
+        "September"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 63,
+      "originalPart": 0,
+      "originalQuestionNumber": 89,
+      "rawSource": "SGK Unit 9 Lesson 1 (p. 63): Is your sports day in October?",
+      "unitId": "unit-9",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi xác nhận tháng của ngày hội thể thao.",
+      "questionText": "Sắp xếp từ thành câu hỏi đúng:",
+      "acceptedAnswers": [
+        "Is your sports day in October?"
+      ],
+      "wordTokens": [
+        "sports day",
+        "your",
+        "in",
+        "Is",
+        "October",
+        "?"
+      ],
+      "explanationVi": "Đảo \"Is\" lên đầu câu hỏi Yes/No: Is your sports day in October?",
+      "grammarPoint": "Is your sports day in + month?",
+      "vocabularyTags": [
+        "sports day",
+        "October"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u9-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 64,
+      "originalPart": 0,
+      "originalQuestionNumber": 90,
+      "rawSource": "SGK Unit 9 Translation: Ngày hội thể thao của chúng mình vào tháng Mười Hai.",
+      "unitId": "unit-9",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 9.",
+      "questionText": "Ngày hội thể thao của chúng mình vào tháng Mười Hai.",
+      "acceptedAnswers": [
+        "Our sports day is in December.",
+        "Our sports day's in December."
+      ],
+      "explanationVi": "\"Của chúng mình\" là \"Our\", \"vào tháng Mười Hai\" là \"in December\".",
+      "grammarPoint": "Our sports day is in + month",
+      "vocabularyTags": [
+        "sports day",
+        "December"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 72,
+      "originalPart": 0,
+      "originalQuestionNumber": 91,
+      "rawSource": "SGK Unit 10 Lesson 3 (p. 72): Phonics ere /ɜː/ (were) vs ere /eə/ (where)",
+      "unitId": "unit-10",
+      "skillId": "phonics",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn cặp từ điền đúng để phân biệt \"Where\" (ở đâu) và \"were\" (đã ở) theo Phonics Unit 10 (SGK tr. 72).",
+      "questionText": "___ ___ you last weekend? – I was on the beach.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Where / were"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "Were / where"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Where / was"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "When / was"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Từ để hỏi \"Where\" (/weə/) đứng đầu, theo sau là động từ quá khứ \"were\" (/wɜː/) đi với chủ ngữ \"you\".",
+      "grammarPoint": "Unit 10 Phonics: were / where",
+      "vocabularyTags": [
+        "beach",
+        "last weekend"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 68,
+      "originalPart": 0,
+      "originalQuestionNumber": 92,
+      "rawSource": "SGK Unit 10 Lesson 1 (p. 68): Prepositions on the beach / at the campsite / in the countryside",
+      "unitId": "unit-10",
+      "skillId": "grammar",
+      "questionType": "MultipleChoice",
+      "difficulty": 1,
+      "instruction": "Chọn giới từ đúng theo cụm từ chuẩn SGK Unit 10.",
+      "questionText": "Were you ___ the beach last weekend? – Yes, I was.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "on"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "in"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "at"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "to"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Trong SGK Unit 10: \"on the beach\" (trên bãi biển), \"at the campsite\" (ở khu cắm trại), \"in the countryside\" (ở vùng nông thôn).",
+      "grammarPoint": "Prepositions of place (on/at/in)",
+      "vocabularyTags": [
+        "beach",
+        "last weekend"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 73,
+      "originalPart": 0,
+      "originalQuestionNumber": 93,
+      "rawSource": "SGK Unit 10 Lesson 3 Act 4 (p. 73): Mai in London – people were helpful; holiday was great",
+      "unitId": "unit-10",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về kỳ nghỉ của Mai (SGK tr. 73) và điền tính từ còn thiếu.",
+      "questionText": "In London, the city was busy, the people were ___, and Mai’s holiday was ___.",
+      "passageId": "ext-passage-u10-holidays",
+      "acceptedAnswers": [
+        "helpful / great"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "helpful"
+          ],
+          "placeholder": "tính từ chỉ con người"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "great"
+          ],
+          "placeholder": "cảm nhận kỳ nghỉ"
+        }
+      ],
+      "sentenceSegments": [
+        "In London, the people were ",
+        ", and Mai’s holiday was ",
+        "."
+      ],
+      "explanationVi": "Trong bài Mai viết: \"The people were helpful. My holiday was great!\"",
+      "grammarPoint": "Reading comprehension – Past simple was/were",
+      "vocabularyTags": [
+        "London"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 73,
+      "originalPart": 0,
+      "originalQuestionNumber": 94,
+      "rawSource": "SGK Unit 10 Lesson 3 Act 4 (p. 73): Tony in Ha Long Bay – the bay was beautiful",
+      "unitId": "unit-10",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về kỳ nghỉ của Tony (SGK tr. 73) và điền vào 2 chỗ trống.",
+      "questionText": "Last summer, Tony was on holiday in ___. The bay was ___.",
+      "passageId": "ext-passage-u10-holidays",
+      "acceptedAnswers": [
+        "Ha Long Bay / beautiful"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "Ha Long Bay"
+          ],
+          "placeholder": "địa danh"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "beautiful"
+          ],
+          "placeholder": "tính từ miêu tả vịnh"
+        }
+      ],
+      "sentenceSegments": [
+        "Last summer, Tony was on holiday in ",
+        ". The bay was ",
+        "."
+      ],
+      "explanationVi": "Trong bài Tony viết: \"I was on holiday in Ha Long Bay last summer. The bay was beautiful.\"",
+      "grammarPoint": "Reading comprehension – Summer holiday",
+      "vocabularyTags": [
+        "beach"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 68,
+      "originalPart": 0,
+      "originalQuestionNumber": 95,
+      "rawSource": "SGK Unit 10 Lesson 1 (p. 68): Spelling CAMPSITE",
+      "unitId": "unit-10",
+      "skillId": "spelling",
+      "questionType": "LetterReorder",
+      "difficulty": 1,
+      "instruction": "Sắp xếp các chữ cái thành từ \"khu cắm trại\".",
+      "questionText": "Ghép chữ cái thành khu cắm trại:",
+      "acceptedAnswers": [
+        "CAMPSITE"
+      ],
+      "letterTiles": [
+        "C",
+        "M",
+        "A",
+        "P",
+        "I",
+        "S",
+        "E",
+        "T"
+      ],
+      "explanationVi": "CAMPSITE (/ˈkæmpsaɪt/) nghĩa là khu cắm trại.",
+      "grammarPoint": "Holiday place spelling",
+      "vocabularyTags": [
+        "campsite"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 70,
+      "originalPart": 0,
+      "originalQuestionNumber": 96,
+      "rawSource": "SGK Unit 10 Lesson 2 (p. 70): FillBlank was / were",
+      "unitId": "unit-10",
+      "skillId": "grammar",
+      "questionType": "FillBlank",
+      "difficulty": 1,
+      "instruction": "Điền \"was\" hoặc \"were\" vào chỗ trống.",
+      "questionText": "My friends and I ___ in Sydney last summer.",
+      "acceptedAnswers": [
+        "were"
+      ],
+      "explanationVi": "Chủ ngữ \"My friends and I\" (= We, số nhiều) nên dùng \"were\" ở thì quá khứ.",
+      "grammarPoint": "Past simple: was vs were",
+      "vocabularyTags": [
+        "Sydney"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 70,
+      "originalPart": 0,
+      "originalQuestionNumber": 97,
+      "rawSource": "SGK Unit 10 Lesson 2 (p. 70): Where were you last summer?",
+      "unitId": "unit-10",
+      "skillId": "sentence-order",
+      "questionType": "WordReorder",
+      "difficulty": 2,
+      "instruction": "Sắp xếp từ thành câu hỏi về kỳ nghỉ hè năm ngoái.",
+      "questionText": "Sắp xếp từ thành câu hỏi đúng:",
+      "acceptedAnswers": [
+        "Where were you last summer?"
+      ],
+      "wordTokens": [
+        "last",
+        "were",
+        "Where",
+        "summer",
+        "you",
+        "?"
+      ],
+      "explanationVi": "Mẫu câu hỏi quá khứ: Where were you last summer?",
+      "grammarPoint": "Where were you + past time?",
+      "vocabularyTags": [
+        "last weekend"
+      ],
+      "isExample": false,
+      "gradingPolicy": "NORMALIZED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 68,
+      "originalPart": 0,
+      "originalQuestionNumber": 98,
+      "rawSource": "SGK Unit 10 Lesson 1 (p. 68): Spelling countryside",
+      "unitId": "unit-10",
+      "skillId": "spelling",
+      "questionType": "FillMissingLetters",
+      "difficulty": 2,
+      "instruction": "Điền các chữ cái còn thiếu để hoàn thành từ \"vùng nông thôn\".",
+      "questionText": "I was in the ___ yesterday.",
+      "acceptedAnswers": [
+        "countryside"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "o"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "y"
+          ],
+          "expectedLength": 1
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "i"
+          ],
+          "expectedLength": 1
+        }
+      ],
+      "missingLetterTemplate": "c _ u n t r _ s _ d e",
+      "explanationVi": "Vùng nông thôn viết là c-o-u-n-t-r-y-s-i-d-e (/ˈkʌntrisaɪd/).",
+      "grammarPoint": "Holiday place spelling",
+      "vocabularyTags": [
+        "countryside",
+        "yesterday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 70,
+      "originalPart": 0,
+      "originalQuestionNumber": 99,
+      "rawSource": "SGK Unit 10 Error practice: I were in Tokyo last summer. -> was",
+      "unitId": "unit-10",
+      "skillId": "error-correction",
+      "questionType": "ErrorCorrection",
+      "difficulty": 3,
+      "instruction": "Chạm vào động từ sai trong câu và sửa lại cho đúng.",
+      "questionText": "Tìm và sửa lỗi sai thì quá khứ với chủ ngữ \"I\":",
+      "errorCorrection": {
+        "sentenceTokens": [
+          "I",
+          "were",
+          "in",
+          "Tokyo",
+          "last",
+          "summer",
+          "."
+        ],
+        "wrongTokenIndex": 1,
+        "acceptedReplacements": [
+          "was"
+        ],
+        "correctedSentence": "I was in Tokyo last summer."
+      },
+      "explanationVi": "Chủ ngữ \"I\" đi với \"was\" ở thì quá khứ đơn (không dùng \"were\"). Câu đúng: I was in Tokyo last summer.",
+      "grammarPoint": "Past simple: I was",
+      "vocabularyTags": [
+        "Tokyo"
+      ],
+      "isExample": false,
+      "gradingPolicy": "ERROR_CORRECTION",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-u10-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 68,
+      "originalPart": 0,
+      "originalQuestionNumber": 100,
+      "rawSource": "SGK Unit 10 Translation: Hôm qua mình đã ở khu cắm trại.",
+      "unitId": "unit-10",
+      "skillId": "translation",
+      "questionType": "Translation",
+      "difficulty": 3,
+      "instruction": "Dịch câu sau sang Tiếng Anh theo SGK Unit 10.",
+      "questionText": "Hôm qua mình đã ở khu cắm trại.",
+      "acceptedAnswers": [
+        "I was at the campsite yesterday.",
+        "Yesterday I was at the campsite."
+      ],
+      "explanationVi": "\"Ở khu cắm trại\" dùng giới từ \"at\": at the campsite. Thì quá khứ với \"I\" dùng \"was\".",
+      "grammarPoint": "I was at the campsite yesterday",
+      "vocabularyTags": [
+        "campsite",
+        "yesterday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-01",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 41,
+      "originalPart": 0,
+      "originalQuestionNumber": 101,
+      "rawSource": "SGK Review 1 Act 3 (p. 41): Read and match (5 pairs)",
+      "unitId": "review",
+      "skillId": "matching",
+      "questionType": "Matching",
+      "difficulty": 1,
+      "instruction": "Nối 5 câu hỏi ở cột trái với 5 câu trả lời phù hợp ở cột phải (SGK Review 1 tr. 41).",
+      "questionText": "Read and match (Review 1 – Units 1–5):",
+      "matchingPairs": [
+        {
+          "id": "r1p1",
+          "leftId": "l1",
+          "leftText": "1. What time is it?",
+          "rightId": "r1",
+          "rightText": "It’s twelve o’clock."
+        },
+        {
+          "id": "r1p2",
+          "leftId": "l2",
+          "leftText": "2. Where’s she from?",
+          "rightId": "r2",
+          "rightText": "She’s from Malaysia."
+        },
+        {
+          "id": "r1p3",
+          "leftId": "l3",
+          "leftText": "3. When’s your birthday?",
+          "rightId": "r3",
+          "rightText": "It’s in April."
+        },
+        {
+          "id": "r1p4",
+          "leftId": "l4",
+          "leftText": "4. What day is it today?",
+          "rightId": "r4",
+          "rightText": "It’s Tuesday."
+        },
+        {
+          "id": "r1p5",
+          "leftId": "l5",
+          "leftText": "5. What do you want to eat?",
+          "rightId": "r5",
+          "rightText": "I want some grapes."
+        }
+      ],
+      "explanationVi": "Tổng hợp 5 mẫu câu trọng tâm Units 1–4 trong Review 1 (SGK tr. 41): giờ, quốc gia, tháng sinh nhật, thứ và đồ ăn.",
+      "grammarPoint": "Review 1: Units 1–5 Q&A",
+      "vocabularyTags": [
+        "Malaysia",
+        "April",
+        "Tuesday",
+        "grapes"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_PAIR",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-02",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 41,
+      "originalPart": 0,
+      "originalQuestionNumber": 102,
+      "rawSource": "SGK Review 1 Act 4 (p. 41): Ben’s reading – Australia & Fridays",
+      "unitId": "review",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Ben (SGK Review 1 tr. 41) và điền thông tin còn thiếu.",
+      "questionText": "Ben is from ___. He goes to school from Mondays to ___.",
+      "passageId": "ext-passage-r1-ben",
+      "acceptedAnswers": [
+        "Australia / Fridays"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "Australia"
+          ],
+          "placeholder": "quốc gia"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "Fridays"
+          ],
+          "placeholder": "thứ mấy"
+        }
+      ],
+      "sentenceSegments": [
+        "Ben is from ",
+        ". He goes to school from Mondays to ",
+        "."
+      ],
+      "explanationVi": "Trong bài viết: \"I am from Australia... I go to school from Mondays to Fridays.\"",
+      "grammarPoint": "Review 1 Reading comprehension",
+      "vocabularyTags": [
+        "Australia",
+        "Friday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-03",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 41,
+      "originalPart": 0,
+      "originalQuestionNumber": 103,
+      "rawSource": "SGK Review 1 Act 4 (p. 41): Ben plays the guitar on Wednesdays",
+      "unitId": "review",
+      "skillId": "reading",
+      "questionType": "ReadingComprehension",
+      "difficulty": 2,
+      "instruction": "Đọc đoạn văn về Ben (SGK tr. 41) và viết tên nhạc cụ Ben chơi vào thứ Tư.",
+      "questionText": "What musical instrument does Ben play on Wednesdays?",
+      "passageId": "ext-passage-r1-ben",
+      "acceptedAnswers": [
+        "the guitar",
+        "guitar",
+        "He plays the guitar."
+      ],
+      "explanationVi": "Trong bài viết: \"I play the guitar on Wednesdays.\"",
+      "grammarPoint": "Review 1 Reading comprehension",
+      "vocabularyTags": [
+        "play the guitar",
+        "Wednesday"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-04",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 42,
+      "originalPart": 0,
+      "originalQuestionNumber": 104,
+      "rawSource": "SGK Review 1 Extension Act 2 (p. 42): Time in Tokyo – 9:00 PM",
+      "unitId": "review",
+      "skillId": "clock",
+      "questionType": "ClockReading",
+      "difficulty": 1,
+      "instruction": "Xem giờ ở Tokyo trong bài Extension Activities (SGK tr. 42) và viết giờ bằng Tiếng Anh.",
+      "questionText": "What time is it in Tokyo? (When it is 7:00 PM in Ha Noi)",
+      "acceptedAnswers": [
+        "It's nine o'clock.",
+        "It is nine o'clock.",
+        "nine o'clock",
+        "9:00"
+      ],
+      "clockData": {
+        "hour": 9,
+        "minute": 0,
+        "mode": "read"
+      },
+      "explanationVi": "Theo bản đồ múi giờ SGK tr. 42, khi Hà Nội 7 giờ tối thì ở Tokyo là 9 giờ tối: It’s nine o’clock.",
+      "grammarPoint": "Review 1 Extension: World time zones",
+      "vocabularyTags": [
+        "Tokyo",
+        "o’clock"
+      ],
+      "isExample": false,
+      "gradingPolicy": "MULTIPLE_ACCEPTED",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-05",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 43,
+      "originalPart": 0,
+      "originalQuestionNumber": 105,
+      "rawSource": "SGK Review 1 Extension Act 3 (p. 43): Countries near vs far from Viet Nam",
+      "unitId": "review",
+      "skillId": "vocabulary",
+      "questionType": "MultipleChoice",
+      "difficulty": 2,
+      "instruction": "Theo bản đồ địa lý ở Extension Activities (SGK tr. 43), quốc gia nào nằm GẦN Việt Nam?",
+      "questionText": "Which country is NEAR Viet Nam on the map (SGK p. 43)?",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "Canada"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "Australia"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "Thailand"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "Britain"
+        }
+      ],
+      "correctOptionIds": [
+        "c"
+      ],
+      "explanationVi": "Theo bài Extension Activities tr. 43: Thái Lan (Thailand) và Ma-lai-xi-a (Malaysia) nằm gần Việt Nam; Canada và Úc nằm xa Việt Nam.",
+      "grammarPoint": "Review 1 Extension: Geography",
+      "vocabularyTags": [
+        "Thailand",
+        "Viet Nam",
+        "Australia"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-06",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 75,
+      "originalPart": 0,
+      "originalQuestionNumber": 106,
+      "rawSource": "SGK Review 2 Act 3 (p. 75): Read and match (4 pairs)",
+      "unitId": "review",
+      "skillId": "matching",
+      "questionType": "Matching",
+      "difficulty": 1,
+      "instruction": "Nối 4 câu hỏi ở cột trái với 4 câu trả lời phù hợp ở cột phải (SGK Review 2 tr. 75).",
+      "questionText": "Read and match (Review 2 – Units 6–10):",
+      "matchingPairs": [
+        {
+          "id": "r2p1",
+          "leftId": "l1",
+          "leftText": "1. What subjects do you have today?",
+          "rightId": "r1",
+          "rightText": "I have English, maths and Vietnamese."
+        },
+        {
+          "id": "r2p2",
+          "leftId": "l2",
+          "leftText": "2. When do you have art?",
+          "rightId": "r2",
+          "rightText": "I have it on Wednesdays."
+        },
+        {
+          "id": "r2p3",
+          "leftId": "l3",
+          "leftText": "3. Where were you last summer?",
+          "rightId": "r3",
+          "rightText": "I was in Sydney."
+        },
+        {
+          "id": "r2p4",
+          "leftId": "l4",
+          "leftText": "4. Is your sports day in April?",
+          "rightId": "r4",
+          "rightText": "Yes, it is."
+        }
+      ],
+      "explanationVi": "Tổng hợp 4 mẫu câu trọng tâm Units 7–10 trong Review 2 (SGK tr. 75).",
+      "grammarPoint": "Review 2: Units 6–10 Q&A",
+      "vocabularyTags": [
+        "English",
+        "art",
+        "Sydney",
+        "sports day"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_PAIR",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-07",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 75,
+      "originalPart": 0,
+      "originalQuestionNumber": 107,
+      "rawSource": "SGK Review 2 Act 4 (p. 75): Joe’s email blank (1) – village",
+      "unitId": "review",
+      "skillId": "word-bank",
+      "questionType": "WordBankCompletion",
+      "difficulty": 2,
+      "instruction": "Đọc email của Joe (SGK Review 2 tr. 75) và chọn từ đúng trong khung điền vào chỗ trống (1).",
+      "questionText": "My school is in the (1) ___.",
+      "passageId": "ext-passage-r2-joe",
+      "acceptedAnswers": [
+        "village"
+      ],
+      "wordBank": [
+        "were",
+        "computer rooms",
+        "music",
+        "sing",
+        "village"
+      ],
+      "explanationVi": "Sau \"in the\" chỉ vị trí trường học nên chọn \"village\": My school is in the village.",
+      "grammarPoint": "Review 2: School location",
+      "vocabularyTags": [
+        "village"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-08",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 75,
+      "originalPart": 0,
+      "originalQuestionNumber": 108,
+      "rawSource": "SGK Review 2 Act 4 (p. 75): Joe’s email blank (2) – computer rooms",
+      "unitId": "review",
+      "skillId": "word-bank",
+      "questionType": "WordBankCompletion",
+      "difficulty": 2,
+      "instruction": "Đọc email của Joe (SGK Review 2 tr. 75) và chọn từ đúng trong khung điền vào chỗ trống (2).",
+      "questionText": "There are twenty classrooms, two (2) ___ and a beautiful garden.",
+      "passageId": "ext-passage-r2-joe",
+      "acceptedAnswers": [
+        "computer rooms"
+      ],
+      "wordBank": [
+        "were",
+        "computer rooms",
+        "music",
+        "sing",
+        "village"
+      ],
+      "explanationVi": "Sau số đếm \"two\" cần danh từ số nhiều chỉ cơ sở vật chất trường học → \"computer rooms\".",
+      "grammarPoint": "Review 2: School facilities",
+      "vocabularyTags": [
+        "computer room",
+        "garden"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-09",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 75,
+      "originalPart": 0,
+      "originalQuestionNumber": 109,
+      "rawSource": "SGK Review 2 Act 4 (p. 75): Joe’s email blanks (3), (4), (5) – music / sing / were",
+      "unitId": "review",
+      "skillId": "reading",
+      "questionType": "MultipleBlanks",
+      "difficulty": 3,
+      "instruction": "Hoàn thành 3 chỗ trống còn lại (3), (4), (5) trong email của Joe (từ gợi ý: music, sing, were).",
+      "questionText": "My favourite subject is (3) ___. I can play the piano and (4) ___ with my friends. The activities (5) ___ fun there.",
+      "passageId": "ext-passage-r2-joe",
+      "acceptedAnswers": [
+        "music / sing / were"
+      ],
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": [
+            "music"
+          ],
+          "placeholder": "(3)"
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": [
+            "sing"
+          ],
+          "placeholder": "(4)"
+        },
+        {
+          "id": "b3",
+          "acceptedAnswers": [
+            "were"
+          ],
+          "placeholder": "(5)"
+        }
+      ],
+      "sentenceSegments": [
+        "My favourite subject is ",
+        ". I can play the piano and ",
+        " with my friends. The activities ",
+        " fun there."
+      ],
+      "explanationVi": "Chỗ (3) là môn học \"music\", chỗ (4) là động từ \"sing\" (hát), chỗ (5) là quá khứ số nhiều \"were\" đi với \"The activities\".",
+      "grammarPoint": "Review 2: Integrated cloze",
+      "vocabularyTags": [
+        "music",
+        "play the piano"
+      ],
+      "isExample": false,
+      "gradingPolicy": "PER_BLANK",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    },
+    {
+      "id": "ext-rev-10",
+      "sourceType": "EXTENDED_PRACTICE",
+      "sourceDocument": "04-sgk-tieng-anh-4-global-success-tap-mot.pdf",
+      "sourcePage": 76,
+      "originalPart": 0,
+      "originalQuestionNumber": 110,
+      "rawSource": "SGK Review 2 Extension Activities (p. 76): City vs Countryside characteristics",
+      "unitId": "review",
+      "skillId": "vocabulary",
+      "questionType": "MultipleChoice",
+      "difficulty": 3,
+      "instruction": "Theo bài Extension Activities (SGK tr. 76), đặc điểm nào mô tả vùng nông thôn (the countryside)?",
+      "questionText": "In the countryside, there are ___.",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "text": "a lot of trees and many fields, and it is quiet"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "text": "tall buildings and a lot of traffic"
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "text": "many tall buildings and noisy streets"
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "text": "busy roads and many tall towers"
+        }
+      ],
+      "correctOptionIds": [
+        "a"
+      ],
+      "explanationVi": "Theo SGK tr. 76: Thành phố (city) có tall buildings, a lot of traffic, busy, noisy; còn nông thôn (countryside) có a lot of trees, many fields và quiet (yên tĩnh).",
+      "grammarPoint": "Review 2 Extension: City vs Countryside",
+      "vocabularyTags": [
+        "city",
+        "countryside"
+      ],
+      "isExample": false,
+      "gradingPolicy": "EXACT",
+      "reviewStatus": "APPROVED",
+      "version": "3.0.0"
+    }
+  ]
 }

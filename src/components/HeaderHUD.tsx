@@ -17,8 +17,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
   const navItems: Array<{ label: string; target: AppRoute; match: AppRoute['page'] }> = [
     { label: 'Trang chủ', target: { page: 'hub' }, match: 'hub' },
     { label: 'Đề cương 25 Part', target: { page: 'official-review' }, match: 'official-review' },
+    { label: 'Mở rộng SGK', target: { page: 'extended-practice' }, match: 'extended-practice' },
     { label: 'Bản đồ 10 Unit', target: { page: 'adventure-map' }, match: 'adventure-map' },
-    { label: 'Luyện dạng bài', target: { page: 'skill-training' }, match: 'skill-training' },
     { label: 'Báo cáo', target: { page: 'reports' }, match: 'reports' },
   ];
 

@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { BarChart3, BookOpenCheck, Home, Layers, Map } from 'lucide-react';
+import { BarChart3, BookOpenCheck, Home, Layers, Map, Sparkles } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
@@ -13,6 +13,7 @@ import { LevelUpModal } from './components/LevelUpModal';
 import { Footer } from './components/Footer';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfficialReviewPage } from './pages/OfficialReviewPage';
+import { ExtendedPracticePage } from './pages/ExtendedPracticePage';
 import { AdventureMapPage } from './pages/AdventureMapPage';
 import { SkillTrainingPage } from './pages/SkillTrainingPage';
 import { VocabGrammarPage } from './pages/VocabGrammarPage';
@@ -59,6 +60,7 @@ const AppShell: React.FC = () => {
               [
                 { page: 'hub', label: 'Trang chủ', icon: <Home className="w-3.5 h-3.5" /> },
                 { page: 'official-review', label: '25 Part', icon: <BookOpenCheck className="w-3.5 h-3.5" /> },
+                { page: 'extended-practice', label: 'Mở rộng SGK', icon: <Sparkles className="w-3.5 h-3.5" /> },
                 { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-3.5 h-3.5" /> },
                 { page: 'skill-training', label: 'Dạng bài', icon: <Layers className="w-3.5 h-3.5" /> },
                 { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-3.5 h-3.5" /> },
@@ -91,6 +93,13 @@ const AppShell: React.FC = () => {
       <main className="flex-1 px-4 sm:px-6 py-6 sm:py-8">
         {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
         {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
+        {route.page === 'extended-practice' && (
+          <ExtendedPracticePage
+            initialUnitId={route.unitId}
+            initialDifficulty={route.difficulty}
+            onNavigate={navigate}
+          />
+        )}
         {route.page === 'adventure-map' && (
           <AdventureMapPage initialUnitId={route.selectedUnitId} onNavigate={navigate} />
         )}
@@ -123,6 +132,18 @@ const AppShell: React.FC = () => {
                 sourceMode: 'MISTAKES',
                 partNumber: route.partNumber,
                 questionIds: wrongIds,
+                forceRestart: true,
+                returnTo: route.returnTo,
+              })
+            }
+            onStartSimilarExtended={(similarIds, label) =>
+              navigate({
+                page: 'practice',
+                sessionKey: `similar-ext-${Date.now()}`,
+                title: `Luyện câu tương tự: ${label}`,
+                subtitle: 'Ngân hàng SGK Mở rộng · Củng cố cùng chủ điểm',
+                sourceMode: 'EXTENDED',
+                questionIds: similarIds,
                 forceRestart: true,
                 returnTo: route.returnTo,
               })

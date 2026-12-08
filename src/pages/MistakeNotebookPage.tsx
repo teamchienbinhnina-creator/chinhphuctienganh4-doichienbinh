@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Play, RotateCcw, Sparkles, Target } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
-import { getOfficialQuestionById } from '../data/officialQuestions';
+import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
+import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
@@ -153,17 +154,22 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
       ) : (
         <div className="space-y-4">
           {filtered.map((m) => {
-            const q = getOfficialQuestionById(m.questionId);
+            const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
             const unit = UNITS_DATA.find((u) => u.id === m.unitId);
+            const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4);
 
             return (
               <div key={m.questionId} className="quest-card p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                   <div className="text-slate-500">
-                    <span>Part {m.partNumber}</span>
+                    <span>
+                      {q.sourceType === 'OFFICIAL_OUTLINE'
+                        ? `Đề cương · Part ${m.partNumber}`
+                        : `Mở rộng SGK · Level ${q.difficulty}`}
+                    </span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span>{unit ? `Unit ${unit.number} (${unit.title})` : m.unitId}</span>
+                    <span>{unit ? `Unit ${unit.number} (${unit.title})` : 'Review SGK'}</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>Số lần sai: {m.mistakeCount}</span>
                   </div>
@@ -192,14 +198,43 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="text-sm font-semibold text-slate-600 flex-1">{q.explanationVi}</p>
-                  <button
-                    type="button"
-                    onClick={() => launchMistakePractice([m.questionId], `Part ${m.partNumber}`)}
-                    className="btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    Luyện lại câu này
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {similarQuestions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          onNavigate({
+                            page: 'practice',
+                            sessionKey: `similar-${m.questionId}-${Date.now()}`,
+                            title: `Luyện câu tương tự (${unit ? `Unit ${unit.number}` : 'SGK'})`,
+                            subtitle: `${similarQuestions.length} câu SGK Mở rộng củng cố cùng chủ điểm`,
+                            sourceMode: 'EXTENDED',
+                            questionIds: similarQuestions.map((sq) => sq.id),
+                            forceRestart: true,
+                            returnTo: 'mistakes',
+                          });
+                        }}
+                        className="btn-3d btn-3d-purple px-4 py-2 text-xs whitespace-nowrap"
+                      >
+                        <Target className="w-3.5 h-3.5" />
+                        Luyện {similarQuestions.length} câu tương tự
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchMistakePractice(
+                          [m.questionId],
+                          q.sourceType === 'OFFICIAL_OUTLINE' ? `Part ${m.partNumber}` : 'Mở rộng SGK'
+                        )
+                      }
+                      className="btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      Luyện lại câu này
+                    </button>
+                  </div>
                 </div>
               </div>
             );

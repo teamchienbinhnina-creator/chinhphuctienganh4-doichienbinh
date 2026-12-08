@@ -9,13 +9,16 @@ import {
   ChevronUp,
   Info,
   RotateCcw,
+  Sparkles,
   Star,
   Trophy,
   Volume2,
   XCircle,
 } from 'lucide-react';
 import type { ActivePracticeSession, QuestionItem } from '../types/curriculum';
-import { getOfficialQuestionById, OFFICIAL_EXAMPLES, OFFICIAL_PASSAGES } from '../data/officialQuestions';
+import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
+import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
+import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
 import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
 import { QuestionRenderer } from './QuestionRenderer';
 import { useGame } from '../game-engine/GameContext';
@@ -27,13 +30,14 @@ interface PracticeRunnerProps {
   sessionKey: string;
   title: string;
   subtitle: string;
-  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES';
+  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES' | 'EXTENDED';
   partNumber?: number;
   questionIds: string[];
   forceRestart?: boolean;
   shuffleQuestions?: boolean;
   onExit: () => void;
   onStartMistakesOnly?: (wrongIds: string[]) => void;
+  onStartSimilarExtended?: (similarIds: string[], label: string) => void;
 }
 
 export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
@@ -47,6 +51,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   shuffleQuestions = false,
   onExit,
   onStartMistakesOnly,
+  onStartSimilarExtended,
 }) => {
   const {
     progress,
@@ -60,7 +65,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     const saved = !forceRestart ? progress.activeSessions[sessionKey] : undefined;
     if (saved && saved.questionOrder.length > 0) {
       // Ensure saved IDs still exist in current bank
-      const validSavedOrder = saved.questionOrder.filter((id) => Boolean(getOfficialQuestionById(id)));
+      const validSavedOrder = saved.questionOrder.filter((id) => Boolean(getAnyQuestionById(id)));
       if (validSavedOrder.length === saved.questionOrder.length) {
         return saved;
       }
@@ -69,7 +74,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     const orderedIds = shuffleQuestions ? shuffleArray(questionIds) : [...questionIds];
     const optionOrders: Record<string, string[]> = {};
     orderedIds.forEach((qid) => {
-      const q = getOfficialQuestionById(qid);
+      const q = getAnyQuestionById(qid);
       if (
         q?.options &&
         q.options.length > 1 &&
@@ -113,11 +118,11 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
   const currentQId = session.questionOrder[session.currentIndex];
   const currentQuestion: QuestionItem | undefined = currentQId
-    ? getOfficialQuestionById(currentQId)
+    ? getAnyQuestionById(currentQId)
     : undefined;
 
   const currentPassage = currentQuestion?.passageId
-    ? OFFICIAL_PASSAGES[currentQuestion.passageId]
+    ? getAnyPassageById(currentQuestion.passageId)
     : undefined;
 
   const currentDraft = currentQId ? session.draftAnswers[currentQId] : undefined;
@@ -128,7 +133,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const correctCount = Object.values(session.checkedResults).filter((r) => r.isCorrect).length;
 
   const isReviewOnlySession = useMemo(
-    () => session.questionOrder.every((id) => getOfficialQuestionById(id)?.reviewStatus === 'NEEDS_REVIEW'),
+    () => session.questionOrder.every((id) => getAnyQuestionById(id)?.reviewStatus === 'NEEDS_REVIEW'),
     [session.questionOrder]
   );
 
@@ -214,7 +219,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     const orderedIds = withShuffle ? shuffleArray(questionIds) : [...questionIds];
     const optionOrders: Record<string, string[]> = {};
     orderedIds.forEach((qid) => {
-      const q = getOfficialQuestionById(qid);
+      const q = getAnyQuestionById(qid);
       if (
         q?.options &&
         q.options.length > 1 &&
@@ -260,6 +265,13 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     const scorePercent = Math.round((correctCount / totalCount) * 100);
     const stars = scorePercent >= 90 ? 3 : scorePercent >= 70 ? 2 : scorePercent >= 40 ? 1 : 0;
     const wrongIds = session.questionOrder.filter((id) => !session.checkedResults[id]?.isCorrect);
+    const wrongQuestions = wrongIds
+      .map((id) => getAnyQuestionById(id))
+      .filter((q): q is QuestionItem => Boolean(q));
+    const similarExtended =
+      !isReviewOnlySession && wrongQuestions.length > 0
+        ? getSimilarExtendedQuestions(wrongQuestions, session.questionOrder, 5)
+        : [];
 
     return (
       <div className="max-w-2xl mx-auto quest-card p-6 md:p-8 space-y-6 text-center">
@@ -328,6 +340,21 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               className="btn-3d btn-3d-orange px-5 py-3 text-base"
             >
               Luyện lại {wrongIds.length} câu sai
+            </button>
+          )}
+          {similarExtended.length > 0 && onStartSimilarExtended && (
+            <button
+              type="button"
+              onClick={() =>
+                onStartSimilarExtended(
+                  similarExtended.map((q) => q.id),
+                  title
+                )
+              }
+              className="btn-3d btn-3d-green px-5 py-3 text-base"
+            >
+              <Sparkles className="w-4 h-4" />
+              Luyện thêm {similarExtended.length} câu tương tự (SGK)
             </button>
           )}
           <button
@@ -470,7 +497,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 {currentPassage.content}
               </p>
               <p className="text-xs text-slate-400 mt-2">
-                Nguồn: Đề cương chính thức · Part {currentPassage.originalPart} · Trang {currentPassage.sourcePage}
+                {currentPassage.originalPart > 0
+                  ? `Nguồn: Đề cương chính thức · Part ${currentPassage.originalPart} · Trang ${currentPassage.sourcePage}`
+                  : `Nguồn: Luyện mở rộng SGK Global Success 4 · Trang ${currentPassage.sourcePage}`}
               </p>
             </div>
           </div>
@@ -481,11 +510,31 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             {/* Quiet unboxed metadata line */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500 border-b border-slate-100 pb-3">
               <div>
-                <span>Đề cương chính thức</span>
-                <span aria-hidden="true" className="mx-1.5">·</span>
-                <span>Part {currentQuestion.originalPart} – Câu {currentQuestion.originalQuestionNumber}</span>
-                <span aria-hidden="true" className="mx-1.5">·</span>
-                <span>Trang {currentQuestion.sourcePage}</span>
+                {currentQuestion.sourceType === 'OFFICIAL_OUTLINE' ? (
+                  <>
+                    <span>Đề cương chính thức</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>Part {currentQuestion.originalPart} – Câu {currentQuestion.originalQuestionNumber}</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>Trang {currentQuestion.sourcePage}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[#7C3AED]">Luyện mở rộng SGK</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>
+                      Level {currentQuestion.difficulty} (
+                      {currentQuestion.difficulty === 1
+                        ? 'Foundation'
+                        : currentQuestion.difficulty === 2
+                          ? 'Practice'
+                          : 'Challenge'}
+                      )
+                    </span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>SGK Trang {currentQuestion.sourcePage}</span>
+                  </>
+                )}
                 {currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
                   <>
                     <span aria-hidden="true" className="mx-1.5">·</span>
