@@ -134,10 +134,12 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
     setCheckedStatus('idle');
   }, [awardBonusOnce, correctCount, index, total]);
 
-  // Keyboard support: A-Z to pick matching tile, Backspace to delete, Enter to check/next
+  // Keyboard support: A-Z to pick matching tile, Backspace to delete, Escape to reset, Enter to check/next
   useEffect(() => {
     if (finished || !current) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         if (checkedStatus === 'idle' && pickedIndices.length === current.word.length) {
@@ -148,6 +150,12 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
         return;
       }
       if (checkedStatus !== 'idle') return;
+      if (e.key === 'Escape' && pickedIndices.length > 0) {
+        e.preventDefault();
+        soundService.playClick();
+        setPickedIndices([]);
+        return;
+      }
       if (e.key === 'Backspace') {
         e.preventDefault();
         handleRemoveLast();
@@ -273,7 +281,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
               {current.meaningVi}
             </h3>
             <p className="text-sm font-semibold text-slate-500 mt-0.5">
-              {current.hintVi} {current.ipa ? `· ${current.ipa}` : ''}
+              {current.hintVi}
             </p>
           </div>
           <button
@@ -287,7 +295,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
         </div>
 
         {/* Target Letter Slots */}
-        <div className="flex flex-wrap items-center justify-center gap-2 py-2">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 py-2">
           {Array.from({ length: current.word.length }).map((_, slotIdx) => {
             const tileIdx = pickedIndices[slotIdx];
             const char = tileIdx !== undefined ? current.scrambledLetters[tileIdx] : '';
@@ -297,8 +305,8 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                 : checkedStatus === 'wrong'
                   ? 'bg-amber-100 border-amber-400 text-amber-950'
                   : char
-                    ? 'bg-sky-500 border-sky-700 text-white shadow-sm'
-                    : 'bg-slate-50 border-dashed border-slate-300 text-slate-300';
+                    ? 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1]'
+                    : 'bg-sky-50/70 border-dashed border-sky-300 text-sky-400';
 
             return (
               <button
@@ -306,22 +314,22 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                 type="button"
                 disabled={!char || checkedStatus !== 'idle'}
                 onClick={() => handleRemoveSlot(slotIdx)}
-                className={`w-11 h-12 sm:w-13 sm:h-14 rounded-2xl border-2 font-display text-xl sm:text-2xl font-extrabold flex items-center justify-center transition-all ${slotStyle} ${
+                className={`w-13 h-14 sm:w-15 sm:h-16 rounded-2xl border-2 font-letter text-[28px] sm:text-[32px] font-bold leading-none flex items-center justify-center transition-all ${slotStyle} ${
                   char && checkedStatus === 'idle' ? 'cursor-pointer hover:scale-95' : ''
                 }`}
               >
-                {char || '_'}
+                {char ? char : <span className="font-sans text-sm font-bold">{slotIdx + 1}</span>}
               </button>
             );
           })}
         </div>
 
         {/* Scrambled Letter Tiles */}
-        <div className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-4">
-          <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wider text-center mb-3">
-            Chạm các viên gạch chữ cái (hoặc gõ phím A–Z)
+        <div className="rounded-2xl bg-slate-50 border-2 border-slate-200 p-5">
+          <p className="text-sm font-bold text-slate-600 text-center mb-3.5">
+            Chạm các viên gạch chữ cái (hoặc gõ phím A–Z, Backspace xóa, Esc xếp lại, Enter kiểm tra)
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {current.scrambledLetters.map((letter, tileIdx) => {
               const used = pickedIndices.includes(tileIdx);
               return (
@@ -330,10 +338,10 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                   type="button"
                   disabled={used || checkedStatus !== 'idle'}
                   onClick={() => handlePickTile(tileIdx)}
-                  className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl font-display text-xl font-extrabold border-2 transition-all ${
+                  className={`w-13 h-14 sm:w-15 sm:h-15 rounded-2xl font-letter text-[28px] sm:text-[32px] font-bold leading-none flex items-center justify-center border-2 transition-all ${
                     used
                       ? 'bg-slate-200 border-slate-200 text-slate-400 opacity-35 scale-90'
-                      : 'bg-white border-emerald-300 text-emerald-900 shadow-[0_4px_0_#A7F3D0] hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer'
+                      : 'bg-white border-slate-300 text-slate-900 shadow-[0_4px_0_#CBD5E1] hover:border-[#0284C7] hover:bg-sky-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer'
                   }`}
                 >
                   {letter}
@@ -374,6 +382,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
               className="btn-3d btn-3d-green px-6 py-2.5 text-base"
             >
               Kiểm tra đáp án
+              <span className="hidden sm:inline text-xs opacity-80 font-bold ml-1">[Enter]</span>
             </button>
           </div>
         ) : (
@@ -395,6 +404,9 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                   {checkedStatus === 'correct'
                     ? `Chính xác! Từ đúng là ${current.word}`
                     : `Gần đúng rồi! Đáp án chuẩn là: ${current.word}`}
+                  {current.ipa && (
+                    <span className="ml-2 font-mono text-sm font-bold opacity-80">{current.ipa}</span>
+                  )}
                 </p>
                 {current.example && (
                   <p className="text-sm font-semibold opacity-90 mt-0.5">
@@ -415,6 +427,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
               className="btn-3d btn-3d-sky px-5 py-2.5 text-sm shrink-0"
             >
               {index + 1 >= total ? 'Xem tổng kết' : 'Từ tiếp theo'}
+              <span className="hidden sm:inline text-xs opacity-80 font-bold">[Enter]</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

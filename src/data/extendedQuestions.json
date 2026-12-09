@@ -660,13 +660,12 @@
       "skillId": "clock",
       "questionType": "ClockReading",
       "difficulty": 1,
-      "instruction": "Quan sát đồng hồ và viết giờ bằng Tiếng Anh (ví dụ: It’s six fifteen.).",
+      "instruction": "Quan sát đồng hồ và viết giờ bằng Tiếng Anh.",
       "questionText": "What time is it?",
       "acceptedAnswers": [
         "It's six fifteen.",
         "It is six fifteen.",
-        "six fifteen",
-        "6:15"
+        "six fifteen"
       ],
       "clockData": {
         "hour": 6,
@@ -701,8 +700,7 @@
         "It's nine forty-five.",
         "It is nine forty-five.",
         "nine forty-five",
-        "nine forty five",
-        "9:45"
+        "nine forty five"
       ],
       "clockData": {
         "hour": 9,
@@ -4436,8 +4434,7 @@
       "acceptedAnswers": [
         "It's nine o'clock.",
         "It is nine o'clock.",
-        "nine o'clock",
-        "9:00"
+        "nine o'clock"
       ],
       "clockData": {
         "hour": 9,
@@ -5810,8 +5807,7 @@
       "acceptedAnswers": [
         "It's eight thirty.",
         "It is eight thirty.",
-        "eight thirty",
-        "8:30"
+        "eight thirty"
       ],
       "clockData": {
         "hour": 8,
@@ -5845,8 +5841,7 @@
       "acceptedAnswers": [
         "It's eleven fifteen.",
         "It is eleven fifteen.",
-        "eleven fifteen",
-        "11:15"
+        "eleven fifteen"
       ],
       "clockData": {
         "hour": 11,
@@ -8892,8 +8887,7 @@
       "acceptedAnswers": [
         "It's one o'clock.",
         "It is one o'clock.",
-        "one o'clock",
-        "1:00"
+        "one o'clock"
       ],
       "clockData": {
         "hour": 1,

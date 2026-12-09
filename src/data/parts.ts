@@ -86,7 +86,7 @@ export const OFFICIAL_PARTS: PartMeta[] = [
     importPhase: 'PHASE_2_COMPLETE',
     hasSourceAnomaly: true,
     anomalyNoteVi:
-      'Câu 6 có hai phương án "at" (B và D) giống nhau — hệ thống chấp nhận cả hai ID. Câu 9 thiếu ngữ cảnh AM/PM — đã tách riêng ở trạng thái NEEDS_REVIEW (9 câu APPROVED).',
+      'Câu 6 chấp nhận cả hai đáp án giống nhau trong đề gốc; Câu 9 được tách riêng sang mục tự đối chiếu.',
     allowShuffle: true,
   },
   {
@@ -125,7 +125,7 @@ export const OFFICIAL_PARTS: PartMeta[] = [
     importPhase: 'PHASE_2_COMPLETE',
     hasSourceAnomaly: true,
     anomalyNoteVi:
-      'Đã vẽ minh họa sạch (không lộ đáp án) và cấu hình MULTIPLE_ACCEPTED cho Câu 3 (go to the playground / go to the park) và Câu 6 (do housework / mop the floor).',
+      'Các câu có nhiều cách diễn đạt đúng theo tranh đều được hệ thống chấp nhận linh hoạt.',
     allowShuffle: true,
   },
   {
@@ -188,7 +188,7 @@ export const OFFICIAL_PARTS: PartMeta[] = [
     importPhase: 'PHASE_2_NEEDS_REVIEW',
     hasSourceAnomaly: true,
     anomalyNoteVi:
-      'NEEDS_REVIEW: Đề gốc không có tranh/dữ kiện cố định khẳng định hay phủ định. Mở luyện tập ở chế độ SELF_REVIEW (kiểm tra đúng số ít/nhiều & cặp tương phản, không trừ điểm cứng).',
+      'Chế độ tự đối chiếu: hệ thống kiểm tra đúng số ít/số nhiều và cặp khẳng định – phủ định, không trừ điểm.',
     allowShuffle: false,
   },
   {
@@ -275,7 +275,7 @@ export const OFFICIAL_PARTS: PartMeta[] = [
     importPhase: 'PHASE_2_NEEDS_REVIEW',
     hasSourceAnomaly: true,
     anomalyNoteVi:
-      'NEEDS_REVIEW: Đề gốc in trùng "3. Basketball" và "15. Basketball", trong khi tranh hàng 3 cột 4 vẽ bóng chuyền (Volleyball). Giữ nguyên rawSource, chấp nhận [3, 15] ở cả 2 tranh và chờ chủ sở hữu duyệt proposedCorrection.',
+      'Chế độ tự đối chiếu: hệ thống linh hoạt chấp nhận cả hai số thứ tự bị in trùng trong đề gốc, không trừ điểm.',
     allowShuffle: false,
   },
   {

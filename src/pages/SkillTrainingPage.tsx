@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  CheckCircle2,
   CheckSquare,
   Clock,
   Edit3,
-  FileSearch,
   GitCompareArrows,
   Grid2x2Check,
   Headphones,
@@ -15,6 +15,7 @@ import {
   ListChecks,
   Play,
   Puzzle,
+  RotateCcw,
   Sparkles,
   Type,
 } from 'lucide-react';
@@ -25,16 +26,21 @@ import {
 } from '../data/officialQuestions';
 import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
+import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 
 interface SkillTrainingPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
+type SkillGroupId = 'all' | 'vocab' | 'grammar' | 'reading-listening' | 'visual-time' | 'mistakes';
+type SessionLimit = 10 | 15 | 'all';
+
 interface SkillCategory {
   id: string;
+  group: Exclude<SkillGroupId, 'all' | 'mistakes'>;
   titleVi: string;
-  enName: string;
+  officialPartsVi?: string;
   descriptionVi: string;
   types: QuestionType[];
   icon: React.ReactNode;
@@ -44,146 +50,167 @@ interface SkillCategory {
   allowShuffle: boolean;
 }
 
+const SKILL_GROUP_TABS: Array<{ id: Exclude<SkillGroupId, 'mistakes'>; label: string }> = [
+  { id: 'all', label: 'Tất cả dạng' },
+  { id: 'vocab', label: 'Từ vựng & Chính tả' },
+  { id: 'grammar', label: 'Ngữ pháp & Câu' },
+  { id: 'reading-listening', label: 'Đọc & Nghe' },
+  { id: 'visual-time', label: 'Đồng hồ & Tranh' },
+];
+
 const SKILL_CATEGORIES: SkillCategory[] = [
   {
     id: 'listening-skills',
+    group: 'reading-listening',
     titleVi: 'Luyện Nghe & Chép chính tả',
-    enName: 'Listening Comprehension & Dictation (SGK Mở rộng)',
-    descriptionVi: 'Nghe giọng đọc chuẩn (1x hoặc chậm 0.78x) rồi chọn đáp án đúng hoặc gõ cụm từ nghe được, không lộ lời thoại trước khi kiểm tra.',
+    descriptionVi: 'Nghe giọng đọc chuẩn (1x / 0.78x) để chọn đáp án hoặc điền cụm từ nghe được.',
     types: ['ListeningChoice', 'ListeningDictation'],
-    icon: <Headphones className="w-6 h-6 text-white" />,
+    icon: <Headphones className="w-5 h-5 text-white" />,
     accent: 'from-[#9333EA] to-[#6B21A8]',
     extendedOnly: true,
     allowShuffle: true,
   },
   {
-    id: 'letter-reorder',
-    titleVi: 'Kéo thả chữ cái',
-    enName: 'Letter Reorder (Parts 1 & 19)',
-    descriptionVi: 'Kéo thả hoặc nhấn chọn từng chữ cái để ghép tên quốc gia, môn học chuẩn chính tả.',
-    types: ['LetterReorder'],
-    icon: <Puzzle className="w-6 h-6 text-white" />,
-    accent: 'from-[#FB923C] to-[#EA580C]',
+    id: 'multiple-choice',
+    group: 'grammar',
+    titleVi: 'Trắc nghiệm & Từ khác loại',
+    officialPartsVi: 'Phần 7, 9, 25',
+    descriptionVi: 'Chọn đáp án đúng theo ngữ cảnh và tìm từ khác nhóm chủ đề.',
+    types: ['MultipleChoice', 'MultipleAcceptedChoice'],
+    icon: <CheckSquare className="w-5 h-5 text-white" />,
+    accent: 'from-[#0EA5E9] to-[#0369A1]',
     allowShuffle: true,
   },
   {
     id: 'word-reorder',
+    group: 'grammar',
     titleVi: 'Sắp xếp từ thành câu',
-    enName: 'Word Reorder (Parts 2, 13 & 14)',
-    descriptionVi: 'Đoàn tàu ghép câu Sentence Train — nối các thẻ từ thành câu hỏi và câu khẳng định đúng ngữ pháp.',
+    officialPartsVi: 'Phần 2, 13, 14',
+    descriptionVi: 'Ghép các thẻ từ thành câu hỏi và câu trả lời đúng trật tự ngữ pháp.',
     types: ['WordReorder'],
-    icon: <ListChecks className="w-6 h-6 text-white" />,
+    icon: <ListChecks className="w-5 h-5 text-white" />,
     accent: 'from-[#7C3AED] to-[#5B21B6]',
     allowShuffle: true,
   },
   {
+    id: 'letter-reorder',
+    group: 'vocab',
+    titleVi: 'Ghép chữ cái thành từ',
+    officialPartsVi: 'Phần 1, 19',
+    descriptionVi: 'Kéo thả hoặc nhấn chọn các chữ cái để viết đúng chính tả từ vựng.',
+    types: ['LetterReorder'],
+    icon: <Puzzle className="w-5 h-5 text-white" />,
+    accent: 'from-[#FB923C] to-[#EA580C]',
+    allowShuffle: true,
+  },
+  {
     id: 'clock-skills',
+    group: 'visual-time',
     titleVi: 'Đọc giờ & Kéo kim đồng hồ',
-    enName: 'Clock Reading & Setting (Parts 4 & 5)',
-    descriptionVi: 'Xem đồng hồ kim SVG viết giờ tiếng Anh và tự kéo xoay kim giờ, kim phút đúng vị trí.',
+    officialPartsVi: 'Phần 4, 5',
+    descriptionVi: 'Xem đồng hồ viết giờ bằng tiếng Anh và kéo xoay kim giờ, kim phút.',
     types: ['ClockReading', 'ClockSetting'],
-    icon: <Clock className="w-6 h-6 text-white" />,
+    icon: <Clock className="w-5 h-5 text-white" />,
     accent: 'from-[#38BDF8] to-[#0284C7]',
     allowShuffle: true,
   },
   {
     id: 'fill-missing',
+    group: 'vocab',
     titleVi: 'Điền chữ cái & Điền was/were',
-    enName: 'Fill Missing Letters & Blanks (Parts 6, 8 & 23)',
-    descriptionVi: 'Điền từng chữ cái còn thiếu (hỗ trợ cả ô 2 chữ cái) và điền was / were theo tranh.',
+    officialPartsVi: 'Phần 6, 8, 23',
+    descriptionVi: 'Điền chữ cái còn thiếu trong từ và chọn was / were theo ngữ cảnh.',
     types: ['FillMissingLetters', 'FillBlank'],
-    icon: <Type className="w-6 h-6 text-white" />,
+    icon: <Type className="w-5 h-5 text-white" />,
     accent: 'from-[#22C55E] to-[#15803D]',
     allowShuffle: true,
   },
   {
     id: 'translation',
-    titleVi: 'Nhập câu dịch Tiếng Anh',
-    enName: 'Translation (Part 3)',
-    descriptionVi: 'Tập viết câu tiếng Anh tự nhiên, chấp nhận các dạng viết tắt chuẩn (I’m, He’s, She’s).',
+    group: 'grammar',
+    titleVi: 'Dịch câu sang Tiếng Anh',
+    officialPartsVi: 'Phần 3',
+    descriptionVi: 'Tập viết câu tiếng Anh tự nhiên, chấp nhận cả dạng viết tắt chuẩn.',
     types: ['Translation'],
-    icon: <Languages className="w-6 h-6 text-white" />,
+    icon: <Languages className="w-5 h-5 text-white" />,
     accent: 'from-[#EC4899] to-[#BE185D]',
     allowShuffle: true,
   },
   {
-    id: 'image-tasks',
-    titleVi: 'Xem tranh hoàn thành & Đúng/Sai (✓ ×)',
-    enName: 'Image Completion & Tick/Cross (Parts 10 & 24)',
-    descriptionVi: 'Quan sát tranh minh họa sạch (không lộ đáp án) để điền từ hoặc chọn Đúng (✓) / Sai (×).',
-    types: ['ImageCompletion', 'TrueFalse'],
-    icon: <ImageIcon className="w-6 h-6 text-white" />,
-    accent: 'from-[#06B6D4] to-[#0E7490]',
-    allowShuffle: true,
-  },
-  {
     id: 'reading-all',
-    titleVi: 'Đọc hiểu & Điền nhiều chỗ trống',
-    enName: 'Reading Comprehension & Multiple Blanks (Parts 11, 16 & 17)',
-    descriptionVi: 'Đọc đoạn văn song song với câu trả lời tự luận, điền nhiều chỗ trống và chọn True / False.',
+    group: 'reading-listening',
+    titleVi: 'Đọc hiểu & Điền đoạn văn',
+    officialPartsVi: 'Phần 11, 16, 17',
+    descriptionVi: 'Đọc đoạn văn ngắn để trả lời câu hỏi, điền chỗ trống và chọn Đúng/Sai.',
     types: ['ReadingComprehension', 'ReadingTrueFalse', 'MultipleBlanks'],
-    icon: <BookOpen className="w-6 h-6 text-white" />,
+    icon: <BookOpen className="w-5 h-5 text-white" />,
     accent: 'from-[#14B8A6] to-[#0F766E]',
     allowShuffle: false,
   },
   {
+    id: 'image-tasks',
+    group: 'visual-time',
+    titleVi: 'Xem tranh điền từ & Đúng/Sai',
+    officialPartsVi: 'Phần 10, 24',
+    descriptionVi: 'Quan sát tranh minh họa để hoàn thành câu hoặc chọn Đúng (✓) / Sai (×).',
+    types: ['ImageCompletion', 'TrueFalse'],
+    icon: <ImageIcon className="w-5 h-5 text-white" />,
+    accent: 'from-[#06B6D4] to-[#0E7490]',
+    allowShuffle: true,
+  },
+  {
     id: 'wordbank-form',
-    titleVi: 'Chọn từ trong khung & Dạng danh từ',
-    enName: 'Word Bank & Word Form (Parts 18 & 21)',
-    descriptionVi: 'Chọn từ cho sẵn trong khung để điền vào câu và chia danh từ số ít / số nhiều chuẩn ngữ pháp.',
+    group: 'vocab',
+    titleVi: 'Điền từ cho sẵn & Chia danh từ',
+    officialPartsVi: 'Phần 18, 21',
+    descriptionVi: 'Chọn từ trong khung điền vào câu và chia danh từ số ít / số nhiều.',
     types: ['WordBankCompletion', 'WordForm'],
-    icon: <Sparkles className="w-6 h-6 text-white" />,
+    icon: <Sparkles className="w-5 h-5 text-white" />,
     accent: 'from-[#8B5CF6] to-[#6D28D9]',
     allowShuffle: false,
   },
   {
     id: 'matching',
-    titleVi: 'Đọc và nối cặp',
-    enName: 'Read and Match (Part 12)',
-    descriptionVi: 'Nối 5 câu hỏi với 5 câu trả lời tương ứng, chấm điểm riêng từng cặp với Undo & Reset.',
+    group: 'grammar',
+    titleVi: 'Đọc và nối cặp câu',
+    officialPartsVi: 'Phần 12',
+    descriptionVi: 'Nối 5 câu hỏi với 5 câu trả lời tương ứng, chấm điểm riêng từng cặp.',
     types: ['Matching'],
-    icon: <GitCompareArrows className="w-6 h-6 text-white" />,
+    icon: <GitCompareArrows className="w-5 h-5 text-white" />,
     accent: 'from-[#F59E0B] to-[#D97706]',
     allowShuffle: false,
   },
   {
     id: 'error-correction',
+    group: 'grammar',
     titleVi: 'Tìm và sửa lỗi sai',
-    enName: 'Error Correction (Part 20)',
-    descriptionVi: 'Chạm đúng từ sai trong câu rồi gõ từ thay thế hoặc xóa từ thừa (VD: What’s is).',
+    officialPartsVi: 'Phần 20',
+    descriptionVi: 'Chạm vào từ sai trong câu rồi gõ từ đúng hoặc bỏ từ thừa.',
     types: ['ErrorCorrection'],
-    icon: <Edit3 className="w-6 h-6 text-white" />,
+    icon: <Edit3 className="w-5 h-5 text-white" />,
     accent: 'from-[#F43F5E] to-[#BE123C]',
     allowShuffle: true,
   },
   {
-    id: 'multiple-choice',
-    titleVi: 'Trắc nghiệm & Từ khác loại',
-    enName: 'Multiple Choice & Odd One Out (Parts 7, 9 & 25)',
-    descriptionVi: 'Khoanh tròn đáp án đúng và chọn từ khác nhóm (hỗ trợ phím tắt A/B/C/D và câu đa đáp án).',
-    types: ['MultipleChoice', 'MultipleAcceptedChoice'],
-    icon: <CheckSquare className="w-6 h-6 text-white" />,
-    accent: 'from-[#0EA5E9] to-[#0369A1]',
-    allowShuffle: true,
-  },
-  {
     id: 'image-numbering-review',
-    titleVi: 'Ghép số vào 16 tranh (Tự đối chiếu)',
-    enName: 'Image Numbering Board (Part 22 · NEEDS_REVIEW)',
-    descriptionVi: 'Đánh số thứ tự 1–16 vào 16 bức tranh minh họa (chế độ tự đối chiếu ghi nhận lỗi nguồn mục 3/15).',
+    group: 'visual-time',
+    titleVi: 'Ghép số vào 16 tranh',
+    officialPartsVi: 'Phần 22 · Tự đối chiếu',
+    descriptionVi: 'Đánh số thứ tự 1–16 vào 16 bức tranh từ vựng quen thuộc.',
     types: ['ImageNumbering'],
-    icon: <Grid2x2Check className="w-6 h-6 text-white" />,
+    icon: <Grid2x2Check className="w-5 h-5 text-white" />,
     accent: 'from-[#F97316] to-[#C2410C]',
     includeReview: true,
     allowShuffle: false,
   },
   {
     id: 'part15-self-review',
-    titleVi: 'Điền is/isn’t/are/aren’t (Tự đối chiếu)',
-    enName: 'Multiple Blanks To-Be (Part 15 · NEEDS_REVIEW)',
-    descriptionVi: 'Luyện chia động từ to be số ít / số nhiều ở chế độ tự đối chiếu cặp tương phản (không trừ điểm chuẩn).',
+    group: 'grammar',
+    titleVi: 'Điền is / isn’t / are / aren’t',
+    officialPartsVi: 'Phần 15 · Tự đối chiếu',
+    descriptionVi: 'Luyện chia động từ to be số ít và số nhiều theo tranh minh họa.',
     types: ['MultipleBlanks'],
-    icon: <Layers className="w-6 h-6 text-white" />,
+    icon: <Layers className="w-5 h-5 text-white" />,
     accent: 'from-[#64748B] to-[#334155]',
     includeReview: true,
     allowShuffle: false,
@@ -191,8 +218,28 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 ];
 
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
+  const { progress } = useGame();
   const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>('OFFICIAL');
   const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<SkillGroupId>('all');
+  const [sessionLimit, setSessionLimit] = useState<SessionLimit>(10);
+
+  // Personal mastery & unresolved mistake lookups
+  const correctIdSet = useMemo(() => {
+    const set = new Set<string>();
+    progress.attemptsHistory.forEach((a) => {
+      if (a.isCorrect) set.add(a.questionId);
+    });
+    return set;
+  }, [progress.attemptsHistory]);
+
+  const unresolvedMistakeSet = useMemo(() => {
+    const set = new Set<string>();
+    Object.values(progress.mistakes).forEach((m) => {
+      if (!m.resolved) set.add(m.questionId);
+    });
+    return set;
+  }, [progress.mistakes]);
 
   const visibleCategories = useMemo(
     () =>
@@ -202,8 +249,11 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
     [sourceBank]
   );
 
-  const countsByCategory = useMemo(() => {
-    const map: Record<string, string[]> = {};
+  const categoryStats = useMemo(() => {
+    const map: Record<
+      string,
+      { ids: string[]; correctCount: number; mistakeIds: string[] }
+    > = {};
     visibleCategories.forEach((cat) => {
       const pool =
         sourceBank === 'EXTENDED'
@@ -211,40 +261,168 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
           : cat.includeReview
             ? NEEDS_REVIEW_OFFICIAL_QUESTIONS
             : APPROVED_OFFICIAL_QUESTIONS;
-      const matched = pool.filter(
-        (q) =>
-          cat.types.includes(q.questionType) &&
-          (unitFilter === 'all' || q.unitId === unitFilter)
-      );
-      map[cat.id] = matched.map((q) => q.id);
+      const ids = pool
+        .filter(
+          (q) =>
+            cat.types.includes(q.questionType) &&
+            (unitFilter === 'all' || q.unitId === unitFilter)
+        )
+        .map((q) => q.id);
+
+      let correctCount = 0;
+      const mistakeIds: string[] = [];
+      ids.forEach((id) => {
+        if (correctIdSet.has(id)) correctCount += 1;
+        if (unresolvedMistakeSet.has(id)) mistakeIds.push(id);
+      });
+      map[cat.id] = { ids, correctCount, mistakeIds };
     });
     return map;
-  }, [unitFilter, sourceBank, visibleCategories]);
+  }, [unitFilter, sourceBank, visibleCategories, correctIdSet, unresolvedMistakeSet]);
+
+  const unitCounts = useMemo(() => {
+    const pool =
+      sourceBank === 'EXTENDED'
+        ? APPROVED_EXTENDED_QUESTIONS
+        : [...APPROVED_OFFICIAL_QUESTIONS, ...NEEDS_REVIEW_OFFICIAL_QUESTIONS];
+    const map: Record<string, number> = { all: pool.length };
+    pool.forEach((q) => {
+      map[q.unitId] = (map[q.unitId] || 0) + 1;
+    });
+    return map;
+  }, [sourceBank]);
+
+  const categoriesWithMistakesCount = useMemo(
+    () =>
+      visibleCategories.filter(
+        (c) => (categoryStats[c.id]?.mistakeIds.length || 0) > 0
+      ).length,
+    [visibleCategories, categoryStats]
+  );
+
+  const filteredByGroup = useMemo(() => {
+    return visibleCategories.filter((cat) => {
+      const stats = categoryStats[cat.id];
+      if (!stats || stats.ids.length === 0) return false;
+      if (groupFilter === 'all') return true;
+      if (groupFilter === 'mistakes') return stats.mistakeIds.length > 0;
+      return cat.group === groupFilter;
+    });
+  }, [visibleCategories, categoryStats, groupFilter]);
+
+  const primaryCategories = useMemo(
+    () => filteredByGroup.filter((c) => !c.includeReview),
+    [filteredByGroup]
+  );
+
+  const selfReviewCategories = useMemo(
+    () => filteredByGroup.filter((c) => c.includeReview),
+    [filteredByGroup]
+  );
+
+  const emptyUnitCategories = useMemo(() => {
+    if (groupFilter !== 'all') return [];
+    return visibleCategories.filter((cat) => (categoryStats[cat.id]?.ids.length || 0) === 0);
+  }, [visibleCategories, categoryStats, groupFilter]);
+
+  const selectedUnitMeta = useMemo(
+    () => UNITS_DATA.find((u) => u.id === unitFilter),
+    [unitFilter]
+  );
+
+  const combinedUnitQuestionIds = useMemo(() => {
+    if (unitFilter === 'all') return [];
+    const seen = new Set<string>();
+    const ids: string[] = [];
+    primaryCategories.forEach((cat) => {
+      (categoryStats[cat.id]?.ids || []).forEach((id) => {
+        if (!seen.has(id)) {
+          seen.add(id);
+          ids.push(id);
+        }
+      });
+    });
+    return ids;
+  }, [primaryCategories, categoryStats, unitFilter]);
+
+  // Select smart subset when sessionLimit < ids.length (prioritize unresolved mistakes & unanswered first)
+  const pickQuestionIds = (ids: string[], allowShuffle: boolean): string[] => {
+    if (sessionLimit === 'all' || ids.length <= sessionLimit) return ids;
+    if (!allowShuffle) {
+      // Preserve passage / grouped order for reading & matching tasks
+      return ids.slice(0, sessionLimit);
+    }
+    const mistakes: string[] = [];
+    const unanswered: string[] = [];
+    const mastered: string[] = [];
+    ids.forEach((id) => {
+      if (unresolvedMistakeSet.has(id)) mistakes.push(id);
+      else if (!correctIdSet.has(id)) unanswered.push(id);
+      else mastered.push(id);
+    });
+    const shuffleArr = (arr: string[]) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+    return [...shuffleArr(mistakes), ...shuffleArr(unanswered), ...shuffleArr(mastered)].slice(
+      0,
+      sessionLimit
+    );
+  };
+
+  const launchCategory = (cat: SkillCategory, customIds?: string[], isMistakeDrill = false) => {
+    const stats = categoryStats[cat.id];
+    const baseIds = customIds || stats?.ids || [];
+    if (baseIds.length === 0) return;
+
+    const chosenIds = isMistakeDrill ? baseIds : pickQuestionIds(baseIds, cat.allowShuffle);
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey: `skill-${sourceBank.toLowerCase()}-${cat.id}-${unitFilter}-${isMistakeDrill ? 'mistakes' : sessionLimit}`,
+      title: isMistakeDrill ? `Sửa câu sai: ${cat.titleVi}` : `Luyện dạng: ${cat.titleVi}`,
+      subtitle: isMistakeDrill
+        ? 'Làm đúng lại các câu sai để nhận +5 XP mỗi câu!'
+        : sourceBank === 'OFFICIAL'
+          ? `${cat.officialPartsVi || 'Đề cương HK1'} · Nguồn Đề cương chính thức`
+          : `${cat.titleVi} · Nguồn Mở rộng SGK`,
+      sourceMode: isMistakeDrill ? 'MISTAKES' : sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
+      questionIds: chosenIds,
+      forceRestart: true,
+      shuffleQuestions: isMistakeDrill ? true : cat.allowShuffle,
+      returnTo: 'skill-training',
+    });
+  };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+    <div className="max-w-7xl mx-auto space-y-4">
+      {/* Compact Header + Source Switcher */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
           <button
             type="button"
             onClick={() => {
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Thế giới
+            Quay lại Trang chủ
           </button>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            Luyện theo dạng bài – Skill Training
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
+            Luyện theo dạng bài
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Giữ nguyên bản sắc từng dạng bài tương tác, tách riêng rõ ràng giữa Đề cương chính thức và Ngân hàng Mở rộng SGK.
+          <p className="text-xs sm:text-sm text-slate-600 font-semibold">
+            Chọn nguồn câu hỏi, nhóm kỹ năng và số câu mỗi lượt để rèn chắc từng dạng bài thi.
           </p>
         </div>
 
-        {/* Strict Source Switcher */}
+        {/* Source Switcher */}
         <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
           <button
             type="button"
@@ -252,22 +430,24 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
               soundService.playClick();
               setSourceBank('OFFICIAL');
               if (unitFilter === 'review') setUnitFilter('all');
+              if (groupFilter === 'mistakes') setGroupFilter('all');
             }}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
               sourceBank === 'OFFICIAL'
                 ? 'bg-[#0284C7] text-white'
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
-            Đề cương chính thức ({APPROVED_OFFICIAL_QUESTIONS.length})
+            Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length})
           </button>
           <button
             type="button"
             onClick={() => {
               soundService.playClick();
               setSourceBank('EXTENDED');
+              if (groupFilter === 'mistakes') setGroupFilter('all');
             }}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
               sourceBank === 'EXTENDED'
                 ? 'bg-[#7C3AED] text-white'
                 : 'text-slate-700 hover:bg-slate-100'
@@ -278,130 +458,373 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
         </div>
       </div>
 
-      {/* Unit Filter Bar */}
-      <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-extrabold text-slate-500 px-2 flex items-center gap-1">
-          <FileSearch className="w-4 h-4" />
-          Lọc theo Unit:
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            setUnitFilter('all');
-          }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-            unitFilter === 'all'
-              ? 'bg-[#0284C7] text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-          }`}
-        >
-          Tất cả Unit
-        </button>
-        {UNITS_DATA.map((u) => (
-          <button
-            key={u.id}
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setUnitFilter(u.id);
-            }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              unitFilter === u.id
-                ? 'bg-[#0284C7] text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-            }`}
-          >
-            Unit {u.number}
-          </button>
-        ))}
-        {sourceBank === 'EXTENDED' && (
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setUnitFilter('review');
-            }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              unitFilter === 'review'
-                ? 'bg-[#7C3AED] text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-            }`}
-          >
-            Review 1–2
-          </button>
-        )}
-      </div>
-
-      {/* Skill Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visibleCategories.map((cat) => {
-          const ids = countsByCategory[cat.id] || [];
-          const hasQuestions = ids.length > 0;
-
-          return (
-            <div key={cat.id} className="quest-card p-5 flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-md shrink-0`}
-                  >
-                    {cat.icon}
-                  </div>
-                  <span
-                    className={`text-xs font-extrabold tabular-nums ${
-                      cat.includeReview ? 'text-amber-700' : 'text-slate-600'
-                    }`}
-                  >
-                    {cat.id === 'image-numbering-review' && ids.length > 0
-                      ? '1 bảng (16 tranh)'
-                      : `${ids.length} câu sẵn sàng`}
-                  </span>
-                </div>
-                <div>
-                  <h2 className="text-xl font-display font-extrabold text-slate-900">{cat.titleVi}</h2>
-                  <div className="text-xs font-bold text-[#0284C7]">
-                    {sourceBank === 'OFFICIAL' ? cat.enName : 'Ngân hàng SGK Mở rộng (Global Success 4)'}
-                  </div>
-                </div>
-                <p className="text-sm font-medium text-slate-600 leading-relaxed">{cat.descriptionVi}</p>
-              </div>
-
+      {/* Unified Compact Control Bar: Row 1 = Skill Group + Session Limit; Row 2 = Unit Filter */}
+      <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 space-y-2.5">
+        {/* Row 1: Skill Group Tabs + Question Count per Turn */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-1">
+            {SKILL_GROUP_TABS.map((tab) => {
+              const active = groupFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setGroupFilter(tab.id);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    active
+                      ? sourceBank === 'EXTENDED'
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-[#0284C7] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+            {categoriesWithMistakesCount > 0 && (
               <button
                 type="button"
-                disabled={!hasQuestions}
                 onClick={() => {
+                  soundService.playClick();
+                  setGroupFilter('mistakes');
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                  groupFilter === 'mistakes'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                }`}
+              >
+                Có câu sai ({categoriesWithMistakesCount})
+              </button>
+            )}
+          </div>
+
+          {/* Session Length Selector */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-xs font-bold text-slate-500 whitespace-nowrap">Số câu / lượt:</span>
+            <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100">
+              {(
+                [
+                  { value: 10, label: '10 câu' },
+                  { value: 15, label: '15 câu' },
+                  { value: 'all', label: 'Tất cả' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setSessionLimit(opt.value);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    sessionLimit === opt.value
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Compact Unit Filter + Quick Unit Launch */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setUnitFilter('all');
+              }}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                unitFilter === 'all'
+                  ? sourceBank === 'EXTENDED'
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'bg-[#0284C7] text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+              }`}
+            >
+              Tất cả Unit
+            </button>
+            {UNITS_DATA.map((u) => {
+              const count = unitCounts[u.id] || 0;
+              const active = unitFilter === u.id;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  title={`Unit ${u.number}: ${u.title} (${count} câu)`}
+                  onClick={() => {
+                    soundService.playClick();
+                    setUnitFilter(u.id);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                    active
+                      ? sourceBank === 'EXTENDED'
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-[#0284C7] text-white'
+                      : count === 0
+                        ? 'bg-slate-50 text-slate-400 hover:bg-slate-100'
+                        : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  U{u.number}
+                </button>
+              );
+            })}
+            {sourceBank === 'EXTENDED' && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setUnitFilter('review');
+                }}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                  unitFilter === 'review'
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+                }`}
+              >
+                Review
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
+            <span className="tabular-nums">
+              {selectedUnitMeta
+                ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title} · `
+                : unitFilter === 'review'
+                  ? 'Review 1–2 · '
+                  : ''}
+              <strong className="text-slate-900">
+                {primaryCategories.length + selfReviewCategories.length}
+              </strong>{' '}
+              dạng bài
+            </span>
+            {combinedUnitQuestionIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = pickQuestionIds(combinedUnitQuestionIds, true);
                   soundService.playClick();
                   onNavigate({
                     page: 'practice',
-                    sessionKey: `skill-${sourceBank.toLowerCase()}-${cat.id}-${unitFilter}`,
-                    title: `Luyện dạng: ${cat.titleVi}`,
+                    sessionKey: `skill-unit-all-${sourceBank.toLowerCase()}-${unitFilter}-${sessionLimit}`,
+                    title: selectedUnitMeta
+                      ? `Luyện tổng hợp Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
+                      : 'Luyện tổng hợp Review 1–2',
                     subtitle:
                       sourceBank === 'OFFICIAL'
-                        ? `${cat.enName} · Nguồn Đề cương chính thức`
-                        : `${cat.titleVi} · Nguồn Luyện mở rộng SGK`,
+                        ? 'Tổng hợp các dạng bài trong Đề cương chính thức'
+                        : 'Tổng hợp các dạng bài trong Mở rộng SGK',
                     sourceMode: sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
-                    questionIds: ids,
+                    questionIds: chosen,
                     forceRestart: true,
-                    shuffleQuestions: cat.allowShuffle,
+                    shuffleQuestions: true,
                     returnTo: 'skill-training',
                   });
                 }}
-                className={`btn-3d w-full py-2.5 text-sm ${
-                  cat.includeReview ? 'btn-3d-orange' : sourceBank === 'EXTENDED' ? 'btn-3d-purple' : 'btn-3d-sky'
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold text-white cursor-pointer whitespace-nowrap transition-opacity hover:opacity-95 tabular-nums ${
+                  sourceBank === 'EXTENDED' ? 'bg-[#7C3AED]' : 'bg-[#0284C7]'
                 }`}
               >
-                <Play className="w-4 h-4" />
-                {hasQuestions
-                  ? cat.id === 'image-numbering-review'
-                    ? 'Mở bảng 16 tranh'
-                    : `Luyện ngay (${ids.length} câu)`
-                  : 'Không có câu ở Unit đã chọn'}
+                Luyện nhanh ({Math.min(combinedUnitQuestionIds.length, sessionLimit === 'all' ? combinedUnitQuestionIds.length : sessionLimit)} câu)
               </button>
-            </div>
-          );
-        })}
+            )}
+          </div>
+        </div>
       </div>
+
+      {/* Empty filter state */}
+      {primaryCategories.length === 0 && selfReviewCategories.length === 0 ? (
+        <div className="quest-card p-8 text-center space-y-2.5">
+          <div className="text-base font-extrabold text-slate-800">
+            Chưa có dạng bài nào khớp bộ lọc hiện tại
+          </div>
+          <p className="text-xs sm:text-sm font-medium text-slate-500">
+            Thử chuyển về “Tất cả dạng” hoặc “Tất cả Unit” để xem đầy đủ các dạng bài luyện tập.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setGroupFilter('all');
+              setUnitFilter('all');
+            }}
+            className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm"
+          >
+            Xem tất cả dạng bài
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Primary Auto-Graded Skill Cards Grid */}
+          {primaryCategories.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              {primaryCategories.map((cat) => {
+                const stats = categoryStats[cat.id];
+                const ids = stats?.ids || [];
+                const correctCount = stats?.correctCount || 0;
+                const mistakeIds = stats?.mistakeIds || [];
+                const pct = ids.length > 0 ? Math.round((correctCount / ids.length) * 100) : 0;
+                const launchCount =
+                  sessionLimit === 'all' ? ids.length : Math.min(ids.length, sessionLimit);
+
+                return (
+                  <div
+                    key={cat.id}
+                    className="quest-card p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      {/* Icon + Real Progress (no repeated total count!) */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
+                        >
+                          {cat.icon}
+                        </div>
+                        <div className="text-right min-w-0">
+                          {correctCount > 0 ? (
+                            <div
+                              className={`text-xs font-extrabold tabular-nums inline-flex items-center gap-1 ${
+                                pct === 100 ? 'text-emerald-600' : 'text-[#0284C7]'
+                              }`}
+                            >
+                              {pct === 100 && <CheckCircle2 className="w-3.5 h-3.5" />}
+                              Đã đúng {correctCount}/{ids.length}
+                            </div>
+                          ) : (
+                            <div className="text-xs font-bold text-slate-400">Chưa luyện</div>
+                          )}
+                          {sourceBank === 'OFFICIAL' && cat.officialPartsVi && (
+                            <div className="text-[11px] font-bold text-slate-500 truncate">
+                              {cat.officialPartsVi}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <h2 className="text-base font-display font-extrabold text-slate-900 leading-snug">
+                        {cat.titleVi}
+                      </h2>
+                      <p className="text-xs font-medium text-slate-600 leading-relaxed line-clamp-2">
+                        {cat.descriptionVi}
+                      </p>
+
+                      {/* Slim Mastery Progress Bar */}
+                      <div className="pt-0.5 space-y-1">
+                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              pct === 100
+                                ? 'bg-emerald-500'
+                                : sourceBank === 'EXTENDED'
+                                  ? 'bg-[#7C3AED]'
+                                  : 'bg-[#0284C7]'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        {mistakeIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => launchCategory(cat, mistakeIds, true)}
+                            className="text-[11px] font-extrabold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer tabular-nums"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Ôn lại {mistakeIds.length} câu sai ở dạng này
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => launchCategory(cat)}
+                      className={`btn-3d w-full py-2 text-xs sm:text-sm tabular-nums ${
+                        sourceBank === 'EXTENDED' ? 'btn-3d-purple' : 'btn-3d-sky'
+                      }`}
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      {launchCount < ids.length
+                        ? `Luyện ${launchCount}/${ids.length} câu`
+                        : `Luyện ngay (${ids.length} câu)`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Dedicated 2-Column Strip for Self-Review Official Parts (Zero Orphan Cards!) */}
+          {selfReviewCategories.length > 0 && (
+            <div className="space-y-2 pt-1">
+              <div className="text-xs font-extrabold text-amber-800">
+                Dạng tự đối chiếu · Đề cương HK1 (luyện tập tự kiểm tra, không trừ điểm)
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {selfReviewCategories.map((cat) => {
+                  const ids = categoryStats[cat.id]?.ids || [];
+                  return (
+                    <div
+                      key={cat.id}
+                      className="rounded-2xl bg-amber-50/60 border border-amber-200/90 p-3.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
+                        >
+                          {cat.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-extrabold text-amber-700">
+                            {cat.officialPartsVi}
+                          </div>
+                          <h3 className="text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">
+                            {cat.titleVi}
+                          </h3>
+                          <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                            {cat.descriptionVi}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => launchCategory(cat)}
+                        className="btn-3d btn-3d-orange px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        {cat.id === 'image-numbering-review'
+                          ? 'Mở 16 tranh'
+                          : `Luyện (${ids.length} câu)`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Compact single-line summary for 0-question categories when filtering by Unit */}
+      {emptyUnitCategories.length > 0 && (
+        <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-500">
+          Chưa có câu ở Unit đã chọn ({emptyUnitCategories.length} dạng):{' '}
+          <span className="text-slate-600">
+            {emptyUnitCategories.map((c) => c.titleVi).join(' · ')}
+          </span>
+        </div>
+      )}
     </div>
   );
 };

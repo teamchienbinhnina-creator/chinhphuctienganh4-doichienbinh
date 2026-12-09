@@ -4,7 +4,20 @@
  */
 
 import React, { useState } from 'react';
-import { BarChart3, BookOpenCheck, Gamepad2, Home, Layers, Map, Sparkles, Swords } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  BookMarked,
+  BookOpenCheck,
+  Gamepad2,
+  Headphones,
+  Home,
+  Layers,
+  Map,
+  NotebookPen,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
@@ -30,8 +43,11 @@ import { PracticeRunner } from './question-engine/PracticeRunner';
 import { soundService } from './services/soundService';
 
 const AppShell: React.FC = () => {
-  const { isReady } = useGame();
+  const { isReady, progress } = useGame();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
+  const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
+    (m) => !m.resolved
+  ).length;
 
   const navigate = (next: AppRoute) => {
     setRoute(next);
@@ -43,7 +59,7 @@ const AppShell: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="quest-card px-8 py-6 text-center space-y-2">
           <div className="text-xl font-display font-extrabold text-[#0284C7]">
-            Đang tải English Quest 4...
+            Đang tải Tiếng Anh Lớp 4...
           </div>
           <p className="text-sm font-semibold text-slate-500">
             Đang khôi phục tiến độ học tập từ bộ nhớ thiết bị
@@ -65,11 +81,19 @@ const AppShell: React.FC = () => {
               [
                 { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
                 { page: 'official-review', label: 'Đề cương', icon: <BookOpenCheck className="w-4 h-4" /> },
-                { page: 'extended-practice', label: 'Mở rộng', icon: <Sparkles className="w-4 h-4" /> },
-                { page: 'interactive-lab', label: 'Thực hành', icon: <Layers className="w-4 h-4" /> },
+                { page: 'extended-practice', label: 'Luyện đề', icon: <Sparkles className="w-4 h-4" /> },
+                { page: 'skill-training', label: 'Dạng bài', icon: <Layers className="w-4 h-4" /> },
+                { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-4 h-4" /> },
+                { page: 'interactive-lab', label: 'Thực hành', icon: <Headphones className="w-4 h-4" /> },
+                { page: 'vocab-grammar', label: 'Từ vựng', icon: <BookMarked className="w-4 h-4" /> },
+                {
+                  page: 'mistakes',
+                  label: unresolvedMistakesCount > 0 ? `Câu sai (${unresolvedMistakesCount})` : 'Câu sai',
+                  icon: <NotebookPen className="w-4 h-4" />,
+                },
                 { page: 'mini-games', label: 'Trò chơi', icon: <Gamepad2 className="w-4 h-4" /> },
                 { page: 'boss-battle', label: 'Đấu Boss', icon: <Swords className="w-4 h-4" /> },
-                { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-4 h-4" /> },
+                { page: 'hall-of-fame', label: 'Vinh danh', icon: <Award className="w-4 h-4" /> },
                 { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-4 h-4" /> },
               ] as const
             ).map((item) => {

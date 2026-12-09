@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Baloo 2", "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-display: "Baloo 2", ui-rounded, system-ui, sans-serif;
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-letter: "Andika", "Nunito", ui-sans-serif, system-ui, sans-serif;
 
   --color-sky-quest: #38BDF8;
   --color-sky-deep: #0284C7;

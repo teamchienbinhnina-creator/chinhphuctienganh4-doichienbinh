@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, RotateCcw, Volume2, XCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clock, RotateCcw, Volume2, XCircle } from 'lucide-react';
 import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
 import { ClockSVG } from '../question-engine/ClockSVG';
-import { gradeQuestion } from '../question-engine/grading';
+import { containsDigitOrNumericTime, gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 
@@ -82,8 +82,14 @@ export const TimeWorkshopSim: React.FC = () => {
     soundService.playClick();
   };
 
+  const hasInvalidNumeric =
+    currentQ?.questionType === 'ClockReading' && containsDigitOrNumericTime(readInput);
+
   const handleCheck = () => {
     if (!currentQ) return;
+    if (currentQ.questionType === 'ClockReading' && (!readInput.trim() || containsDigitOrNumericTime(readInput))) {
+      return;
+    }
     const rawAnswer = currentQ.questionType === 'ClockSetting' ? clockValue : readInput;
     const res = gradeQuestion(currentQ, rawAnswer);
 
@@ -114,6 +120,63 @@ export const TimeWorkshopSim: React.FC = () => {
     setFeedback(null);
     soundService.playClick();
   };
+
+  // Window-level keyboard shortcuts in Challenge mode: Arrows adjust clock hands, R speaks prompt, Enter checks/advances
+  useEffect(() => {
+    if (mode !== 'challenge' || !currentQ) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const isInput = Boolean(
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      );
+      const isSlider = target?.getAttribute('role') === 'slider';
+
+      if (e.key === 'Enter') {
+        if (feedback?.isCorrect) {
+          e.preventDefault();
+          goToIndex(index + 1);
+          return;
+        }
+        if (!isInput && currentQ.questionType === 'ClockSetting') {
+          e.preventDefault();
+          handleCheck();
+        }
+        return;
+      }
+
+      if (isInput || isSlider) return;
+
+      if (currentQ.questionType === 'ClockSetting') {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          soundService.playClick();
+          setClockValue((prev) => ({ hour: (prev.hour % 12) + 1, minute: prev.minute }));
+          if (feedback && !feedback.isCorrect) setFeedback(null);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          soundService.playClick();
+          setClockValue((prev) => ({ hour: prev.hour === 1 ? 12 : prev.hour - 1, minute: prev.minute }));
+          if (feedback && !feedback.isCorrect) setFeedback(null);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          soundService.playClick();
+          setClockValue((prev) => ({ hour: prev.hour, minute: (prev.minute + 5) % 60 }));
+          if (feedback && !feedback.isCorrect) setFeedback(null);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          soundService.playClick();
+          setClockValue((prev) => ({ hour: prev.hour, minute: (prev.minute + 55) % 60 }));
+          if (feedback && !feedback.isCorrect) setFeedback(null);
+        } else if (e.key.toUpperCase() === 'R') {
+          e.preventDefault();
+          soundService.speakEnglish(currentQ.questionText);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   return (
     <div className="space-y-5">
@@ -270,7 +333,7 @@ export const TimeWorkshopSim: React.FC = () => {
               {currentQ.questionType === 'ClockReading' && (
                 <div className="space-y-2 pt-1">
                   <label htmlFor="time-workshop-read-input" className="text-xs font-bold text-slate-600 block">
-                    Nhập giờ Tiếng Anh (VD: seven fifteen hoặc 7:15):
+                    Nhập giờ hiển thị trên đồng hồ bằng chữ Tiếng Anh (không điền dạng số):
                   </label>
                   <input
                     id="time-workshop-read-input"
@@ -281,18 +344,32 @@ export const TimeWorkshopSim: React.FC = () => {
                       if (feedback && !feedback.isCorrect) setFeedback(null);
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && readInput.trim()) handleCheck();
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (feedback?.isCorrect) goToIndex(index + 1);
+                        else if (readInput.trim() && !hasInvalidNumeric) handleCheck();
+                      }
                     }}
-                    placeholder="It’s ..."
-                    className="w-full px-4 py-3 rounded-xl border-2 border-sky-300 focus:border-[#0284C7] focus:outline-none text-base font-bold text-slate-900 bg-sky-50/30"
+                    placeholder="Nhập giờ bằng chữ Tiếng Anh..."
+                    className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none text-base font-bold text-slate-900 ${
+                      hasInvalidNumeric
+                        ? 'border-rose-400 focus:border-rose-500 bg-rose-50/50'
+                        : 'border-sky-300 focus:border-[#0284C7] bg-sky-50/30'
+                    }`}
                   />
+                  {hasInvalidNumeric && (
+                    <div className="flex items-start gap-1.5 text-xs font-bold text-rose-600">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>Không được điền dạng số (giờ:phút). Em hãy viết giờ bằng chữ Tiếng Anh nhé!</span>
+                    </div>
+                  )}
                 </div>
               )}
 
               <div className="flex flex-wrap items-center gap-2 pt-2">
                 <button
                   type="button"
-                  disabled={currentQ.questionType === 'ClockReading' && !readInput.trim()}
+                  disabled={currentQ.questionType === 'ClockReading' && (!readInput.trim() || hasInvalidNumeric)}
                   onClick={handleCheck}
                   className="btn-3d btn-3d-green flex-1 py-2.5 text-sm whitespace-nowrap"
                 >
@@ -329,7 +406,11 @@ export const TimeWorkshopSim: React.FC = () => {
                   ) : (
                     <>
                       <XCircle className="w-5 h-5 text-rose-600" />
-                      <span>Chưa khớp kim đồng hồ — bạn có thể xoay chỉnh tiếp ngay!</span>
+                      <span>
+                        {currentQ.questionType === 'ClockSetting'
+                          ? 'Chưa khớp kim đồng hồ — em có thể xoay chỉnh tiếp ngay!'
+                          : 'Chưa chính xác — em hãy kiểm tra lại cách viết giờ bằng chữ Tiếng Anh nhé!'}
+                      </span>
                     </>
                   )}
                 </div>

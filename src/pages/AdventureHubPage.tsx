@@ -16,12 +16,11 @@ import {
   RotateCcw,
   Settings,
   Sparkles,
-  Star,
   Swords,
   UserCheck,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
-import { GENERATED_IMAGES } from '../data/assets';
+import { GENERATED_IMAGES, HUB_SECTION_IMAGES } from '../data/assets';
 import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
 import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
 import { OFFICIAL_PARTS } from '../data/parts';
@@ -31,7 +30,6 @@ import {
   INVENTORY_CATALOG,
   getCompletedOfficialPartsCount,
   getExploredSimLabsCount,
-  getTotalOfficialStars,
   getUniqueExtendedCorrectCount,
   getUnitCompletionStats,
 } from '../data/gamificationCatalog';
@@ -49,8 +47,7 @@ interface PortalWorldCard {
   kingdomTag: string;
   title: string;
   countLabel: string;
-  statsLine: string;
-  description: string;
+  purposeLine: string;
   progressPercent: number;
   accentText: string;
   progressBarColor: string;
@@ -63,10 +60,9 @@ interface PortalWorldCard {
 export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }) => {
   const { progress, claimDailyQuest } = useGame();
   const [heroImgError, setHeroImgError] = useState(false);
+  const [failedToolImages, setFailedToolImages] = useState<Record<string, boolean>>({});
 
   const lvl = getLevelInfo(progress.xp);
-  const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
-  const maxOfficialStars = OFFICIAL_PARTS.length * 3;
   const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
   const unresolvedMistakesCount = useMemo(
     () => Object.values(progress.mistakes).filter((m) => !m.resolved).length,
@@ -126,7 +122,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
 
   const dailyQuests = DAILY_QUEST_CATALOG.slice(0, 3).map((q) => ({
     id: q.id,
-    title: q.titleVi,
+    title: q.titleVi.replace(/^[^:]+:\s*/, ''),
     current: q.getCurrent(progress),
     target: q.target,
     xp: q.xp,
@@ -134,125 +130,192 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     gems: q.gems,
   }));
 
-  const activeSessionEntries = Object.values(progress.activeSessions);
+  const completedDailyCount = dailyQuests.filter(
+    (q) => q.current >= q.target || progress.dailyQuest.claimedIds.includes(q.id)
+  ).length;
 
-  // 6 Main Floating-Island World Portals (matching Image 1 & Image 2 layout!)
+  const readyDailyQuest = dailyQuests.find(
+    (q) => q.current >= q.target && !progress.dailyQuest.claimedIds.includes(q.id)
+  );
+
+  const activeSession = Object.values(progress.activeSessions)[0];
+
+  // Compact label for resuming active session right inside Hero CTA
+  const activeSessionShortLabel = useMemo(() => {
+    if (!activeSession) return '';
+    if (activeSession.partNumber) {
+      return `Phần ${activeSession.partNumber}`;
+    }
+    return activeSession.title.length > 22
+      ? `${activeSession.title.slice(0, 22).trim()}…`
+      : activeSession.title;
+  }, [activeSession]);
+
+  // Companion tip focuses on the NEXT distinct action (never duplicates activeSession CTA)
+  const companionTip = useMemo(() => {
+    if (readyDailyQuest) {
+      return {
+        kicker: 'Nhiệm vụ hôm nay đã xong',
+        message: `Nhận ngay +${readyDailyQuest.xp} XP & +${readyDailyQuest.gold} Vàng!`,
+        onClick: () => {
+          claimDailyQuest(
+            readyDailyQuest.id,
+            readyDailyQuest.xp,
+            readyDailyQuest.gold,
+            readyDailyQuest.gems
+          );
+        },
+      };
+    }
+
+    if (unresolvedMistakesCount > 0) {
+      return {
+        kicker: `Gợi ý ôn tập · ${unresolvedMistakesCount} câu cần sửa`,
+        message: `Ôn lại ${unresolvedMistakesCount} câu làm nhầm để nhận +5 XP mỗi câu.`,
+        onClick: () => {
+          soundService.playClick();
+          onNavigate({ page: 'mistakes' });
+        },
+      };
+    }
+
+    if (completedPartsCount < OFFICIAL_PARTS.length) {
+      return {
+        kicker: 'Ưu tiên ôn thi Học kỳ I',
+        message: 'Luyện lần lượt 25 phần trong Cổng 01 · Ôn Đề Cương HK1.',
+        onClick: () => {
+          soundService.playClick();
+          onNavigate({ page: 'official-review' });
+        },
+      };
+    }
+
+    return {
+      kicker: `Chiến binh xuất sắc · Cấp ${lvl.level}`,
+      message: 'Đã hoàn thành đề cương — thử sức Đấu Trường 6 Boss ngay!',
+      onClick: () => {
+        soundService.playClick();
+        onNavigate({ page: 'boss-battle' });
+      },
+    };
+  }, [
+    readyDailyQuest,
+    unresolvedMistakesCount,
+    completedPartsCount,
+    lvl.level,
+    claimDailyQuest,
+    onNavigate,
+  ]);
+
+  // 6 Main Conquest Gates — 01. Ôn Đề Cương HK1 prioritized first for Semester 1 exam prep
   const mainWorldPortals: PortalWorldCard[] = [
     {
       id: 'official-review',
-      kingdomTag: 'Đảo Đề Cương Chính Thức',
-      title: 'Đề cương 25 Phần',
+      kingdomTag: 'Cổng 01 · Trọng tâm thi',
+      title: 'Ôn Đề Cương HK1',
       countLabel: `${APPROVED_OFFICIAL_QUESTIONS.length} câu`,
-      statsLine: '25 phần ôn tập · 13 dạng bài · Đáp án & lời giải',
-      description:
-        'Ôn tập trọn bộ Đề cương Học kỳ I (Unit 1–10): từ vựng, xem đồng hồ, ghép câu, đọc hiểu và sửa lỗi.',
+      purposeLine: 'Trọn bộ 25 phần bài tập sát đề thi HK1, chấm điểm & giải thích ngay.',
       progressPercent: Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
       accentText: 'text-[#0369A1]',
-      progressBarColor: 'bg-[#0EA5E9]',
-      footerLeftText: 'Từ vựng · Đồng hồ · Ngữ pháp',
+      progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
+      footerLeftText: `Xong ${completedPartsCount}/${OFFICIAL_PARTS.length} phần`,
       mistakesCount: officialMistakesCount,
-      cornerIcon: <BookOpenCheck className="w-6 h-6 text-[#0284C7]" />,
+      cornerIcon: <BookOpenCheck className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'official-review' },
     },
     {
       id: 'extended-practice',
-      kingdomTag: 'Học viện Global Success',
-      title: 'Ngân hàng Mở rộng',
+      kingdomTag: 'Cổng 02 · Làm thêm bài mới',
+      title: 'Luyện Đề Mở Rộng',
       countLabel: `${EXTENDED_BANK_STATUS.totalApproved} câu`,
-      statsLine: `10 Unit SGK · ${EXTENDED_BANK_STATUS.totalPassages} bài đọc · 3 mức độ khó`,
-      description:
-        'Luyện thêm câu hỏi mới bám sát SGK Tiếng Anh 4 tập 1 theo chế độ 10, 20, 30 câu hoặc theo mức độ thành thạo.',
+      purposeLine: 'Tạo đề mới 10–30 câu theo mức Dễ/Vừa/Khó, có bài nghe và đọc hiểu.',
       progressPercent: Math.min(
         100,
         Math.round((extendedCorrectCount / Math.max(1, EXTENDED_BANK_STATUS.totalApproved)) * 100)
       ),
       accentText: 'text-[#0F766E]',
-      progressBarColor: 'bg-[#14B8A6]',
-      footerLeftText: 'Phonics · Bài đọc · Nghe hiểu',
+      progressBarColor: 'bg-gradient-to-r from-[#0D9488] to-[#2DD4BF]',
+      footerLeftText: `Đúng ${extendedCorrectCount}/${EXTENDED_BANK_STATUS.totalApproved} câu`,
       mistakesCount: extendedMistakesCount,
-      cornerIcon: <Sparkles className="w-6 h-6 text-[#0F766E]" />,
+      cornerIcon: <Sparkles className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'extended-practice' },
     },
     {
       id: 'adventure-map',
-      kingdomTag: 'Quần đảo Tri thức',
-      title: 'Bản đồ 10 Unit',
+      kingdomTag: 'Cổng 03 · Theo bài SGK',
+      title: 'Học Theo 10 Unit',
       countLabel: '10 Unit',
-      statsLine: '10 hòn đảo chủ điểm · Từ vựng, Ngữ pháp & Đấu Boss',
-      description:
-        'Khám phá từng hòn đảo từ Unit 1 đến Unit 10 theo lộ trình trực quan, không khóa kiến thức.',
+      purposeLine: 'Chọn bất kỳ Unit 1–10 nào để ôn trọn gói Từ vựng, Ngữ pháp & bài tập.',
       progressPercent: Math.round((completedUnitsCount / 10) * 100),
       accentText: 'text-[#15803D]',
-      progressBarColor: 'bg-[#22C55E]',
-      footerLeftText: `Đã hoàn thành ${completedUnitsCount}/10 đảo`,
-      cornerIcon: <Map className="w-6 h-6 text-[#16A34A]" />,
+      progressBarColor: 'bg-gradient-to-r from-[#16A34A] to-[#4ADE80]',
+      footerLeftText: `Hoàn thành ${completedUnitsCount}/10 Unit`,
+      cornerIcon: <Map className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'adventure-map' },
     },
     {
       id: 'interactive-lab',
-      kingdomTag: 'Xưởng Thực Hành 3D',
-      title: '10 Góc Thực Hành',
+      kingdomTag: 'Cổng 04 · Thực hành trực quan',
+      title: 'Thực Hành Tương Tác',
       countLabel: '10 góc',
-      statsLine: 'Đồng hồ kéo kim · Tàu ghép câu · Nghe & Nói',
-      description:
-        'Học tiếng Anh qua tương tác trực tiếp: xoay kim đồng hồ, xếp toa tàu câu, soi lỗi ngữ pháp và luyện phát âm.',
+      purposeLine: 'Xoay kim đồng hồ, xếp toa tàu câu, soi lỗi ngữ pháp và luyện nghe nói.',
       progressPercent: Math.min(100, Math.round((exploredLabsCount / 10) * 100)),
       accentText: 'text-[#BE185D]',
-      progressBarColor: 'bg-[#EC4899]',
-      footerLeftText: `Đã khám phá ${exploredLabsCount}/10 góc`,
-      cornerIcon: <Headphones className="w-6 h-6 text-[#DB2777]" />,
+      progressBarColor: 'bg-gradient-to-r from-[#DB2777] to-[#F472B6]',
+      footerLeftText: `Khám phá ${exploredLabsCount}/10 góc`,
+      cornerIcon: <Headphones className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'interactive-lab' },
     },
     {
       id: 'mini-games',
-      kingdomTag: 'Vương quốc Trò chơi',
-      title: '8 Mini Games',
+      kingdomTag: 'Cổng 05 · Vừa chơi vừa học',
+      title: 'Kho 8 Trò Chơi',
       countLabel: '8 trò chơi',
-      statsLine: 'Đua xe · Bắn bóng · Lật thẻ · Rung Chuông Vàng',
-      description:
-        'Chơi vui mà học chắc: chọn Unit và độ khó trước khi chơi, tự động cộng XP và lưu câu sai để ôn lại.',
+      purposeLine: 'Đua xe, Bắn bóng bay, Lật thẻ từ, Rung Chuông Vàng giúp nhớ bài cực nhanh.',
       progressPercent: Math.round((wonMiniGamesCount / 8) * 100),
       accentText: 'text-[#C2410C]',
-      progressBarColor: 'bg-[#F97316]',
-      footerLeftText: `Đã chinh phục ${wonMiniGamesCount}/8 trò chơi`,
-      cornerIcon: <Gamepad2 className="w-6 h-6 text-[#EA580C]" />,
+      progressBarColor: 'bg-gradient-to-r from-[#EA580C] to-[#FBBF24]',
+      footerLeftText: `Chinh phục ${wonMiniGamesCount}/8 trò`,
+      cornerIcon: <Gamepad2 className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'mini-games' },
     },
     {
       id: 'boss-battle',
-      kingdomTag: 'Đấu trường Danh dự',
+      kingdomTag: 'Cổng 06 · Thử thách tổng hợp',
       title: 'Đấu Trường 6 Boss',
       countLabel: '6 Boss',
-      statsLine: 'Word Monster · Clock Robot · Dragon · Final Boss',
-      description:
-        'Thử thách 6 Thủ lĩnh theo từng kỹ năng trọng tâm để nhận thưởng +200 XP và huy hiệu Huyền thoại.',
+      purposeLine: 'Đánh bại 6 Thủ lĩnh theo kỹ năng để kiểm tra sức mạnh và nhận +200 XP.',
       progressPercent: Math.round((defeatedBossesCount / 6) * 100),
       accentText: 'text-[#6D28D9]',
-      progressBarColor: 'bg-[#7C3AED]',
-      footerLeftText: `Đã đánh bại ${defeatedBossesCount}/6 Boss`,
-      cornerIcon: <Swords className="w-6 h-6 text-[#7C3AED]" />,
+      progressBarColor: 'bg-gradient-to-r from-[#6D28D9] to-[#A78BFA]',
+      footerLeftText: `Đánh bại ${defeatedBossesCount}/6 Boss`,
+      cornerIcon: <Swords className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'boss-battle' },
     },
   ];
 
-  // Section 2A: Study & Review Tools
+  // Tier 4: Compact horizontal cards for daily study & lookup tools
   const studyTools = [
     {
       id: 'skill-training',
       title: 'Luyện theo Dạng bài',
-      meta: '13 dạng bài tương tác',
-      description: 'Chọn luyện riêng ghép chữ, sắp xếp câu, xem giờ, đọc hiểu hoặc tìm lỗi sai.',
-      iconBg: 'bg-violet-100 text-violet-700',
-      icon: <Layers className="w-5 h-5" />,
+      meta: '13 dạng kỹ năng',
+      description: 'Rèn riêng ghép chữ, sắp xếp câu, xem giờ, đọc hiểu hoặc sửa lỗi.',
+      image: HUB_SECTION_IMAGES['skill-training'],
+      accentText: 'text-[#6D28D9]',
+      fallbackGradient: 'from-[#4F46E5] to-[#0EA5E9]',
+      icon: <Layers className="w-5 h-5 text-white" />,
       route: { page: 'skill-training' } as AppRoute,
     },
     {
       id: 'vocab-grammar',
       title: 'Từ vựng & Ngữ pháp',
-      meta: 'Unit 1–10 · Có phát âm & IPA',
-      description: 'Tra cứu từ vựng SGK, luyện ngữ âm và công thức câu ngắn gọn dễ nhớ.',
-      iconBg: 'bg-orange-100 text-orange-700',
-      icon: <BookMarked className="w-5 h-5" />,
+      meta: 'Unit 1–10 · IPA & phát âm',
+      description: 'Tra nhanh từ vựng cả 10 Unit, Flashcard, Phonics và công thức câu.',
+      image: HUB_SECTION_IMAGES['vocab-grammar'],
+      accentText: 'text-[#C2410C]',
+      fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
+      icon: <BookMarked className="w-5 h-5 text-white" />,
       route: { page: 'vocab-grammar' } as AppRoute,
     },
     {
@@ -260,257 +323,332 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       title: 'Sổ tay Câu sai',
       meta:
         unresolvedMistakesCount > 0
-          ? `${unresolvedMistakesCount} câu đang cần rèn lại`
-          : 'Chưa có câu sai tồn đọng',
-      description: 'Tự động gom mọi câu làm nhầm để em ôn tập lại và nhận thưởng +5 XP khi sửa đúng.',
-      iconBg: 'bg-rose-100 text-rose-700',
-      icon: <NotebookPen className="w-5 h-5" />,
+          ? `${unresolvedMistakesCount} câu cần ôn lại`
+          : 'Không có câu sai tồn đọng',
+      description: 'Tự động gom câu làm nhầm để sửa lại và nhận +5 XP mỗi câu đúng.',
+      image: HUB_SECTION_IMAGES.mistakes,
+      accentText: 'text-[#BE123C]',
+      fallbackGradient: 'from-[#BE123C] to-[#F59E0B]',
+      icon: <NotebookPen className="w-5 h-5 text-white" />,
       route: { page: 'mistakes' } as AppRoute,
     },
   ];
 
-  // Section 2B: Student Profile, Reports & Eye-Care Settings
-  const profileTools = [
+  // Tier 5: Slim bottom utility shortcuts (already accessible via top-right Avatar menu)
+  const utilityShortcuts = [
     {
       id: 'avatar-pet',
       title: 'Nhân vật & Thú cưng',
-      meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} trang bị`,
-      description: 'Chọn Chiến binh 3D, Thú cưng đồng hành và mở khóa phụ kiện bằng Vàng học tập.',
-      iconBg: 'bg-amber-100 text-amber-700',
-      icon: <UserCheck className="w-5 h-5" />,
+      meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} món`,
+      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
+      iconBg: 'bg-emerald-50 border-emerald-200/80',
       route: { page: 'avatar-pet' } as AppRoute,
     },
     {
       id: 'reports',
       title: 'Báo cáo Học tập',
       meta: `${progress.attemptsHistory.length} lượt làm bài đã lưu`,
-      description: 'Xem thống kê độ chính xác từng phần, kỹ năng mạnh và gợi ý phần nên ôn tiếp.',
-      iconBg: 'bg-sky-100 text-sky-700',
-      icon: <BarChart3 className="w-5 h-5" />,
+      icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
+      iconBg: 'bg-sky-50 border-sky-200/80',
       route: { page: 'reports' } as AppRoute,
     },
     {
       id: 'settings',
       title: 'Cài đặt & Bảo vệ mắt',
-      meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Chỉnh cỡ chữ & dịu mắt`,
-      description: 'Chỉnh cỡ chữ to dễ đọc, bật nền dịu mắt, âm thanh và sao lưu tiến độ trên máy.',
-      iconBg: 'bg-slate-100 text-slate-700',
-      icon: <Settings className="w-5 h-5" />,
+      meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Cỡ chữ & nền dịu`,
+      icon: <Settings className="w-4 h-4 text-[#2563EB]" />,
+      iconBg: 'bg-indigo-50 border-indigo-200/80',
       route: { page: 'settings' } as AppRoute,
     },
   ];
 
-  const starPercent = Math.min(100, Math.round((totalStars / Math.max(1, maxOfficialStars)) * 100));
+  const handleResumeSession = () => {
+    if (!activeSession) return;
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey: activeSession.sessionKey,
+      title: activeSession.title,
+      subtitle: 'Tiếp tục phiên đã lưu',
+      sourceMode: activeSession.sourceMode,
+      partNumber: activeSession.partNumber,
+      questionIds: activeSession.questionOrder,
+      forceRestart: false,
+      returnTo: 'hub',
+    });
+  };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-11 animate-scene-enter">
-      {/* ZONE 1: HERO COMMAND BANNER */}
-      <section className="rounded-3xl overflow-hidden bg-[#0F1E3F] border border-[#1E3A6E] shadow-[0_18px_40px_rgba(15,23,42,0.18)] grid grid-cols-1 lg:grid-cols-12">
-        {/* Left 8 Cols: Atmospheric Floating-Island Scene + Clear Primary & Secondary CTAs */}
-        <div className="lg:col-span-8 relative p-7 sm:p-9 lg:p-10 flex flex-col justify-center min-h-[320px]">
+    <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
+      {/* TIER 1: ULTRA-COMPACT HERO COMMAND BANNER (~185px) */}
+      <section className="rounded-3xl overflow-hidden bg-[#0F1E3F] border border-[#1E3A6E] shadow-[0_12px_28px_rgba(15,23,42,0.15)] grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        {/* Left 7 Cols: Crisp Title + 1-Line Pitch + Smart Primary CTAs */}
+        <div className="lg:col-span-7 relative px-5 py-5 sm:px-6 sm:py-5 flex flex-col justify-center">
           {!heroImgError && (
             <img
               src={GENERATED_IMAGES.heroFloatingIslands}
-              alt="Quần đảo bay Tiếng Anh 4 Global Success"
+              alt="Hành trình Tiếng Anh 4 Global Success"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}
-              className="absolute inset-0 w-full h-full object-cover opacity-80"
+              className="absolute inset-0 w-full h-full object-cover opacity-75"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/96 via-[#0E1E40]/84 to-[#0F1E3F]/58" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/96 via-[#0E1E40]/85 to-[#0F1E3F]/55" />
 
-          <div className="relative z-10 space-y-5 max-w-2xl">
-            <div className="text-sm font-extrabold tracking-wide text-[#7DD3FC]">
-              English Quest 4 · Tiếng Anh Lớp 4 Học Kỳ I
+          <div className="relative z-10 space-y-2.5 max-w-xl">
+            <div className="text-xs font-extrabold tracking-wide text-[#7DD3FC]">
+              Global Success 4 · Ôn thi Học kỳ I
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-[2.7rem] font-display font-extrabold text-white leading-[1.16]">
-              Đại bản doanh Chiến binh Tiếng Anh Lớp 4
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance">
+              Chiến binh Tiếng Anh Lớp 4
             </h1>
-            <p className="text-base sm:text-[17px] text-slate-100 font-semibold leading-relaxed max-w-xl">
-              Ôn luyện trọn bộ {APPROVED_OFFICIAL_QUESTIONS.length} câu Đề cương và{' '}
-              {EXTENDED_BANK_STATUS.totalApproved} câu Mở rộng SGK kèm lời giải tiếng Việt dễ hiểu,
-              10 góc thực hành, 8 Mini Games và Đấu Trường 6 Boss.
+            <p className="text-xs sm:text-sm text-slate-100 font-semibold leading-snug">
+              Ôn trọn bộ 25 phần đề cương, 10 Unit SGK và luyện đề mở rộng có chấm điểm ngay.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'official-review' });
-                }}
-                className="btn-3d btn-3d-gold px-6 py-3 text-base whitespace-nowrap"
-              >
-                <Play className="w-5 h-5 fill-current" />
-                Bắt đầu ôn Đề cương
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'adventure-map' });
-                }}
-                className="min-h-[48px] px-5 py-3 rounded-2xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-base flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Compass className="w-5 h-5 text-[#7DD3FC]" />
-                Bản đồ 10 Hòn đảo
-              </button>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {activeSession ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleResumeSession}
+                    className="btn-3d btn-3d-gold px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0 tabular-nums"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    Tiếp tục {activeSessionShortLabel} ({activeSession.currentIndex + 1}/
+                    {activeSession.questionOrder.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      onNavigate({ page: 'official-review' });
+                    }}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <BookOpenCheck className="w-4 h-4 text-[#7DD3FC]" />
+                    Ôn Đề Cương HK1
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      onNavigate({ page: 'official-review' });
+                    }}
+                    className="btn-3d btn-3d-gold px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    Ôn Đề Cương HK1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      onNavigate({ page: 'adventure-map' });
+                    }}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Compass className="w-4 h-4 text-[#7DD3FC]" />
+                    Học Theo 10 Unit
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right 4 Cols: Achievement Summary & Clickable Companion Pet Panel */}
-        <div className="lg:col-span-4 bg-[#122246]/95 border-t lg:border-t-0 lg:border-l border-white/10 p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 text-sm font-extrabold">
-              <span className="text-[#FBBF24]">Thành tích của em</span>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'hall-of-fame' });
-                }}
-                className="text-[#7DD3FC] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-              >
-                Vinh danh →
-              </button>
+        {/* Right 5 Cols: Compact XP Bar + 2 Inline Exam Metrics + Distinct Companion Tip */}
+        <div className="lg:col-span-5 bg-[#122246]/95 border-t lg:border-t-0 lg:border-l border-white/10 px-4 py-4 sm:px-5 flex flex-col justify-between gap-2.5">
+          {/* Row 1: Level & XP Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+              <span className="text-[#FBBF24] truncate">
+                Cấp {lvl.level} · {lvl.titleVi}
+              </span>
+              <span className="text-[#FDE047] tabular-nums shrink-0">
+                {lvl.currentLevelXp}/{lvl.nextLevelXp} XP
+              </span>
             </div>
-
-            <div>
-              <div className="font-display text-2xl font-extrabold text-white leading-tight">
-                {lvl.titleVi}
-              </div>
-              <div className="flex items-center justify-between text-sm font-bold text-slate-200 mt-2.5 tabular-nums">
-                <span>Sao vinh quang</span>
-                <span className="text-[#FBBF24] font-extrabold inline-flex items-center gap-1">
-                  {totalStars} / {maxOfficialStars} <Star className="w-4 h-4 fill-[#FBBF24]" />
-                </span>
-              </div>
-              <div className="h-3 rounded-full bg-white/12 overflow-hidden mt-2">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#22C55E] via-[#FBBF24] to-[#38BDF8] transition-all duration-300"
-                  style={{ width: `${Math.max(4, starPercent)}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 2 Clean Stat Tiles */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'official-review' });
-                }}
-                className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 p-3.5 text-left transition-colors cursor-pointer"
-              >
-                <div className="text-sm font-semibold text-slate-200">Đề cương</div>
-                <div className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
-                  {completedPartsCount}/{OFFICIAL_PARTS.length}
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'mistakes' });
-                }}
-                className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 p-3.5 text-left transition-colors cursor-pointer"
-              >
-                <div className="text-sm font-semibold text-slate-200">Câu cần ôn</div>
-                <div className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
-                  {unresolvedMistakesCount} <span className="text-sm font-bold text-slate-300">câu</span>
-                </div>
-              </button>
+            <div className="h-2 rounded-full bg-white/12 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#22C55E] via-[#FBBF24] to-[#38BDF8] transition-all duration-300"
+                style={{ width: `${Math.max(4, lvl.progressPercent)}%` }}
+              />
             </div>
           </div>
 
-          {/* Clickable Pet Companion Box */}
+          {/* Row 2: 2 Slim Exam Stat Tiles */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'official-review' });
+              }}
+              className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 px-3 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-semibold text-slate-300">Đề cương</span>
+              <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums">
+                {completedPartsCount}/{OFFICIAL_PARTS.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'mistakes' });
+              }}
+              className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 px-3 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-semibold text-slate-300">Câu cần sửa</span>
+              <span
+                className={`font-display text-sm sm:text-base font-extrabold tabular-nums ${
+                  unresolvedMistakesCount > 0 ? 'text-[#FCD34D]' : 'text-emerald-300'
+                }`}
+              >
+                {unresolvedMistakesCount} câu
+              </span>
+            </button>
+          </div>
+
+          {/* Row 3: Slim Pet Next-Step Tip (never duplicates Active Session) */}
           <button
             type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'avatar-pet' });
-            }}
-            className="rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 p-3.5 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+            onClick={companionTip.onClick}
+            className="rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 px-3 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer group"
           >
             <PetBadge
               petId={progress.petId}
               petAccessoryId={progress.petAccessoryId}
-              size={58}
-              mood="idle"
+              size={38}
+              mood={readyDailyQuest ? 'happy' : 'idle'}
             />
-            <div className="min-w-0">
-              <div className="text-sm font-extrabold text-[#7DD3FC]">
-                Thú cưng đồng hành · Cấp {lvl.level}
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-extrabold text-[#7DD3FC] truncate">
+                {companionTip.kicker}
               </div>
-              <p className="text-sm font-semibold text-slate-100 leading-snug mt-0.5">
-                Chọn một Hòn đảo bên dưới để bắt đầu học ngay nhé!
+              <p className="text-xs font-semibold text-slate-100 leading-snug truncate">
+                {companionTip.message}
               </p>
             </div>
+            <ArrowRight className="w-4 h-4 text-[#7DD3FC] shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
       </section>
 
-      {/* RESUME ACTIVE SESSION BAR (Shown cleanly only when student has an active session) */}
-      {activeSessionEntries.length > 0 && (
-        <section className="rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center shrink-0">
-              <Play className="w-5 h-5 fill-current" />
+      {/* TIER 2: SLIM SINGLE-ROW DAILY QUESTS STRIP (~75px) */}
+      <section className="rounded-2xl bg-white border border-sky-200/90 shadow-sm px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="flex items-center justify-between lg:justify-start gap-2.5 shrink-0 lg:pr-3 lg:border-r lg:border-slate-200">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs font-extrabold text-amber-800 uppercase tracking-wide">
-                Bài luyện đang làm dở · Tự động lưu tiến độ
+              <div className="font-display text-sm font-extrabold text-slate-900 leading-tight whitespace-nowrap">
+                Nhiệm vụ hôm nay
               </div>
-              <div className="text-base sm:text-lg font-display font-extrabold text-slate-900">
-                {activeSessionEntries[0].title} — Câu {activeSessionEntries[0].currentIndex + 1}/
-                {activeSessionEntries[0].questionOrder.length}
+              <div className="text-[11px] font-bold text-slate-500 tabular-nums">
+                Hoàn thành {completedDailyCount}/3
               </div>
             </div>
           </div>
+
           <button
             type="button"
             onClick={() => {
-              const s = activeSessionEntries[0];
               soundService.playClick();
-              onNavigate({
-                page: 'practice',
-                sessionKey: s.sessionKey,
-                title: s.title,
-                subtitle: 'Tiếp tục phiên đã lưu',
-                sourceMode: s.sourceMode,
-                partNumber: s.partNumber,
-                questionIds: s.questionOrder,
-                forceRestart: false,
-                returnTo: 'hub',
-              });
+              onNavigate({ page: 'hall-of-fame' });
             }}
-            className="btn-3d btn-3d-gold px-5 py-2.5 text-sm whitespace-nowrap"
+            className="lg:hidden text-xs font-extrabold text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
           >
-            Tiếp tục làm bài →
+            Huy hiệu →
           </button>
-        </section>
-      )}
+        </div>
 
-      {/* SECTION 1: 6 FLOATING-ISLAND WORLD PORTAL CARDS */}
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <div className="text-xs sm:text-sm font-extrabold text-[#0284C7] tracking-wide">
-              Bản đồ Thế giới Phiêu lưu
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Chọn Hòn đảo để bắt đầu nhiệm vụ
-            </h2>
-          </div>
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2">
+          {dailyQuests.map((q) => {
+            const claimed = progress.dailyQuest.claimedIds.includes(q.id);
+            const ready = q.current >= q.target && !claimed;
+            const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
+            return (
+              <div
+                key={q.id}
+                className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 transition-colors ${
+                  ready
+                    ? 'bg-emerald-50/90 border-emerald-300'
+                    : claimed
+                      ? 'bg-slate-50/80 border-emerald-200/70'
+                      : 'bg-sky-50/40 border-slate-200/80'
+                }`}
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800 truncate">{q.title}</span>
+                    <span className="text-[11px] font-extrabold text-[#0284C7] tabular-nums shrink-0">
+                      {q.current}/{q.target}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#0284C7] via-[#22C55E] to-[#F59E0B] transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {claimed ? (
+                  <span
+                    className="text-xs font-extrabold text-emerald-700 inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+                    title={`Đã nhận +${q.xp} XP · +${q.gold} Vàng`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Xong
+                  </span>
+                ) : ready ? (
+                  <button
+                    type="button"
+                    onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
+                    className="btn-3d btn-3d-green min-h-[28px] px-2.5 py-1 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    Nhận +{q.xp}
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
+                    +{q.xp} XP
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundService.playClick();
+            onNavigate({ page: 'hall-of-fame' });
+          }}
+          className="hidden lg:inline-flex text-xs font-extrabold text-[#0284C7] hover:text-[#0369A1] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          Huy hiệu →
+        </button>
+      </section>
+
+      {/* TIER 3: PRIMARY FOCAL POINT — 6 CONQUEST GATES (Visible Above the Fold!) */}
+      <section className="space-y-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
+            6 Cổng Chinh Phục Tiếng Anh 4
+          </h2>
           <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
-            6 hòn đảo nhiệm vụ · {APPROVED_OFFICIAL_QUESTIONS.length + EXTENDED_BANK_STATUS.totalApproved}{' '}
-            câu hỏi · 10 Unit HK1
+            {APPROVED_OFFICIAL_QUESTIONS.length + EXTENDED_BANK_STATUS.totalApproved} câu hỏi · 10 Unit HK1
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {mainWorldPortals.map((card) => (
             <div
               key={card.id}
@@ -527,63 +665,55 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   onNavigate(card.route);
                 }
               }}
-              className="portal-card flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="portal-card flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 hover:border-[#24437E]/50"
             >
-              {/* Top Sunlit 3D Floating Island Diorama (4:3 framing preserves full clouds-to-cliff silhouette) */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1D78D8]">
+              {/* Crisp 16:8 3D Gate Banner */}
+              <div className="relative aspect-[16/8] w-full overflow-hidden bg-[#0F1E3F]">
                 <div className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
                   <IslandPortalArt variant={card.id} />
                 </div>
 
-                {/* Top-right floating emblem */}
-                <div className="absolute top-3.5 right-3.5 w-11 h-11 rounded-2xl bg-white/95 shadow-md border border-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                <div className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#0F1E3F]/90 shadow-md border border-amber-300/65 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                   {card.cornerIcon}
                 </div>
 
-                {/* Measured navy bottom scrim for high-contrast white/gold typography */}
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#09142B]/92 via-[#09142B]/48 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#09142B]/94 via-[#09142B]/55 to-transparent" />
 
-                <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2">
+                <div className="absolute inset-x-3.5 bottom-2.5 flex items-end justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-[#FDE047] drop-shadow-sm">
+                    <div className="text-[11px] font-extrabold text-[#FDE047] drop-shadow-sm truncate">
                       {card.kingdomTag}
                     </div>
-                    <h3 className="font-display text-2xl font-extrabold text-white leading-tight drop-shadow-sm truncate">
+                    <h3 className="font-display text-xl font-extrabold text-white leading-tight drop-shadow-sm truncate">
                       {card.title}
                     </h3>
                   </div>
-                  <div className="text-sm font-extrabold text-white/95 tabular-nums whitespace-nowrap shrink-0 drop-shadow-sm">
+                  <div className="text-xs sm:text-sm font-extrabold text-sky-100 tabular-nums whitespace-nowrap shrink-0 drop-shadow-sm">
                     {card.countLabel}
                   </div>
                 </div>
               </div>
 
-              {/* Clean White Card Body */}
-              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="text-sm font-extrabold text-slate-800">{card.statsLine}</div>
-                  <p className="text-[15px] font-medium text-slate-600 leading-relaxed line-clamp-2">
-                    {card.description}
-                  </p>
-                </div>
+              {/* Compact Single-Sentence Card Body */}
+              <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+                <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug line-clamp-2">
+                  {card.purposeLine}
+                </p>
 
-                <div className="space-y-3 pt-3 border-t border-slate-100">
-                  {/* Progress Bar */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-sm font-bold">
-                      <span className="text-slate-700">Tiến độ</span>
-                      <span className="text-slate-900 tabular-nums">{card.progressPercent}%</span>
-                    </div>
-                    <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${card.progressBarColor}`}
                         style={{ width: `${card.progressPercent}%` }}
                       />
                     </div>
+                    <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
+                      {card.progressPercent}%
+                    </span>
                   </div>
 
-                  {/* Card Footer Action Row */}
-                  <div className="flex items-center justify-between gap-2 pt-1 text-sm font-extrabold">
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold">
                     {card.mistakesCount && card.mistakesCount > 0 ? (
                       <button
                         type="button"
@@ -592,13 +722,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                           soundService.playClick();
                           onNavigate({ page: 'mistakes' });
                         }}
-                        className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
                       >
-                        <RotateCcw className="w-4 h-4" />
+                        <RotateCcw className="w-3.5 h-3.5" />
                         Ôn {card.mistakesCount} câu sai
                       </button>
                     ) : (
-                      <span className="text-sm font-semibold text-slate-500 truncate">
+                      <span className="text-xs font-semibold text-slate-500 truncate tabular-nums">
                         {card.footerLeftText}
                       </span>
                     )}
@@ -607,7 +737,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                       className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${card.accentText}`}
                     >
                       Mở cổng
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
                 </div>
@@ -617,186 +747,98 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
         </div>
       </section>
 
-      {/* ZONE 3A: DAILY QUESTS */}
-      <section className="quest-card p-6 sm:p-7 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">
-                Nhiệm vụ hôm nay
-              </h2>
-              <p className="text-sm font-semibold text-slate-600">
-                Hoàn thành mỗi ngày để nhận thêm XP, Vàng và Ngọc nâng cấp Chiến binh
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'hall-of-fame' });
-            }}
-            className="text-sm font-extrabold text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
-          >
-            Xem tất cả huy hiệu →
-          </button>
+      {/* TIER 4: COMPACT HORIZONTAL STUDY & LOOKUP TOOLS */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
+            Rèn kỹ năng & Sổ tay tra cứu nhanh
+          </h2>
+          <span className="text-xs font-semibold text-slate-500">
+            Củng cố đúng kỹ năng còn yếu và sửa lỗi sai
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {dailyQuests.map((q) => {
-            const claimed = progress.dailyQuest.claimedIds.includes(q.id);
-            const ready = q.current >= q.target && !claimed;
-            return (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          {studyTools.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate(tool.route);
+              }}
+              className="rounded-2xl bg-white border border-slate-200/90 hover:border-sky-300 shadow-sm hover:shadow-md p-3.5 flex items-center gap-3.5 text-left transition-all duration-200 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
               <div
-                key={q.id}
-                className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 flex flex-col justify-between gap-3.5"
+                className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${tool.fallbackGradient} flex items-center justify-center`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[15px] font-bold text-slate-800 leading-snug">
-                    {q.title}
-                  </span>
-                  <span className="text-sm font-extrabold text-[#0284C7] tabular-nums shrink-0">
-                    {q.current}/{q.target}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-emerald-500 transition-all"
-                      style={{ width: `${Math.round((q.current / q.target) * 100)}%` }}
-                    />
-                  </div>
-                  {claimed ? (
-                    <span className="text-sm font-extrabold text-emerald-600 inline-flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-4 h-4" />
-                      Đã nhận
-                    </span>
-                  ) : ready ? (
-                    <button
-                      type="button"
-                      onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-extrabold cursor-pointer shrink-0 whitespace-nowrap"
-                    >
-                      Nhận +{q.xp} XP
-                    </button>
-                  ) : (
-                    <span className="text-sm font-bold text-slate-600 shrink-0 tabular-nums">
-                      +{q.xp} XP
-                    </span>
-                  )}
-                </div>
+                {!failedToolImages[tool.id] ? (
+                  <img
+                    src={tool.image}
+                    alt={`Minh họa ${tool.title}`}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    onError={() =>
+                      setFailedToolImages((prev) => ({ ...prev, [tool.id]: true }))
+                    }
+                    className="w-full h-full object-cover select-none transition-transform duration-300 ease-out group-hover:scale-105"
+                  />
+                ) : (
+                  tool.icon
+                )}
               </div>
-            );
-          })}
+
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className={`text-[11px] font-extrabold truncate tabular-nums ${tool.accentText}`}>
+                  {tool.meta}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-extrabold text-slate-900 leading-snug truncate">
+                    {tool.title}
+                  </h3>
+                  <ArrowRight
+                    className={`w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform ${tool.accentText}`}
+                  />
+                </div>
+                <p className="text-xs font-medium text-slate-600 leading-snug line-clamp-2">
+                  {tool.description}
+                </p>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
-      {/* ZONE 3B: SCIENTIFICALLY GROUPED STUDY & PROFILE TOOLS */}
-      <section className="space-y-8">
-        {/* Sub-group 1: Ôn luyện & Tra cứu */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <div className="text-sm font-extrabold text-[#0284C7]">
-                Ôn luyện chuyên sâu & Tra cứu nhanh
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-                Rèn kỹ năng và sửa lỗi sai
-              </h2>
-            </div>
-            <span className="text-sm font-semibold text-slate-500">
-              Chọn đúng kỹ năng em muốn củng cố
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {studyTools.map((tool) => (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate(tool.route);
-                }}
-                className="quest-card-interactive p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+      {/* TIER 5: SLIM BOTTOM UTILITY SHORTCUT STRIP */}
+      <section className="rounded-2xl bg-white border border-slate-200/90 p-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {utilityShortcuts.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate(item.route);
+            }}
+            className="rounded-xl px-3 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.iconBg}`}
               >
-                <div className="flex items-start gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tool.iconBg}`}
-                  >
-                    {tool.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-xl font-extrabold text-slate-900 leading-snug">
-                      {tool.title}
-                    </h3>
-                    <div className="text-sm font-bold text-[#0284C7] mt-0.5">{tool.meta}</div>
-                  </div>
-                </div>
-                <p className="text-[15px] font-medium text-slate-600 leading-relaxed">
-                  {tool.description}
-                </p>
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-sm font-extrabold text-slate-700 group-hover:text-[#0284C7]">
-                  Mở ngay <ArrowRight className="w-4 h-4 ml-1" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Sub-group 2: Hồ sơ, Báo cáo & Cài đặt */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <div className="text-sm font-extrabold text-[#0284C7]">
-                Góc cá nhân & Cài đặt hiển thị
+                {item.icon}
               </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-                Hồ sơ Chiến binh, Báo cáo & Bảo vệ mắt
-              </h2>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-slate-900 leading-tight truncate">
+                  {item.title}
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500 truncate tabular-nums">
+                  {item.meta}
+                </div>
+              </div>
             </div>
-            <span className="text-sm font-semibold text-slate-500">
-              Tự động lưu trên máy · Không cần tài khoản
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {profileTools.map((tool) => (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate(tool.route);
-                }}
-                className="quest-card-interactive p-6 text-left flex flex-col justify-between gap-4 cursor-pointer group"
-              >
-                <div className="flex items-start gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tool.iconBg}`}
-                  >
-                    {tool.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-xl font-extrabold text-slate-900 leading-snug">
-                      {tool.title}
-                    </h3>
-                    <div className="text-sm font-bold text-[#0284C7] mt-0.5">{tool.meta}</div>
-                  </div>
-                </div>
-                <p className="text-[15px] font-medium text-slate-600 leading-relaxed">
-                  {tool.description}
-                </p>
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-sm font-extrabold text-slate-700 group-hover:text-[#0284C7]">
-                  Truy cập <ArrowRight className="w-4 h-4 ml-1" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+        ))}
       </section>
     </div>
   );

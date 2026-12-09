@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { QuestionItem, QuestionOption } from '../types/curriculum';
-import type { ClockAnswerValue, ErrorCorrectionAnswerValue, GradeResult } from './grading';
+import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrectionAnswerValue, type GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
 import { QuestionIllustration } from './QuestionIllustration';
 import { soundService } from '../services/soundService';
@@ -57,7 +57,25 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return [...ordered, ...missing];
   }, [question.options, optionOrder]);
 
-  // Keyboard shortcuts A/B/C/D for Multiple Choice & Listening Choice (disabled when typing inside inputs)
+  const singleInputRef = useRef<HTMLInputElement | null>(null);
+  const openTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Auto-focus primary text input when switching to a typing question
+  useEffect(() => {
+    if (locked) return;
+    if (
+      ['WordForm', 'ImageCompletion', 'ClockReading', 'ListeningDictation', 'FillBlank', 'Translation'].includes(
+        question.questionType
+      ) ||
+      (question.questionType === 'ReadingComprehension' && question.gradingPolicy !== 'SELF_REVIEW')
+    ) {
+      singleInputRef.current?.focus();
+    } else if (question.questionType === 'ReadingComprehension' && question.gradingPolicy === 'SELF_REVIEW') {
+      openTextareaRef.current?.focus();
+    }
+  }, [question.id, question.questionType, question.gradingPolicy, locked]);
+
+  // Keyboard shortcuts: 1-6 / A-F (and T/F for TrueFalse, R to replay audio) for choice questions
   useEffect(() => {
     if (
       locked ||
@@ -73,23 +91,114 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
         return;
       }
+
       const key = e.key.toUpperCase();
-      const idx = OPTION_LETTERS.indexOf(key);
+      if (key === 'R' && question.questionType === 'ListeningChoice' && question.audioScript) {
+        e.preventDefault();
+        soundService.speakEnglish(question.audioScript, 1);
+        return;
+      }
+
+      let idx = OPTION_LETTERS.indexOf(key);
+      if (idx < 0 && /^[1-6]$/.test(e.key)) {
+        idx = Number(e.key) - 1;
+      }
+      if (
+        idx < 0 &&
+        (question.questionType === 'TrueFalse' || question.questionType === 'ReadingTrueFalse')
+      ) {
+        if (key === 'T') idx = 0;
+        else if (key === 'F') idx = 1;
+      }
+
       if (idx >= 0 && idx < orderedOptions.length) {
+        e.preventDefault();
         soundService.playClick();
         onChange(orderedOptions[idx].id);
-      } else if (e.key === 'Enter' && value && onTriggerCheck) {
+      } else if (e.key === 'Enter' && !e.defaultPrevented && value && onTriggerCheck) {
+        e.preventDefault();
         onTriggerCheck();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [locked, question.questionType, orderedOptions, onChange, value, onTriggerCheck]);
+  }, [locked, question.questionType, question.audioScript, orderedOptions, onChange, value, onTriggerCheck]);
+
+  // Keyboard shortcuts for ClockSetting (ArrowUp/Down ±1h, ArrowLeft/Right ±5m, R to speak)
+  useEffect(() => {
+    if (locked || question.questionType !== 'ClockSetting' || !question.clockData) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.getAttribute('role') === 'slider')
+      ) {
+        return;
+      }
+      const clockVal: ClockAnswerValue =
+        value && typeof value === 'object' ? (value as ClockAnswerValue) : { hour: 12, minute: 0 };
+
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange({ hour: (clockVal.hour % 12) + 1, minute: clockVal.minute });
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange({ hour: clockVal.hour === 1 ? 12 : clockVal.hour - 1, minute: clockVal.minute });
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange({ hour: clockVal.hour, minute: (clockVal.minute + 5) % 60 });
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange({ hour: clockVal.hour, minute: (clockVal.minute + 55) % 60 });
+      } else if (e.key.toUpperCase() === 'R') {
+        e.preventDefault();
+        soundService.speakEnglish(question.questionText);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [locked, question.questionType, question.clockData, question.questionText, value, onChange]);
+
+  // Keyboard shortcut 1/2 for Part 23 was/were quick select when not typing
+  useEffect(() => {
+    if (locked || !(question.originalPart === 23 && question.questionType === 'FillBlank')) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange('was');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        soundService.playClick();
+        onChange('were');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [locked, question.originalPart, question.questionType, onChange]);
 
   // ===================== 1. MULTIPLE CHOICE / TRUE-FALSE / LISTENING CHOICE =====================
   if (
@@ -220,6 +329,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   {isTickCross ? (isTickOpt ? '✓' : '×') : OPTION_LETTERS[idx]}
                 </span>
                 <span className="text-[19px] md:text-[21px] font-bold flex-1">{opt.text}</span>
+                {!locked && (
+                  <span className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs font-extrabold tabular-nums">
+                    {idx + 1}
+                  </span>
+                )}
                 {locked && isCorrectOpt && <Check className="w-6 h-6 text-emerald-600 shrink-0" />}
                 {locked && isSelected && !isCorrectOpt && <X className="w-6 h-6 text-rose-600 shrink-0" />}
               </button>
@@ -228,7 +342,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         </div>
         {!locked && (
           <p className="text-xs text-slate-500 font-medium">
-            Mẹo bàn phím: Nhấn phím A, B{orderedOptions.length > 2 ? ', C, D' : ''} để chọn nhanh và Enter để kiểm tra.
+            Mẹo bàn phím: Nhấn phím 1–{orderedOptions.length} hoặc A–{OPTION_LETTERS[orderedOptions.length - 1]}
+            {question.questionType === 'TrueFalse' || question.questionType === 'ReadingTrueFalse'
+              ? ' (hoặc T / F)'
+              : ''}
+            {isListening ? ', phím R để nghe lại' : ''} để chọn nhanh, Enter để kiểm tra.
           </p>
         )}
       </div>
@@ -333,12 +451,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             Nhập dạng đúng của danh từ (số ít hoặc số nhiều):
           </label>
           <input
+            ref={singleInputRef}
             type="text"
             disabled={locked}
             value={textVal}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                e.preventDefault();
                 onTriggerCheck();
               }
             }}
@@ -382,12 +502,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             Quan sát tranh và điền từ / cụm từ còn thiếu vào chỗ trống:
           </label>
           <input
+            ref={singleInputRef}
             type="text"
             disabled={locked}
             value={textVal}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                e.preventDefault();
                 onTriggerCheck();
               }
             }}
@@ -415,6 +537,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   // ===================== 10. CLOCK READING =====================
   if (question.questionType === 'ClockReading' && question.clockData) {
     const textVal = typeof value === 'string' ? value : '';
+    const hasInvalidNumeric = containsDigitOrNumericTime(textVal);
     return (
       <div className="space-y-5">
         <p className="text-[22px] md:text-[25px] font-bold text-slate-900 text-center">
@@ -423,21 +546,33 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <ClockSVG hour={question.clockData.hour} minute={question.clockData.minute} interactive={false} size={220} />
         <div className="max-w-md mx-auto space-y-2">
           <label className="block text-sm font-bold text-slate-600">
-            Nhập giờ bằng tiếng Anh (ví dụ: eight o&apos;clock, two thirty):
+            Nhập giờ hiển thị trên đồng hồ bằng chữ Tiếng Anh (không điền dạng số):
           </label>
           <input
+            ref={singleInputRef}
             type="text"
             disabled={locked}
             value={textVal}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+              if (e.key === 'Enter' && !locked && textVal.trim() && !hasInvalidNumeric && onTriggerCheck) {
+                e.preventDefault();
                 onTriggerCheck();
               }
             }}
-            placeholder="Nhập câu trả lời của bạn..."
-            className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+            placeholder="Nhập giờ bằng chữ Tiếng Anh..."
+            className={`w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 focus:outline-none disabled:bg-slate-100 ${
+              hasInvalidNumeric && !locked
+                ? 'border-rose-400 bg-rose-50/50 focus:border-rose-500'
+                : 'border-slate-300 bg-white focus:border-[#0284C7]'
+            }`}
           />
+          {hasInvalidNumeric && !locked && (
+            <div className="flex items-start gap-1.5 text-xs font-bold text-rose-600">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Không được điền dạng số (giờ:phút). Em hãy viết giờ bằng chữ Tiếng Anh nhé!</span>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -476,6 +611,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           onChange={(h, m) => onChange({ hour: h, minute: m })}
           size={240}
         />
+        {!locked && (
+          <p className="text-xs text-slate-500 font-medium text-center">
+            Mẹo bàn phím: Dùng phím ↑ / ↓ chỉnh giờ, ← / → chỉnh 5 phút, phím R nghe lại, Enter để kiểm tra.
+          </p>
+        )}
       </div>
     );
   }
@@ -530,26 +670,35 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <div className="space-y-2">
           <label className="block text-sm font-bold text-slate-600">
             {isLongOpenAnswer
-              ? 'Viết câu trả lời đầy đủ dựa vào đoạn văn bên cạnh (Enter để xuống dòng):'
+              ? 'Viết câu trả lời đầy đủ dựa vào đoạn văn bên cạnh (Enter để kiểm tra, Shift+Enter để xuống dòng):'
               : 'Điền từ / cụm từ chính xác từ đoạn văn vào chỗ trống:'}
           </label>
           {isLongOpenAnswer ? (
             <textarea
+              ref={openTextareaRef}
               rows={3}
               disabled={locked}
               value={textVal}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Ví dụ: She gets up at 6.30."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !locked && textVal.trim() && onTriggerCheck) {
+                  e.preventDefault();
+                  onTriggerCheck();
+                }
+              }}
+              placeholder="Nhập câu trả lời đầy đủ bằng Tiếng Anh..."
               className="w-full px-4 py-3 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
             />
           ) : (
             <input
+              ref={singleInputRef}
               type="text"
               disabled={locked}
               value={textVal}
               onChange={(e) => onChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                  e.preventDefault();
                   onTriggerCheck();
                 }
               }}
@@ -612,12 +761,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             Nhập từ / cụm từ nghe được vào chỗ trống:
           </label>
           <input
+            ref={singleInputRef}
             type="text"
             disabled={locked}
             value={textVal}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                e.preventDefault();
                 onTriggerCheck();
               }
             }}
@@ -661,8 +812,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
       {isPart23WasWere && (
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-sm font-bold text-slate-600">Chọn nhanh từ đề bài:</span>
-          {['was', 'were'].map((word) => (
+          <span className="text-sm font-bold text-slate-600">Chọn nhanh (phím 1 / 2):</span>
+          {['was', 'were'].map((word, idx) => (
             <button
               key={word}
               type="button"
@@ -671,12 +822,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 soundService.playClick();
                 onChange(word);
               }}
-              className={`min-h-[42px] px-5 py-1.5 rounded-xl font-display font-extrabold text-lg transition-all cursor-pointer disabled:cursor-default ${
+              className={`min-h-[42px] px-5 py-1.5 rounded-xl font-display font-extrabold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-2 ${
                 textVal.trim().toLowerCase() === word
                   ? 'bg-[#0284C7] text-white shadow-[0_3px_0_#0369A1]'
                   : 'bg-white border-2 border-sky-300 text-sky-900 hover:bg-sky-50'
               }`}
             >
+              <span className="text-xs opacity-70">[{idx + 1}]</span>
               {word}
             </button>
           ))}
@@ -687,22 +839,24 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         <label className="block text-sm font-bold text-slate-600">
           {question.questionType === 'Translation'
             ? 'Nhập câu dịch Tiếng Anh (hỗ trợ cả dạng viết tắt như I’m, He’s, She’s):'
-            : 'Nhập từ còn thiếu vào chỗ trống:'}
+            : 'Nhập từ còn thiếu vào chỗ trống (nhấn Enter để kiểm tra):'}
         </label>
         <input
+          ref={singleInputRef}
           type="text"
           disabled={locked}
           value={textVal}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+              e.preventDefault();
               onTriggerCheck();
             }
           }}
           placeholder={
             question.questionType === 'Translation'
-              ? "Ví dụ: Where are you from? - I'm from Japan."
-              : 'Nhập đáp án (ví dụ: was hoặc were)...'
+              ? 'Nhập câu dịch Tiếng Anh của em...'
+              : 'Nhập từ hoặc cụm từ còn thiếu...'
           }
           className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
         />
@@ -768,40 +922,117 @@ const LetterReorderBlock: React.FC<{
     }
   };
 
+  // Allow physical keyboard typing (A-Z / Space / Backspace / Escape) alongside tap & drag
+  useEffect(() => {
+    if (locked) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === 'Escape') {
+        if (placed.length > 0) {
+          e.preventDefault();
+          handleReset();
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        if (placed.length > 0) {
+          e.preventDefault();
+          soundService.playClick();
+          onChange(placed.slice(0, -1));
+        }
+        return;
+      }
+
+      if (e.key.length === 1 && /^[a-zA-Z \-]$/.test(e.key)) {
+        const lower = e.key.toLowerCase();
+        // Prefer exact case match first, then case-insensitive match from remaining pool
+        const exact = pool.find((t) => t.char === e.key);
+        const match = exact || pool.find((t) => t.char.toLowerCase() === lower);
+        if (match) {
+          e.preventDefault();
+          placeTile(match);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  const assembledPreview = placed.map((t) => t.char).join('');
+
   return (
     <div className="space-y-5">
       <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
 
-      {/* Answer slot dropzone */}
+      {/* Answer slot board with clear individual numbered slots */}
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDropToAnswer}
-        className="min-h-[84px] p-4 rounded-2xl bg-sky-50/80 border-2 border-dashed border-[#38BDF8] flex flex-wrap items-center gap-2.5"
+        className="p-5 sm:p-6 rounded-2xl bg-sky-50/70 border-2 border-sky-200 space-y-3"
       >
-        {placed.length === 0 ? (
-          <span className="text-slate-400 font-semibold text-base">
-            Nhấn hoặc kéo từng chữ cái bên dưới lên đây theo đúng thứ tự...
-          </span>
-        ) : (
-          placed.map((tile) => (
-            <button
-              key={tile.id}
-              type="button"
-              disabled={locked}
-              onClick={() => removeTile(tile.id)}
-              className="w-13 h-13 rounded-xl bg-[#0284C7] text-white font-display font-extrabold text-2xl shadow-[0_4px_0_#0369A1] hover:bg-sky-600 transition-transform active:translate-y-0.5 cursor-pointer disabled:cursor-default"
-              title="Nhấn để trả chữ cái về khay"
-            >
-              {tile.char}
-            </button>
-          ))
-        )}
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          {allTiles.map((_, slotIdx) => {
+            const tile = placed[slotIdx];
+            const isNextSlot = !locked && slotIdx === placed.length;
+
+            if (tile) {
+              return (
+                <button
+                  key={tile.id}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => removeTile(tile.id)}
+                  className="w-14 h-15 sm:w-16 sm:h-16 rounded-2xl bg-[#0284C7] border-2 border-[#0369A1] text-white font-letter font-bold text-[30px] sm:text-[34px] leading-none flex items-center justify-center shadow-[0_4px_0_#0369A1] hover:bg-sky-600 transition-transform active:translate-y-0.5 cursor-pointer disabled:cursor-default"
+                  title="Nhấn để trả chữ cái về khay"
+                  aria-label={`Ô ${slotIdx + 1}: chữ ${tile.char}. Nhấn để bỏ ra`}
+                >
+                  {tile.char === ' ' ? '␣' : tile.char}
+                </button>
+              );
+            }
+
+            return (
+              <div
+                key={`empty-${slotIdx}`}
+                aria-label={`Ô trống số ${slotIdx + 1}`}
+                className={`w-14 h-15 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center select-none transition-colors ${
+                  isNextSlot
+                    ? 'bg-white border-[#0284C7] text-[#0284C7] ring-2 ring-sky-200'
+                    : 'bg-white/80 border-sky-300 text-sky-400'
+                }`}
+              >
+                <span className="text-sm font-bold tabular-nums">{slotIdx + 1}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="text-center text-sm sm:text-base font-semibold text-slate-600 min-h-[24px]">
+          {placed.length === 0 ? (
+            <span>Nhấn, kéo chữ cái bên dưới (hoặc gõ phím) để xếp lần lượt vào các ô số.</span>
+          ) : (
+            <span>
+              Từ em đang ghép:{' '}
+              <strong className="font-letter font-bold text-xl text-[#0369A1] tracking-wide">
+                {assembledPreview}
+              </strong>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Controls */}
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <span className="text-sm font-semibold text-slate-500">
-          Đã ghép: <strong className="text-slate-800 tabular-nums">{placed.length}/{allTiles.length}</strong> chữ cái
+        <span className="text-sm font-semibold text-slate-600">
+          Đã ghép:{' '}
+          <strong className="text-slate-900 tabular-nums">
+            {placed.length}/{allTiles.length}
+          </strong>{' '}
+          chữ cái
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -825,10 +1056,10 @@ const LetterReorderBlock: React.FC<{
         </div>
       </div>
 
-      {/* Pool */}
-      <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center justify-center gap-3 min-h-[78px]">
+      {/* Calm, High-Legibility Letter Pool Tray */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center justify-center gap-3 sm:gap-3.5 min-h-[92px]">
         {pool.length === 0 ? (
-          <span className="text-sm font-semibold text-emerald-600">
+          <span className="text-sm sm:text-base font-bold text-emerald-700">
             Đã xếp đủ tất cả chữ cái! Nhấn nút Kiểm tra bên dưới nhé.
           </span>
         ) : (
@@ -840,9 +1071,10 @@ const LetterReorderBlock: React.FC<{
               onDragStart={(e) => e.dataTransfer.setData('text/plain', tile.id)}
               disabled={locked}
               onClick={() => placeTile(tile)}
-              className="w-13 h-13 rounded-xl bg-white border-2 border-amber-300 text-slate-900 font-display font-extrabold text-2xl shadow-[0_4px_0_#F59E0B] hover:bg-amber-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing"
+              aria-label={`Chọn chữ cái ${tile.char}`}
+              className="w-14 h-15 sm:w-16 sm:h-16 rounded-2xl bg-white border-2 border-slate-300 text-slate-900 font-letter font-bold text-[30px] sm:text-[34px] leading-none flex items-center justify-center shadow-[0_4px_0_#CBD5E1] hover:border-[#0284C7] hover:bg-sky-50 hover:-translate-y-0.5 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing disabled:cursor-default"
             >
-              {tile.char}
+              {tile.char === ' ' ? '␣' : tile.char}
             </button>
           ))
         )}
@@ -895,6 +1127,38 @@ const WordReorderBlock: React.FC<{
       placeWord(found);
     }
   };
+
+  // Fast keyboard support: 1-9 (0 for #10) picks from remaining word pool, Backspace undoes, Escape resets
+  useEffect(() => {
+    if (locked) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      if (e.key === 'Backspace' && placed.length > 0) {
+        e.preventDefault();
+        soundService.playClick();
+        onChange(placed.slice(0, -1));
+        return;
+      }
+      if (e.key === 'Escape' && placed.length > 0) {
+        e.preventDefault();
+        soundService.playClick();
+        onChange([]);
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) {
+        const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+        if (idx >= 0 && idx < pool.length) {
+          e.preventDefault();
+          placeWord(pool[idx]);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
 
   return (
     <div className="space-y-5">
@@ -968,10 +1232,10 @@ const WordReorderBlock: React.FC<{
       <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center gap-2.5 min-h-[76px]">
         {pool.length === 0 ? (
           <span className="text-sm font-semibold text-emerald-600">
-            Tuyệt vời! Bạn đã xếp đủ tất cả thẻ từ. Hãy kiểm tra lại trật tự trước khi nộp nhé.
+            Tuyệt vời! Bạn đã xếp đủ tất cả thẻ từ. Nhấn Enter hoặc nút Kiểm tra bên dưới nhé.
           </span>
         ) : (
-          pool.map((tile) => (
+          pool.map((tile, poolIdx) => (
             <button
               key={tile.id}
               type="button"
@@ -979,13 +1243,23 @@ const WordReorderBlock: React.FC<{
               onDragStart={(e) => e.dataTransfer.setData('text/plain', tile.id)}
               disabled={locked}
               onClick={() => placeWord(tile)}
-              className="min-h-[46px] px-4 py-2 rounded-xl bg-white border-2 border-sky-300 text-slate-900 font-bold text-lg md:text-xl shadow-[0_4px_0_#38BDF8] hover:bg-sky-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing"
+              className="min-h-[46px] px-4 py-2 rounded-xl bg-white border-2 border-sky-300 text-slate-900 font-bold text-lg md:text-xl shadow-[0_4px_0_#38BDF8] hover:bg-sky-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing inline-flex items-center gap-2"
             >
-              {tile.word}
+              {!locked && poolIdx < 10 && (
+                <span className="text-xs font-extrabold text-[#0284C7] bg-sky-100 px-1.5 py-0.5 rounded-md tabular-nums">
+                  {poolIdx === 9 ? '0' : poolIdx + 1}
+                </span>
+              )}
+              <span>{tile.word}</span>
             </button>
           ))
         )}
       </div>
+      {!locked && (
+        <p className="text-xs text-slate-500 font-medium">
+          Mẹo bàn phím: Nhấn phím số 1–{Math.min(9, allTokens.length)} để chọn nhanh thẻ từ, Backspace hoàn tác, Esc xếp lại, Enter kiểm tra.
+        </p>
+      )}
     </div>
   );
 };
@@ -1005,16 +1279,24 @@ const FillMissingLettersBlock: React.FC<{
   const template = question.missingLetterTemplate || '';
   const blanks = question.blanks || [];
   const hasMultiCharBlank = blanks.some((b) => (b.expectedLength || 1) > 1);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    if (!locked) {
+      inputRefs.current[0]?.focus();
+    }
+  }, [question.id, locked]);
 
   let blankCursor = 0;
   const parts: Array<
-    { type: 'text'; text: string } | { type: 'blank'; blankId: string; expectedLength: number }
+    { type: 'text'; text: string } | { type: 'blank'; blankId: string; expectedLength: number; blankIndex: number }
   > = [];
   for (let i = 0; i < template.length; i++) {
     const ch = template[i];
     if (ch === '_') {
-      const b = blanks[blankCursor++];
-      if (b) parts.push({ type: 'blank', blankId: b.id, expectedLength: b.expectedLength || 1 });
+      const idx = blankCursor++;
+      const b = blanks[idx];
+      if (b) parts.push({ type: 'blank', blankId: b.id, expectedLength: b.expectedLength || 1, blankIndex: idx });
     } else {
       parts.push({ type: 'text', text: ch });
     }
@@ -1051,6 +1333,9 @@ const FillMissingLettersBlock: React.FC<{
           return (
             <input
               key={part.blankId}
+              ref={(el) => {
+                inputRefs.current[part.blankIndex] = el;
+              }}
               type="text"
               maxLength={isWide ? part.expectedLength : 2}
               disabled={locked}
@@ -1062,10 +1347,26 @@ const FillMissingLettersBlock: React.FC<{
                 const cleaned = isWide ? raw.slice(0, part.expectedLength) : raw.slice(-1);
                 const next = { ...map, [part.blankId]: cleaned };
                 onChange(next);
+                if (cleaned.length >= part.expectedLength && part.blankIndex + 1 < blanks.length) {
+                  inputRefs.current[part.blankIndex + 1]?.focus();
+                }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !locked && onTriggerCheck) {
-                  onTriggerCheck();
+                if (e.key === 'Backspace' && !val && part.blankIndex > 0) {
+                  e.preventDefault();
+                  inputRefs.current[part.blankIndex - 1]?.focus();
+                } else if (e.key === 'ArrowLeft' && part.blankIndex > 0) {
+                  inputRefs.current[part.blankIndex - 1]?.focus();
+                } else if (e.key === 'ArrowRight' && part.blankIndex + 1 < blanks.length) {
+                  inputRefs.current[part.blankIndex + 1]?.focus();
+                } else if (e.key === 'Enter' && !locked) {
+                  e.preventDefault();
+                  const nextEmptyIdx = blanks.findIndex((b, bIdx) => bIdx > part.blankIndex && !(map[b.id] || '').trim());
+                  if (nextEmptyIdx >= 0) {
+                    inputRefs.current[nextEmptyIdx]?.focus();
+                  } else if (onTriggerCheck) {
+                    onTriggerCheck();
+                  }
                 }
               }}
               className={`${
@@ -1077,8 +1378,8 @@ const FillMissingLettersBlock: React.FC<{
       </div>
       <p className="text-sm text-slate-500 font-medium text-center">
         {hasMultiCharBlank
-          ? 'Nhập chữ cái còn thiếu vào mỗi ô (ô rộng nhập 2 chữ cái liên tiếp). Hệ thống chấm riêng từng ô!'
-          : 'Nhập 1 chữ cái vào mỗi ô trống. Hệ thống sẽ chấm riêng từng ô!'}
+          ? 'Nhập chữ cái còn thiếu vào mỗi ô (tự động nhảy sang ô tiếp theo, nhấn Enter để kiểm tra).'
+          : 'Gõ chữ cái vào từng ô (tự động nhảy sang ô kế tiếp, Backspace để lùi ô, Enter để kiểm tra).'}
       </p>
     </div>
   );
@@ -1100,10 +1401,40 @@ const MultipleBlanksBlock: React.FC<{
   const segments = question.sentenceSegments || [];
   const [activeBlankId, setActiveBlankId] = useState<string>(blanks[0]?.id || 'b1');
   const isPart15 = question.originalPart === 15;
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    setActiveBlankId(blanks[0]?.id || 'b1');
+    if (!locked && !isPart15) {
+      inputRefs.current[0]?.focus();
+    }
+  }, [question.id, locked, isPart15]);
 
   const setBlankValue = (blankId: string, val: string) => {
     onChange({ ...map, [blankId]: val });
   };
+
+  // Fast keyboard 1-4 for Part 15 chips when not focused in text box
+  useEffect(() => {
+    if (!isPart15 || locked) return;
+    const choices = ['is', "isn't", 'are', "aren't"];
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (/^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        const choice = choices[Number(e.key) - 1];
+        soundService.playClick();
+        setBlankValue(activeBlankId, choice);
+        const curIdx = blanks.findIndex((b) => b.id === activeBlankId);
+        if (curIdx >= 0 && curIdx + 1 < blanks.length) {
+          setActiveBlankId(blanks[curIdx + 1].id);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   return (
     <div className="space-y-5">
@@ -1138,14 +1469,24 @@ const MultipleBlanksBlock: React.FC<{
               <span>{seg}</span>
               {blank && (
                 <input
+                  ref={(el) => {
+                    inputRefs.current[idx] = el;
+                  }}
                   type="text"
                   disabled={locked}
                   value={val}
                   onFocus={() => setActiveBlankId(blank.id)}
                   onChange={(e) => setBlankValue(blank.id, e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !locked && onTriggerCheck) {
-                      onTriggerCheck();
+                    if (e.key === 'Enter' && !locked) {
+                      e.preventDefault();
+                      const nextEmpty = blanks.findIndex((b, bIdx) => bIdx > idx && !(map[b.id] || '').trim());
+                      if (nextEmpty >= 0) {
+                        setActiveBlankId(blanks[nextEmpty].id);
+                        inputRefs.current[nextEmpty]?.focus();
+                      } else if (onTriggerCheck) {
+                        onTriggerCheck();
+                      }
                     }
                   }}
                   placeholder={`Ô ${idx + 1}`}
@@ -1163,9 +1504,9 @@ const MultipleBlanksBlock: React.FC<{
       {isPart15 && !locked && (
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-sm font-bold text-slate-600">
-            Chạm để điền vào Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}:
+            Chạm hoặc nhấn 1–4 để điền vào Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}:
           </span>
-          {['is', "isn't", 'are', "aren't"].map((choice) => (
+          {['is', "isn't", 'are', "aren't"].map((choice, cIdx) => (
             <button
               key={choice}
               type="button"
@@ -1177,8 +1518,9 @@ const MultipleBlanksBlock: React.FC<{
                   setActiveBlankId(blanks[curIdx + 1].id);
                 }
               }}
-              className="min-h-[42px] px-4 py-1.5 rounded-xl bg-white border-2 border-purple-300 text-purple-900 font-display font-extrabold text-lg shadow-[0_3px_0_#A855F7] hover:bg-purple-50 active:translate-y-0.5 cursor-pointer"
+              className="min-h-[42px] px-4 py-1.5 rounded-xl bg-white border-2 border-purple-300 text-purple-900 font-display font-extrabold text-lg shadow-[0_3px_0_#A855F7] hover:bg-purple-50 active:translate-y-0.5 cursor-pointer inline-flex items-center gap-1.5"
             >
+              <span className="text-xs font-extrabold text-purple-500">[{cIdx + 1}]</span>
               {choice}
             </button>
           ))}
@@ -1203,15 +1545,34 @@ const WordBankCompletionBlock: React.FC<{
 
   const parts = question.questionText.split(/_+/);
 
+  // Keyboard 1-9 to quickly select a word from the Word Bank when not typing
+  useEffect(() => {
+    if (locked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < bank.length) {
+          e.preventDefault();
+          soundService.playClick();
+          onChange(bank[idx]);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [locked, bank, onChange]);
+
   return (
     <div className="space-y-5">
       {/* Official Word Bank box */}
       <div className="p-4 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2.5">
         <div className="text-xs font-extrabold text-amber-800">
-          KHUNG TỪ CHO SẴN (Chạm chọn 1 từ để điền vào chỗ trống)
+          KHUNG TỪ CHO SẴN (Chạm chọn hoặc nhấn phím 1–{Math.min(9, bank.length)}, Enter để kiểm tra)
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {bank.map((word) => {
+          {bank.map((word, idx) => {
             const isPicked = selectedWord.trim().toLowerCase() === word.toLowerCase();
             return (
               <button
@@ -1222,13 +1583,22 @@ const WordBankCompletionBlock: React.FC<{
                   soundService.playClick();
                   onChange(word);
                 }}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-lg transition-all cursor-pointer disabled:cursor-default ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-2 ${
                   isPicked
                     ? 'bg-[#7C3AED] text-white shadow-[0_3px_0_#5B21B6]'
                     : 'bg-white border-2 border-amber-300 text-slate-900 shadow-[0_3px_0_#F59E0B] hover:bg-amber-100/60'
                 }`}
               >
-                {word}
+                {!locked && idx < 9 && (
+                  <span
+                    className={`text-xs font-extrabold px-1.5 py-0.5 rounded-md tabular-nums ${
+                      isPicked ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                )}
+                <span>{word}</span>
               </button>
             );
           })}
@@ -1262,10 +1632,11 @@ const WordBankCompletionBlock: React.FC<{
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !locked && selectedWord.trim() && onTriggerCheck) {
+            e.preventDefault();
             onTriggerCheck();
           }
         }}
-        placeholder="Hoặc gõ trực tiếp từ bạn chọn vào đây..."
+        placeholder="Hoặc gõ trực tiếp từ em chọn vào đây..."
         className="w-full min-h-[52px] px-4 py-2.5 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
       />
     </div>
@@ -1552,6 +1923,45 @@ const MatchingBlock: React.FC<{
     setActiveLeftId(null);
   };
 
+  useEffect(() => {
+    setActiveLeftId(null);
+    setHistory([]);
+  }, [question.id]);
+
+  // Keyboard shortcuts: 1-5 select left column item, A-E pair with right column item, Backspace undo, Esc clear
+  useEffect(() => {
+    if (locked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < pairs.length) {
+          e.preventDefault();
+          handleSelectLeft(pairs[idx].leftId);
+        }
+        return;
+      }
+      const upper = e.key.toUpperCase();
+      const rIdx = OPTION_LETTERS.indexOf(upper);
+      if (rIdx >= 0 && rIdx < rightItems.length && activeLeftId) {
+        e.preventDefault();
+        handleSelectRight(rightItems[rIdx].rightId);
+        return;
+      }
+      if (e.key === 'Backspace' && history.length > 0) {
+        e.preventDefault();
+        handleUndo();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (activeLeftId) setActiveLeftId(null);
+        else handleReset();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const pairedCount = Object.keys(assignments).length;
 
   return (
@@ -1582,13 +1992,13 @@ const MatchingBlock: React.FC<{
 
       <p className="text-sm font-semibold text-slate-600">
         {activeLeftId
-          ? 'Đang chọn câu hỏi bên trái — hãy nhấn vào câu trả lời tương ứng ở cột phải!'
-          : `Bước 1: Nhấn chọn 1 câu hỏi ở cột trái. Bước 2: Nhấn chọn câu trả lời đúng ở cột phải. (Đã nối ${pairedCount}/${pairs.length})`}
+          ? 'Đang chọn câu hỏi bên trái — nhấn cột phải (hoặc phím A–E) để nối!'
+          : `Bước 1: Nhấn chọn câu hỏi cột trái (phím 1–${pairs.length}). Bước 2: Nhấn câu trả lời cột phải (phím A–${OPTION_LETTERS[rightItems.length - 1] || 'E'}). (Đã nối ${pairedCount}/${pairs.length})`}
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2.5">
-          <div className="text-xs font-extrabold text-slate-500">Cột A — Câu hỏi</div>
+          <div className="text-xs font-extrabold text-slate-500">Cột A — Câu hỏi (Phím 1–{pairs.length})</div>
           {pairs.map((p, idx) => {
             const isSelected = activeLeftId === p.leftId;
             const assignedRight = assignments[p.leftId];
@@ -1614,7 +2024,10 @@ const MatchingBlock: React.FC<{
                 onClick={() => handleSelectLeft(p.leftId)}
                 className={`w-full min-h-[54px] px-4 py-3 rounded-2xl text-left flex items-center justify-between gap-2 font-bold text-base md:text-lg transition-all cursor-pointer disabled:cursor-default ${cls}`}
               >
-                <span>{p.leftText}</span>
+                <span>
+                  <strong className="mr-2 font-display text-sky-700">{idx + 1}.</strong>
+                  {p.leftText}
+                </span>
                 {assignedRight && (
                   <span
                     className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold shrink-0 ${
@@ -1699,17 +2112,65 @@ const ErrorCorrectionBlock: React.FC<{
     value && typeof value === 'object'
       ? (value as ErrorCorrectionAnswerValue)
       : { selectedTokenIndex: null, replacement: '', markDelete: false };
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
 
-  const selectToken = (idx: number) => {
+  const selectToken = (idx: number, focusInput = false) => {
     if (locked) return;
     soundService.playClick();
     onChange({ ...current, selectedTokenIndex: idx });
+    if (focusInput && !current.markDelete) {
+      setTimeout(() => replaceInputRef.current?.focus(), 0);
+    }
   };
+
+  // Keyboard shortcuts: ArrowLeft/Right or 1-9 to pick token, Delete to mark redundant word, typing a letter focuses replacement input
+  useEffect(() => {
+    if (locked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const totalTokens = ec.sentenceTokens.length;
+      if (totalTokens === 0) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const nextIdx = current.selectedTokenIndex === null ? 0 : (current.selectedTokenIndex + 1) % totalTokens;
+        selectToken(nextIdx, false);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const nextIdx =
+          current.selectedTokenIndex === null
+            ? totalTokens - 1
+            : (current.selectedTokenIndex - 1 + totalTokens) % totalTokens;
+        selectToken(nextIdx, false);
+      } else if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < totalTokens) {
+          e.preventDefault();
+          selectToken(idx, true);
+        }
+      } else if (e.key === 'Delete' && current.selectedTokenIndex !== null) {
+        e.preventDefault();
+        soundService.playClick();
+        onChange({
+          ...current,
+          markDelete: !current.markDelete,
+          replacement: !current.markDelete ? '' : current.replacement,
+        });
+      } else if (current.selectedTokenIndex !== null && !current.markDelete && /^[a-zA-Z]$/.test(e.key)) {
+        replaceInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <p className="text-sm font-bold text-slate-600">Bước 1: Nhấn chọn từ bị sai trong câu sau:</p>
+        <p className="text-sm font-bold text-slate-600">
+          Bước 1: Nhấn chọn từ bị sai trong câu sau (hoặc dùng phím ← / →, số 1–{Math.min(9, ec.sentenceTokens.length)}):
+        </p>
         <div className="p-5 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-wrap items-center gap-2.5">
           {ec.sentenceTokens.map((token, idx) => {
             const isSelected = current.selectedTokenIndex === idx;
@@ -1731,10 +2192,13 @@ const ErrorCorrectionBlock: React.FC<{
                 key={idx}
                 type="button"
                 disabled={locked}
-                onClick={() => selectToken(idx)}
-                className={`min-h-[46px] px-3.5 py-2 rounded-xl font-bold text-xl md:text-2xl transition-all cursor-pointer disabled:cursor-default ${cls}`}
+                onClick={() => selectToken(idx, true)}
+                className={`min-h-[46px] px-3.5 py-2 rounded-xl font-bold text-xl md:text-2xl transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-1.5 ${cls}`}
               >
-                {token}
+                {!locked && idx < 9 && (
+                  <span className="text-xs font-extrabold text-amber-700/70 tabular-nums">{idx + 1}.</span>
+                )}
+                <span>{token}</span>
               </button>
             );
           })}
@@ -1748,17 +2212,19 @@ const ErrorCorrectionBlock: React.FC<{
             <span className="text-rose-600 font-extrabold">
               &ldquo;{ec.sentenceTokens[current.selectedTokenIndex]}&rdquo;
             </span>{' '}
-            thành từ đúng (hoặc chọn Xóa từ thừa):
+            thành từ đúng (hoặc nhấn phím Delete để xóa từ thừa, Enter để kiểm tra):
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
             <input
+              ref={replaceInputRef}
               type="text"
               disabled={locked || current.markDelete}
               value={current.replacement}
               onChange={(e) => onChange({ ...current, replacement: e.target.value, markDelete: false })}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !locked && current.replacement.trim() && onTriggerCheck) {
+                if (e.key === 'Enter' && !locked && (current.replacement.trim() || current.markDelete) && onTriggerCheck) {
+                  e.preventDefault();
                   onTriggerCheck();
                 }
               }}

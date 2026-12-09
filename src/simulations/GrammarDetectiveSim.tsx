@@ -40,22 +40,64 @@ export const GrammarDetectiveSim: React.FC = () => {
     soundService.playClick();
   };
 
-  // Keyboard arrow navigation across tokens when input not focused
+  // Keyboard navigation across tokens (ArrowLeft/Right, 1-9), Delete to mark redundant word, Enter to check/advance
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (tokens.length === 0) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (e.key === 'Enter' && feedback?.isCorrect) {
+        e.preventDefault();
+        goTo(index + 1);
+        return;
+      }
+      if (isInput || tokens.length === 0) return;
+
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setSelectedTokenIdx((prev) => (prev === null ? 0 : (prev + 1) % tokens.length));
+        setSelectedTokenIdx((prev) => {
+          let next = prev === null ? 0 : (prev + 1) % tokens.length;
+          let tries = 0;
+          while (/^[.,?!]$/.test(tokens[next]) && tries < tokens.length) {
+            next = (next + 1) % tokens.length;
+            tries++;
+          }
+          return next;
+        });
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setSelectedTokenIdx((prev) => (prev === null ? tokens.length - 1 : (prev - 1 + tokens.length) % tokens.length));
+        setSelectedTokenIdx((prev) => {
+          let next = prev === null ? tokens.length - 1 : (prev - 1 + tokens.length) % tokens.length;
+          let tries = 0;
+          while (/^[.,?!]$/.test(tokens[next]) && tries < tokens.length) {
+            next = (next - 1 + tokens.length) % tokens.length;
+            tries++;
+          }
+          return next;
+        });
+      } else if (/^[1-9]$/.test(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < tokens.length && !/^[.,?!]$/.test(tokens[idx])) {
+          e.preventDefault();
+          soundService.playClick();
+          setSelectedTokenIdx(idx);
+          setFeedback(null);
+        }
+      } else if (e.key === 'Delete' && selectedTokenIdx !== null) {
+        e.preventDefault();
+        soundService.playClick();
+        setDeleteMode((prev) => {
+          if (!prev) setReplacement('');
+          return !prev;
+        });
+        setFeedback(null);
+      } else if (e.key === 'Enter' && selectedTokenIdx !== null && (deleteMode || replacement.trim())) {
+        e.preventDefault();
+        handleCheck();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tokens.length]);
+  });
 
   const handleCheck = () => {
     if (!currentQ || selectedTokenIdx === null) return;
@@ -110,7 +152,7 @@ export const GrammarDetectiveSim: React.FC = () => {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-500">
             <span>
-              Hồ sơ #{index + 1} / {cases.length} · Chủ điểm: {currentQ.grammarPoint}
+              Hồ sơ #{index + 1} / {cases.length}
             </span>
             <span className="text-rose-600">Level {currentQ.difficulty}</span>
           </div>
@@ -237,6 +279,9 @@ export const GrammarDetectiveSim: React.FC = () => {
                   Nghe câu đúng
                 </button>
               </div>
+              {currentQ.grammarPoint && (
+                <p className="text-xs font-bold opacity-80">Chủ điểm: {currentQ.grammarPoint}</p>
+              )}
               <p className="text-xs font-semibold">{currentQ.explanationVi}</p>
             </div>
           )}

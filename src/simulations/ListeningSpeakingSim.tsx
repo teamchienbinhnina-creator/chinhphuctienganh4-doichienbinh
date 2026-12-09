@@ -112,25 +112,45 @@ export const ListeningSpeakingSim: React.FC = () => {
     }
   };
 
-  // Keyboard A/B/C/D for ListeningChoice
+  // Keyboard 1-4 / A-D for ListeningChoice, R to replay audio, Enter to check or advance
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (studioTab !== 'listening' || !currentListenQ || currentListenQ.questionType !== 'ListeningChoice') return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (studioTab !== 'listening' || !currentListenQ || e.metaKey || e.ctrlKey || e.altKey) return;
+      const isInput =
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement;
+
+      if (e.key === 'Enter' && listenFeedback?.isCorrect) {
+        e.preventDefault();
+        goToListen(listenIdx + 1);
         return;
       }
+
+      if (isInput) return;
+
       const key = e.key.toLowerCase();
-      if (['a', 'b', 'c', 'd'].includes(key)) {
-        const opt = currentListenQ.options?.find((o) => o.id.toLowerCase() === key);
-        if (opt) {
+      if (key === 'r' && currentListenQ.audioScript) {
+        e.preventDefault();
+        soundService.speakEnglish(currentListenQ.audioScript, 1);
+        return;
+      }
+
+      if (currentListenQ.questionType === 'ListeningChoice') {
+        const opts = currentListenQ.options || [];
+        let pickedOpt = opts.find((o) => o.id.toLowerCase() === key);
+        if (!pickedOpt && /^[1-4]$/.test(e.key)) {
+          pickedOpt = opts[Number(e.key) - 1];
+        }
+        if (pickedOpt) {
           e.preventDefault();
           soundService.playClick();
-          setListenChoice(opt.id);
+          setListenChoice(pickedOpt.id);
           if (listenFeedback && !listenFeedback.isCorrect) setListenFeedback(null);
+        } else if (e.key === 'Enter' && listenChoice) {
+          e.preventDefault();
+          handleCheckListen();
         }
-      } else if (e.key === 'Enter' && listenChoice) {
-        e.preventDefault();
-        handleCheckListen();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -334,35 +354,43 @@ export const ListeningSpeakingSim: React.FC = () => {
             </div>
 
             {currentListenQ.questionType === 'ListeningChoice' && currentListenQ.options && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {currentListenQ.options.map((opt) => {
-                  const selected = listenChoice === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setListenChoice(opt.id);
-                        if (listenFeedback && !listenFeedback.isCorrect) setListenFeedback(null);
-                      }}
-                      className={`p-4 rounded-2xl border-2 text-left flex items-center gap-3 cursor-pointer transition-all ${
-                        selected
-                          ? 'bg-purple-100 border-[#7C3AED] text-slate-950 shadow-[0_3px_0_#A78BFA]'
-                          : 'bg-white border-slate-200 text-slate-800 hover:border-purple-300'
-                      }`}
-                    >
-                      <span
-                        className={`w-8 h-8 rounded-xl font-display font-extrabold text-sm flex items-center justify-center shrink-0 ${
-                          selected ? 'bg-[#7C3AED] text-white' : 'bg-slate-100 text-slate-600'
+              <div className="space-y-2.5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {currentListenQ.options.map((opt, idx) => {
+                    const selected = listenChoice === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setListenChoice(opt.id);
+                          if (listenFeedback && !listenFeedback.isCorrect) setListenFeedback(null);
+                        }}
+                        className={`p-4 rounded-2xl border-2 text-left flex items-center gap-3 cursor-pointer transition-all ${
+                          selected
+                            ? 'bg-purple-100 border-[#7C3AED] text-slate-950 shadow-[0_3px_0_#A78BFA]'
+                            : 'bg-white border-slate-200 text-slate-800 hover:border-purple-300'
                         }`}
                       >
-                        {opt.label || opt.id.toUpperCase()}
-                      </span>
-                      <span className="font-bold text-sm sm:text-base">{opt.text}</span>
-                    </button>
-                  );
-                })}
+                        <span
+                          className={`w-8 h-8 rounded-xl font-display font-extrabold text-sm flex items-center justify-center shrink-0 ${
+                            selected ? 'bg-[#7C3AED] text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {opt.label || opt.id.toUpperCase()}
+                        </span>
+                        <span className="font-bold text-sm sm:text-base flex-1">{opt.text}</span>
+                        <span className="hidden sm:inline text-xs font-extrabold text-slate-400 tabular-nums">
+                          [{idx + 1}]
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-slate-500 font-medium">
+                  Mẹo bàn phím: Nhấn phím 1–{currentListenQ.options.length} hoặc A–D để chọn nhanh, R nghe lại, Enter kiểm tra.
+                </p>
               </div>
             )}
 
@@ -380,7 +408,11 @@ export const ListeningSpeakingSim: React.FC = () => {
                     if (listenFeedback && !listenFeedback.isCorrect) setListenFeedback(null);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && listenDictation.trim()) handleCheckListen();
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (listenFeedback?.isCorrect) goToListen(listenIdx + 1);
+                      else if (listenDictation.trim()) handleCheckListen();
+                    }
                   }}
                   placeholder="Nhập từ / cụm từ Tiếng Anh..."
                   className="w-full px-4 py-3 rounded-xl border-2 border-purple-300 focus:border-[#7C3AED] focus:outline-none text-base font-bold text-slate-900 bg-white"

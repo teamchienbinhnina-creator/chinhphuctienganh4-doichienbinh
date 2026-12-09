@@ -1,9 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
+  BarChart3,
+  ChevronDown,
   Flame,
-  Shield,
+  Gamepad2,
+  Layers,
+  Settings,
+  Sparkles,
   Star,
   Swords,
+  UserCheck,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -21,9 +28,13 @@ interface HeaderHUDProps {
   onNavigate: (route: AppRoute) => void;
 }
 
+type OpenMenuId = 'practice' | 'play' | 'profile' | null;
+
 export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
   const { progress, settings, updateSettings, xpToasts } = useGame();
   const lvl = getLevelInfo(progress.xp);
+  const [openMenu, setOpenMenu] = useState<OpenMenuId>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
 
   const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
   const unclaimedBadgesCount = useMemo(
@@ -35,115 +46,497 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       ).length,
     [progress]
   );
+  const unresolvedMistakesCount = useMemo(
+    () => Object.values(progress.mistakes).filter((m) => !m.resolved).length,
+    [progress.mistakes]
+  );
 
-  // Streamlined 5-link navigation bar: spacious, legible, zero overcrowding
-  const navItems: Array<{ label: string; target: AppRoute; matches: AppRoute['page'][] }> = [
-    { label: 'Trang chủ', target: { page: 'hub' }, matches: ['hub', 'adventure-map'] },
-    { label: 'Đề cương', target: { page: 'official-review' }, matches: ['official-review'] },
+  // Close dropdown on outside click or Escape
+  useEffect(() => {
+    if (!openMenu) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenu]);
+
+  // Keep active tab synced even while inside a practice session
+  const activePage = route.page === 'practice' ? route.returnTo : route.page;
+
+  const isPracticeGroupActive =
+    activePage === 'extended-practice' || activePage === 'skill-training';
+  const isPlayGroupActive = activePage === 'mini-games' || activePage === 'boss-battle';
+  const isProfileGroupActive =
+    activePage === 'avatar-pet' ||
+    activePage === 'hall-of-fame' ||
+    activePage === 'reports' ||
+    activePage === 'settings';
+
+  const practiceMenuItems: Array<{
+    label: string;
+    desc: string;
+    pageId: AppRoute['page'];
+    target: AppRoute;
+    icon: React.ReactNode;
+  }> = [
     {
-      label: 'Mở rộng',
+      label: 'Luyện Đề Mở Rộng',
+      desc: 'Đề mới 10–30 câu theo mức Dễ · Vừa · Khó',
+      pageId: 'extended-practice',
       target: { page: 'extended-practice' },
-      matches: ['extended-practice', 'skill-training', 'vocab-grammar'],
+      icon: <Sparkles className="w-4 h-4 text-[#0D9488]" />,
     },
     {
-      label: 'Thực hành & Game',
-      target: { page: 'interactive-lab' },
-      matches: ['interactive-lab', 'mini-games'],
-    },
-    {
-      label: 'Vinh danh',
-      target: { page: 'hall-of-fame' },
-      matches: ['hall-of-fame', 'reports'],
+      label: 'Luyện theo Dạng bài',
+      desc: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp...)',
+      pageId: 'skill-training',
+      target: { page: 'skill-training' },
+      icon: <Layers className="w-4 h-4 text-[#7C3AED]" />,
     },
   ];
 
+  const playMenuItems: Array<{
+    label: string;
+    desc: string;
+    pageId: AppRoute['page'];
+    target: AppRoute;
+    icon: React.ReactNode;
+  }> = [
+    {
+      label: 'Kho 8 Trò Chơi',
+      desc: 'Thu hoạch, Đua xe, Kho báu, Rung chuông vàng...',
+      pageId: 'mini-games',
+      target: { page: 'mini-games' },
+      icon: <Gamepad2 className="w-4 h-4 text-[#EA580C]" />,
+    },
+    {
+      label: 'Đấu Trường 6 Boss',
+      desc: 'Thử thách tổng hợp kiến thức HK1 nhận thưởng lớn',
+      pageId: 'boss-battle',
+      target: { page: 'boss-battle' },
+      icon: <Swords className="w-4 h-4 text-[#E11D48]" />,
+    },
+  ];
+
+  const profileMenuItems: Array<{
+    label: string;
+    desc: string;
+    pageId: AppRoute['page'];
+    target: AppRoute;
+    icon: React.ReactNode;
+    badge?: string;
+  }> = [
+    {
+      label: 'Nhân vật & Thú cưng',
+      desc: 'Trang bị Chiến binh 3D & thú đồng hành',
+      pageId: 'avatar-pet',
+      target: { page: 'avatar-pet' },
+      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
+    },
+    {
+      label: 'Đại sảnh Vinh danh',
+      desc: 'Huy hiệu thành tích & phần thưởng',
+      pageId: 'hall-of-fame',
+      target: { page: 'hall-of-fame' },
+      icon: <Award className="w-4 h-4 text-[#D97706]" />,
+      badge: unclaimedBadgesCount > 0 ? `+${unclaimedBadgesCount}` : undefined,
+    },
+    {
+      label: 'Báo cáo Học tập',
+      desc: 'Thống kê điểm mạnh, tiến độ & kỹ năng',
+      pageId: 'reports',
+      target: { page: 'reports' },
+      icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
+    },
+    {
+      label: 'Cài đặt & Bảo vệ mắt',
+      desc: 'Cỡ chữ, nền dịu mắt, giọng đọc & sao lưu',
+      pageId: 'settings',
+      target: { page: 'settings' },
+      icon: <Settings className="w-4 h-4 text-[#2563EB]" />,
+    },
+  ];
+
+  const handleSelectNav = (target: AppRoute) => {
+    soundService.playClick();
+    setOpenMenu(null);
+    onNavigate(target);
+  };
+
+  const toggleMenu = (menu: Exclude<OpenMenuId, null>) => {
+    soundService.playClick();
+    setOpenMenu((prev) => (prev === menu ? null : menu));
+  };
+
+  const renderDirectLink = (
+    pageId: AppRoute['page'],
+    label: string,
+    title: string,
+    target: AppRoute,
+    countBadge?: number
+  ) => {
+    const active = activePage === pageId;
+    return (
+      <button
+        key={pageId}
+        type="button"
+        title={title}
+        onClick={() => handleSelectNav(target)}
+        className={`relative h-full flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+          active ? 'text-[#FCD34D]' : 'text-slate-100 hover:text-white'
+        }`}
+      >
+        <span>{label}</span>
+        {typeof countBadge === 'number' && countBadge > 0 && (
+          <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[11px] font-extrabold leading-none tabular-nums">
+            {countBadge}
+          </span>
+        )}
+        {active && (
+          <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+        )}
+      </button>
+    );
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-[#0F1E3F]/98 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-4 sm:gap-6">
-        {/* Zone 1: Brand Wordmark */}
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 bg-[#0F1E3F]/98 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)]"
+    >
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[72px] flex items-center justify-between gap-2.5 xl:gap-5">
+        {/* Zone 1: Custom Brand Emblem & Wordmark */}
         <button
           type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hub' });
-          }}
-          className="flex items-center gap-3 text-left cursor-pointer group shrink-0"
+          onClick={() => handleSelectNav({ page: 'hub' })}
+          aria-label="Tiếng Anh Lớp 4 — Về Trang chủ"
+          className="flex items-center gap-2.5 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-xl pr-1"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] border-2 border-[#FBBF24] text-[#FDE047] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-            <Shield className="w-5 h-5 fill-[#FBBF24]/25" />
-          </div>
-          <span className="font-display font-extrabold text-xl text-white tracking-tight whitespace-nowrap">
-            English Quest 4
+          <span className="relative w-10 h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
+            <svg
+              viewBox="0 0 44 44"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="w-full h-full drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="brandBg" x1="4" y1="3" x2="40" y2="41" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#38BDF8" />
+                  <stop offset="52%" stopColor="#2563EB" />
+                  <stop offset="100%" stopColor="#1E3A8A" />
+                </linearGradient>
+                <linearGradient id="brandGold" x1="8" y1="4" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#FEF08A" />
+                  <stop offset="55%" stopColor="#FBBF24" />
+                  <stop offset="100%" stopColor="#D97706" />
+                </linearGradient>
+                <linearGradient id="brandBook" x1="11" y1="19" x2="33" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#FFFFFF" />
+                  <stop offset="100%" stopColor="#DBEAFE" />
+                </linearGradient>
+              </defs>
+              {/* Rounded 3D Crest Base */}
+              <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#brandBg)" stroke="url(#brandGold)" strokeWidth="2.5" />
+              {/* Soft Top Gloss */}
+              <path d="M12 4.5H32C36 4.5 39 7.2 39.4 11C31 15.5 13 15.5 4.6 11C5 7.2 8 4.5 12 4.5Z" fill="#FFFFFF" fillOpacity="0.2" />
+              {/* Radiant Golden Star Crown */}
+              <path
+                d="M22 8.2L23.75 12.15L28.05 12.55L24.8 15.4L25.78 19.6L22 17.4L18.22 19.6L19.2 15.4L15.95 12.55L20.25 12.15L22 8.2Z"
+                fill="url(#brandGold)"
+                stroke="#FFFBEB"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+              {/* Open Textbook Pages */}
+              <path
+                d="M11 22.2C14.8 20.8 18.8 21.4 22 23.6C25.2 21.4 29.2 20.8 33 22.2V32.8C29.2 31.5 25.2 32.1 22 34.2C18.8 32.1 14.8 31.5 11 32.8V22.2Z"
+                fill="url(#brandBook)"
+                stroke="#1E3A8A"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              {/* Center Book Spine & Page Lines */}
+              <path d="M22 23.6V34" stroke="#2563EB" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M14.2 25.2H18.8M14.2 28.4H18.4M25.2 25.2H29.8M25.6 28.4H29.8" stroke="#60A5FA" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span className="font-display font-extrabold text-base xl:text-xl tracking-tight whitespace-nowrap leading-none">
+            <span className="text-white">Tiếng Anh </span>
+            <span className="text-[#FCD34D]">Lớp 4</span>
           </span>
         </button>
 
-        {/* Zone 2: 5 Clear Single-Line Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-7 h-full text-[15px] font-bold">
-          {navItems.map((item) => {
-            const active = item.matches.includes(route.page);
-            return (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate(item.target);
-                }}
-                className={`relative h-full flex items-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active ? 'text-[#FCD34D]' : 'text-slate-100 hover:text-white'
+        {/* Zone 2: Learning-First Navigation — Core Study Pages Directly Visible */}
+        <nav
+          aria-label="Điều hướng học tập chính"
+          className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-[13px] xl:text-[14.5px] font-bold"
+        >
+          {renderDirectLink('hub', 'Trang chủ', 'Đại bản doanh học tập', { page: 'hub' })}
+          {renderDirectLink(
+            'official-review',
+            'Đề cương',
+            'Ôn Đề Cương HK1 (25 phần sát đề thi)',
+            { page: 'official-review' }
+          )}
+
+          {/* Dropdown: Luyện đề (Mở rộng + Theo dạng bài) */}
+          <div className="relative h-full flex items-center">
+            <button
+              type="button"
+              onClick={() => toggleMenu('practice')}
+              aria-expanded={openMenu === 'practice'}
+              aria-haspopup="menu"
+              className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                isPracticeGroupActive || openMenu === 'practice'
+                  ? 'text-[#FCD34D]'
+                  : 'text-slate-100 hover:text-white'
+              }`}
+            >
+              <span>Luyện đề</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  openMenu === 'practice' ? 'rotate-180' : ''
                 }`}
+              />
+              {isPracticeGroupActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+              )}
+            </button>
+
+            {openMenu === 'practice' && (
+              <div
+                role="menu"
+                className="absolute left-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
               >
-                {item.label}
-                {active && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
-                )}
-              </button>
-            );
+                {practiceMenuItems.map((sub) => {
+                  const subActive = activePage === sub.pageId;
+                  return (
+                    <button
+                      key={sub.pageId}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectNav(sub.target)}
+                      className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        subActive
+                          ? 'bg-sky-50 text-[#0369A1]'
+                          : 'hover:bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                        {sub.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-extrabold leading-tight truncate">
+                          {sub.label}
+                        </div>
+                        <div className="text-xs font-medium text-slate-500 truncate">
+                          {sub.desc}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {renderDirectLink('adventure-map', '10 Unit', 'Học trọn gói theo 10 Unit SGK', {
+            page: 'adventure-map',
           })}
+          {renderDirectLink(
+            'interactive-lab',
+            'Thực hành',
+            'Thực hành tương tác: đồng hồ, ghép câu, nghe nói',
+            { page: 'interactive-lab' }
+          )}
+
+          {/* Dropdown: Chơi & Boss */}
+          <div className="relative h-full flex items-center">
+            <button
+              type="button"
+              onClick={() => toggleMenu('play')}
+              aria-expanded={openMenu === 'play'}
+              aria-haspopup="menu"
+              className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                isPlayGroupActive || openMenu === 'play'
+                  ? 'text-[#FCD34D]'
+                  : 'text-slate-100 hover:text-white'
+              }`}
+            >
+              <span>Chơi &amp; Boss</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  openMenu === 'play' ? 'rotate-180' : ''
+                }`}
+              />
+              {isPlayGroupActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+              )}
+            </button>
+
+            {openMenu === 'play' && (
+              <div
+                role="menu"
+                className="absolute right-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
+              >
+                {playMenuItems.map((sub) => {
+                  const subActive = activePage === sub.pageId;
+                  return (
+                    <button
+                      key={sub.pageId}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectNav(sub.target)}
+                      className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        subActive
+                          ? 'bg-sky-50 text-[#0369A1]'
+                          : 'hover:bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                        {sub.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-extrabold leading-tight truncate">
+                          {sub.label}
+                        </div>
+                        <div className="text-xs font-medium text-slate-500 truncate">
+                          {sub.desc}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {renderDirectLink(
+            'vocab-grammar',
+            'Từ vựng',
+            'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Unit 1–10)',
+            { page: 'vocab-grammar' }
+          )}
+          {renderDirectLink(
+            'mistakes',
+            'Câu sai',
+            unresolvedMistakesCount > 0
+              ? `Sổ Tay Câu Sai (${unresolvedMistakesCount} câu cần ôn lại)`
+              : 'Sổ Tay Câu Sai',
+            { page: 'mistakes' },
+            unresolvedMistakesCount
+          )}
         </nav>
 
-        {/* Zone 3: Uncrowded Player Cluster & Primary Golden CTA */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {/* Player Avatar & Level */}
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'avatar-pet' });
-            }}
-            className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 transition-colors cursor-pointer"
-            title={`${lvl.titleVi} — Mở Xưởng Nhân vật & Thú cưng`}
-          >
-            <AvatarBadge
-              avatarId={progress.avatarId}
-              color={progress.avatarColor}
-              loadout={progress.avatarLoadout}
-              size={34}
-            />
-            <div className="hidden sm:flex items-center gap-1.5 text-sm font-extrabold whitespace-nowrap tabular-nums">
-              <span className="text-white">Lv.{lvl.level}</span>
-            </div>
-          </button>
+        {/* Zone 3: Player Profile Menu + Stars + Sound */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Player Avatar & Profile Dropdown (Nhân vật, Vinh danh, Báo cáo, Cài đặt) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu('profile')}
+              aria-expanded={openMenu === 'profile'}
+              aria-haspopup="menu"
+              className={`flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-xl border transition-colors cursor-pointer ${
+                isProfileGroupActive || openMenu === 'profile'
+                  ? 'bg-white/20 border-[#FBBF24] text-[#FCD34D]'
+                  : 'bg-white/10 hover:bg-white/16 border-white/15 text-white'
+              }`}
+              title={`${lvl.titleVi} — Mở Hồ sơ, Báo cáo & Cài đặt`}
+            >
+              <AvatarBadge
+                avatarId={progress.avatarId}
+                color={progress.avatarColor}
+                loadout={progress.avatarLoadout}
+                size={32}
+              />
+              <span className="hidden sm:inline text-xs xl:text-sm font-extrabold whitespace-nowrap tabular-nums">
+                Lv.{lvl.level}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  openMenu === 'profile' ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-          {/* Active Combo Streak (only shown during active streak) */}
+            {openMenu === 'profile' && (
+              <div
+                role="menu"
+                className="absolute right-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2.5 space-y-1 text-slate-800 z-50 animate-badge-pop"
+              >
+                <div className="px-2.5 pb-1.5 mb-1 border-b border-slate-100">
+                  <div className="text-xs font-extrabold text-slate-900">
+                    {lvl.titleVi} · Cấp {lvl.level}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    {progress.xp} XP · {progress.gold} Vàng · {progress.gems} Ngọc
+                  </div>
+                </div>
+                {profileMenuItems.map((sub) => {
+                  const subActive = activePage === sub.pageId;
+                  return (
+                    <button
+                      key={sub.pageId}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectNav(sub.target)}
+                      className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        subActive
+                          ? 'bg-sky-50 text-[#0369A1]'
+                          : 'hover:bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                        {sub.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-extrabold leading-tight truncate">
+                          {sub.label}
+                        </div>
+                        <div className="text-xs font-medium text-slate-500 truncate">
+                          {sub.desc}
+                        </div>
+                      </div>
+                      {sub.badge && (
+                        <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold tabular-nums shrink-0">
+                          {sub.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Active Combo Streak (only shown during active streak on xl+) */}
           {progress.streak >= 2 && (
             <div
-              className="hidden md:flex items-center gap-1 px-3 h-10 rounded-xl bg-orange-500/20 border border-orange-400/40 text-sm font-extrabold text-orange-200 tabular-nums whitespace-nowrap"
+              className="hidden xl:flex items-center gap-1 px-2 h-9 rounded-xl bg-orange-500/20 border border-orange-400/40 text-xs font-extrabold text-orange-200 tabular-nums whitespace-nowrap"
               title={`Chuỗi đúng liên tiếp: ${progress.streak} câu`}
             >
-              <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
+              <Flame className="w-3.5 h-3.5 text-orange-400 fill-orange-400" />
               x{progress.streak}
             </div>
           )}
 
-          {/* Stars Counter */}
+          {/* Stars Counter -> Hall of Fame */}
           <button
             type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'hall-of-fame' });
-            }}
-            className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center gap-1.5 text-sm font-extrabold text-white tabular-nums transition-colors cursor-pointer whitespace-nowrap"
+            onClick={() => handleSelectNav({ page: 'hall-of-fame' })}
+            className="relative h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center gap-1 text-xs xl:text-sm font-extrabold text-white tabular-nums transition-colors cursor-pointer whitespace-nowrap"
             title={
               unclaimedBadgesCount > 0
                 ? `Có ${unclaimedBadgesCount} huy hiệu mới sẵn sàng nhận thưởng`
@@ -153,13 +546,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
           >
             <Star className="w-4 h-4 text-[#FBBF24] fill-[#FBBF24]" />
             <span>{totalStars}</span>
+            {unclaimedBadgesCount > 0 && (
+              <span className="px-1 rounded bg-amber-400 text-[#0F1E3F] text-[10px] font-extrabold leading-tight">
+                +{unclaimedBadgesCount}
+              </span>
+            )}
           </button>
 
           {/* Sound Toggle */}
           <button
             type="button"
             onClick={() => updateSettings({ soundEnabled: !settings.soundEnabled })}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
               settings.soundEnabled
                 ? 'bg-white/10 border-white/15 text-sky-200 hover:bg-white/16'
                 : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
@@ -168,28 +566,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
             title={settings.soundEnabled ? 'Đang bật âm thanh' : 'Đang tắt âm thanh'}
           >
             {settings.soundEnabled ? (
-              <Volume2 className="w-5 h-5" />
+              <Volume2 className="w-4 h-4" />
             ) : (
-              <VolumeX className="w-5 h-5" />
+              <VolumeX className="w-4 h-4" />
             )}
-          </button>
-
-          {/* Signature Golden Action CTA */}
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate(
-                route.page === 'boss-battle' ? { page: 'official-review' } : { page: 'boss-battle' }
-              );
-            }}
-            className="h-10 px-4 rounded-xl bg-gradient-to-b from-[#FDE047] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#F59E0B] text-slate-900 font-display font-extrabold text-sm shadow-[0_3px_0_#B45309] active:translate-y-0.5 transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
-          >
-            <Swords className="w-4 h-4" />
-            <span className="hidden md:inline">
-              {route.page === 'boss-battle' ? 'Ôn Đề cương' : 'Đấu Boss ngay'}
-            </span>
-            <span className="md:hidden">Boss</span>
           </button>
         </div>
       </div>

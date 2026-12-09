@@ -66,20 +66,34 @@ export const WordBuilderSim: React.FC = () => {
     }
   };
 
-  // Full physical keyboard typing: A-Z picks next unused matching tile, Backspace removes last, Enter checks
+  // Full physical keyboard typing: A-Z picks next unused matching tile, Backspace removes last, Escape resets, Enter checks/advances
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!currentQ) return;
+      if (!currentQ || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === 'Backspace') {
+      if (e.key === 'Enter') {
+        if (feedback?.isCorrect) {
+          e.preventDefault();
+          goTo(index + 1);
+          return;
+        }
+        if (selectedIndices.length === tiles.length) {
+          e.preventDefault();
+          handleCheck();
+        }
+        return;
+      }
+      if (e.key === 'Escape' && selectedIndices.length > 0) {
+        e.preventDefault();
+        soundService.playClick();
+        setSelectedIndices([]);
+        setFeedback(null);
+      } else if (e.key === 'Backspace') {
         e.preventDefault();
         if (selectedIndices.length > 0) {
           setSelectedIndices((prev) => prev.slice(0, -1));
           if (feedback && !feedback.isCorrect) setFeedback(null);
         }
-      } else if (e.key === 'Enter' && selectedIndices.length === tiles.length) {
-        e.preventDefault();
-        handleCheck();
       } else if (/^[a-zA-Z]$/.test(e.key)) {
         const upper = e.key.toUpperCase();
         const found = tiles.findIndex((ch, i) => ch.toUpperCase() === upper && !selectedIndices.includes(i));
@@ -130,7 +144,7 @@ export const WordBuilderSim: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-xs font-extrabold text-slate-500">
-                Từ số {index + 1} / {pool.length} · {currentQ.grammarPoint}
+                Từ số {index + 1} / {pool.length} · Level {currentQ.difficulty}
               </div>
               <div className="text-xl font-display font-extrabold text-slate-900 mt-0.5">
                 {currentQ.questionText}
@@ -150,11 +164,11 @@ export const WordBuilderSim: React.FC = () => {
             </button>
           </div>
 
-          {/* Wooden 3D Slot Board */}
+          {/* Slot Board */}
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDropSlot}
-            className="p-6 rounded-3xl bg-gradient-to-b from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-wrap items-center justify-center gap-2.5 min-h-[104px]"
+            className="p-6 rounded-3xl bg-sky-50/70 border-2 border-sky-200 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 min-h-[108px]"
           >
             {tiles.map((_, slotIdx) => {
               const tileIdx = selectedIndices[slotIdx];
@@ -165,28 +179,28 @@ export const WordBuilderSim: React.FC = () => {
                   type="button"
                   disabled={tileIdx === undefined}
                   onClick={() => tileIdx !== undefined && toggleTile(tileIdx)}
-                  className={`w-12 h-14 sm:w-14 sm:h-16 rounded-2xl font-display font-extrabold text-2xl flex items-center justify-center border-2 transition-all ${
+                  className={`w-14 h-15 sm:w-16 sm:h-16 rounded-2xl font-letter font-bold text-[30px] sm:text-[34px] leading-none flex items-center justify-center border-2 transition-all ${
                     letter
                       ? feedback?.isCorrect
                         ? 'bg-emerald-500 border-emerald-700 text-white shadow-[0_4px_0_#15803D]'
                         : feedback && !feedback.isCorrect
                           ? 'bg-rose-100 border-rose-400 text-rose-900 shadow-[0_4px_0_#FDA4AF] cursor-pointer'
-                          : 'bg-amber-400 border-amber-600 text-slate-950 shadow-[0_4px_0_#B45309] cursor-pointer hover:-translate-y-0.5'
-                      : 'bg-white/80 border-dashed border-amber-400 text-amber-300'
+                          : 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1] cursor-pointer hover:-translate-y-0.5'
+                      : 'bg-white/85 border-dashed border-sky-300 text-sky-400'
                   }`}
                 >
-                  {letter || '·'}
+                  {letter ? letter : <span className="font-sans text-sm font-bold">{slotIdx + 1}</span>}
                 </button>
               );
             })}
           </div>
 
           {/* Letter Blocks Tray */}
-          <div className="space-y-2">
-            <div className="text-xs font-extrabold text-slate-500 text-center">
+          <div className="space-y-2.5">
+            <div className="text-sm font-bold text-slate-600 text-center">
               Nhấn, kéo thả hoặc gõ chữ cái trên bàn phím để xếp vào khung:
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center justify-center gap-3">
               {tiles.map((ch, idx) => {
                 const used = selectedIndices.includes(idx);
                 return (
@@ -197,10 +211,10 @@ export const WordBuilderSim: React.FC = () => {
                     onDragStart={(e) => e.dataTransfer.setData('text/plain', String(idx))}
                     disabled={used}
                     onClick={() => toggleTile(idx)}
-                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl font-display font-extrabold text-2xl border-2 transition-all ${
+                    className={`w-14 h-15 sm:w-16 sm:h-16 rounded-2xl font-letter font-bold text-[30px] sm:text-[34px] leading-none flex items-center justify-center border-2 transition-all ${
                       used
                         ? 'bg-slate-100 border-slate-200 text-slate-300 cursor-default'
-                        : 'bg-white border-sky-300 text-slate-900 shadow-[0_4px_0_#7DD3FC] hover:border-[#0284C7] hover:-translate-y-0.5 cursor-grab'
+                        : 'bg-white border-slate-300 text-slate-900 shadow-[0_4px_0_#CBD5E1] hover:border-[#0284C7] hover:bg-sky-50 hover:-translate-y-0.5 cursor-grab'
                     }`}
                   >
                     {ch}
@@ -291,6 +305,9 @@ export const WordBuilderSim: React.FC = () => {
                   </>
                 )}
               </div>
+              {currentQ.grammarPoint && (
+                <p className="text-xs font-bold opacity-80">Chủ điểm: {currentQ.grammarPoint}</p>
+              )}
               <p className="text-xs font-semibold">{currentQ.explanationVi}</p>
             </div>
           )}

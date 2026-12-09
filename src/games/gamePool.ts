@@ -284,7 +284,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'word-monster',
     nameEn: 'Word Monster',
     nameVi: 'Quái Vật Từ Vựng',
-    titleVi: 'Boss Từ Vựng & Đánh Vần',
+    titleVi: 'Thủ lĩnh Từ vựng & Đánh vần',
     arenaNameVi: 'Khu Rừng Chữ Cái',
     accentColor: '#10B981',
     secondaryColor: '#047857',
@@ -292,12 +292,12 @@ export const BOSSES_CATALOG: BossMeta[] = [
     questionCount: 10,
     skillsVi: 'Ghép chữ cái, điền chữ còn thiếu & từ vựng Unit 1–10',
     rulesVi: [
-      'Boss có 100 HP — mỗi câu trả lời đúng gây sát thương mạnh lên Boss.',
-      'Combo liên tiếp kích hoạt đòn Siêu Tấn Công giúp giảm thêm HP Boss.',
-      'Nếu trả lời sai, Boss chỉ phản đòn nhẹ vào Khiên; em xem lời giải và đánh tiếp câu sau!',
+      'Thủ lĩnh có 100 HP — mỗi câu trả lời đúng gây sát thương mạnh lên Quái Vật Từ Vựng.',
+      'Chuỗi đúng liên tiếp kích hoạt đòn Siêu Tấn Công giúp trừ thêm HP.',
+      'Trả lời sai vẫn được xem lời giải tiếng Việt và đánh tiếp câu kế tiếp!',
     ],
-    instructionsVi: 'Giải các câu hỏi từ vựng, ghép chữ cái và chọn từ đúng để hạ gục Word Monster.',
-    objectiveVi: 'Đưa HP của Word Monster xuống 0 (đúng tối thiểu 6/10 câu)!',
+    instructionsVi: 'Giải các câu hỏi từ vựng, ghép chữ cái và chọn từ đúng để đánh bại Quái Vật Từ Vựng.',
+    objectiveVi: 'Đưa HP của Quái Vật Từ Vựng xuống 0 (đúng tối thiểu 6/10 câu)!',
     rewardXp: 200,
     rewardGold: 80,
     rewardGems: 5,
@@ -309,20 +309,20 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'clock-robot',
     nameEn: 'Clock Robot',
     nameVi: 'Robot Đồng Hồ',
-    titleVi: 'Boss Thời Gian (Unit 2)',
+    titleVi: 'Thủ lĩnh Thời gian (Unit 2)',
     arenaNameVi: 'Xưởng Cơ Khí Thời Gian',
     accentColor: '#0EA5E9',
     secondaryColor: '#0369A1',
     hp: 100,
     questionCount: 10,
-    skillsVi: 'Đọc đồng hồ, kéo kim đồng hồ & hỏi giờ (Unit 2 – Time and daily routines)',
+    skillsVi: 'Đọc đồng hồ, kéo kim đồng hồ & hỏi giờ (Unit 2 – Thời gian & sinh hoạt)',
     rulesVi: [
       'Gồm các câu kéo kim đồng hồ tương tác, đọc giờ và thói quen hằng ngày.',
-      'Mỗi câu đúng làm quá tải mạch điện của Clock Robot.',
-      'Sai vẫn xem hướng dẫn cách đọc giờ tiếng Anh và tiếp tục vòng kế tiếp.',
+      'Mỗi câu trả lời đúng làm quá tải mạch điện của Robot Đồng Hồ.',
+      'Trả lời sai vẫn xem hướng dẫn cách đọc giờ tiếng Anh và đi tiếp vòng sau.',
     ],
     instructionsVi: 'Kéo kim giờ/phút chính xác hoặc chọn câu trả lời đúng về giờ giấc.',
-    objectiveVi: 'Tắt nguồn Clock Robot bằng tối thiểu 6/10 câu đúng!',
+    objectiveVi: 'Tắt nguồn Robot Đồng Hồ bằng tối thiểu 6/10 câu trả lời đúng!',
     rewardXp: 200,
     rewardGold: 80,
     rewardGems: 5,
@@ -334,7 +334,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'sentence-dragon',
     nameEn: 'Sentence Dragon',
     nameVi: 'Rồng Sắp Xếp Câu',
-    titleVi: 'Boss Cấu Trúc Câu & Dịch',
+    titleVi: 'Thủ lĩnh Cấu trúc câu & Dịch',
     arenaNameVi: 'Đỉnh Núi Mây Lửa',
     accentColor: '#F97316',
     secondaryColor: '#C2410C',
@@ -342,12 +342,12 @@ export const BOSSES_CATALOG: BossMeta[] = [
     questionCount: 10,
     skillsVi: 'Sắp xếp từ thành câu, dịch câu Anh–Việt & hoàn thành hội thoại',
     rulesVi: [
-      'Rồng Lửa đã xáo trộn trật tự các từ trong câu tiếng Anh lớp 4.',
-      'Ghép đúng thứ tự từ hoặc dịch chuẩn để tung đòn phép lên Sentence Dragon.',
+      'Rồng Sắp Xếp Câu đã xáo trộn trật tự các từ trong câu tiếng Anh lớp 4.',
+      'Ghép đúng thứ tự từ hoặc dịch chuẩn để tung đòn phép lên Rồng Sắp Xếp Câu.',
       'Trả lời sai vẫn hiện câu mẫu hoàn chỉnh và cho phép tiếp tục chiến đấu.',
     ],
     instructionsVi: 'Chạm sắp xếp các thẻ từ đúng ngữ pháp hoặc hoàn thành câu giao tiếp.',
-    objectiveVi: 'Khuất phục Sentence Dragon với ít nhất 6/10 câu chuẩn xác!',
+    objectiveVi: 'Khuất phục Rồng Sắp Xếp Câu với ít nhất 6/10 câu chuẩn xác!',
     rewardXp: 200,
     rewardGold: 80,
     rewardGems: 5,
@@ -359,7 +359,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'grammar-giant',
     nameEn: 'Grammar Giant',
     nameVi: 'Người Khổng Lồ Ngữ Pháp',
-    titleVi: 'Boss Ngữ Pháp & Sửa Lỗi',
+    titleVi: 'Thủ lĩnh Ngữ pháp & Sửa lỗi',
     arenaNameVi: 'Pháo Đài Quy Tắc',
     accentColor: '#8B5CF6',
     secondaryColor: '#5B21B6',
@@ -367,12 +367,12 @@ export const BOSSES_CATALOG: BossMeta[] = [
     questionCount: 12,
     skillsVi: 'Tìm và sửa lỗi sai, chia từ, thì was/were, can/can’t, in/on/at',
     rulesVi: [
-      'Grammar Giant có 120 HP và thử thách 12 câu ngữ pháp trọng tâm HK1.',
+      'Người Khổng Lồ Ngữ Pháp có 120 HP và thử thách 12 câu ngữ pháp trọng tâm HK1.',
       'Bao gồm dạng Tìm và sửa lỗi sai, Điền chỗ trống và Trắc nghiệm ngữ pháp.',
       'Trả lời sai luôn giải thích quy tắc ngữ pháp tiếng Việt ngay lập tức.',
     ],
-    instructionsVi: 'Soi thật kỹ chủ ngữ, động từ và giới từ để hạ giáp của Grammar Giant.',
-    objectiveVi: 'Đánh bại Grammar Giant với tối thiểu 7/12 câu trả lời đúng!',
+    instructionsVi: 'Soi thật kỹ chủ ngữ, động từ và giới từ để hạ giáp của Người Khổng Lồ Ngữ Pháp.',
+    objectiveVi: 'Đánh bại Người Khổng Lồ Ngữ Pháp với tối thiểu 7/12 câu trả lời đúng!',
     rewardXp: 200,
     rewardGold: 90,
     rewardGems: 6,
@@ -384,20 +384,20 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'reading-wizard',
     nameEn: 'Reading Wizard',
     nameVi: 'Phù Thủy Đọc Hiểu',
-    titleVi: 'Boss Đọc Hiểu & True/False',
+    titleVi: 'Thủ lĩnh Đọc hiểu & Đúng/Sai',
     arenaNameVi: 'Thư Viện Phép Thuật',
     accentColor: '#EC4899',
     secondaryColor: '#BE185D',
     hp: 100,
     questionCount: 10,
-    skillsVi: 'Đọc đoạn văn ngắn, chọn Đúng/Sai (True/False) và trả lời câu hỏi đọc hiểu',
+    skillsVi: 'Đọc đoạn văn ngắn, chọn Đúng/Sai và trả lời câu hỏi đọc hiểu',
     rulesVi: [
       'Các câu hỏi được giữ nguyên theo từng đoạn văn mạch lạc không bị xáo trộn.',
-      'Đọc kỹ thông tin trong đoạn văn để phá giải bùa chú của Reading Wizard.',
-      'Sai vẫn hiện dẫn chứng tiếng Việt từ bài đọc và chuyển tiếp nhẹ nhàng.',
+      'Đọc kỹ thông tin trong đoạn văn để phá giải bùa chú của Phù Thủy Đọc Hiểu.',
+      'Trả lời sai vẫn hiện dẫn chứng tiếng Việt từ bài đọc và chuyển tiếp nhẹ nhàng.',
     ],
     instructionsVi: 'Đọc đoạn văn hiển thị phía trên, đối chiếu chi tiết và chọn đáp án đúng.',
-    objectiveVi: 'Phá giải toàn bộ phép thuật đọc hiểu với tối thiểu 6/10 câu đúng!',
+    objectiveVi: 'Phá giải toàn bộ phép thuật của Phù Thủy Đọc Hiểu với tối thiểu 6/10 câu đúng!',
     rewardXp: 200,
     rewardGold: 90,
     rewardGems: 6,
@@ -409,7 +409,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'final-boss',
     nameEn: 'Sky Kingdom Final Boss',
     nameVi: 'Đại Thủ Lĩnh Đảo Bay',
-    titleVi: 'Final Boss Tổng Hợp HK1 (Unit 1–10)',
+    titleVi: 'Trùm Cuối Tổng Hợp HK1 (Unit 1–10)',
     arenaNameVi: 'Đỉnh Cao Đảo Tri Thức',
     accentColor: '#F59E0B',
     secondaryColor: '#B45309',
@@ -418,10 +418,10 @@ export const BOSSES_CATALOG: BossMeta[] = [
     skillsVi: 'Tổng hợp toàn bộ Unit 1–10: Từ vựng, Giờ giấc, Ghép câu, Sửa lỗi, Đọc hiểu & Nghe',
     rulesVi: [
       'Thử thách tối thượng gồm 15 câu đa dạng kỹ năng trải đều từ Unit 1 đến Unit 10.',
-      'Đánh bại Final Boss mở khóa danh hiệu và phần thưởng lớn +200 XP & +10 Ngọc!',
+      'Đánh bại Đại Thủ Lĩnh Đảo Bay nhận phần thưởng lớn +200 XP & +10 Ngọc!',
       'Không bao giờ bắt làm lại từ đầu khi sai — hãy tự tin chinh phục trọn vẹn 15 câu!',
     ],
-    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh 4 Global Success HK1 để hạ gục Final Boss!',
+    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh 4 Global Success HK1 để hạ gục Đại Thủ Lĩnh Đảo Bay!',
     objectiveVi: 'Đạt ít nhất 9/15 câu trả lời đúng để lên ngôi Huyền Thoại Đảo Bay!',
     rewardXp: 200,
     rewardGold: 120,
@@ -771,6 +771,47 @@ function scrambleWordLetters(word: string): string[] {
   return shuffled;
 }
 
+function extractSafeVietnameseMeaning(
+  explanationVi: string,
+  rawAnswer: string,
+  cleanAnswer: string
+): string {
+  const firstSentence = (explanationVi || '').split('.')[0].trim();
+  const escapedRaw = rawAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedClean = cleanAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripAnswer = (str: string) =>
+    str
+      .replace(new RegExp(`\\b${escapedRaw}\\b`, 'gi'), '')
+      .replace(new RegExp(`\\b${escapedClean}\\b`, 'gi'), '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  // Pattern 1: "England (nước Anh)" -> "Nước Anh"
+  const parenMatch = firstSentence.match(/\(([^)]+)\)/);
+  if (parenMatch && parenMatch[1]) {
+    const inside = stripAnswer(parenMatch[1]);
+    if (inside.length >= 2) {
+      return inside.charAt(0).toUpperCase() + inside.slice(1);
+    }
+  }
+
+  // Pattern 2: "get up — thức dậy" or "get up - thức dậy" -> "Thức dậy"
+  const dashSplit = firstSentence.split(/\s*[—–:-]\s*/);
+  if (dashSplit.length >= 2) {
+    const rhs = stripAnswer(dashSplit.slice(1).join(' - '));
+    if (rhs.length >= 2) {
+      return rhs.charAt(0).toUpperCase() + rhs.slice(1);
+    }
+  }
+
+  // Pattern 3: Remove answer words from firstSentence; if nothing meaningful remains, use neutral prompt
+  const cleaned = stripAnswer(firstSentence).replace(/^[,.;:\-–—\s]+|[,.;:\-–—\s]+$/g, '');
+  if (cleaned.length >= 3 && !cleaned.toLowerCase().includes(cleanAnswer.toLowerCase())) {
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+  return 'Sắp xếp các chữ cái thành từ tiếng Anh đúng';
+}
+
 export function buildWordPuzzleRounds(filter: GameFilterConfig, count = 8): WordPuzzleRound[] {
   const rounds: WordPuzzleRound[] = [];
   const usedWords = new Set<string>();
@@ -793,11 +834,17 @@ export function buildWordPuzzleRounds(filter: GameFilterConfig, count = 8): Word
     if (usedWords.has(key)) continue;
     usedWords.add(key);
 
+    const safeMeaning = extractSafeVietnameseMeaning(q.explanationVi, rawWord, clean);
+    const rawHint = q.questionText || '';
+    const hintLeaks =
+      rawHint.toLowerCase().includes(clean.toLowerCase()) ||
+      (rawWord.length >= 3 && rawHint.toLowerCase().includes(rawWord.toLowerCase()));
+
     rounds.push({
       id: `wp-q-${q.id}`,
       word: clean.toUpperCase(),
-      meaningVi: q.explanationVi.split('.')[0] || q.questionText,
-      hintVi: q.questionText,
+      meaningVi: safeMeaning,
+      hintVi: hintLeaks ? `Từ vựng gồm ${clean.length} chữ cái` : rawHint,
       scrambledLetters: scrambleWordLetters(clean),
       unitId: q.unitId,
       difficulty: q.difficulty,

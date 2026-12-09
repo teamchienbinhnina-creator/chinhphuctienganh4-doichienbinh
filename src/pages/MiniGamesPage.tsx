@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Gamepad2, Play, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Play, Sparkles, Swords, Trophy } from 'lucide-react';
 import type { AppRoute, MiniGameId } from '../types/curriculum';
 import {
   buildArcadeRounds,
@@ -133,15 +133,15 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   if (mode === 'setup' && selectedMeta) {
     const poolLabel =
       selectedMeta.engineType === 'memory-cards'
-        ? `${availablePoolCount} từ vựng SGK khả dụng`
+        ? `${availablePoolCount} từ vựng SGK`
         : selectedMeta.engineType === 'word-puzzle'
-          ? `${availablePoolCount} từ ghép chữ khả dụng`
-          : `${availablePoolCount} câu hỏi từ kho chung`;
+          ? `${availablePoolCount} từ ghép chữ`
+          : `${availablePoolCount} câu hỏi sẵn sàng`;
 
     return (
       <GameSetupPanel
         titleVi={selectedMeta.titleVi}
-        titleEn={selectedMeta.titleEn}
+        titleEn="Trò chơi học tập Tiếng Anh 4"
         taglineVi={selectedMeta.taglineVi}
         accentColor={selectedMeta.accentColor}
         rulesVi={selectedMeta.rulesVi}
@@ -152,7 +152,11 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
         onChangeFilter={setFilter}
         showSkillFilter={selectedMeta.supportsSkillFilter}
         availableCountLabel={poolLabel}
-        artSlot={<MiniGameIconArt gameId={selectedMeta.id} size={76} />}
+        artSlot={
+          <div className="w-24 h-16 sm:w-28 sm:h-20 rounded-2xl overflow-hidden border-2 border-white shadow-md shrink-0 bg-sky-900">
+            <MiniGameIconArt gameId={selectedMeta.id} fill />
+          </div>
+        }
         onStart={() => launchGameSession(selectedMeta.id, filter)}
         onBack={() => {
           soundService.playClick();
@@ -164,57 +168,53 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   }
 
   // ---------- 8 MINI GAMES GALLERY ----------
-  return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-scene-enter">
-      {/* Header Banner */}
-      <div className="quest-card p-5 sm:p-7 bg-gradient-to-br from-orange-50 via-white to-sky-50 border-orange-200">
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hub' });
-          }}
-          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 mb-3 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại Thế giới
-        </button>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-orange-600">
-              <Gamepad2 className="w-4 h-4" />
-              Vương quốc Trò chơi · 8 Mini Games Học Tập
-            </div>
-            <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
-              Chơi vui siêu cuốn — Vững Tiếng Anh 4!
-            </h1>
-            <p className="text-sm sm:text-base font-semibold text-slate-600 max-w-2xl">
-              Toàn bộ 8 mini game lấy câu hỏi trực tiếp từ kho dữ liệu chuẩn Global Success HK1,
-              tự động cộng XP, Vàng, Huy hiệu và lưu câu sai vào Sổ tay.
-            </p>
-          </div>
+  const returnToMap = Boolean(initialUnitId);
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm font-extrabold text-amber-900 flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-amber-600" />
-              Đã chinh phục: {wonGameIds.size}/{MINI_GAMES_CATALOG.length}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate({ page: 'boss-battle' });
-              }}
-              className="btn-3d btn-3d-purple px-4 py-2.5 text-sm"
-            >
-              Đấu Trường Boss →
-            </button>
+  return (
+    <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* Compact Header with Progress & Đấu Trường Boss shortcut */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate(returnToMap ? { page: 'adventure-map' } : { page: 'hub' });
+            }}
+            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {returnToMap ? 'Quay lại 10 Unit' : 'Quay lại Trang chủ'}
+          </button>
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
+            Kho 8 Trò Chơi Học Tập
+          </h1>
+          <p className="text-xs sm:text-sm font-semibold text-slate-600">
+            Vừa chơi vừa ôn từ vựng, mẫu câu Global Success 4 · Tự cộng XP, Vàng và lưu câu sai.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="px-3.5 py-2 rounded-2xl bg-white border-2 border-amber-200 text-xs sm:text-sm font-extrabold text-amber-800 flex items-center gap-1.5 tabular-nums">
+            <Trophy className="w-4 h-4 text-amber-500" />
+            Đã chinh phục: {wonGameIds.size}/{MINI_GAMES_CATALOG.length}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'boss-battle' });
+            }}
+            className="btn-3d btn-3d-orange px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+          >
+            <Swords className="w-4 h-4" />
+            Đấu Trường Boss →
+          </button>
         </div>
       </div>
 
-      {/* 8 Mini Game Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Balanced 4x2 Compact 3D Showcase Grid (Fits ~1 Desktop Screen) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {MINI_GAMES_CATALOG.map((game) => {
           const isWon = wonGameIds.has(game.id);
           return (
@@ -226,54 +226,58 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
                 setSelectedGameId(game.id);
                 setMode('setup');
               }}
-              className="quest-card-interactive p-5 text-left flex flex-col justify-between gap-4 cursor-pointer"
-              style={{ borderColor: isWon ? '#86EFAC' : game.borderColor }}
+              className="group rounded-2xl overflow-hidden bg-white border-2 shadow-[0_6px_18px_rgba(15,23,42,0.07)] hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(14,116,144,0.18)] transition-all duration-200 text-left flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+              style={{ borderColor: isWon ? '#34D399' : '#CBD5E1' }}
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <MiniGameIconArt gameId={game.id} size={64} />
+              {/* Compact 16:10 3D Game Cover */}
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-900">
+                <MiniGameIconArt
+                  gameId={game.id}
+                  fill
+                  className="transition-transform duration-300 group-hover:scale-105"
+                />
+
+                {/* Status / XP Corner Tag */}
+                <div className="absolute top-2 right-2">
                   {isWon ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-300">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600/95 text-white text-[11px] font-extrabold shadow-sm">
+                      <CheckCircle2 className="w-3 h-3" />
                       Đã thắng
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 text-xs font-extrabold border border-amber-200">
-                      <Sparkles className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950/75 text-amber-300 text-[11px] font-extrabold shadow-sm tabular-nums">
+                      <Sparkles className="w-3 h-3" />
                       +45 XP
                     </span>
                   )}
                 </div>
+              </div>
 
-                <div>
-                  <p
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: game.accentColor }}
-                  >
-                    {game.titleEn}
-                  </p>
-                  <h2 className="font-display text-lg font-extrabold text-slate-900 leading-snug">
+              {/* Compact Vietnamese Card Body */}
+              <div className="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-white">
+                <div className="space-y-1">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
                     {game.titleVi}
                   </h2>
-                  <p className="text-xs font-semibold text-slate-600 mt-1 line-clamp-2">
+                  <p className="text-xs font-semibold text-slate-600 leading-snug line-clamp-2">
                     {game.taglineVi}
                   </p>
                 </div>
-              </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold">
-                <span className="text-slate-500">
-                  {game.engineType === 'memory-cards'
-                    ? '6–10 cặp thẻ'
-                    : `${game.defaultRounds} thử thách`}
-                </span>
-                <span
-                  className="inline-flex items-center gap-1"
-                  style={{ color: game.accentColor }}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  Chọn & Chơi
-                </span>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-extrabold">
+                  <span className="text-slate-500 text-xs tabular-nums">
+                    {game.engineType === 'memory-cards'
+                      ? '6–10 cặp thẻ'
+                      : `${game.defaultRounds} thử thách`}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform whitespace-nowrap"
+                    style={{ color: game.accentColor }}
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    Chọn &amp; Chơi
+                  </span>
+                </div>
               </div>
             </button>
           );

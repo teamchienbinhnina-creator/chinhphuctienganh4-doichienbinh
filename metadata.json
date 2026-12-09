@@ -1,6 +1,8 @@
 {
-  "name": "English Quest 4 – Hành Trình Chinh Phục Tiếng Anh",
-  "description": "Website game hóa ôn tập học kỳ I môn Tiếng Anh lớp 4 theo chương trình Global Success – Đội Chiến Binh.",
+  "name": "Tiếng Anh Lớp 4 – Ôn Thi Học Kỳ I | Global Success",
+  "description": "Ôn tập học kỳ I môn Tiếng Anh lớp 4 Global Success: trọn bộ 25 phần đề cương, 10 Unit SGK, luyện đề mở rộng, 10 góc thực hành và 8 trò chơi học tập.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

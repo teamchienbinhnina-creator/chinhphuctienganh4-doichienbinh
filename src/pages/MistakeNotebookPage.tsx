@@ -1,5 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Play, RotateCcw, Sparkles, Target } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
@@ -22,10 +30,37 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     [progress.mistakes]
   );
 
-  const unresolvedIds = useMemo(
-    () => allMistakes.filter((m) => !m.resolved).map((m) => m.questionId),
+  const unresolvedMistakes = useMemo(
+    () => allMistakes.filter((m) => !m.resolved),
     [allMistakes]
   );
+
+  const unresolvedIds = useMemo(
+    () => unresolvedMistakes.map((m) => m.questionId),
+    [unresolvedMistakes]
+  );
+
+  const resolvedCount = allMistakes.length - unresolvedMistakes.length;
+  const resolvedPercent =
+    allMistakes.length > 0 ? Math.round((resolvedCount / allMistakes.length) * 100) : 100;
+
+  // Identify the unit with the most unresolved mistakes
+  const focusUnit = useMemo(() => {
+    if (unresolvedMistakes.length === 0) return null;
+    const counts: Record<string, number> = {};
+    unresolvedMistakes.forEach((m) => {
+      counts[m.unitId] = (counts[m.unitId] || 0) + 1;
+    });
+    const topEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    if (!topEntry) return null;
+    const [unitId, count] = topEntry;
+    const unitMeta = UNITS_DATA.find((u) => u.id === unitId);
+    return {
+      unitId,
+      count,
+      label: unitMeta ? `Unit ${unitMeta.number}: ${unitMeta.title}` : 'Review & Tổng hợp',
+    };
+  }, [unresolvedMistakes]);
 
   const filtered = useMemo(() => {
     return allMistakes.filter((m) => {
@@ -36,6 +71,17 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     });
   }, [allMistakes, statusFilter, unitFilter]);
 
+  const filteredIds = useMemo(() => filtered.map((m) => m.questionId), [filtered]);
+  const selectedUnitMeta = useMemo(
+    () => UNITS_DATA.find((u) => u.id === unitFilter),
+    [unitFilter]
+  );
+
+  const hasReviewMistakes = useMemo(
+    () => allMistakes.some((m) => m.unitId === 'review'),
+    [allMistakes]
+  );
+
   const launchMistakePractice = (ids: string[], label: string) => {
     if (ids.length === 0) return;
     soundService.playClick();
@@ -43,7 +89,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
       page: 'practice',
       sessionKey: `mistakes-${Date.now()}`,
       title: `Ôn lại câu sai: ${label}`,
-      subtitle: 'Sửa đúng câu sai nhận thêm +5 XP mỗi câu!',
+      subtitle: 'Làm đúng lại câu sai để chuyển sang Đã khắc phục và nhận +5 XP mỗi câu!',
       sourceMode: 'MISTAKES',
       questionIds: ids,
       forceRestart: true,
@@ -51,59 +97,109 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     });
   };
 
+  const primaryIds =
+    unitFilter !== 'all' && filteredIds.length > 0 ? filteredIds : unresolvedIds;
+  const primaryLabel =
+    unitFilter !== 'all' && filteredIds.length > 0
+      ? selectedUnitMeta
+        ? `Unit ${selectedUnitMeta.number}`
+        : 'Review & Tổng hợp'
+      : 'Tất cả câu cần ôn';
+
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+    <div className="max-w-7xl mx-auto space-y-4">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
           <button
             type="button"
             onClick={() => {
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Quay lại Thế giới
+            Quay lại Trang chủ
           </button>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            Sổ Tay Câu Sai – Mistake Notebook
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
+            Sổ Tay Câu Sai
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Mỗi câu làm sai được lưu tự động kèm lời giải. Khi làm đúng lại, trạng thái sẽ chuyển sang Đã khắc phục nhưng vẫn lưu lịch sử.
+          <p className="text-xs sm:text-sm text-slate-600 font-semibold">
+            Tự động lưu các câu làm sai kèm đáp án và lời giải để em ôn tập trung đúng chỗ hổng.
           </p>
         </div>
 
-        {unresolvedIds.length > 0 && (
+        {primaryIds.length > 0 && (
           <button
             type="button"
-            onClick={() => launchMistakePractice(unresolvedIds, 'Tất cả câu chưa khắc phục')}
-            className="btn-3d btn-3d-orange px-6 py-3 text-base whitespace-nowrap"
+            onClick={() => launchMistakePractice(primaryIds, primaryLabel)}
+            className="btn-3d btn-3d-orange px-5 py-2.5 text-sm whitespace-nowrap"
           >
-            <RotateCcw className="w-5 h-5" />
-            Luyện lại {unresolvedIds.length} câu sai
+            <RotateCcw className="w-4 h-4" />
+            {unitFilter !== 'all' && filteredIds.length > 0
+              ? `Luyện lại ${filteredIds.length} câu đang lọc`
+              : `Luyện lại ${unresolvedIds.length} câu cần ôn`}
           </button>
         )}
       </div>
 
-      {/* Filters */}
-      <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Compact 3-Metric Summary Strip */}
+      <div className="bg-white rounded-2xl border-2 border-slate-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x sm:divide-slate-200">
+        <div className="sm:pr-4 flex items-center justify-between sm:block">
+          <div className="text-xs font-bold text-slate-500">Cần ôn lại</div>
+          <div className="text-lg sm:text-xl font-display font-extrabold text-rose-600 tabular-nums">
+            {unresolvedIds.length} câu
+          </div>
+        </div>
+        <div className="sm:px-4 flex items-center justify-between sm:block">
+          <div className="text-xs font-bold text-slate-500">Đã khắc phục</div>
+          <div className="text-lg sm:text-xl font-display font-extrabold text-emerald-600 tabular-nums">
+            {resolvedCount} / {allMistakes.length} câu{' '}
+            <span className="text-xs font-bold text-slate-500">({resolvedPercent}%)</span>
+          </div>
+        </div>
+        <div className="sm:pl-4 flex items-center justify-between sm:block min-w-0">
+          <div className="text-xs font-bold text-slate-500">Unit cần chú ý nhất</div>
+          {focusUnit ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setStatusFilter('unresolved');
+                setUnitFilter(focusUnit.unitId);
+              }}
+              className="text-sm sm:text-base font-extrabold text-[#0284C7] hover:underline truncate max-w-full text-left cursor-pointer"
+              title="Nhấn để lọc nhanh các câu sai của Unit này"
+            >
+              {focusUnit.label} ({focusUnit.count} câu)
+            </button>
+          ) : (
+            <div className="text-sm sm:text-base font-extrabold text-emerald-600">
+              Rất tốt · Chưa có câu cần ôn
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Compact Filter Toolbar */}
+      <div className="bg-white p-2.5 rounded-2xl border-2 border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-1">
           {(
             [
               { id: 'unresolved', label: `Cần ôn lại (${unresolvedIds.length})` },
-              {
-                id: 'resolved',
-                label: `Đã khắc phục (${allMistakes.length - unresolvedIds.length})`,
-              },
+              { id: 'resolved', label: `Đã khắc phục (${resolvedCount})` },
               { id: 'all', label: `Tất cả (${allMistakes.length})` },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => setStatusFilter(t.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${
+              onClick={() => {
+                soundService.playClick();
+                setStatusFilter(t.id);
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
                 statusFilter === t.id
                   ? 'bg-[#0284C7] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
@@ -114,45 +210,88 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           ))}
         </div>
 
-        <select
-          value={unitFilter}
-          onChange={(e) => setUnitFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-xl border-2 border-slate-200 text-sm font-bold text-slate-700 bg-white"
-          aria-label="Lọc theo Unit"
-        >
-          <option value="all">Tất cả 10 Unit</option>
-          {UNITS_DATA.map((u) => (
-            <option key={u.id} value={u.id}>
-              Unit {u.number}: {u.title}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={unitFilter}
+            onChange={(e) => {
+              soundService.playClick();
+              setUnitFilter(e.target.value);
+            }}
+            className="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 bg-white cursor-pointer"
+            aria-label="Lọc theo Unit"
+          >
+            <option value="all">Tất cả Unit</option>
+            {UNITS_DATA.map((u) => (
+              <option key={u.id} value={u.id}>
+                Unit {u.number}: {u.title}
+              </option>
+            ))}
+            {(hasReviewMistakes || unitFilter === 'review') && (
+              <option value="review">Review & Tổng hợp</option>
+            )}
+          </select>
+
+          {filteredIds.length > 0 && statusFilter !== 'unresolved' && unitFilter === 'all' && (
+            <button
+              type="button"
+              onClick={() =>
+                launchMistakePractice(
+                  filteredIds,
+                  statusFilter === 'resolved' ? 'Ôn lại câu đã khắc phục' : 'Tất cả câu trong sổ'
+                )
+              }
+              className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-[#0284C7] hover:bg-sky-100 cursor-pointer whitespace-nowrap"
+            >
+              Luyện {filteredIds.length} câu đang xem
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Empty State */}
+      {/* Empty State or Compact 2-Column Mistake Cards */}
       {filtered.length === 0 ? (
-        <div className="quest-card p-10 text-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-            <Sparkles className="w-9 h-9" />
+        <div className="quest-card p-8 text-center space-y-3.5">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <Sparkles className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-display font-extrabold text-slate-900">
+          <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900">
             {allMistakes.length === 0
               ? 'Chưa có câu sai nào được ghi nhận!'
               : 'Không có câu sai nào trong bộ lọc này!'}
           </h2>
-          <p className="text-sm text-slate-600 font-medium max-w-md mx-auto">
-            Hãy bắt đầu luyện tập Đề cương 25 Part. Bất kỳ câu nào bạn cần ôn lại sẽ xuất hiện gọn gàng tại đây.
+          <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto">
+            {allMistakes.length === 0
+              ? 'Hãy bắt đầu làm Đề cương 25 Phần hoặc Luyện đề mở rộng. Câu nào cần ôn lại sẽ tự động lưu gọn tại đây.'
+              : 'Thử chuyển sang mục Tất cả hoặc chọn Unit khác để xem lịch sử câu đã khắc phục.'}
           </p>
-          <button
-            type="button"
-            onClick={() => onNavigate({ page: 'official-review' })}
-            className="btn-3d btn-3d-sky px-6 py-3"
-          >
-            Mở Đề cương 25 Part
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {allMistakes.length > 0 && (unitFilter !== 'all' || statusFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setStatusFilter('all');
+                  setUnitFilter('all');
+                }}
+                className="btn-3d btn-3d-surface px-4 py-2 text-sm"
+              >
+                Xem tất cả ({allMistakes.length} câu)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'official-review' });
+              }}
+              className="btn-3d btn-3d-sky px-5 py-2.5 text-sm"
+            >
+              Mở Đề cương 25 Phần
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {filtered.map((m) => {
             const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
@@ -160,83 +299,104 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4);
 
             return (
-              <div key={m.questionId} className="quest-card p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                  <div className="text-slate-500">
-                    <span>
-                      {q.sourceType === 'OFFICIAL_OUTLINE'
-                        ? `Đề cương · Part ${m.partNumber}`
-                        : q.id.startsWith('sim-')
-                          ? `Mô phỏng · Interactive Lab`
-                          : `Mở rộng SGK · Level ${q.difficulty}`}
+              <div
+                key={m.questionId}
+                className="quest-card p-4 flex flex-col justify-between gap-2.5"
+              >
+                <div className="space-y-2.5">
+                  {/* Quiet Metadata + Explicit Status */}
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                    <div className="text-slate-500 truncate">
+                      <span>
+                        {q.sourceType === 'OFFICIAL_OUTLINE'
+                          ? `Đề cương · Phần ${m.partNumber}`
+                          : q.id.startsWith('sim-')
+                            ? 'Góc thực hành'
+                            : `Mở rộng SGK · Mức ${q.difficulty}`}
+                      </span>
+                      <span aria-hidden="true" className="mx-1.5">·</span>
+                      <span>{unit ? `Unit ${unit.number}` : 'Review'}</span>
+                      <span aria-hidden="true" className="mx-1.5">·</span>
+                      <span className="tabular-nums">Sai {m.mistakeCount} lần</span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
+                        m.resolved ? 'text-emerald-600' : 'text-rose-600'
+                      }`}
+                    >
+                      {m.resolved ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5" />
+                      )}
+                      {m.resolved ? 'Đã khắc phục' : 'Cần ôn lại'}
                     </span>
-                    <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span>{unit ? `Unit ${unit.number} (${unit.title})` : 'Review SGK'}</span>
-                    <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span>Số lần sai: {m.mistakeCount}</span>
                   </div>
-                  <span
-                    className={`flex items-center gap-1 ${
-                      m.resolved ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    {m.resolved && <CheckCircle2 className="w-4 h-4" />}
-                    {m.resolved ? 'Đã khắc phục' : 'Cần ôn lại'}
-                  </span>
+
+                  {/* Question Text */}
+                  <div className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+                    {q.questionText}
+                  </div>
+
+                  {/* Compact Side-by-Side Answer Comparison */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200">
+                      <span className="font-bold text-slate-600">Em chọn: </span>
+                      <span className="font-extrabold text-rose-700 break-words">
+                        {m.lastStudentAnswer}
+                      </span>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="font-bold text-slate-600">Đáp án: </span>
+                      <span className="font-extrabold text-emerald-700 break-words">
+                        {m.correctAnswerDisplay}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Concise Explanation */}
+                  <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                    {q.explanationVi}
+                  </p>
                 </div>
 
-                <div className="text-lg font-bold text-slate-900">{q.questionText}</div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
-                    <span className="font-bold text-slate-600">Trả lời gần nhất: </span>
-                    <span className="font-extrabold text-rose-700">{m.lastStudentAnswer}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                    <span className="font-bold text-slate-600">Đáp án đúng: </span>
-                    <span className="font-extrabold text-emerald-700">{m.correctAnswerDisplay}</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <p className="text-sm font-semibold text-slate-600 flex-1">{q.explanationVi}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {similarQuestions.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          onNavigate({
-                            page: 'practice',
-                            sessionKey: `similar-${m.questionId}-${Date.now()}`,
-                            title: `Luyện câu tương tự (${unit ? `Unit ${unit.number}` : 'SGK'})`,
-                            subtitle: `${similarQuestions.length} câu SGK Mở rộng củng cố cùng chủ điểm`,
-                            sourceMode: 'EXTENDED',
-                            questionIds: similarQuestions.map((sq) => sq.id),
-                            forceRestart: true,
-                            returnTo: 'mistakes',
-                          });
-                        }}
-                        className="btn-3d btn-3d-purple px-4 py-2 text-xs whitespace-nowrap"
-                      >
-                        <Target className="w-3.5 h-3.5" />
-                        Luyện {similarQuestions.length} câu tương tự
-                      </button>
-                    )}
+                {/* Compact Action Row */}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                  {similarQuestions.length > 0 && (
                     <button
                       type="button"
-                      onClick={() =>
-                        launchMistakePractice(
-                          [m.questionId],
-                          q.sourceType === 'OFFICIAL_OUTLINE' ? `Part ${m.partNumber}` : 'Mở rộng SGK'
-                        )
-                      }
-                      className="btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
+                      onClick={() => {
+                        soundService.playClick();
+                        onNavigate({
+                          page: 'practice',
+                          sessionKey: `similar-${m.questionId}-${Date.now()}`,
+                          title: `Luyện câu tương tự (${unit ? `Unit ${unit.number}` : 'SGK'})`,
+                          subtitle: `${similarQuestions.length} câu Mở rộng SGK củng cố cùng chủ điểm`,
+                          sourceMode: 'EXTENDED',
+                          questionIds: similarQuestions.map((sq) => sq.id),
+                          forceRestart: true,
+                          returnTo: 'mistakes',
+                        });
+                      }}
+                      className="btn-3d btn-3d-purple px-3 py-1.5 text-xs whitespace-nowrap"
                     >
-                      <Play className="w-3.5 h-3.5" />
-                      Luyện lại câu này
+                      <Target className="w-3.5 h-3.5" />
+                      {similarQuestions.length} câu tương tự
                     </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchMistakePractice(
+                        [m.questionId],
+                        q.sourceType === 'OFFICIAL_OUTLINE' ? `Phần ${m.partNumber}` : 'Mở rộng SGK'
+                      )
+                    }
+                    className="btn-3d btn-3d-sky px-3.5 py-1.5 text-xs whitespace-nowrap"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    Luyện lại câu này
+                  </button>
                 </div>
               </div>
             );

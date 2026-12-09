@@ -58,6 +58,10 @@ export function normalizeForContentComparison(input: string): string {
     .trim();
 }
 
+export function containsDigitOrNumericTime(input: string): boolean {
+  return /\d/.test(input) || /:/.test(input);
+}
+
 export function joinWordTokens(tokens: string[]): string {
   let result = '';
   for (const token of tokens) {
@@ -104,9 +108,11 @@ export function hasValidAnswer(question: QuestionItem, answer: unknown): boolean
       return question.blanks.every((b) => typeof map[b.id] === 'string' && map[b.id].trim().length > 0);
     }
 
+    case 'ClockReading':
+      return typeof answer === 'string' && answer.trim().length > 0 && !containsDigitOrNumericTime(answer);
+
     case 'FillBlank':
     case 'Translation':
-    case 'ClockReading':
     case 'ImageCompletion':
     case 'ReadingComprehension':
     case 'WordBankCompletion':
@@ -297,9 +303,34 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
       };
     }
 
+    case 'ClockReading': {
+      const raw = normalizeApostrophesAndSpaces(String(answer || ''));
+      const englishAccepted = (question.acceptedAnswers || []).filter(
+        (acc) => !containsDigitOrNumericTime(acc)
+      );
+      const fallbackDisplay = englishAccepted[0] || (question.acceptedAnswers || [])[0] || '';
+      if (!raw || containsDigitOrNumericTime(raw)) {
+        return {
+          isCorrect: false,
+          scoreRatio: 0,
+          studentDisplay: raw || '(Trống)',
+          correctDisplay: fallbackDisplay,
+        };
+      }
+      const normStudent = normalizeForContentComparison(raw);
+      const isCorrect = englishAccepted.some(
+        (acc) => normalizeForContentComparison(acc) === normStudent
+      );
+      return {
+        isCorrect,
+        scoreRatio: isCorrect ? 1 : 0,
+        studentDisplay: raw,
+        correctDisplay: fallbackDisplay,
+      };
+    }
+
     case 'ImageCompletion':
     case 'Translation':
-    case 'ClockReading':
     case 'ListeningDictation': {
       const raw = normalizeApostrophesAndSpaces(String(answer || ''));
       const normStudent = normalizeForContentComparison(raw);

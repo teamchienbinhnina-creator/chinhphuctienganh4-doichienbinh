@@ -1,8 +1,9 @@
 import React from 'react';
-import { BookOpen, CheckCircle2, Gamepad2, Play, Sparkles, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, Gamepad2, Play, Target } from 'lucide-react';
 import type { DifficultyLevel } from '../types/curriculum';
 import { UNITS_DATA } from '../data/units';
 import { GAME_SKILL_OPTIONS, type GameFilterConfig, type GameSkillFilter } from './gamePool';
+import { soundService } from '../services/soundService';
 
 interface GameSetupPanelProps {
   titleVi: string;
@@ -18,6 +19,10 @@ interface GameSetupPanelProps {
   showSkillFilter: boolean;
   availableCountLabel: string;
   artSlot: React.ReactNode;
+  bannerImageSrc?: string;
+  bannerAlt?: string;
+  arenaLabelVi?: string;
+  recommendedUnits?: string[];
   startButtonLabel?: string;
   onStart: () => void;
   onBack: () => void;
@@ -37,209 +42,291 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
   showSkillFilter,
   availableCountLabel,
   artSlot,
+  bannerImageSrc,
+  bannerAlt,
+  arenaLabelVi,
+  recommendedUnits,
   startButtonLabel = 'Bắt đầu chơi ngay!',
   onStart,
   onBack,
 }) => {
   const difficultyOptions: Array<{ value: 'all' | DifficultyLevel; label: string }> = [
-    { value: 'all', label: 'Tất cả độ khó' },
-    { value: 1, label: 'Level 1 · Cơ bản' },
-    { value: 2, label: 'Level 2 · Thông hiểu' },
-    { value: 3, label: 'Level 3 · Vận dụng' },
+    { value: 'all', label: 'Tất cả' },
+    { value: 1, label: 'Mức 1 · Dễ' },
+    { value: 2, label: 'Mức 2 · Vừa' },
+    { value: 3, label: 'Mức 3 · Khó' },
   ];
 
+  const selectedUnitMeta = UNITS_DATA.find((u) => u.id === filter.unitId);
+  const hasBanner = Boolean(bannerImageSrc);
+  const recommendedSet = React.useMemo(() => {
+    if (!recommendedUnits || recommendedUnits.length === 0 || recommendedUnits.length >= UNITS_DATA.length) {
+      return new Set<string>();
+    }
+    return new Set(recommendedUnits);
+  }, [recommendedUnits]);
+  const recommendedSummaryVi = React.useMemo(() => {
+    if (recommendedSet.size === 0) return '';
+    return UNITS_DATA.filter((u) => recommendedSet.has(u.id))
+      .map((u) => `U${u.number}`)
+      .join(', ');
+  }, [recommendedSet]);
+
   return (
-    <div className="space-y-5 animate-scene-enter">
-      {/* Top Hero Banner */}
+    <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* Compact Header Strip (with optional 3D Arena scenic backdrop) */}
       <div
-        className="quest-card p-5 sm:p-6 relative overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${accentColor}16 0%, #FFFFFF 55%, #F8FAFC 100%)`,
-          borderColor: `${accentColor}55`,
-        }}
+        className="quest-card p-4 sm:p-5 relative overflow-hidden"
+        style={
+          hasBanner
+            ? { borderColor: `${accentColor}88` }
+            : {
+                background: `linear-gradient(135deg, ${accentColor}14 0%, #FFFFFF 55%, #F8FAFC 100%)`,
+                borderColor: `${accentColor}44`,
+              }
+        }
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        {bannerImageSrc && (
+          <>
+            <img
+              src={bannerImageSrc}
+              alt={bannerAlt || titleVi}
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover object-center select-none"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/72 to-slate-950/60"
+              aria-hidden="true"
+            />
+          </>
+        )}
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
             {artSlot}
-            <div>
-              <p
-                className="text-xs font-extrabold uppercase tracking-wider"
-                style={{ color: accentColor }}
+            <div className="min-w-0">
+              <div
+                className="text-xs font-extrabold truncate"
+                style={{ color: hasBanner ? '#FDE68A' : accentColor }}
               >
-                {titleEn}
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                {arenaLabelVi ? `${arenaLabelVi} · ${titleEn}` : titleEn}
+              </div>
+              <h2
+                className={`font-display text-xl sm:text-2xl font-extrabold leading-tight truncate ${
+                  hasBanner ? 'text-white' : 'text-slate-900'
+                }`}
+              >
                 {titleVi}
               </h2>
-              <p className="text-sm font-semibold text-slate-600 mt-1">{taglineVi}</p>
+              <p
+                className={`text-xs sm:text-sm font-semibold mt-0.5 line-clamp-1 ${
+                  hasBanner ? 'text-slate-200' : 'text-slate-600'
+                }`}
+              >
+                {taglineVi}
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onBack}
-            className="btn-3d btn-3d-surface px-4 py-2 text-sm shrink-0"
+            className="btn-3d btn-3d-surface px-3.5 py-2 text-xs sm:text-sm shrink-0 whitespace-nowrap"
           >
-            ← Quay lại
+            <ArrowLeft className="w-4 h-4" />
+            Quay lại
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Filter Selection */}
-        <div className="lg:col-span-7 quest-card p-5 sm:p-6 space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-xl font-extrabold text-slate-900 flex items-center gap-2">
-              <Gamepad2 className="w-5 h-5 text-sky-600" />
-              Chọn nội dung học trước khi chơi
-            </h3>
-            <span className="text-xs font-extrabold px-3 py-1 rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
-              {availableCountLabel}
-            </span>
-          </div>
+      {/* Balanced 1-Screen Two-Column Setup */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left: Compact Filter Controls + Launch CTA */}
+        <div className="lg:col-span-7 quest-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <Gamepad2 className="w-5 h-5 text-sky-600" />
+                Chọn nội dung ôn tập
+              </h3>
+              <span className="text-xs font-extrabold text-[#0284C7] tabular-nums">
+                {availableCountLabel}
+              </span>
+            </div>
 
-          {/* Unit Picker */}
-          <div className="space-y-2">
-            <label className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              1. Chọn Unit (SGK Tiếng Anh 4 HK1)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onChangeFilter({ ...filter, unitId: 'all' })}
-                className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-all cursor-pointer ${
-                  filter.unitId === 'all'
-                    ? 'bg-sky-500 text-white border-sky-600 shadow-sm'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
-                }`}
-              >
-                Tất cả Unit 1–10
-              </button>
-              {UNITS_DATA.map((u) => (
+            {/* Compact Single-Row Unit Picker */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-600">
+                <span>
+                  1. Phạm vi Unit
+                  {recommendedSummaryVi && (
+                    <span className="font-bold text-[#0284C7] ml-1.5 tabular-nums">
+                      · Gợi ý: {recommendedSummaryVi}
+                    </span>
+                  )}
+                </span>
+                <span className="font-bold text-slate-500 truncate">
+                  {selectedUnitMeta
+                    ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
+                    : 'Toàn bộ Unit 1–10'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 <button
-                  key={u.id}
                   type="button"
-                  onClick={() => onChangeFilter({ ...filter, unitId: u.id })}
-                  className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-all cursor-pointer ${
-                    filter.unitId === u.id
-                      ? 'text-white shadow-sm'
+                  onClick={() => {
+                    soundService.playClick();
+                    onChangeFilter({ ...filter, unitId: 'all' });
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer whitespace-nowrap ${
+                    filter.unitId === 'all'
+                      ? 'bg-[#0284C7] text-white border-[#0369A1] shadow-sm'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
                   }`}
-                  style={
-                    filter.unitId === u.id
-                      ? { backgroundColor: u.accentColor, borderColor: u.accentColor }
-                      : undefined
-                  }
                 >
-                  Unit {u.number}
+                  Tất cả
                 </button>
-              ))}
+                {UNITS_DATA.map((u) => {
+                  const isRecommended = recommendedSet.has(u.id);
+                  const isSelected = filter.unitId === u.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      title={
+                        isRecommended
+                          ? `Unit ${u.number}: ${u.title} (Trọng tâm của thử thách này)`
+                          : `Unit ${u.number}: ${u.title}`
+                      }
+                      onClick={() => {
+                        soundService.playClick();
+                        onChangeFilter({ ...filter, unitId: u.id });
+                      }}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer whitespace-nowrap tabular-nums ${
+                        isSelected
+                          ? 'text-white shadow-sm'
+                          : isRecommended
+                            ? 'bg-sky-50 text-sky-900 border-sky-300 hover:border-sky-500'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300'
+                      }`}
+                      style={
+                        isSelected
+                          ? { backgroundColor: u.accentColor, borderColor: u.accentColor }
+                          : undefined
+                      }
+                    >
+                      U{u.number}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          {/* Skill / Question Type Picker */}
-          {showSkillFilter && (
-            <div className="space-y-2">
-              <label className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                2. Chọn dạng bài / kỹ năng
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {GAME_SKILL_OPTIONS.map((opt) => (
+            {/* Skill Picker (when supported) */}
+            {showSkillFilter && (
+              <div className="space-y-1.5">
+                <div className="text-xs font-extrabold text-slate-600">
+                  2. Dạng bài / kỹ năng
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {GAME_SKILL_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        onChangeFilter({ ...filter, skill: opt.id as GameSkillFilter });
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer whitespace-nowrap ${
+                        filter.skill === opt.id
+                          ? 'bg-violet-600 text-white border-violet-700 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-violet-300'
+                      }`}
+                    >
+                      {opt.labelVi}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Difficulty Picker */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-extrabold text-slate-600">
+                {showSkillFilter ? '3.' : '2.'} Độ khó
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {difficultyOptions.map((opt) => (
                   <button
-                    key={opt.id}
+                    key={String(opt.value)}
                     type="button"
-                    onClick={() =>
-                      onChangeFilter({ ...filter, skill: opt.id as GameSkillFilter })
-                    }
-                    className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-all cursor-pointer ${
-                      filter.skill === opt.id
-                        ? 'bg-violet-600 text-white border-violet-700 shadow-sm'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-violet-300'
+                    onClick={() => {
+                      soundService.playClick();
+                      onChangeFilter({ ...filter, difficulty: opt.value });
+                    }}
+                    className={`px-2.5 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer whitespace-nowrap ${
+                      filter.difficulty === opt.value
+                        ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'
                     }`}
                   >
-                    {opt.labelVi}
+                    {opt.label}
                   </button>
                 ))}
               </div>
             </div>
-          )}
+          </div>
 
-          {/* Difficulty Picker */}
-          <div className="space-y-2">
-            <label className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              {showSkillFilter ? '3.' : '2.'} Chọn độ khó
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {difficultyOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  type="button"
-                  onClick={() => onChangeFilter({ ...filter, difficulty: opt.value })}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
-                    filter.difficulty === opt.value
-                      ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+          <button
+            type="button"
+            onClick={onStart}
+            className="btn-3d btn-3d-green w-full py-3 text-base"
+          >
+            <Play className="w-5 h-5 fill-current" />
+            {startButtonLabel}
+          </button>
+        </div>
+
+        {/* Right: Concise Objective & Rules */}
+        <div className="lg:col-span-5 quest-card p-4 sm:p-5 bg-slate-50/75 flex flex-col justify-between gap-3.5">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <h4 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+                <Target className="w-4 h-4 text-emerald-600" />
+                Mục tiêu chiến thắng
+              </h4>
+              <p className="text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl p-3 leading-snug">
+                {objectiveVi}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-sky-600" />
+                Cách chơi & Luật tính điểm
+              </h4>
+              <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
+                {instructionsVi}
+              </p>
+              <ul className="space-y-1.5 pt-0.5">
+                {rulesVi.slice(0, 3).map((rule, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-slate-700 leading-snug"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onStart}
-              className="btn-3d btn-3d-green w-full py-3.5 text-lg"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              {startButtonLabel}
-            </button>
-          </div>
-        </div>
-
-        {/* Right: Rules, Objective & Instructions */}
-        <div className="lg:col-span-5 quest-card p-5 sm:p-6 space-y-4 bg-slate-50/70">
-          <div className="space-y-1.5">
-            <h4 className="font-display text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Target className="w-5 h-5 text-emerald-600" />
-              Mục tiêu chiến thắng
-            </h4>
-            <p className="text-sm font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-              {objectiveVi}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <h4 className="font-display text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-sky-600" />
-              Hướng dẫn cách chơi
-            </h4>
-            <p className="text-sm font-semibold text-slate-700 leading-relaxed">
-              {instructionsVi}
-            </p>
-            {controlsVi && (
-              <p className="text-xs font-extrabold text-slate-500">
-                Điều khiển: <span className="text-slate-800">{controlsVi}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-display text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" />
-              Luật chơi
-            </h4>
-            <ul className="space-y-2">
-              {rulesVi.map((rule, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-sm font-semibold text-slate-700">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>{rule}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {controlsVi && (
+            <div className="pt-2.5 border-t border-slate-200 text-xs font-semibold text-slate-500">
+              <strong className="text-slate-700">Thao tác:</strong> {controlsVi}
+            </div>
+          )}
         </div>
       </div>
     </div>

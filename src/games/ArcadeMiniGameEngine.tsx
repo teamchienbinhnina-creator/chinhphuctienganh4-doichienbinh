@@ -125,7 +125,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
     setEliminatedIds([]);
   }, [awardBonusOnce, correctCount, index, meta.id, meta.titleEn, totalRounds]);
 
-  const handleUseLifeline = () => {
+  const handleUseLifeline = useCallback(() => {
     if (!currentRound || lifelinesLeft <= 0 || selectedOptionId !== null) return;
     const wrongOpts = currentRound.options.filter(
       (o) => !o.isCorrect && !eliminatedIds.includes(o.id)
@@ -135,16 +135,43 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
     const toRemove = wrongOpts.slice(0, Math.min(2, wrongOpts.length - 1)).map((o) => o.id);
     setEliminatedIds(toRemove);
     setLifelinesLeft((l) => l - 1);
-  };
+  }, [currentRound, eliminatedIds, lifelinesLeft, selectedOptionId]);
 
-  // Keyboard shortcuts: 1-4 to pick answer, Enter for next
+  // Keyboard shortcuts: 1-4 or A-D to pick answer, H for 50/50, R to replay audio, Enter/Space for next
   useEffect(() => {
     if (finished || !currentRound) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+
+      const upper = e.key.toUpperCase();
+      if (upper === 'R') {
+        e.preventDefault();
+        soundService.speakEnglish(currentRound.audioScript || currentRound.prompt);
+        return;
+      }
+
       if (selectedOptionId === null) {
-        const keyMap: Record<string, number> = { '1': 0, '2': 1, '3': 2, '4': 3 };
-        const idx = keyMap[e.key];
-        if (idx !== undefined && currentRound.options[idx]) {
+        if (upper === 'H' && lifelinesLeft > 0 && currentRound.options.length > 2) {
+          e.preventDefault();
+          handleUseLifeline();
+          return;
+        }
+        const keyMap: Record<string, number> = {
+          '1': 0,
+          '2': 1,
+          '3': 2,
+          '4': 3,
+          A: 0,
+          B: 1,
+          C: 2,
+          D: 3,
+        };
+        const idx = keyMap[upper];
+        if (idx !== undefined && currentRound.options[idx] && !eliminatedIds.includes(currentRound.options[idx].id)) {
           e.preventDefault();
           handleSelectOption(currentRound.options[idx]);
         }
@@ -155,7 +182,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentRound, finished, handleNext, handleSelectOption, selectedOptionId]);
+  }, [currentRound, eliminatedIds, finished, handleNext, handleSelectOption, handleUseLifeline, lifelinesLeft, selectedOptionId]);
 
   if (!currentRound && !finished) {
     return (
@@ -430,7 +457,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
               🎈 Bầu Trời Bóng Bay · Đã bắn trúng: {correctCount}/{totalRounds}
             </div>
             <div className="text-xs font-extrabold text-cyan-800 bg-white/80 px-3 py-1 rounded-xl border border-cyan-200">
-              Chạm quả bóng đáp án đúng (hoặc phím 1–4)
+              Chạm quả bóng đáp án đúng (phím 1–4 hoặc A–D)
             </div>
           </div>
         );
@@ -471,7 +498,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
               title="Loại bỏ 2 phương án sai"
             >
               <Lightbulb className="w-4 h-4 text-violet-600" />
-              50/50 ({lifelinesLeft})
+              50/50 ({lifelinesLeft}) [H]
             </button>
           )}
           <button
@@ -630,6 +657,13 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
           </div>
         )}
 
+        {selectedOptionId === null && (
+          <p className="text-xs text-slate-500 font-medium">
+            Mẹo bàn phím: Nhấn phím 1–{currentRound.options.length} hoặc A–D để chọn nhanh, R nghe câu hỏi
+            {lifelinesLeft > 0 && currentRound.options.length > 2 ? ', H dùng trợ giúp 50/50' : ''}.
+          </p>
+        )}
+
         {/* Immediate Right/Wrong Feedback & Always-Allow-Next */}
         {selectedOptionId !== null && (
           <div
@@ -670,6 +704,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                 className="btn-3d btn-3d-sky px-5 py-2.5 text-sm shrink-0"
               >
                 {index + 1 >= totalRounds ? 'Xem tổng kết' : 'Câu tiếp theo'}
+                <span className="hidden sm:inline text-xs opacity-80 font-bold">[Enter]</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

@@ -123,8 +123,12 @@ export const ClockSVG: React.FC<ClockSVGProps> = ({
           viewBox="0 0 220 220"
           role={interactive ? 'slider' : 'img'}
           tabIndex={interactive && !disabled ? 0 : undefined}
-          aria-label={`Đồng hồ kim đang chỉ ${displayHour}:${String(displayMinute).padStart(2, '0')}. Dùng mũi tên Lên/Xuống chỉnh giờ, Trái/Phải chỉnh phút.`}
-          aria-valuetext={`${displayHour}:${String(displayMinute).padStart(2, '0')}`}
+          aria-label={
+            interactive
+              ? `Đồng hồ kim đang chỉ ${displayHour}:${String(displayMinute).padStart(2, '0')}. Dùng mũi tên Lên/Xuống chỉnh giờ, Trái/Phải chỉnh phút.`
+              : 'Đồng hồ kim để em xem giờ'
+          }
+          aria-valuetext={interactive ? `${displayHour}:${String(displayMinute).padStart(2, '0')}` : undefined}
           onKeyDown={handleKeyDown}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

@@ -82,20 +82,36 @@ export const SentenceTrainSim: React.FC = () => {
     }
   };
 
-  // Keyboard support: 1..9 selects available carriage by visible index, Backspace pops last, Enter checks
+  // Keyboard support: 1..9 (0 for #10) selects carriage, Backspace pops last, Escape resets, Enter checks/advances
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!currentQ) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === 'Backspace') {
+      if (!currentQ || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (feedback?.isCorrect) {
+          e.preventDefault();
+          goTo(index + 1);
+          return;
+        }
+        if (selectedIndices.length === tokens.length) {
+          e.preventDefault();
+          handleCheck();
+        }
+        return;
+      }
+      if (e.key === 'Escape' && selectedIndices.length > 0) {
+        e.preventDefault();
+        soundService.playClick();
+        setSelectedIndices([]);
+        setFeedback(null);
+      } else if (e.key === 'Backspace') {
         e.preventDefault();
         handleUndo();
-      } else if (e.key === 'Enter' && selectedIndices.length === tokens.length) {
-        e.preventDefault();
-        handleCheck();
-      } else if (/^[1-9]$/.test(e.key)) {
-        const num = Number(e.key) - 1;
-        if (num < tokens.length && !selectedIndices.includes(num)) {
+      } else if (/^[0-9]$/.test(e.key)) {
+        const num = e.key === '0' ? 9 : Number(e.key) - 1;
+        if (num >= 0 && num < tokens.length && !selectedIndices.includes(num)) {
           e.preventDefault();
           toggleToken(num);
         }
@@ -159,7 +175,7 @@ export const SentenceTrainSim: React.FC = () => {
             <span>
               Chuyến tàu {index + 1} / {pool.length} · Đã ghép đúng {solvedIds.length} câu
             </span>
-            <span className="text-[#7C3AED]">{currentQ.grammarPoint}</span>
+            <span className="text-[#7C3AED]">Level {currentQ.difficulty}</span>
           </div>
 
           <div className="text-base sm:text-lg font-display font-extrabold text-slate-900">
@@ -352,6 +368,9 @@ export const SentenceTrainSim: React.FC = () => {
               <div className="text-xs font-bold">
                 Đáp án chuẩn: <span className="text-emerald-700">{feedback.correctDisplay}</span>
               </div>
+              {currentQ.grammarPoint && (
+                <p className="text-xs font-bold opacity-80">Chủ điểm: {currentQ.grammarPoint}</p>
+              )}
               <p className="text-xs font-semibold">{currentQ.explanationVi}</p>
             </div>
           )}

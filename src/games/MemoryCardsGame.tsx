@@ -69,6 +69,7 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
   const [lastMatchedInfo, setLastMatchedInfo] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [bonusAwarded, setBonusAwarded] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState<number>(0);
 
   useEffect(() => {
     setDeck(buildShuffledDeck(pairs));
@@ -81,6 +82,7 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
     setLastMatchedInfo(null);
     setFinished(false);
     setBonusAwarded(false);
+    setFocusedIndex(0);
   }, [pairs]);
 
   const handleFlip = (card: DeckCard) => {
@@ -143,6 +145,37 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
       }
     }
   };
+
+  // Keyboard navigation across memory grid: Arrow keys move cursor, Enter/Space flips card
+  useEffect(() => {
+    if (finished || deck.length === 0) return;
+    const cols = pairs.length >= 10 ? 5 : 4;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setFocusedIndex((prev) => (prev + 1) % deck.length);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setFocusedIndex((prev) => (prev - 1 + deck.length) % deck.length);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setFocusedIndex((prev) => (prev + cols < deck.length ? prev + cols : prev % cols));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setFocusedIndex((prev) => (prev - cols >= 0 ? prev - cols : deck.length - 1));
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const card = deck[focusedIndex];
+        if (card) {
+          e.preventDefault();
+          handleFlip(card);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (finished) {
     const efficiency = Math.min(100, Math.round((pairs.length / Math.max(1, moves)) * 100));
@@ -283,17 +316,23 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
               : 'grid-cols-3 sm:grid-cols-4'
         }`}
       >
-        {deck.map((card) => {
+        {deck.map((card, cardIdx) => {
           const isMatched = matchedPairIds.includes(card.pairId);
           const isFlipped = flippedIds.includes(card.cardId) || isMatched;
+          const isFocused = focusedIndex === cardIdx;
 
           return (
             <button
               key={card.cardId}
               type="button"
-              onClick={() => handleFlip(card)}
+              onClick={() => {
+                setFocusedIndex(cardIdx);
+                handleFlip(card);
+              }}
               disabled={isMatched}
               className={`min-h-[96px] sm:min-h-[112px] p-2.5 sm:p-3 rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer select-none ${
+                isFocused && !isMatched ? 'ring-4 ring-amber-400 ring-offset-1' : ''
+              } ${
                 isMatched
                   ? 'bg-emerald-50 border-emerald-400 text-emerald-950 scale-[0.98]'
                   : isFlipped
@@ -337,6 +376,9 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
           );
         })}
       </div>
+      <p className="text-xs text-slate-500 font-medium text-center">
+        Mẹo bàn phím: Dùng các phím mũi tên ← ↑ ↓ → để chọn thẻ và nhấn Enter hoặc Space để lật nhanh.
+      </p>
     </div>
   );
 };

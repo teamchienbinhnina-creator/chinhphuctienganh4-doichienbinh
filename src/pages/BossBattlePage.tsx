@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,7 +19,8 @@ import {
   type BossMeta,
   type GameFilterConfig,
 } from '../games/gamePool';
-import { BossSprite, type BossVisualState } from '../games/GameArt';
+import { BossArenaArt, BossSprite, type BossVisualState } from '../games/GameArt';
+import { BOSS_ARENA_IMAGES } from '../data/assets';
 import { GameSetupPanel } from '../games/GameSetupPanel';
 import { QuestionRenderer } from '../question-engine/QuestionRenderer';
 import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-engine/grading';
@@ -35,6 +36,36 @@ interface BossBattlePageProps {
 }
 
 type BattleStage = 'select' | 'setup' | 'battle' | 'summary';
+
+const QUESTION_TYPE_LABELS_VI: Record<string, string> = {
+  MultipleChoice: 'Trắc nghiệm',
+  MultipleAcceptedChoice: 'Trắc nghiệm',
+  TrueFalse: 'Đúng / Sai',
+  ReadingTrueFalse: 'Đọc hiểu Đúng / Sai',
+  ListeningChoice: 'Nghe chọn đáp án',
+  ListeningDictation: 'Nghe chép chính tả',
+  LetterReorder: 'Ghép chữ cái',
+  WordReorder: 'Sắp xếp câu',
+  FillMissingLetters: 'Điền chữ cái',
+  MultipleBlanks: 'Điền nhiều chỗ trống',
+  WordBankCompletion: 'Chọn từ điền câu',
+  WordForm: 'Biến đổi từ loại',
+  ImageCompletion: 'Nhìn tranh điền từ',
+  ImageNumbering: 'Đánh số tranh',
+  ClockReading: 'Đọc giờ đồng hồ',
+  ClockSetting: 'Chỉnh kim đồng hồ',
+  Matching: 'Nối câu tương ứng',
+  ErrorCorrection: 'Tìm & sửa lỗi sai',
+  ReadingComprehension: 'Đọc hiểu',
+  FillBlank: 'Điền từ vào chỗ trống',
+  Translation: 'Dịch câu Tiếng Anh',
+};
+
+function formatUnitLabel(unitId: string): string {
+  if (unitId === 'review') return 'Review SGK';
+  const match = unitId.match(/^unit-(\d+)$/);
+  return match ? `Unit ${match[1]}` : unitId;
+}
 
 export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   initialBossId,
@@ -82,26 +113,23 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     return buildBossQuestions(selectedBoss.id, filter.unitId, filter.difficulty).length;
   }, [filter.difficulty, filter.unitId, selectedBoss]);
 
-  const startBattle = useCallback(
-    (boss: BossMeta, cfg: GameFilterConfig) => {
-      const qs = buildBossQuestions(boss.id, cfg.unitId, cfg.difficulty);
-      setQuestions(qs);
-      setSessionId(`boss-${boss.id}-${Date.now()}`);
-      setCurrentIndex(0);
-      setDraftAnswer(null);
-      setCheckedResult(null);
-      setBossHp(boss.hp);
-      setPlayerShield(100);
-      setCombo(0);
-      setCorrectCount(0);
-      setBossVisual('idle');
-      setBattleLogVi(boss.battleTauntVi);
-      setRewardClaimedNow(false);
-      soundService.playBoost();
-      setStage('battle');
-    },
-    []
-  );
+  const startBattle = useCallback((boss: BossMeta, cfg: GameFilterConfig) => {
+    const qs = buildBossQuestions(boss.id, cfg.unitId, cfg.difficulty);
+    setQuestions(qs);
+    setSessionId(`boss-${boss.id}-${Date.now()}`);
+    setCurrentIndex(0);
+    setDraftAnswer(null);
+    setCheckedResult(null);
+    setBossHp(boss.hp);
+    setPlayerShield(100);
+    setCombo(0);
+    setCorrectCount(0);
+    setBossVisual('idle');
+    setBattleLogVi(boss.battleTauntVi);
+    setRewardClaimedNow(false);
+    soundService.playBoost();
+    setStage('battle');
+  }, []);
 
   const currentQuestion = questions[currentIndex];
   const currentPassage = useMemo(
@@ -131,8 +159,8 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
         nextHp === 0
           ? selectedBoss.victoryLineVi
           : nextCombo >= 3
-            ? `SIÊU ĐÒN COMBO x${nextCombo}! Gây ${totalDmg} sát thương lên ${selectedBoss.nameEn}!`
-            : `Tuyệt vời! Em tung đòn chính xác gây ${totalDmg} sát thương lên ${selectedBoss.nameEn}!`
+            ? `Siêu đòn liên hoàn x${nextCombo}! Gây ${totalDmg} sát thương lên ${selectedBoss.nameVi}!`
+            : `Tuyệt vời! Em tung đòn chính xác gây ${totalDmg} sát thương lên ${selectedBoss.nameVi}!`
       );
       soundService.playHit();
       setTimeout(() => {
@@ -143,7 +171,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
       setPlayerShield((s) => Math.max(20, s - 12));
       setBossVisual('attack');
       setBattleLogVi(
-        `${selectedBoss.nameEn} phản đòn nhẹ vào Khiên! Xem lời giải bên dưới rồi phản công ở câu tiếp theo nhé!`
+        `${selectedBoss.nameVi} phản đòn nhẹ vào Khiên! Xem lời giải bên dưới rồi phản công ở câu tiếp theo nhé!`
       );
       soundService.playBossAttack();
       setTimeout(() => {
@@ -183,7 +211,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
           `boss-win:${selectedBoss.id}`,
           selectedBoss.rewardXp,
           selectedBoss.rewardGold,
-          `Chiến thắng ${selectedBoss.nameEn}!`,
+          `Chiến thắng ${selectedBoss.nameVi}!`,
           selectedBoss.rewardGems
         );
         setRewardClaimedNow(awarded);
@@ -196,6 +224,32 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     setCheckedResult(null);
   }, [awardBonusOnce, bossHp, correctCount, currentIndex, questions.length, selectedBoss]);
 
+  // Global keyboard shortcut: Enter to attack or advance after checking
+  useEffect(() => {
+    if (stage !== 'battle' || !currentQuestion) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== 'Enter') return;
+      const target = e.target as HTMLElement | null;
+      const isTypingField = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+      );
+      if (checkedResult) {
+        e.preventDefault();
+        handleNextTurn();
+      } else if (!isTypingField && hasValidAnswer(currentQuestion, draftAnswer)) {
+        e.preventDefault();
+        handleCheckAttack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stage, currentQuestion, checkedResult, draftAnswer, handleCheckAttack, handleNextTurn]);
+
   // ---------- SUMMARY SCREEN ----------
   if (stage === 'summary' && selectedBoss) {
     const total = Math.max(1, questions.length);
@@ -203,93 +257,144 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     const needed = Math.ceil(total * 0.6);
     const victory = bossHp <= 0 || correctCount >= needed;
 
+    const currentBossIdx = BOSSES_CATALOG.findIndex((b) => b.id === selectedBoss.id);
+    const nextSequentialBoss =
+      currentBossIdx >= 0 && currentBossIdx + 1 < BOSSES_CATALOG.length
+        ? BOSSES_CATALOG[currentBossIdx + 1]
+        : null;
+    const nextUndefeatedBoss =
+      BOSSES_CATALOG.slice(currentBossIdx + 1).find((b) => !defeatedBossIds.has(b.id)) ||
+      BOSSES_CATALOG.find((b) => b.id !== selectedBoss.id && !defeatedBossIds.has(b.id)) ||
+      nextSequentialBoss;
+
     return (
-      <div className="quest-card p-6 sm:p-8 text-center space-y-6 animate-scene-enter max-w-2xl mx-auto">
-        <div className="flex items-center justify-center gap-5">
-          <AvatarBadge
-            avatarId={progress.avatarId}
-            color={progress.avatarColor}
-            loadout={progress.avatarLoadout}
-            size={92}
-            animated
+      <div className="quest-card overflow-hidden text-center animate-scene-enter max-w-2xl mx-auto">
+        {/* 3D Conquered Arena Header */}
+        <div className="relative h-36 sm:h-40 overflow-hidden bg-slate-900 flex items-center justify-center">
+          <BossArenaArt bossId={selectedBoss.id} />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/50 to-slate-950/35"
+            aria-hidden="true"
           />
-          <BossSprite
-            bossId={selectedBoss.id}
-            state={victory ? 'defeated' : 'idle'}
-            size={104}
-          />
+          <div className="relative z-10 flex items-center justify-center gap-6">
+            <AvatarBadge
+              avatarId={progress.avatarId}
+              color={progress.avatarColor}
+              loadout={progress.avatarLoadout}
+              size={80}
+              animated
+            />
+            <div className="w-9 h-9 rounded-xl bg-amber-400 border-2 border-amber-600 text-amber-950 font-display font-black text-xs flex items-center justify-center shadow">
+              VS
+            </div>
+            <BossSprite
+              bossId={selectedBoss.id}
+              state={victory ? 'defeated' : 'idle'}
+              size={84}
+              animated={false}
+              className="ring-3 ring-white/80"
+            />
+          </div>
+          <span className="absolute bottom-2 right-3 z-10 text-[11px] font-extrabold text-slate-200">
+            {selectedBoss.arenaNameVi}
+          </span>
         </div>
 
-        <div>
-          <p
-            className="text-xs font-extrabold uppercase tracking-wider"
-            style={{ color: selectedBoss.accentColor }}
-          >
-            {victory ? 'CHIẾN THẮNG ĐẤU TRƯỜNG BOSS!' : 'HOÀN THÀNH TRẬN ĐẤU TẬP!'}
-          </p>
-          <h2 className="font-display text-3xl font-extrabold text-slate-900 mt-1">
-            {victory
-              ? `Em đã đánh bại ${selectedBoss.nameEn}!`
-              : `${selectedBoss.nameEn} chỉ còn một chút HP thôi!`}
-          </h2>
-          <p className="text-sm font-semibold text-slate-600 mt-1">
-            {victory
-              ? selectedBoss.victoryLineVi
-              : 'Mọi câu trả lời sai đã được lưu vào Sổ tay câu sai để em ôn lại và tái đấu ngay.'}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3">
-            <p className="text-xs font-extrabold text-emerald-700">Đòn chính xác</p>
-            <p className="font-display text-2xl font-extrabold text-emerald-900">
-              {correctCount}/{total}
+        <div className="p-6 sm:p-7 space-y-5">
+          <div>
+            <p
+              className="text-xs font-extrabold uppercase tracking-wider"
+              style={{ color: selectedBoss.accentColor }}
+            >
+              {victory ? 'Chiến thắng Đấu trường Boss!' : 'Hoàn thành trận đấu tập!'}
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              {victory
+                ? `Em đã đánh bại ${selectedBoss.nameVi}!`
+                : `${selectedBoss.nameVi} chỉ còn một chút HP thôi!`}
+            </h2>
+            <p className="text-sm font-semibold text-slate-600 mt-1">
+              {victory
+                ? selectedBoss.victoryLineVi
+                : 'Mọi câu trả lời sai đã được lưu vào Sổ tay câu sai để em ôn lại và tái đấu ngay.'}
             </p>
           </div>
-          <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-3">
-            <p className="text-xs font-extrabold text-sky-700">Độ chính xác</p>
-            <p className="font-display text-2xl font-extrabold text-sky-900">{accuracy}%</p>
-          </div>
-          <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3">
-            <p className="text-xs font-extrabold text-amber-700">HP Boss còn</p>
-            <p className="font-display text-2xl font-extrabold text-amber-900">{bossHp}</p>
-          </div>
-        </div>
 
-        {rewardClaimedNow && (
-          <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 px-4 py-3 text-sm font-extrabold text-amber-900 flex items-center justify-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-600" />
-            Phần thưởng hạ Boss: +{selectedBoss.rewardXp} XP · +{selectedBoss.rewardGold} Vàng · +
-            {selectedBoss.rewardGems} Ngọc!
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3">
+              <p className="text-xs font-extrabold text-emerald-700">Đòn chính xác</p>
+              <p className="font-display text-2xl font-extrabold text-emerald-900 tabular-nums">
+                {correctCount}/{total}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-3">
+              <p className="text-xs font-extrabold text-sky-700">Độ chính xác</p>
+              <p className="font-display text-2xl font-extrabold text-sky-900 tabular-nums">
+                {accuracy}%
+              </p>
+            </div>
+            <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3">
+              <p className="text-xs font-extrabold text-amber-700">HP Boss còn</p>
+              <p className="font-display text-2xl font-extrabold text-amber-900 tabular-nums">
+                {bossHp}
+              </p>
+            </div>
           </div>
-        )}
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => startBattle(selectedBoss, filter)}
-            className="btn-3d btn-3d-green px-6 py-3"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Tái đấu ngay
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setStage('select');
-              setSelectedBossId(null);
-            }}
-            className="btn-3d btn-3d-purple px-5 py-3"
-          >
-            Chọn Boss khác
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate({ page: 'mistakes' })}
-            className="btn-3d btn-3d-surface px-5 py-3"
-          >
-            Xem Sổ tay câu sai
-          </button>
+          {rewardClaimedNow && (
+            <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 px-4 py-3 text-sm font-extrabold text-amber-900 flex items-center justify-center gap-2 tabular-nums">
+              <Trophy className="w-5 h-5 text-amber-600" />
+              Phần thưởng hạ Boss: +{selectedBoss.rewardXp} XP · +{selectedBoss.rewardGold} Vàng · +
+              {selectedBoss.rewardGems} Ngọc!
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {victory && nextUndefeatedBoss ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setSelectedBossId(nextUndefeatedBoss.id);
+                  setFilter({ unitId: 'all', skill: 'all', difficulty: 'all' });
+                  setStage('setup');
+                }}
+                className="btn-3d btn-3d-gold px-5 py-2.5 text-sm"
+              >
+                <Swords className="w-4 h-4" />
+                Đấu {nextUndefeatedBoss.nameVi}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => startBattle(selectedBoss, filter)}
+              className={`btn-3d px-5 py-2.5 text-sm ${
+                victory && nextUndefeatedBoss ? 'btn-3d-green' : 'btn-3d-green'
+              }`}
+            >
+              <RotateCcw className="w-4 h-4" />
+              Tái đấu ngay
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setStage('select');
+                setSelectedBossId(null);
+              }}
+              className="btn-3d btn-3d-purple px-5 py-2.5 text-sm"
+            >
+              Chọn Boss khác
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'mistakes' })}
+              className="btn-3d btn-3d-surface px-4 py-2.5 text-sm"
+            >
+              Sổ tay câu sai
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -302,26 +407,30 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
 
     return (
       <div className="space-y-4 animate-scene-enter max-w-4xl mx-auto">
-        {/* Top Boss Arena Card */}
+        {/* Compact Live 3D Arena Stage with Translucent High-Contrast HUD */}
         <div
-          className="quest-card p-4 sm:p-5 relative overflow-hidden"
+          className="quest-card p-3 sm:p-4 relative overflow-hidden"
           style={{
-            background: `linear-gradient(135deg, ${selectedBoss.accentColor}16 0%, #FFFFFF 50%, #F0F9FF 100%)`,
-            borderColor: `${selectedBoss.accentColor}66`,
+            borderColor: `${selectedBoss.accentColor}99`,
           }}
         >
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <BossArenaArt bossId={selectedBoss.id} />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/68 via-slate-900/45 to-slate-950/78" />
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-2 mb-2.5">
             <span
-              className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-xl text-white"
+              className="text-xs font-extrabold px-2.5 py-1 rounded-xl text-white shadow-sm tabular-nums truncate"
               style={{ backgroundColor: selectedBoss.accentColor }}
             >
               {selectedBoss.arenaNameVi} · Lượt {currentIndex + 1}/{questions.length}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {combo >= 2 && (
-                <span className="px-2.5 py-1 rounded-xl bg-orange-100 border border-orange-300 text-xs font-extrabold text-orange-800 flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-orange-500" />
-                  Combo x{combo}
+                <span className="px-2.5 py-1 rounded-xl bg-amber-400/95 text-xs font-extrabold text-amber-950 flex items-center gap-1 tabular-nums shadow-sm">
+                  <Flame className="w-3.5 h-3.5 text-orange-700" />
+                  x{combo}
                 </span>
               )}
               <button
@@ -331,75 +440,75 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                   setStage('select');
                   setSelectedBossId(null);
                 }}
-                className="btn-3d btn-3d-surface px-3 py-1 text-xs min-h-[34px]"
+                className="px-3 py-1 rounded-xl bg-slate-950/70 hover:bg-slate-900 border border-white/25 text-xs font-extrabold text-white transition-colors cursor-pointer whitespace-nowrap"
               >
                 Rút lui
               </button>
             </div>
           </div>
 
-          {/* Face-off Row */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          {/* Sleek Side-by-Side Face-off Row (stays horizontal across screens) */}
+          <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3 items-center">
             {/* Player side */}
-            <div className="md:col-span-5 flex items-center gap-3 bg-white/85 rounded-2xl border-2 border-sky-200 p-3">
-              <div className="flex items-end -space-x-3 shrink-0">
+            <div className="flex items-center gap-2.5 bg-slate-950/65 backdrop-blur-sm rounded-2xl border border-sky-300/35 p-2 sm:p-2.5 min-w-0">
+              <div className="flex items-end -space-x-2.5 shrink-0">
                 <AvatarBadge
                   avatarId={progress.avatarId}
                   color={progress.avatarColor}
                   loadout={progress.avatarLoadout}
-                  size={68}
-                  animated
+                  size={48}
+                  animated={false}
                 />
-                <PetBadge
-                  petId={progress.petId}
-                  petAccessoryId={progress.petAccessoryId}
-                  mood={
-                    checkedResult
-                      ? checkedResult.isCorrect
-                        ? 'celebrate'
-                        : 'encourage'
-                      : 'idle'
-                  }
-                  size={44}
-                />
+                <div className="hidden sm:block">
+                  <PetBadge
+                    petId={progress.petId}
+                    petAccessoryId={progress.petAccessoryId}
+                    mood={
+                      checkedResult
+                        ? checkedResult.isCorrect
+                          ? 'celebrate'
+                          : 'encourage'
+                        : 'idle'
+                    }
+                    size={32}
+                  />
+                </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs font-extrabold text-sky-900">
-                  <span>Đội Chiến Binh</span>
-                  <span className="flex items-center gap-1 text-emerald-700">
-                    <Shield className="w-3.5 h-3.5" />
+                <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-extrabold text-white">
+                  <span className="truncate">Đội Chiến Binh</span>
+                  <span className="flex items-center gap-0.5 text-emerald-300 tabular-nums shrink-0">
+                    <Shield className="w-3 h-3" />
                     {playerShield}%
                   </span>
                 </div>
-                <div className="h-3 rounded-full bg-slate-200 overflow-hidden mt-1.5 border border-slate-300">
+                <div className="h-2.5 rounded-full bg-slate-800/90 overflow-hidden mt-1 border border-white/15">
                   <div
                     className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300"
                     style={{ width: `${playerShield}%` }}
                   />
                 </div>
-                <p className="text-[11px] font-bold text-slate-500 mt-1">
+                <p className="text-[11px] font-bold text-slate-300 mt-0.5 tabular-nums truncate">
                   Đúng {correctCount}/{questions.length} đòn
                 </p>
               </div>
             </div>
 
-            {/* VS badge */}
-            <div className="md:col-span-2 flex justify-center">
-              <div className="w-11 h-11 rounded-2xl bg-amber-400 border-2 border-amber-600 text-amber-950 font-display font-black text-sm flex items-center justify-center shadow-sm">
-                VS
-              </div>
+            {/* Compact VS Emblem */}
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 border-2 border-amber-600 text-amber-950 font-display font-black text-xs flex items-center justify-center shadow-md shrink-0">
+              VS
             </div>
 
             {/* Boss side */}
-            <div className="md:col-span-5 flex items-center gap-3 bg-white/85 rounded-2xl border-2 border-rose-200 p-3">
+            <div className="flex items-center gap-2.5 bg-slate-950/65 backdrop-blur-sm rounded-2xl border border-rose-300/35 p-2 sm:p-2.5 min-w-0">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs font-extrabold text-slate-900">
-                  <span className="truncate">{selectedBoss.nameEn}</span>
-                  <span className="text-rose-600">
-                    {bossHp}/{selectedBoss.hp} HP
+                <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-extrabold text-white">
+                  <span className="truncate">{selectedBoss.nameVi}</span>
+                  <span className="text-rose-300 tabular-nums shrink-0">
+                    {bossHp}/{selectedBoss.hp}
                   </span>
                 </div>
-                <div className="h-3.5 rounded-full bg-slate-200 overflow-hidden mt-1.5 border border-slate-300">
+                <div className="h-2.5 rounded-full bg-slate-800/90 overflow-hidden mt-1 border border-white/15">
                   <div
                     className="h-full transition-all duration-300"
                     style={{
@@ -408,29 +517,35 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                     }}
                   />
                 </div>
-                <p className="text-[11px] font-bold text-slate-500 mt-1 truncate">
-                  {selectedBoss.nameVi}
+                <p className="text-[11px] font-bold text-slate-300 mt-0.5 truncate">
+                  {selectedBoss.titleVi}
                 </p>
               </div>
-              <BossSprite bossId={selectedBoss.id} state={bossVisual} size={76} />
+              <BossSprite
+                bossId={selectedBoss.id}
+                state={bossVisual}
+                size={52}
+                animated={false}
+              />
             </div>
           </div>
 
-          {/* Boss Dialogue Bar */}
-          <div className="mt-3 rounded-2xl bg-white/90 border border-slate-200 px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-2">
-            <Swords className="w-4 h-4 shrink-0" style={{ color: selectedBoss.accentColor }} />
-            <span>{battleLogVi}</span>
+          {/* Slim High-Contrast Boss Dialogue Strip */}
+          <div className="relative z-10 mt-2 rounded-xl bg-slate-950/72 backdrop-blur-sm border border-white/15 px-3 py-1.5 text-xs font-bold text-slate-100 flex items-center gap-2">
+            <Swords className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+            <span className="truncate">{battleLogVi}</span>
           </div>
         </div>
 
         {/* Authentic Multi-Type Question Card */}
         <div className="quest-card p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">
-              {currentQuestion.unitId.toUpperCase()} · {currentQuestion.questionType} · Level{' '}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <span className="text-[#0284C7] font-extrabold tabular-nums">
+              {formatUnitLabel(currentQuestion.unitId)} ·{' '}
+              {QUESTION_TYPE_LABELS_VI[currentQuestion.questionType] || 'Thử thách'} · Mức{' '}
               {currentQuestion.difficulty}
             </span>
-            <span className="text-xs font-bold text-slate-500">{currentQuestion.instruction}</span>
+            <span className="text-slate-500">{currentQuestion.instruction}</span>
           </div>
 
           {currentPassage && (
@@ -461,6 +576,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
               >
                 <Swords className="w-5 h-5" />
                 Tung đòn tấn công!
+                <span className="hidden sm:inline text-xs opacity-80 font-bold ml-1">[Enter]</span>
               </button>
             </div>
           ) : (
@@ -502,6 +618,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                   className="btn-3d btn-3d-sky px-5 py-2.5 text-sm shrink-0"
                 >
                   {currentIndex + 1 >= questions.length ? 'Xem kết quả trận đấu' : 'Đòn tiếp theo'}
+                  <span className="hidden sm:inline text-xs opacity-80 font-bold">[Enter]</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -516,20 +633,32 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   if (stage === 'setup' && selectedBoss) {
     return (
       <GameSetupPanel
-        titleVi={`${selectedBoss.nameEn} · ${selectedBoss.nameVi}`}
+        titleVi={selectedBoss.nameVi}
         titleEn={selectedBoss.titleVi}
         taglineVi={selectedBoss.skillsVi}
         accentColor={selectedBoss.accentColor}
         rulesVi={selectedBoss.rulesVi}
         instructionsVi={selectedBoss.instructionsVi}
         objectiveVi={selectedBoss.objectiveVi}
-        controlsVi="Chuột / Cảm ứng / Bàn phím (Hỗ trợ đầy đủ kéo kim đồng hồ, ghép câu, sửa lỗi, đọc hiểu)"
+        controlsVi="Chuột, cảm ứng hoặc bàn phím (nhấn Enter để tung đòn nhanh)"
         filter={filter}
         onChangeFilter={setFilter}
         showSkillFilter={false}
         availableCountLabel={`${previewQuestionCount} câu đấu Boss · ${selectedBoss.hp} HP`}
-        artSlot={<BossSprite bossId={selectedBoss.id} state="idle" size={92} />}
-        startButtonLabel={`Khiêu chiến ${selectedBoss.nameEn}!`}
+        artSlot={
+          <BossSprite
+            bossId={selectedBoss.id}
+            state="idle"
+            size={72}
+            animated={false}
+            className="ring-3 ring-white/85"
+          />
+        }
+        bannerImageSrc={BOSS_ARENA_IMAGES[selectedBoss.id]}
+        bannerAlt={`Đấu trường 3D ${selectedBoss.arenaNameVi}`}
+        arenaLabelVi={selectedBoss.arenaNameVi}
+        recommendedUnits={selectedBoss.recommendedUnits}
+        startButtonLabel={`Khiêu chiến ${selectedBoss.nameVi}!`}
         onStart={() => startBattle(selectedBoss, filter)}
         onBack={() => {
           soundService.playClick();
@@ -541,126 +670,171 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   }
 
   // ---------- 6 BOSSES SELECTION HALL ----------
-  return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-scene-enter">
-      <div className="quest-card p-5 sm:p-7 bg-gradient-to-br from-violet-50 via-white to-amber-50 border-violet-200">
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hub' });
-          }}
-          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 mb-3 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại Thế giới
-        </button>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-violet-700">
-              <Swords className="w-4 h-4" />
-              Đấu Trường Danh Dự · 6 Thủ Lĩnh Học Kỳ I
-            </div>
-            <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
-              Chinh Phục 6 Thủ Lĩnh Đảo Bay!
-            </h1>
-            <p className="text-sm sm:text-base font-semibold text-slate-600 max-w-2xl">
-              Mỗi Boss thử thách một nhóm kỹ năng trọng tâm bằng đầy đủ dạng bài tương tác thật
-              (kéo kim đồng hồ, ghép câu, sửa lỗi, đọc hiểu). Không khóa Boss — em chọn chiến đấu tự do!
-            </p>
-          </div>
+  const defeatedPct = Math.round((defeatedBossIds.size / Math.max(1, BOSSES_CATALOG.length)) * 100);
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm font-extrabold text-amber-900 flex items-center gap-2">
-              <Crown className="w-4 h-4 text-amber-600" />
-              Boss đã hạ: {defeatedBossIds.size}/{BOSSES_CATALOG.length}
-            </div>
+  return (
+    <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* Compact Header with Mini Games Shortcut & Visual Conquest Progress */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'hub' });
+              }}
+              className="text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Quay lại Trang chủ
+            </button>
+            <span className="text-slate-300" aria-hidden="true">·</span>
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
                 onNavigate({ page: 'mini-games' });
               }}
-              className="btn-3d btn-3d-orange px-4 py-2.5 text-sm"
+              className="text-slate-600 hover:text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
             >
-              8 Mini Games →
+              Kho 8 Trò Chơi
             </button>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
+            Đấu Trường 6 Boss
+          </h1>
+          <p className="text-xs sm:text-sm font-semibold text-slate-600">
+            Mỗi Thủ lĩnh thử thách một nhóm kỹ năng Học kỳ I bằng đầy đủ dạng bài tương tác. Chọn Đấu trường tự do!
+          </p>
+        </div>
+
+        <div className="px-4 py-2 rounded-2xl bg-white border-2 border-amber-200 min-w-[190px] shrink-0">
+          <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-extrabold text-amber-900 tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <Crown className="w-4 h-4 text-amber-500" />
+              Boss đã hạ
+            </span>
+            <span>
+              {defeatedBossIds.size}/{BOSSES_CATALOG.length}
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-amber-100 overflow-hidden mt-1.5">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-300"
+              style={{ width: `${defeatedPct}%` }}
+            />
           </div>
         </div>
       </div>
 
-      {/* 6 Boss Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {BOSSES_CATALOG.map((boss) => {
+      {/* Balanced 3x2 Unobstructed 3D Arena + Boss Showcase Cards (Fits 1 Desktop Screen) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {BOSSES_CATALOG.map((boss, idx) => {
           const isDefeated = defeatedBossIds.has(boss.id);
+          const stageLabel =
+            boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`;
+
           return (
             <div
               key={boss.id}
-              className="quest-card-interactive p-5 flex flex-col justify-between gap-4"
+              className="group quest-card-interactive overflow-hidden flex flex-col justify-between"
               style={{
                 borderColor: isDefeated ? '#86EFAC' : `${boss.accentColor}66`,
                 background:
                   boss.id === 'final-boss'
-                    ? 'linear-gradient(150deg, #FFFBEB 0%, #FFFFFF 60%, #FEF3C7 100%)'
+                    ? 'linear-gradient(155deg, #FFFBEB 0%, #FFFFFF 60%, #FEF3C7 100%)'
                     : '#FFFFFF',
               }}
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
+              {/* Full Unobstructed 3D Arena & Boss Showcase Banner */}
+              <div className="relative h-40 sm:h-44 overflow-hidden bg-slate-900">
+                <BossArenaArt
+                  bossId={boss.id}
+                  className="transition-transform duration-300 group-hover:scale-105"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/20 to-slate-950/25"
+                  aria-hidden="true"
+                />
+
+                {/* Top Row: Progression Stage (left) + Status/XP (right) */}
+                <div className="absolute top-2.5 left-3 right-3 z-10 flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
                   <span
-                    className="text-xs font-extrabold px-2.5 py-1 rounded-xl text-white"
-                    style={{ backgroundColor: boss.accentColor }}
+                    className={`rounded-lg px-2 py-0.5 backdrop-blur-xs ${
+                      boss.id === 'final-boss'
+                        ? 'bg-amber-400/90 text-amber-950'
+                        : 'bg-slate-950/65 text-white'
+                    }`}
                   >
-                    {boss.hp} HP · {boss.questionCount} câu
+                    {stageLabel}
                   </span>
+
                   {isDefeated ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-950/75 px-2 py-0.5 text-emerald-300 backdrop-blur-xs">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Đã đánh bại
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 text-xs font-extrabold border border-amber-200">
-                      <Trophy className="w-3.5 h-3.5" />+{boss.rewardXp} XP
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/65 px-2 py-0.5 text-amber-300 backdrop-blur-xs">
+                      <Trophy className="w-3.5 h-3.5" />
+                      +{boss.rewardXp} XP
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <BossSprite bossId={boss.id} state="idle" size={88} />
+                {/* Bottom Full-Width Arena Caption + HP/Questions */}
+                <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-end justify-between gap-2 text-white">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-slate-300 leading-tight">
+                      Đấu trường
+                    </div>
+                    <div className="text-sm font-display font-extrabold text-white leading-tight truncate">
+                      {boss.arenaNameVi}
+                    </div>
+                  </div>
+                  <span className="text-xs font-extrabold text-amber-200 tabular-nums shrink-0 whitespace-nowrap">
+                    {boss.hp} HP · {boss.questionCount} câu
+                  </span>
+                </div>
+              </div>
+
+              {/* Clean Compact Card Body (Zero Nested Boxes, Zero Duplicate Avatar) */}
+              <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+                <div className="space-y-1.5">
                   <div>
-                    <p
-                      className="text-xs font-extrabold uppercase tracking-wider"
+                    <div
+                      className="text-[11px] font-extrabold truncate"
                       style={{ color: boss.accentColor }}
                     >
                       {boss.titleVi}
-                    </p>
-                    <h2 className="font-display text-xl font-extrabold text-slate-900 leading-tight">
-                      {boss.nameEn}
+                    </div>
+                    <h2 className="font-display text-lg font-extrabold text-slate-900 leading-tight truncate">
+                      {boss.nameVi}
                     </h2>
-                    <p className="text-xs font-bold text-slate-500">{boss.nameVi}</p>
                   </div>
+
+                  <p className="text-xs font-semibold text-slate-600 leading-relaxed line-clamp-2">
+                    {boss.skillsVi}
+                  </p>
                 </div>
 
-                <p className="text-xs font-semibold text-slate-600 leading-relaxed bg-slate-50 rounded-xl p-2.5 border border-slate-200">
-                  {boss.skillsVi}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setSelectedBossId(boss.id);
+                    setFilter({ unitId: 'all', skill: 'all', difficulty: 'all' });
+                    setStage('setup');
+                  }}
+                  className={`btn-3d w-full py-2 text-xs sm:text-sm ${
+                    boss.id === 'final-boss' ? 'btn-3d-gold' : 'btn-3d-purple'
+                  }`}
+                >
+                  <Swords className="w-4 h-4" />
+                  {isDefeated ? 'Tái đấu Boss' : 'Khiêu chiến ngay'}
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setSelectedBossId(boss.id);
-                  setFilter({ unitId: 'all', skill: 'all', difficulty: 'all' });
-                  setStage('setup');
-                }}
-                className={`btn-3d w-full py-2.5 text-sm ${
-                  boss.id === 'final-boss' ? 'btn-3d-gold' : 'btn-3d-purple'
-                }`}
-              >
-                <Swords className="w-4 h-4" />
-                {isDefeated ? 'Tái đấu Boss' : 'Khiêu chiến ngay'}
-              </button>
             </div>
           );
         })}

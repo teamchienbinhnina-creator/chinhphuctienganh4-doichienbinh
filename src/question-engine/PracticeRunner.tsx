@@ -215,6 +215,47 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     }
   };
 
+  // Global fast keyboard shortcuts: Enter to check or advance to next question
+  useEffect(() => {
+    if (showSummary || !currentQuestion) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const isTypingField = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+      );
+
+      if (e.key === 'Enter') {
+        // After checking, Enter always moves to next question even if a disabled input held focus
+        if (currentResult) {
+          e.preventDefault();
+          handleNext();
+          return;
+        }
+        // Before checking, if focus is NOT inside a textarea/input (inputs handle Enter directly), check if valid
+        if (!isTypingField && canCheck) {
+          e.preventDefault();
+          handleCheck();
+        }
+      } else if (!isTypingField && currentResult) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleNext();
+        } else if (e.key === 'ArrowLeft' && session.currentIndex > 0) {
+          e.preventDefault();
+          handlePrev();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const handleRestartFresh = (withShuffle: boolean) => {
     soundService.playClick();
     const orderedIds = withShuffle ? shuffleArray(questionIds) : [...questionIds];
@@ -554,7 +595,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   </>
                 )}
               </div>
-              <span className="text-[#0284C7]">{currentQuestion.grammarPoint}</span>
+              <span className="text-slate-500 tabular-nums">
+                Câu {session.currentIndex + 1}/{totalCount}
+              </span>
             </div>
 
             {/* Instruction */}
@@ -646,7 +689,14 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
                 <div className="flex items-start gap-2.5 text-base md:text-[17px] font-semibold text-slate-800 pt-1 leading-relaxed">
                   <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-1" />
-                  <span>{currentQuestion.explanationVi}</span>
+                  <div className="space-y-1">
+                    {currentQuestion.grammarPoint && (
+                      <div className="text-sm font-extrabold text-[#0284C7]">
+                        Chủ điểm: {currentQuestion.grammarPoint}
+                      </div>
+                    )}
+                    <div>{currentQuestion.explanationVi}</div>
+                  </div>
                 </div>
               </div>
             )}
@@ -671,6 +721,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   className="btn-3d btn-3d-green px-7 py-3.5 text-lg whitespace-nowrap"
                 >
                   Kiểm tra đáp án
+                  <span className="hidden sm:inline text-xs font-extrabold opacity-85 ml-1">[Enter]</span>
                 </button>
               ) : (
                 <button
@@ -679,6 +730,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   className="btn-3d btn-3d-sky px-7 py-3.5 text-lg whitespace-nowrap"
                 >
                   {session.currentIndex < totalCount - 1 ? 'Câu tiếp theo' : 'Xem tổng kết'}
+                  <span className="hidden sm:inline text-xs font-extrabold opacity-85 ml-1">[Enter]</span>
                   <ArrowRight className="w-5 h-5" />
                 </button>
               )}

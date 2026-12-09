@@ -8,17 +8,47 @@ import petBabyDragonImg from '../assets/images/pet_baby_dragon_1796705513096.jpg
 import petMagicOwlImg from '../assets/images/pet_magic_owl_1796718068943.jpg';
 import petLittleFoxImg from '../assets/images/pet_little_fox_1796718070475.jpg';
 import petRobotCompanionImg from '../assets/images/pet_robot_companion_1796718077525.jpg';
-import islandOfficialReviewImg from '../assets/images/island_official_review_1796719422929.jpg';
-import islandExtendedPracticeImg from '../assets/images/island_extended_practice_1796719423262.jpg';
-import islandInteractiveLabImg from '../assets/images/island_interactive_lab_1796719425376.jpg';
-import islandMiniGamesImg from '../assets/images/island_mini_games_1796719427661.jpg';
-import islandBossBattleImg from '../assets/images/island_boss_battle_1796719426433.jpg';
 import gearGoldenCrownImg from '../assets/images/gear_golden_crown_1796721890426.jpg';
 import gearWizardHatImg from '../assets/images/gear_wizard_hat_1796721888190.jpg';
 import gearRoyalCapeImg from '../assets/images/gear_royal_cape_1796721892501.jpg';
 import gearStarArmorImg from '../assets/images/gear_star_armor_1796721893792.jpg';
 import gearSkyWingsImg from '../assets/images/gear_sky_wings_1796721892782.jpg';
 import gearStarWandImg from '../assets/images/gear_star_wand_1796721893583.jpg';
+import unit01MyFriendsImg from '../assets/images/unit_01_my_friends_1796791465396.jpg';
+import unit02DailyRoutinesImg from '../assets/images/unit_02_daily_routines_1796791466727.jpg';
+import unit03MyWeekImg from '../assets/images/unit_03_my_week_1796791468098.jpg';
+import unit04BirthdayPartyImg from '../assets/images/unit_04_birthday_party_1796791468234.jpg';
+import unit05ThingsWeCanDoImg from '../assets/images/unit_05_things_we_can_do_1796791469720.jpg';
+import unit06SchoolFacilitiesImg from '../assets/images/unit_06_school_facilities_1796791469892.jpg';
+import unit07OurTimetablesImg from '../assets/images/unit_07_our_timetables_1796791808496.jpg';
+import unit08MyFavouriteSubjectsImg from '../assets/images/unit_08_my_favourite_subjects_1796791810367.jpg';
+import unit09OurSportsDayImg from '../assets/images/unit_09_our_sports_day_1796791812239.jpg';
+import unit10OurSummerHolidaysImg from '../assets/images/unit_10_our_summer_holidays_1796791812686.jpg';
+import gameRabbitHarvestImg from '../assets/images/game_rabbit_harvest_1796741615575.jpg';
+import gameTreasureHuntImg from '../assets/images/game_treasure_hunt_1796741597727.jpg';
+import gameSpaceAdventureImg from '../assets/images/game_space_adventure_1796741599706.jpg';
+import gameWordPuzzleImg from '../assets/images/game_word_puzzle_1796741601265.jpg';
+import gameGoldenBellImg from '../assets/images/game_golden_bell_1796741601901.jpg';
+import gameBalloonPopImg from '../assets/images/game_balloon_pop_1796741602919.jpg';
+import hubDailyQuestImg from '../assets/images/hub_daily_quest_1796778709272.jpg';
+import toolSkillTrainingImg from '../assets/images/tool_skill_training_1796778711080.jpg';
+import toolVocabGrammarImg from '../assets/images/tool_vocab_grammar_1796778711452.jpg';
+import toolMistakeNotebookImg from '../assets/images/tool_mistake_notebook_1796778714640.jpg';
+import toolLearningReportImg from '../assets/images/tool_learning_report_1796778715201.jpg';
+import toolEyeSettingsImg from '../assets/images/tool_eye_settings_1796778716586.jpg';
+import hqPortalOfficialReviewImg from '../assets/images/gate_official_review_v2_1796783587033.jpg';
+import hqPortalExtendedPracticeImg from '../assets/images/gate_extended_practice_1796779718467.jpg';
+import hqPortalAdventureMapImg from '../assets/images/gate_adventure_map_1796779721081.jpg';
+import hqPortalInteractiveLabImg from '../assets/images/gate_interactive_lab_v2_1796783554167.jpg';
+import hqPortalMiniGamesImg from '../assets/images/gate_mini_games_1796779723627.jpg';
+import hqPortalBossBattleImg from '../assets/images/gate_boss_battle_1796779723781.jpg';
+import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
+import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
+import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
+import bossArenaGrammarGiantImg from '../assets/images/boss_arena_grammar_giant_1796797249056.jpg';
+import bossArenaReadingWizardImg from '../assets/images/boss_arena_reading_wizard_1796797247958.jpg';
+import bossArenaFinalBossImg from '../assets/images/boss_arena_final_boss_1796797248733.jpg';
+import type { BossId } from '../types/curriculum';
 
 export const STUDIO_BACKDROPS = {
   floatingIsland: '/assets/aistudio/image_4dda1329.png',
@@ -37,12 +67,96 @@ export const EQUIPMENT_ITEM_IMAGES: Partial<Record<string, string>> = {
 };
 
 export const PORTAL_ISLAND_IMAGES = {
-  'official-review': islandOfficialReviewImg,
-  'extended-practice': islandExtendedPracticeImg,
-  'adventure-map': STUDIO_BACKDROPS.floatingIsland,
-  'interactive-lab': islandInteractiveLabImg,
-  'mini-games': islandMiniGamesImg,
-  'boss-battle': islandBossBattleImg,
+  'official-review': hqPortalOfficialReviewImg,
+  'extended-practice': hqPortalExtendedPracticeImg,
+  'adventure-map': hqPortalAdventureMapImg,
+  'interactive-lab': hqPortalInteractiveLabImg,
+  'mini-games': hqPortalMiniGamesImg,
+  'boss-battle': hqPortalBossBattleImg,
+} as const;
+
+export const UNIT_ISLAND_IMAGES: Record<string, string> = {
+  'unit-1': unit01MyFriendsImg,
+  'unit-2': unit02DailyRoutinesImg,
+  'unit-3': unit03MyWeekImg,
+  'unit-4': unit04BirthdayPartyImg,
+  'unit-5': unit05ThingsWeCanDoImg,
+  'unit-6': unit06SchoolFacilitiesImg,
+  'unit-7': unit07OurTimetablesImg,
+  'unit-8': unit08MyFavouriteSubjectsImg,
+  'unit-9': unit09OurSportsDayImg,
+  'unit-10': unit10OurSummerHolidaysImg,
+};
+
+export const MINI_GAME_IMAGES: Partial<Record<string, string>> = {
+  'rabbit-harvest': gameRabbitHarvestImg,
+  'english-racing': STUDIO_BACKDROPS.skyTrack,
+  'treasure-hunt': gameTreasureHuntImg,
+  'space-adventure': gameSpaceAdventureImg,
+  'word-puzzle': gameWordPuzzleImg,
+  'golden-bell': gameGoldenBellImg,
+  'balloon-pop': gameBalloonPopImg,
+};
+
+export const BOSS_ARENA_IMAGES: Record<BossId, string> = {
+  'word-monster': bossArenaWordMonsterImg,
+  'clock-robot': bossArenaClockRobotImg,
+  'sentence-dragon': bossArenaSentenceDragonImg,
+  'grammar-giant': bossArenaGrammarGiantImg,
+  'reading-wizard': bossArenaReadingWizardImg,
+  'final-boss': bossArenaFinalBossImg,
+};
+
+export const BOSS_PORTRAIT_FOCUS: Record<
+  BossId,
+  { objectPosition: string; scale: number; accent: string; arenaObjectPosition: string }
+> = {
+  'word-monster': {
+    objectPosition: '50% 52%',
+    scale: 1.85,
+    accent: '#10B981',
+    arenaObjectPosition: '50% 48%',
+  },
+  'clock-robot': {
+    objectPosition: '50% 47%',
+    scale: 1.85,
+    accent: '#0EA5E9',
+    arenaObjectPosition: '50% 44%',
+  },
+  'sentence-dragon': {
+    objectPosition: '50% 44%',
+    scale: 1.8,
+    accent: '#F97316',
+    arenaObjectPosition: '50% 45%',
+  },
+  'grammar-giant': {
+    objectPosition: '50% 34%',
+    scale: 1.85,
+    accent: '#8B5CF6',
+    arenaObjectPosition: '50% 38%',
+  },
+  'reading-wizard': {
+    objectPosition: '51% 42%',
+    scale: 1.78,
+    accent: '#EC4899',
+    arenaObjectPosition: '50% 44%',
+  },
+  'final-boss': {
+    objectPosition: '50% 50%',
+    scale: 1.85,
+    accent: '#F59E0B',
+    arenaObjectPosition: '50% 46%',
+  },
+};
+
+export const HUB_SECTION_IMAGES = {
+  dailyQuest: hubDailyQuestImg,
+  'skill-training': toolSkillTrainingImg,
+  'vocab-grammar': toolVocabGrammarImg,
+  mistakes: toolMistakeNotebookImg,
+  'avatar-pet': STUDIO_BACKDROPS.heroWarrior,
+  reports: toolLearningReportImg,
+  settings: toolEyeSettingsImg,
 } as const;
 
 export const GENERATED_IMAGES = {

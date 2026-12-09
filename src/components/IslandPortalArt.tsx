@@ -9,22 +9,31 @@ export type PortalIslandVariant =
   | 'mini-games'
   | 'boss-battle';
 
-const ISLAND_ALT_VI: Record<PortalIslandVariant, string> = {
-  'official-review': 'Hòn đảo Đề cương 25 Phần với Tháp Đồng Hồ và Thư viện Tiếng Anh',
-  'extended-practice': 'Hòn đảo Học viện Global Success với Lâu đài Ánh Sao',
-  'adventure-map': 'Quần đảo Tri thức 10 Unit với La bàn và Cổng Phép Thuật',
-  'interactive-lab': 'Hòn đảo Xưởng Thực Hành 3D với Nhà kính, Guồng nước và Tàu ghép câu',
-  'mini-games': 'Hòn đảo Vương quốc Trò chơi với Đường đua, Chuông Vàng và Kho báu',
-  'boss-battle': 'Hòn đảo Đấu trường Danh dự 6 Boss với Cúp Vàng và Cổng Đấu Trường',
+const PORTAL_ALT_VI: Record<PortalIslandVariant, string> = {
+  'official-review': 'Chiến binh Ánh Sao cùng Cú Mèo ôn tập Đề cương 25 Phần với thẻ hình từ vựng, khối chữ ABC, dấu tích xanh, cuộn đề cương và 3 ngôi sao vàng',
+  'extended-practice': 'Nữ Chiến binh đeo tai nghe cùng Rồng Con khám phá kho bài đọc, nghe hiểu và ngữ âm Global Success',
+  'adventure-map': 'Chiến binh cầm ống nhòm cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 10 Unit với các cột mốc ngôi sao',
+  'interactive-lab': 'Chiến binh xoay kim đồng hồ tương tác bên đoàn tàu mảnh ghép biểu tượng và Robot mini luyện phát âm qua micro',
+  'mini-games': 'Quảng trường 8 Mini Games với Thỏ Con ôm cà rốt, xe đua tốc độ, tên lửa vũ trụ, Chuông Vàng và rương kho báu',
+  'boss-battle': 'Chiến binh và Rồng Con so tài cùng Robot Đồng Hồ, Rồng Ghép Câu và Quái Vật Từ Vựng tại Đấu Trường Danh Dự',
 };
 
 const FALLBACK_GRADIENT: Record<PortalIslandVariant, [string, string]> = {
-  'official-review': ['#38BDF8', '#FEF3C7'],
-  'extended-practice': ['#3B82F6', '#EDE9FE'],
-  'adventure-map': ['#0EA5E9', '#DCFCE7'],
-  'interactive-lab': ['#06B6D4', '#FCE7F3'],
-  'mini-games': ['#FB923C', '#FEF3C7'],
-  'boss-battle': ['#2563EB', '#FEF3C7'],
+  'official-review': ['#0F1E3F', '#1D4ED8'],
+  'extended-practice': ['#122246', '#2563EB'],
+  'adventure-map': ['#0F254E', '#0284C7'],
+  'interactive-lab': ['#162447', '#4F46E5'],
+  'mini-games': ['#132957', '#0EA5E9'],
+  'boss-battle': ['#1B1E4B', '#4338CA'],
+};
+
+const IMAGE_CROP_CLASS: Record<PortalIslandVariant, string> = {
+  'official-review': 'object-center',
+  'extended-practice': 'object-center',
+  'adventure-map': 'object-center',
+  'interactive-lab': 'object-center',
+  'mini-games': 'object-center',
+  'boss-battle': 'object-center',
 };
 
 interface IslandPortalArtProps {
@@ -33,8 +42,8 @@ interface IslandPortalArtProps {
 }
 
 /**
- * High-fidelity 3D Pixar-style isometric floating island illustrations
- * with resilient SVG fallback if an image ever fails to load.
+ * High-fidelity 3D Pixar-style Warrior Headquarters Conquest Gate illustrations
+ * with resilient royal-navy & gold star crest SVG fallback if an image ever fails to load.
  */
 export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({ variant, className = '' }) => {
   const [imgError, setImgError] = useState(false);
@@ -44,46 +53,39 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({ variant, class
     return (
       <img
         src={src}
-        alt={ISLAND_ALT_VI[variant]}
+        alt={PORTAL_ALT_VI[variant]}
         referrerPolicy="no-referrer"
         loading="lazy"
         onError={() => setImgError(true)}
-        className={`w-full h-full object-cover object-center select-none ${className}`}
+        className={`w-full h-full object-cover select-none ${IMAGE_CROP_CLASS[variant]} ${className}`}
       />
     );
   }
 
-  const [skyTop, skyBottom] = FALLBACK_GRADIENT[variant];
-  const gradId = `island-fb-${variant}`;
+  const [bgStart, bgEnd] = FALLBACK_GRADIENT[variant];
+  const gradId = `hq-portal-fb-${variant}`;
 
   return (
     <svg
-      viewBox="0 0 420 280"
+      viewBox="0 0 420 262"
       className={`w-full h-full object-cover ${className}`}
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label={ISLAND_ALT_VI[variant]}
+      aria-label={PORTAL_ALT_VI[variant]}
     >
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={skyTop} />
-          <stop offset="100%" stopColor={skyBottom} />
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={bgStart} />
+          <stop offset="100%" stopColor={bgEnd} />
         </linearGradient>
       </defs>
-      <rect width="420" height="280" fill={`url(#${gradId})`} />
-      <ellipse cx="82" cy="54" rx="46" ry="15" fill="#FFFFFF" opacity="0.88" />
-      <ellipse cx="342" cy="58" rx="48" ry="15" fill="#FFFFFF" opacity="0.86" />
-      <polygon points="94,168 326,168 272,238 148,236" fill="#7C5338" />
-      <ellipse cx="210" cy="164" rx="126" ry="32" fill="#22C55E" />
-      <ellipse cx="210" cy="158" rx="116" ry="26" fill="#4ADE80" />
-      <path
-        d="M174 180 C244 172, 256 150, 206 138"
-        fill="none"
-        stroke="#FBBF24"
-        strokeWidth="12"
-        strokeLinecap="round"
+      <rect width="420" height="262" fill={`url(#${gradId})`} />
+      <circle cx="210" cy="124" r="64" fill="none" stroke="#FBBF24" strokeWidth="4" opacity="0.45" />
+      <circle cx="210" cy="124" r="46" fill="#0F1E3F" stroke="#FDE047" strokeWidth="3" />
+      <polygon
+        points="210,88 220,112 246,115 226,132 232,158 210,144 188,158 194,132 174,115 200,112"
+        fill="#FBBF24"
       />
-      <circle cx="210" cy="112" r="24" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="4" />
     </svg>
   );
 };
