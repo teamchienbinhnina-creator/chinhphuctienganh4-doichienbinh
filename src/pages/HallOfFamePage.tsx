@@ -310,7 +310,7 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
                       Nhận thưởng ngay
                     </button>
                   ) : (
-                    <span className="text-xs font-bold text-slate-400">Đang thực hiện</span>
+                    <span className="text-xs font-bold text-slate-600">Đang thực hiện</span>
                   )}
                 </div>
               </div>
@@ -412,8 +412,8 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
                       />
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold tabular-nums">
-                      <span className="text-[#0284C7]">
+                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                      <span className="text-[#0369A1]">
                         +{ach.xp} XP · +{ach.gold} V · +{ach.gems} N
                       </span>
                       {claimed ? (
@@ -425,12 +425,12 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
                         <button
                           type="button"
                           onClick={() => claimAchievement(ach.id)}
-                          className="px-3 py-1 rounded-lg bg-[#22C55E] hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
                         >
                           Nhận quà
                         </button>
                       ) : (
-                        <span className="text-slate-400">Chưa mở</span>
+                        <span className="text-slate-600">Chưa mở</span>
                       )}
                     </div>
                   </div>
@@ -485,7 +485,7 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
               <div className="font-display font-extrabold text-sm text-slate-900 truncate">
                 {unit.title}
               </div>
-              <div className="text-[11px] font-bold text-slate-500 tabular-nums">
+              <div className="text-xs font-bold text-slate-600 tabular-nums">
                 {uniqueCorrect} câu đúng · {isCompleted ? 'Đã chinh phục' : 'Chưa xong'}
               </div>
             </button>

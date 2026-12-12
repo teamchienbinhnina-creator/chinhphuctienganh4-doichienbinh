@@ -299,7 +299,7 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                   size={146}
                   animated
                 />
-                <span className="text-[11px] font-bold text-sky-200">
+                <span className="text-xs font-bold text-sky-200">
                   {activeAvatar.roleVi}
                 </span>
               </div>
@@ -356,10 +356,10 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                 return (
                   <div key={slot.label} className="min-w-0 flex items-start justify-between gap-1.5">
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-sky-300/80">{slot.label}</div>
+                      <div className="text-xs font-semibold text-sky-200">{slot.label}</div>
                       <div
                         className={`text-sm font-extrabold truncate ${
-                          worn ? 'text-white' : 'text-slate-400'
+                          worn ? 'text-white' : 'text-slate-300'
                         }`}
                       >
                         {slot.value}
@@ -389,7 +389,7 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-sky-200">Màu khung hào quang</span>
-              <span className="text-xs font-bold text-slate-400">
+              <span className="text-xs font-bold text-slate-300">
                 {FRAME_COLORS.find((c) => c.hex === progress.avatarColor)?.name || 'Tùy chọn'}
               </span>
             </div>
@@ -686,7 +686,7 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                       )}
 
                       <div className="absolute inset-x-4 bottom-3">
-                        <div className="text-[11px] font-extrabold text-[#FDE047]">{pet.name}</div>
+                        <div className="text-xs font-extrabold text-[#FEF08A]">{pet.name}</div>
                         <div className="text-lg font-display font-extrabold text-white leading-tight">
                           {pet.nameVi}
                         </div>

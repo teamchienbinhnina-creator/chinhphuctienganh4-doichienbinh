@@ -271,13 +271,13 @@ export const BirthdayPartySim: React.FC = () => {
                       : 'bg-white border-slate-200 hover:border-pink-300'
                   }`}
                 >
-                  <div className="w-full flex items-center justify-between text-[10px] font-extrabold text-slate-400">
+                  <div className="w-full flex items-center justify-between text-xs font-extrabold text-slate-600">
                     <span>{idx + 1}</span>
                     <span>{item.kind === 'food' ? 'Đồ ăn' : 'Thức uống'}</span>
                   </div>
                   <PartyItemIcon id={item.id} />
-                  <div className="text-xs font-extrabold text-slate-900">{item.labelEn}</div>
-                  <div className="text-[11px] font-semibold text-slate-500">{item.labelVi}</div>
+                  <div className="text-sm font-extrabold text-slate-900">{item.labelEn}</div>
+                  <div className="text-xs font-semibold text-slate-600">{item.labelVi}</div>
                 </button>
               );
             })}

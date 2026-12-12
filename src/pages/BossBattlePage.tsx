@@ -297,7 +297,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
               className="ring-3 ring-white/80"
             />
           </div>
-          <span className="absolute bottom-2 right-3 z-10 text-[11px] font-extrabold text-slate-200">
+          <span className="absolute bottom-2 right-3 z-10 text-xs font-extrabold text-slate-100">
             {selectedBoss.arenaNameVi}
           </span>
         </div>
@@ -477,10 +477,10 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-extrabold text-white">
+                <div className="flex items-center justify-between gap-1 text-xs font-extrabold text-white">
                   <span className="truncate">Đội Chiến Binh</span>
                   <span className="flex items-center gap-0.5 text-emerald-300 tabular-nums shrink-0">
-                    <Shield className="w-3 h-3" />
+                    <Shield className="w-3.5 h-3.5" />
                     {playerShield}%
                   </span>
                 </div>
@@ -490,7 +490,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                     style={{ width: `${playerShield}%` }}
                   />
                 </div>
-                <p className="text-[11px] font-bold text-slate-300 mt-0.5 tabular-nums truncate">
+                <p className="text-xs font-bold text-slate-200 mt-0.5 tabular-nums truncate">
                   Đúng {correctCount}/{questions.length} đòn
                 </p>
               </div>
@@ -504,9 +504,9 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
             {/* Boss side */}
             <div className="flex items-center gap-2.5 bg-slate-950/65 backdrop-blur-sm rounded-2xl border border-rose-300/35 p-2 sm:p-2.5 min-w-0">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-extrabold text-white">
+                <div className="flex items-center justify-between gap-1 text-xs font-extrabold text-white">
                   <span className="truncate">{selectedBoss.nameVi}</span>
-                  <span className="text-rose-300 tabular-nums shrink-0">
+                  <span className="text-rose-200 tabular-nums shrink-0">
                     {bossHp}/{selectedBoss.hp}
                   </span>
                 </div>
@@ -519,7 +519,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                     }}
                   />
                 </div>
-                <p className="text-[11px] font-bold text-slate-300 mt-0.5 truncate">
+                <p className="text-xs font-bold text-slate-200 mt-0.5 truncate">
                   {selectedBoss.titleVi}
                 </p>
               </div>
@@ -788,7 +788,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                 {/* Bottom Full-Width Arena Caption + HP/Questions */}
                 <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-end justify-between gap-2 text-white">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-slate-300 leading-tight">
+                    <div className="text-xs font-bold text-slate-200 leading-tight">
                       Đấu trường
                     </div>
                     <div className="text-sm font-display font-extrabold text-white leading-tight truncate">
@@ -806,7 +806,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                 <div className="space-y-1.5">
                   <div>
                     <div
-                      className="text-[11px] font-extrabold truncate"
+                      className="text-xs font-extrabold truncate"
                       style={{ color: boss.accentColor }}
                     >
                       {boss.titleVi}

@@ -5,23 +5,31 @@
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --font-letter: "Andika", "Nunito", ui-sans-serif, system-ui, sans-serif;
 
-  --color-sky-quest: #38BDF8;
-  --color-sky-deep: #0284C7;
+  /* Comfortable Grade 4 minimum text scale (prevents tiny squinty text site-wide) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9125rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.03125rem;
+  --text-base--line-height: 1.65;
+
+  --color-sky-quest: #0EA5E9;
+  --color-sky-deep: #0369A1;
   --color-magic-purple: #7C3AED;
   --color-magic-deep: #5B21B6;
-  --color-treasure-gold: #FBBF24;
-  --color-treasure-deep: #D97706;
-  --color-success-green: #22C55E;
+  --color-treasure-gold: #F59E0B;
+  --color-treasure-deep: #B45309;
+  --color-success-green: #16A34A;
   --color-success-deep: #15803D;
-  --color-adventure-orange: #FB923C;
-  --color-adventure-deep: #EA580C;
-  --color-soft-white: #F8FAFC;
+  --color-adventure-orange: #EA580C;
+  --color-adventure-deep: #C2410C;
+  --color-soft-white: #F7F9FC;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 17.5px;
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
@@ -31,31 +39,59 @@
   }
 
   html.font-scale-large {
-    font-size: 17px;
+    font-size: 17.5px;
   }
 
   html.font-scale-xlarge {
-    font-size: 18.5px;
+    font-size: 19px;
   }
 
   body {
     overflow-x: hidden;
-    background: linear-gradient(180deg, #E9F3FC 0%, #F3F7FC 35%, #EDF3FA 100%);
+    background: linear-gradient(180deg, #EFF5FA 0%, #F5F8FB 42%, #EDF3F8 100%);
     min-height: 100vh;
-    color: #0F172A;
-    line-height: 1.62;
+    color: #1E293B;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
+  /* Warm, low-glare paper mode across the entire site (reduces blue-light strain) */
   html.eye-comfort body {
-    background: linear-gradient(180deg, #F5EFE2 0%, #FAF6EC 45%, #F3ECE0 100%);
-    color: #1F242D;
+    background: linear-gradient(180deg, #F3EDE0 0%, #F7F2E7 45%, #EFE8D8 100%);
+    color: #23262E;
   }
 
   html.eye-comfort .portal-card,
   html.eye-comfort .quest-card,
-  html.eye-comfort .quest-card-interactive {
-    background: #FFFDF7;
-    border-color: #E3DAC8;
+  html.eye-comfort .quest-card-interactive,
+  html.eye-comfort .bg-white,
+  html.eye-comfort .bg-white\/95,
+  html.eye-comfort .bg-white\/90,
+  html.eye-comfort .bg-white\/85,
+  html.eye-comfort .bg-white\/80 {
+    background-color: #FBF8F0;
+    border-color: #DFD5C0;
+  }
+
+  html.eye-comfort .bg-slate-50,
+  html.eye-comfort .bg-slate-50\/80,
+  html.eye-comfort .bg-slate-50\/60,
+  html.eye-comfort .bg-slate-50\/40 {
+    background-color: #F4EFE2;
+  }
+
+  html.eye-comfort footer {
+    background-color: #F8F3E6;
+    border-color: #DFD5C0;
+  }
+
+  html.eye-comfort input,
+  html.eye-comfort textarea,
+  html.eye-comfort select {
+    background-color: #FFFDF8;
+    border-color: #D5C9B0;
+    color: #1F242D;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -64,12 +100,12 @@
   }
 
   :focus-visible {
-    outline: 3px solid #2563EB;
+    outline: 3px solid #1D4ED8;
     outline-offset: 2px;
   }
 }
 
-/* Tactile 3D cartoon game buttons with crisp press feedback */
+/* Tactile 3D cartoon game buttons with high contrast (WCAG AA+) and zero neon glare */
 .btn-3d {
   display: inline-flex;
   align-items: center;
@@ -89,121 +125,121 @@
 }
 
 .btn-3d:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
   transform: none;
 }
 
 .btn-3d-sky {
-  background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+  background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 0 #1D4ED8, 0 8px 18px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 0 #1E3A8A, 0 8px 18px rgba(29, 78, 216, 0.24);
 }
 .btn-3d-sky:hover:not(:disabled) {
-  background: linear-gradient(180deg, #60A5FA 0%, #2563EB 100%);
+  background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
 }
 .btn-3d-sky:active:not(:disabled) {
-  box-shadow: 0 2px 0 #1D4ED8, 0 3px 8px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 2px 0 #1E3A8A, 0 3px 8px rgba(29, 78, 216, 0.2);
 }
 
 .btn-3d-purple {
-  background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%);
+  background: linear-gradient(180deg, #7C3AED 0%, #6D28D9 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 0 #5B21B6, 0 8px 18px rgba(124, 58, 237, 0.25);
+  box-shadow: 0 4px 0 #4C1D95, 0 8px 18px rgba(109, 40, 217, 0.24);
 }
 .btn-3d-purple:hover:not(:disabled) {
-  background: linear-gradient(180deg, #9A6FFA 0%, #6D28D9 100%);
+  background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
 }
 .btn-3d-purple:active:not(:disabled) {
-  box-shadow: 0 2px 0 #5B21B6, 0 3px 8px rgba(124, 58, 237, 0.2);
+  box-shadow: 0 2px 0 #4C1D95, 0 3px 8px rgba(109, 40, 217, 0.2);
 }
 
 .btn-3d-green {
-  background: linear-gradient(180deg, #34D399 0%, #22C55E 100%);
+  background: linear-gradient(180deg, #16A34A 0%, #15803D 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 0 #15803D, 0 8px 18px rgba(34, 197, 94, 0.25);
+  box-shadow: 0 4px 0 #166534, 0 8px 18px rgba(21, 128, 61, 0.24);
 }
 .btn-3d-green:hover:not(:disabled) {
-  background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+  background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
 }
 .btn-3d-green:active:not(:disabled) {
-  box-shadow: 0 2px 0 #15803D, 0 3px 8px rgba(34, 197, 94, 0.2);
+  box-shadow: 0 2px 0 #166534, 0 3px 8px rgba(21, 128, 61, 0.2);
 }
 
 .btn-3d-orange {
-  background: linear-gradient(180deg, #FDBA74 0%, #FB923C 100%);
-  color: #431407;
-  box-shadow: 0 4px 0 #C2410C, 0 8px 18px rgba(251, 146, 60, 0.25);
+  background: linear-gradient(180deg, #FDBA74 0%, #F97316 100%);
+  color: #3B1106;
+  box-shadow: 0 4px 0 #C2410C, 0 8px 18px rgba(234, 88, 12, 0.22);
 }
 .btn-3d-orange:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FED7AA 0%, #F97316 100%);
+  background: linear-gradient(180deg, #FED7AA 0%, #EA580C 100%);
 }
 .btn-3d-orange:active:not(:disabled) {
-  box-shadow: 0 2px 0 #C2410C, 0 3px 8px rgba(251, 146, 60, 0.2);
+  box-shadow: 0 2px 0 #C2410C, 0 3px 8px rgba(234, 88, 12, 0.2);
 }
 
 .btn-3d-gold {
-  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%);
   color: #1E293B;
-  box-shadow: 0 4px 0 #B45309, 0 8px 20px rgba(245, 158, 11, 0.32);
+  box-shadow: 0 4px 0 #B45309, 0 8px 18px rgba(217, 119, 6, 0.26);
 }
 .btn-3d-gold:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
+  background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%);
 }
 .btn-3d-gold:active:not(:disabled) {
-  box-shadow: 0 2px 0 #B45309, 0 3px 8px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 2px 0 #B45309, 0 3px 8px rgba(217, 119, 6, 0.2);
 }
 
 .btn-3d-surface {
-  background: #FFFFFF;
+  background: #FCFDFE;
   color: #1E293B;
   border: 1.5px solid #CBD5E1;
   box-shadow: 0 3px 0 #CBD5E1;
 }
 .btn-3d-surface:hover:not(:disabled) {
-  border-color: #38BDF8;
+  border-color: #0284C7;
   background: #F0F9FF;
 }
 .btn-3d-surface:active:not(:disabled) {
   box-shadow: 0 1px 0 #CBD5E1;
 }
 
-/* Sleek portal cards matching reference floating-island kingdom cards */
+/* Sleek portal cards with soft eye-friendly surface (reduces harsh pure-white glare) */
 .portal-card {
-  background: #FFFFFF;
-  border: 1.5px solid #DCE7F5;
+  background: #FCFDFE;
+  border: 1.5px solid #D8E4F0;
   border-radius: 1.5rem;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), 0 2px 4px rgba(15, 23, 42, 0.03);
   overflow: hidden;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .portal-card:hover {
   transform: translateY(-4px);
-  border-color: #93C5FD;
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.1), 0 4px 8px rgba(37, 99, 235, 0.08);
+  border-color: #60A5FA;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(29, 78, 216, 0.08);
 }
 
 /* Tactile floating card depth */
 .quest-card {
-  background: #FFFFFF;
-  border: 1.5px solid #DCE7F5;
+  background: #FCFDFE;
+  border: 1.5px solid #D8E4F0;
   border-radius: 1.5rem;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05), 0 2px 0 #E2E8F0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045), 0 2px 0 #DCE6F2;
 }
 
 .quest-card-interactive {
-  background: #FFFFFF;
-  border: 1.5px solid #DCE7F5;
+  background: #FCFDFE;
+  border: 1.5px solid #D8E4F0;
   border-radius: 1.5rem;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05), 0 2px 0 #DCE7F5;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045), 0 2px 0 #D8E4F0;
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .quest-card-interactive:hover {
   transform: translateY(-3px);
-  border-color: #60A5FA;
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.12), 0 3px 0 #BFDBFE;
+  border-color: #3B82F6;
+  box-shadow: 0 12px 24px rgba(29, 78, 216, 0.1), 0 3px 0 #BFDBFE;
 }
 
 .quest-card-interactive:active {

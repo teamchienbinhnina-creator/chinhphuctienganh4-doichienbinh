@@ -317,7 +317,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 cardClass =
                   'bg-rose-50 border-2 border-rose-500 text-rose-950 shadow-[0_4px_0_#E11D48]';
               } else {
-                cardClass = 'bg-slate-50 border-2 border-slate-200 text-slate-400 opacity-75';
+                cardClass = 'bg-slate-50 border-2 border-slate-200 text-slate-600 opacity-85';
               }
             }
 
@@ -351,7 +351,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 </span>
                 <span className="text-[19px] md:text-[21px] font-bold flex-1">{opt.text}</span>
                 {!locked && (
-                  <span className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs font-extrabold tabular-nums">
+                  <span className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-extrabold tabular-nums">
                     {idx + 1}
                   </span>
                 )}
@@ -1044,7 +1044,7 @@ const LetterReorderBlock: React.FC<{
                 className={`w-14 h-15 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center select-none transition-colors ${
                   isNextSlot
                     ? 'bg-white border-[#0284C7] text-[#0284C7] ring-2 ring-sky-200'
-                    : 'bg-white/80 border-sky-300 text-sky-400'
+                    : 'bg-white/90 border-sky-300 text-[#0284C7]'
                 }`}
               >
                 <span className="text-sm font-bold tabular-nums">{slotIdx + 1}</span>
@@ -1215,7 +1215,7 @@ const WordReorderBlock: React.FC<{
         <div className="text-xs font-bold text-[#7C3AED] mb-2">Đoàn tàu ghép câu (Sentence Train)</div>
         <div className="flex flex-wrap items-center gap-2">
           {placed.length === 0 ? (
-            <span className="text-slate-400 font-semibold text-base">
+            <span className="text-slate-600 font-semibold text-base">
               Chạm hoặc kéo từng toa từ bên dưới để nối thành câu hoàn chỉnh...
             </span>
           ) : (

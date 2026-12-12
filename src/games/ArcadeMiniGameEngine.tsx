@@ -437,8 +437,8 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                       lit
                         ? 'bg-yellow-400 border-amber-600 text-amber-950 shadow-sm'
                         : i === index
-                          ? 'bg-white border-amber-500 text-amber-700'
-                          : 'bg-white/70 border-amber-200 text-slate-400'
+                          ? 'bg-white border-amber-500 text-amber-800'
+                          : 'bg-white/85 border-amber-200 text-slate-600'
                     }`}
                   >
                     {lit ? '🔔' : i + 1}
@@ -597,7 +597,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                         color: revealed && isRight ? '#FFFFFF' : style.text,
                       }}
                     >
-                      <span className="text-[11px] font-black opacity-85 mb-0.5">
+                      <span className="text-xs font-black opacity-90 mb-0.5">
                         [{idx + 1}] {opt.label}
                       </span>
                       <span className="font-display font-extrabold text-sm sm:text-base leading-tight break-words">
@@ -621,7 +621,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
               let cardClasses =
                 'bg-white border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 text-slate-900';
               if (isEliminated) {
-                cardClasses = 'bg-slate-100 border-slate-200 text-slate-400 opacity-35 line-through';
+                cardClasses = 'bg-slate-100 border-slate-200 text-slate-500 opacity-55 line-through';
               } else if (revealed && isRight) {
                 cardClasses = 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm';
               } else if (revealed && isSelected && !isRight) {
@@ -648,7 +648,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                     {opt.label}
                   </span>
                   <span className="font-bold text-base leading-snug flex-1">{opt.text}</span>
-                  <span className="text-[11px] font-extrabold text-slate-400 hidden sm:inline">
+                  <span className="text-xs font-extrabold text-slate-600 hidden sm:inline">
                     [{idx + 1}]
                   </span>
                 </button>

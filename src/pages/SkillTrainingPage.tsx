@@ -571,7 +571,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                         ? 'bg-[#7C3AED] text-white'
                         : 'bg-[#0284C7] text-white'
                       : count === 0
-                        ? 'bg-slate-50 text-slate-400 hover:bg-slate-100'
+                        ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                         : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
                   }`}
                 >
@@ -702,10 +702,10 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                               Đã đúng {correctCount}/{ids.length}
                             </div>
                           ) : (
-                            <div className="text-xs font-bold text-slate-400">Chưa luyện</div>
+                            <div className="text-xs font-bold text-slate-600">Chưa luyện</div>
                           )}
                           {sourceBank === 'OFFICIAL' && cat.officialPartsVi && (
-                            <div className="text-[11px] font-bold text-slate-500 truncate">
+                            <div className="text-xs font-bold text-slate-600 truncate">
                               {cat.officialPartsVi}
                             </div>
                           )}
@@ -737,7 +737,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                           <button
                             type="button"
                             onClick={() => launchCategory(cat, mistakeIds, true)}
-                            className="text-[11px] font-extrabold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer tabular-nums"
+                            className="text-xs font-extrabold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer tabular-nums"
                           >
                             <RotateCcw className="w-3 h-3" />
                             Ôn lại {mistakeIds.length} câu sai ở dạng này
@@ -785,7 +785,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                           {cat.icon}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[11px] font-extrabold text-amber-700">
+                          <div className="text-xs font-extrabold text-amber-800">
                             {cat.officialPartsVi}
                           </div>
                           <h3 className="text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">

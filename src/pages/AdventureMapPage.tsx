@@ -523,7 +523,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                   Từ vựng & Mẫu câu ({activeModalUnit.vocabulary.length} từ)
                 </button>
               </div>
-              <span className="hidden sm:inline text-xs font-semibold text-slate-400">
+              <span className="hidden sm:inline text-xs font-semibold text-slate-600">
                 Phím ← / → đổi Unit
               </span>
             </div>

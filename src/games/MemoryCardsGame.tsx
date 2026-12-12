@@ -232,9 +232,9 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
                 onClick={() => soundService.speakEnglish(p.word)}
                 className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Volume2 className="w-3.5 h-3.5 text-sky-500" />
-                <span className="font-extrabold text-sky-800">{p.word}</span>
-                <span className="text-slate-400">—</span>
+                <Volume2 className="w-3.5 h-3.5 text-[#0284C7]" />
+                <span className="font-extrabold text-sky-900">{p.word}</span>
+                <span className="text-slate-500">—</span>
                 <span>{p.meaningVi}</span>
               </button>
             ))}
@@ -356,28 +356,28 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
                     />
                   ) : (
                     <span
-                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md mb-1 ${
+                      className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md mb-1 ${
                         isMatched
-                          ? 'bg-emerald-200 text-emerald-900'
-                          : 'bg-pink-200 text-pink-900'
+                          ? 'bg-emerald-200 text-emerald-950'
+                          : 'bg-pink-200 text-pink-950'
                       }`}
                     >
                       Tiếng Việt
                     </span>
                   )}
-                  <span className="font-display font-extrabold text-xs sm:text-sm leading-tight break-words">
+                  <span className="font-display font-extrabold text-sm leading-tight break-words">
                     {card.text}
                   </span>
                   {card.subText && (
-                    <span className="text-[10px] sm:text-[11px] font-semibold opacity-75 mt-0.5">
+                    <span className="text-xs font-semibold opacity-85 mt-0.5">
                       {card.subText}
                     </span>
                   )}
                 </>
               ) : (
                 <div className="flex flex-col items-center">
-                  <span className="font-display text-2xl font-black opacity-90">?</span>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-85 mt-0.5">
+                  <span className="font-display text-2xl font-black opacity-95">?</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-95 mt-0.5">
                     {card.side === 'en' ? 'EN' : 'VI'}
                   </span>
                 </div>

@@ -3,6 +3,7 @@ import {
   Award,
   BarChart3,
   ChevronDown,
+  Eye,
   Flame,
   Gamepad2,
   Layers,
@@ -198,7 +199,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       >
         <span>{label}</span>
         {typeof countBadge === 'number' && countBadge > 0 && (
-          <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[11px] font-extrabold leading-none tabular-nums">
+          <span className="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold leading-none tabular-nums">
             {countBadge}
           </span>
         )}
@@ -280,7 +281,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
         {/* Zone 2: Learning-First Navigation — Core Study Pages Directly Visible */}
         <nav
           aria-label="Điều hướng học tập chính"
-          className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-[13px] xl:text-[14.5px] font-bold"
+          className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-sm xl:text-[15px] font-bold"
         >
           {renderDirectLink('hub', 'Trang chủ', 'Đại bản doanh học tập', { page: 'hub' })}
           {renderDirectLink(
@@ -477,10 +478,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
                 className="absolute right-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2.5 space-y-1 text-slate-800 z-50 animate-badge-pop"
               >
                 <div className="px-2.5 pb-1.5 mb-1 border-b border-slate-100">
-                  <div className="text-xs font-extrabold text-slate-900">
+                  <div className="text-sm font-extrabold text-slate-900">
                     {lvl.titleVi} · Cấp {lvl.level}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     {progress.xp} XP · {progress.gold} Vàng · {progress.gems} Ngọc
                   </div>
                 </div>
@@ -505,12 +506,12 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
                         <div className="text-sm font-extrabold leading-tight truncate">
                           {sub.label}
                         </div>
-                        <div className="text-xs font-medium text-slate-500 truncate">
+                        <div className="text-xs font-medium text-slate-600 truncate">
                           {sub.desc}
                         </div>
                       </div>
                       {sub.badge && (
-                        <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold tabular-nums shrink-0">
+                        <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold tabular-nums shrink-0">
                           {sub.badge}
                         </span>
                       )}
@@ -527,7 +528,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
               className="hidden xl:flex items-center gap-1 px-2 h-9 rounded-xl bg-orange-500/20 border border-orange-400/40 text-xs font-extrabold text-orange-200 tabular-nums whitespace-nowrap"
               title={`Chuỗi đúng liên tiếp: ${progress.streak} câu`}
             >
-              <Flame className="w-3.5 h-3.5 text-orange-400 fill-orange-400" />
+              <Flame className="w-3.5 h-3.5 text-orange-300 fill-orange-300" />
               x{progress.streak}
             </div>
           )}
@@ -547,10 +548,32 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
             <Star className="w-4 h-4 text-[#FBBF24] fill-[#FBBF24]" />
             <span>{totalStars}</span>
             {unclaimedBadgesCount > 0 && (
-              <span className="px-1 rounded bg-amber-400 text-[#0F1E3F] text-[10px] font-extrabold leading-tight">
+              <span className="px-1.5 rounded bg-amber-400 text-[#0F1E3F] text-xs font-extrabold leading-tight">
                 +{unclaimedBadgesCount}
               </span>
             )}
+          </button>
+
+          {/* 1-Click Eye Comfort Toggle (Warm Low-Glare Paper Mode) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              updateSettings({ eyeComfort: !settings.eyeComfort });
+            }}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
+              settings.eyeComfort
+                ? 'bg-amber-400/25 border-amber-300/60 text-[#FDE68A] hover:bg-amber-400/35'
+                : 'bg-white/10 border-white/15 text-slate-200 hover:bg-white/16'
+            }`}
+            aria-label={settings.eyeComfort ? 'Tắt chế độ dịu mắt' : 'Bật chế độ dịu mắt'}
+            title={
+              settings.eyeComfort
+                ? 'Đang bật chế độ dịu mắt (nền giấy ấm) — bấm để chuyển ban ngày'
+                : 'Bật chế độ dịu mắt (nền giấy ấm bảo vệ mắt)'
+            }
+          >
+            <Eye className="w-4 h-4" />
           </button>
 
           {/* Sound Toggle */}
@@ -560,7 +583,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
             className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
               settings.soundEnabled
                 ? 'bg-white/10 border-white/15 text-sky-200 hover:bg-white/16'
-                : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
+                : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
             }`}
             aria-label={settings.soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
             title={settings.soundEnabled ? 'Đang bật âm thanh' : 'Đang tắt âm thanh'}

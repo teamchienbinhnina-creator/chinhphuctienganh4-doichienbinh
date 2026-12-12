@@ -209,7 +209,7 @@ export const TimetableBuilderSim: React.FC = () => {
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-extrabold text-slate-900 truncate">{sub.labelEn}</div>
-                      <div className="text-[11px] font-semibold text-slate-500 truncate">{sub.labelVi}</div>
+                      <div className="text-xs font-semibold text-slate-600 truncate">{sub.labelVi}</div>
                     </div>
                   </button>
                 );
@@ -259,7 +259,7 @@ export const TimetableBuilderSim: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="font-display font-extrabold text-sm text-slate-900">{day.key}</div>
-                        <div className="text-[11px] font-bold text-slate-500">{day.labelVi}</div>
+                        <div className="text-xs font-bold text-slate-600">{day.labelVi}</div>
                       </div>
                       {status === true && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                       {status === false && <XCircle className="w-4 h-4 text-rose-600" />}
@@ -280,7 +280,7 @@ export const TimetableBuilderSim: React.FC = () => {
                         title="Nhấn để thay đổi hoặc gỡ môn học này"
                       >
                         <div>{sub.labelEn}</div>
-                        <div className="text-[10px] font-semibold opacity-90">{sub.labelVi}</div>
+                        <div className="text-xs font-semibold opacity-95">{sub.labelVi}</div>
                       </button>
                     ) : (
                       <button
@@ -290,7 +290,7 @@ export const TimetableBuilderSim: React.FC = () => {
                             placeSubject(day.key, activeSubjectId);
                           }
                         }}
-                        className="w-full py-4 px-2 rounded-xl border-2 border-dashed border-slate-300 text-[11px] font-bold text-slate-400 hover:border-sky-400 hover:text-sky-600 cursor-pointer"
+                        className="w-full py-4 px-2 rounded-xl border-2 border-dashed border-slate-300 text-xs font-bold text-slate-600 hover:border-sky-400 hover:text-sky-700 cursor-pointer"
                       >
                         {activeSubjectId ? 'Đặt vào đây' : 'Thả môn học'}
                       </button>

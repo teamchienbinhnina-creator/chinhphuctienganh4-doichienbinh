@@ -826,7 +826,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       ) : card.hasSession ? (
                         <Clock className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
                       ) : card.mistakeCount > 0 ? (
-                        <span className="text-[11px] font-extrabold text-rose-600 tabular-nums shrink-0">
+                        <span className="text-xs font-extrabold text-rose-600 tabular-nums shrink-0">
                           !{card.mistakeCount}
                         </span>
                       ) : null}
@@ -843,7 +843,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                           style={{ width: `${card.pct}%`, backgroundColor: card.accent }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 tabular-nums">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
                         <span>
                           {card.correctOnceCount}/{card.questions.length}
                         </span>
@@ -1091,7 +1091,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       }`}
                     >
                       <div className="text-xs sm:text-sm font-extrabold truncate">{opt.label}</div>
-                      <div className="text-[11px] font-semibold opacity-80 truncate">{opt.sub}</div>
+                      <div className="text-xs font-semibold opacity-85 truncate">{opt.sub}</div>
                     </button>
                   ))}
                 </div>

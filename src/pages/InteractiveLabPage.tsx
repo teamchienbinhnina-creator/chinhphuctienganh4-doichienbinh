@@ -341,16 +341,16 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold">
-                      <span className="text-[#0284C7]">{item.unitLabelVi}</span>
-                      <span aria-hidden="true" className="text-slate-300">·</span>
+                    <div className="flex flex-wrap items-center gap-x-2 text-xs font-bold">
+                      <span className="text-[#0369A1]">{item.unitLabelVi}</span>
+                      <span aria-hidden="true" className="text-slate-400">·</span>
                       {explored ? (
-                        <span className="text-emerald-600 inline-flex items-center gap-1 tabular-nums">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <span className="text-emerald-700 inline-flex items-center gap-1 tabular-nums">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
                           Đã thực hành ({doneCount})
                         </span>
                       ) : (
-                        <span className="text-slate-400">Chưa mở</span>
+                        <span className="text-slate-600">Chưa mở</span>
                       )}
                     </div>
 

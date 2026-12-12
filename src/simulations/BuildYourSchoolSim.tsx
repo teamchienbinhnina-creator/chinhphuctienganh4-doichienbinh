@@ -253,7 +253,7 @@ export const BuildYourSchoolSim: React.FC = () => {
                   }`}
                 >
                   <div className="text-xs font-extrabold">{loc.labelEn}</div>
-                  <div className="text-[11px] font-semibold opacity-80">{loc.labelVi}</div>
+                  <div className="text-xs font-semibold opacity-90">{loc.labelVi}</div>
                 </button>
               ))}
             </div>

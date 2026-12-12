@@ -240,13 +240,13 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
                 {/* Status / XP Corner Tag */}
                 <div className="absolute top-2 right-2">
                   {isWon ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600/95 text-white text-[11px] font-extrabold shadow-sm">
-                      <CheckCircle2 className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                       Đã thắng
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950/75 text-amber-300 text-[11px] font-extrabold shadow-sm tabular-nums">
-                      <Sparkles className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950/80 text-amber-200 text-xs font-extrabold shadow-sm tabular-nums">
+                      <Sparkles className="w-3.5 h-3.5" />
                       +45 XP
                     </span>
                   )}

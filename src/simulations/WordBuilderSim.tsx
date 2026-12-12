@@ -186,7 +186,7 @@ export const WordBuilderSim: React.FC = () => {
                         : feedback && !feedback.isCorrect
                           ? 'bg-rose-100 border-rose-400 text-rose-900 shadow-[0_4px_0_#FDA4AF] cursor-pointer'
                           : 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1] cursor-pointer hover:-translate-y-0.5'
-                      : 'bg-white/85 border-dashed border-sky-300 text-sky-400'
+                      : 'bg-white/90 border-dashed border-sky-300 text-[#0284C7]'
                   }`}
                 >
                   {letter ? letter : <span className="font-sans text-sm font-bold">{slotIdx + 1}</span>}

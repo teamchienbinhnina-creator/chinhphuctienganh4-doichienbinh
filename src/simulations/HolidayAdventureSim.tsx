@@ -175,7 +175,7 @@ export const HolidayAdventureSim: React.FC = () => {
                     setResult(null);
                   }}
                   style={{ left: `${place.mapX}%`, top: `${place.mapY}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-2xl border-2 font-display font-extrabold text-[11px] sm:text-sm flex items-center gap-1 shadow-md transition-transform cursor-pointer whitespace-nowrap ${
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-2xl border-2 font-display font-extrabold text-xs sm:text-sm flex items-center gap-1 shadow-md transition-transform cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-slate-900 text-white border-amber-400 scale-110 z-20'
                       : 'bg-white text-slate-900 border-slate-300 hover:scale-105 z-10'
@@ -212,7 +212,7 @@ export const HolidayAdventureSim: React.FC = () => {
                   <div className="text-xs font-extrabold truncate">
                     {idx + 1}. {place.labelEn}
                   </div>
-                  <div className={`text-[11px] font-semibold truncate ${active ? 'text-amber-300' : 'text-slate-500'}`}>
+                  <div className={`text-xs font-semibold truncate ${active ? 'text-amber-200' : 'text-slate-600'}`}>
                     {place.labelVi}
                   </div>
                 </button>

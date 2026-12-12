@@ -381,7 +381,7 @@ export const ListeningSpeakingSim: React.FC = () => {
                           {opt.label || opt.id.toUpperCase()}
                         </span>
                         <span className="font-bold text-sm sm:text-base flex-1">{opt.text}</span>
-                        <span className="hidden sm:inline text-xs font-extrabold text-slate-400 tabular-nums">
+                        <span className="hidden sm:inline text-xs font-extrabold text-slate-600 tabular-nums">
                           [{idx + 1}]
                         </span>
                       </button>

@@ -318,21 +318,21 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
 
         {/* Global Quick Search */}
         <div className="relative w-full sm:w-72 shrink-0">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tra nhanh từ (Starter & 10 Unit)..."
             aria-label="Tra nhanh từ vựng trong Starter và 10 Unit"
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 shadow-xs focus:border-[#0284C7] focus:outline-none text-sm font-semibold text-slate-800 placeholder:text-slate-400"
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 shadow-xs focus:border-[#0284C7] focus:outline-none text-sm font-semibold text-slate-800 placeholder:text-slate-500"
           />
           {isSearching && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -532,7 +532,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                           {item.vocab.ipa}
                         </div>
                       )}
-                      <div className="text-sm font-bold text-[#0284C7] pt-0.5 leading-snug">
+                      <div className="text-base font-bold text-[#0369A1] pt-0.5 leading-snug">
                         {item.vocab.meaningVi}
                       </div>
                     </div>
@@ -548,17 +548,17 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                   </div>
 
                   <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-600 leading-relaxed">
+                    <span className="text-sm font-medium text-slate-700 leading-relaxed">
                       {item.vocab.example}
                     </span>
                     <button
                       type="button"
                       onClick={() => soundService.speakEnglish(item.vocab.example)}
-                      className="w-7 h-7 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      className="w-8 h-8 rounded-lg text-slate-500 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                       title="Nghe câu ví dụ"
                       aria-label="Nghe câu ví dụ"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
+                      <Volume2 className="w-4 h-4" />
                     </button>
                   </div>
                 </article>
@@ -634,18 +634,18 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                         />
                       </button>
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="text-[11px] font-bold text-slate-500">
+                        <div className="text-xs font-bold text-slate-600">
                           {getCategoryVi(v.category)}
                         </div>
                         <div className="text-lg font-display font-extrabold text-slate-900 leading-snug">
                           {v.word}
                         </div>
                         {v.ipa && (
-                          <div className="text-xs font-mono font-medium text-slate-500">
+                          <div className="text-sm font-mono font-medium text-slate-600">
                             {v.ipa}
                           </div>
                         )}
-                        <div className="text-sm font-bold text-[#0284C7] pt-0.5 leading-snug">
+                        <div className="text-base font-bold text-[#0369A1] pt-0.5 leading-snug">
                           {v.meaningVi}
                         </div>
                       </div>
@@ -661,17 +661,17 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                     </div>
 
                     <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-600 leading-relaxed">
+                      <span className="text-sm font-medium text-slate-700 leading-relaxed">
                         {v.example}
                       </span>
                       <button
                         type="button"
                         onClick={() => soundService.speakEnglish(v.example)}
-                        className="w-7 h-7 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        className="w-8 h-8 rounded-lg text-slate-500 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                         title="Nghe câu ví dụ"
                         aria-label="Nghe câu ví dụ"
                       >
-                        <Volume2 className="w-3.5 h-3.5" />
+                        <Volume2 className="w-4 h-4" />
                       </button>
                     </div>
                   </article>
@@ -722,7 +722,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-600">
                 <span className="tabular-nums">
                   Thẻ {cardPos + 1} / {unit.vocabulary.length}
-                  <span className="hidden sm:inline text-slate-400 font-semibold">
+                  <span className="hidden sm:inline text-slate-600 font-semibold">
                     {' '}· Space lật thẻ · ← → chuyển thẻ
                   </span>
                 </span>
@@ -879,8 +879,8 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
 
                     <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <div className="text-[11px] font-bold text-[#0284C7]">Câu mẫu SGK</div>
-                        <div className="text-sm sm:text-base font-bold text-slate-900">
+                        <div className="text-xs font-bold text-[#0369A1]">Câu mẫu SGK</div>
+                        <div className="text-base font-bold text-slate-900">
                           {p.sentence}
                         </div>
                       </div>
@@ -1269,7 +1269,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => soundService.speakEnglish(ex.speakText!)}
-                                        className="w-8 h-8 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                        className="w-8 h-8 rounded-lg text-slate-600 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                                         title="Nghe câu ví dụ"
                                         aria-label={`Nghe câu ví dụ ${ex.en}`}
                                       >

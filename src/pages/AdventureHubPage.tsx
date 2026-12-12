@@ -527,7 +527,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               mood={readyDailyQuest ? 'happy' : 'idle'}
             />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-extrabold text-[#7DD3FC] truncate">
+              <div className="text-xs font-extrabold text-[#BAE6FD] truncate">
                 {companionTip.kicker}
               </div>
               <p className="text-xs font-semibold text-slate-100 leading-snug truncate">
@@ -550,7 +550,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               <div className="font-display text-sm font-extrabold text-slate-900 leading-tight whitespace-nowrap">
                 Nhiệm vụ hôm nay
               </div>
-              <div className="text-[11px] font-bold text-slate-500 tabular-nums">
+              <div className="text-xs font-bold text-slate-600 tabular-nums">
                 Hoàn thành {completedDailyCount}/3
               </div>
             </div>
@@ -587,7 +587,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800 truncate">{q.title}</span>
-                    <span className="text-[11px] font-extrabold text-[#0284C7] tabular-nums shrink-0">
+                    <span className="text-xs font-extrabold text-[#0369A1] tabular-nums shrink-0">
                       {q.current}/{q.target}
                     </span>
                   </div>
@@ -611,12 +611,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                   <button
                     type="button"
                     onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
-                    className="btn-3d btn-3d-green min-h-[28px] px-2.5 py-1 text-[11px] whitespace-nowrap shrink-0"
+                    className="btn-3d btn-3d-green min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
                   >
                     Nhận +{q.xp}
                   </button>
                 ) : (
-                  <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
+                  <span className="text-xs font-bold text-slate-600 tabular-nums shrink-0 whitespace-nowrap">
                     +{q.xp} XP
                   </span>
                 )}
@@ -681,7 +681,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
 
                 <div className="absolute inset-x-3.5 bottom-2.5 flex items-end justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-extrabold text-[#FDE047] drop-shadow-sm truncate">
+                    <div className="text-xs font-extrabold text-[#FEF08A] drop-shadow-sm truncate">
                       {card.kingdomTag}
                     </div>
                     <h3 className="font-display text-xl font-extrabold text-white leading-tight drop-shadow-sm truncate">
@@ -789,7 +789,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className={`text-[11px] font-extrabold truncate tabular-nums ${tool.accentText}`}>
+                <div className={`text-xs font-extrabold truncate tabular-nums ${tool.accentText}`}>
                   {tool.meta}
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -831,12 +831,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                 <div className="text-sm font-extrabold text-slate-900 leading-tight truncate">
                   {item.title}
                 </div>
-                <div className="text-[11px] font-semibold text-slate-500 truncate tabular-nums">
+                <div className="text-xs font-semibold text-slate-600 truncate tabular-nums">
                   {item.meta}
                 </div>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
         ))}
       </section>

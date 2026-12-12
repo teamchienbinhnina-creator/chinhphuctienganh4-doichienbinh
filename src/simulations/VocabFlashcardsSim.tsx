@@ -280,7 +280,7 @@ export const VocabFlashcardsSim: React.FC = () => {
                     Nghe chậm
                   </button>
                 </div>
-                <div className="text-xs font-bold text-slate-400 flex items-center gap-1 pt-2">
+                <div className="text-xs font-bold text-slate-600 flex items-center gap-1 pt-2">
                   <RotateCw className="w-3.5 h-3.5" />
                   Chạm vào thẻ hoặc nhấn phím Space để lật xem nghĩa & ví dụ
                 </div>

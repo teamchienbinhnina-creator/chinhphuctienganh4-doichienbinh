@@ -228,7 +228,7 @@ export const SentenceTrainSim: React.FC = () => {
                           : 'bg-white border-[#7C3AED] text-slate-900'
                     }`}
                   >
-                    <span className="text-[10px] font-bold opacity-60 mr-1.5">{pos + 1}</span>
+                    <span className="text-xs font-bold opacity-75 mr-1.5">{pos + 1}</span>
                     {tokens[tokenIdx]}
                   </button>
                 ))
@@ -265,11 +265,11 @@ export const SentenceTrainSim: React.FC = () => {
                     onClick={() => toggleToken(idx)}
                     className={`min-h-[44px] px-4 py-2 rounded-2xl font-display font-extrabold text-base border-2 transition-all whitespace-nowrap ${
                       used
-                        ? 'bg-slate-100 border-slate-200 text-slate-300 cursor-default'
+                        ? 'bg-slate-100 border-slate-200 text-slate-500 opacity-55 cursor-default'
                         : 'bg-white border-sky-300 text-slate-900 shadow-[0_4px_0_#BAE6FD] hover:border-[#0284C7] hover:-translate-y-0.5 cursor-grab active:cursor-grabbing'
                     }`}
                   >
-                    <span className="text-[11px] font-bold text-[#0284C7] mr-1.5">{idx + 1}.</span>
+                    <span className="text-xs font-bold text-[#0369A1] mr-1.5">{idx + 1}.</span>
                     {tok}
                   </button>
                 );

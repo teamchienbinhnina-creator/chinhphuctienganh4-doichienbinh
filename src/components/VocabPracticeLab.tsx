@@ -603,7 +603,7 @@ const ScrambleDrill: React.FC<{
               className={`w-11 h-12 sm:w-13 sm:h-14 rounded-xl border-2 border-dashed flex items-center justify-center text-xs font-extrabold select-none ${
                 isNext
                   ? 'bg-white border-[#0284C7] text-[#0284C7] ring-2 ring-sky-200'
-                  : 'bg-white/80 border-slate-300 text-slate-400'
+                  : 'bg-white/90 border-slate-300 text-slate-600'
               }`}
             >
               {slotIndex + 1}
@@ -933,7 +933,7 @@ const FillLettersDrill: React.FC<{
             ? 'bg-purple-50 border-[#7C3AED] text-[#7C3AED] ring-2 ring-purple-200'
             : val
               ? 'bg-[#7C3AED] border-[#5B21B6] text-white shadow-[0_4px_0_#5B21B6]'
-              : 'bg-white border-dashed border-purple-300 text-purple-300';
+              : 'bg-white border-dashed border-purple-300 text-purple-600';
 
           if (checked) {
             const isSlotOk = val.toLowerCase() === ch.toLowerCase();

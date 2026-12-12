@@ -596,7 +596,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                           Đang làm ({answeredCount}/25)
                         </span>
                       ) : (
-                        <span className="text-xs font-bold text-slate-400">Chưa làm</span>
+                        <span className="text-xs font-bold text-slate-600">Chưa làm</span>
                       )}
 
                       <button
@@ -707,7 +707,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     src={exam.audioAsset}
                     className="w-full h-9"
                   />
-                  <p className="text-[11px] font-semibold text-slate-600">
+                  <p className="text-xs font-semibold text-slate-700">
                     File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
                   </p>
                 </div>
@@ -884,7 +884,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       ) : hasMistakes ? (
                         <span
-                          className="text-[11px] font-extrabold text-rose-600 inline-flex items-center gap-0.5 tabular-nums shrink-0"
+                          className="text-xs font-extrabold text-rose-600 inline-flex items-center gap-0.5 tabular-nums shrink-0"
                           title={`${wrongCount} câu sai`}
                         >
                           <AlertCircle className="w-3.5 h-3.5" />
@@ -898,21 +898,21 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     </div>
 
                     {/* Short Skill Name */}
-                    <div className="text-[12px] font-bold text-slate-700 leading-tight truncate">
+                    <div className="text-xs font-bold text-slate-800 leading-tight truncate">
                       {typeShort}
                     </div>
 
                     {/* Bottom Mini Meta: Stars or Question Count */}
-                    <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-500 tabular-nums">
+                    <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-600 tabular-nums">
                       {isCompleted ? (
-                        <span className="inline-flex items-center gap-0.5 text-amber-500">
+                        <span className="inline-flex items-center gap-0.5 text-amber-600">
                           {[1, 2, 3].map((n) => (
                             <Star
                               key={n}
-                              className={`w-3 h-3 ${
+                              className={`w-3.5 h-3.5 ${
                                 (prog?.stars || 0) >= n
                                   ? 'text-amber-400 fill-amber-400'
-                                  : 'text-slate-200 fill-slate-100'
+                                  : 'text-slate-300 fill-slate-100'
                               }`}
                             />
                           ))}
@@ -925,7 +925,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                         </span>
                       )}
 
-                      <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                      <span className="text-xs font-semibold text-slate-600 shrink-0">
                         {part.sourcePage.replace('Trang ', 'Tr.')}
                       </span>
                     </div>

@@ -338,7 +338,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                   }`}
                 >
                   <div className="font-display font-extrabold text-xs">{item.label}</div>
-                  <div className="text-[11px] font-bold tabular-nums">
+                  <div className="text-xs font-bold tabular-nums">
                     {item.done}/{item.total}
                   </div>
                 </button>
@@ -451,7 +451,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                   title={`Part ${p.partNumber}: ${p.title}`}
                 >
                   <div className="font-display font-extrabold text-sm">P{p.partNumber}</div>
-                  <div className="text-[10px] font-bold tabular-nums">
+                  <div className="text-xs font-bold tabular-nums">
                     {isReviewPart ? 'Review' : `${prog?.bestScorePercent || 0}%`}
                   </div>
                 </button>

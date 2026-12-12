@@ -334,7 +334,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                     ? 'bg-amber-100 border-amber-400 text-amber-950'
                     : char
                       ? 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1]'
-                      : 'bg-sky-50/70 border-dashed border-sky-300 text-sky-400';
+                      : 'bg-sky-50/80 border-dashed border-sky-300 text-[#0284C7]';
 
               return (
                 <button
@@ -369,7 +369,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
                   onClick={() => handlePickTile(tileIdx)}
                   className={`w-13 h-14 sm:w-15 sm:h-15 rounded-2xl font-letter text-[28px] sm:text-[32px] font-bold leading-none flex items-center justify-center border-2 transition-all ${
                     used
-                      ? 'bg-slate-200 border-slate-200 text-slate-400 opacity-35 scale-90'
+                      ? 'bg-slate-200 border-slate-300 text-slate-500 opacity-50 scale-90'
                       : 'bg-white border-slate-300 text-slate-900 shadow-[0_4px_0_#CBD5E1] hover:border-[#0284C7] hover:bg-sky-50 hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer'
                   }`}
                 >
