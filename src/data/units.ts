@@ -1,8 +1,73 @@
 import type { UnitMeta } from '../types/curriculum';
 
-// Enriched with exact IPA transcriptions from SGK Wordlist (pp. 78–80) & Phonics from Lesson 3 (Units 1–10)
-// Source A: De-cuong-Tieng-Anh-4-HK1-Loigiai.pdf (Pages 1–2)
-// Source B: 04-sgk-tieng-anh-4-global-success-tap-mot.pdf (Book pp. 4–80)
+export interface ExamGrammarChecklistItem {
+  id: string;
+  topicVi: string;
+  ruleVi: string;
+  exampleAndTrapVi: string;
+}
+
+// Part II: BẢNG CHỐT NGỮ PHÁP & CÁC LỖI SAI THƯỜNG GẶP (Đề cương ôn tập HK1 2026–2027)
+export const EXAM_GRAMMAR_CHECKLIST: ExamGrammarChecklistItem[] = [
+  {
+    id: 'trap-to-be',
+    topicVi: 'Động từ to be (Hiện tại & Quá khứ)',
+    ruleVi:
+      "Hiện tại: is / isn't (số ít: she, he, it, Trang, Lina) – are / aren't (số nhiều: you, they, Sam and Kate). Quá khứ: was / wasn't (I, she, he, it) – were / weren't (we, you, they).",
+    exampleAndTrapVi:
+      'Bẫy hay sai: Chủ ngữ ghép (Sam and Kate, Lan and Trang) là số nhiều nên dùng "are" / "were", không dùng "is" / "was".',
+  },
+  {
+    id: 'trap-do-does',
+    topicVi: 'Trợ động từ do / does & Hiện tại đơn',
+    ruleVi:
+      'do đi với I / you / we / they; does đi với he / she / it / tên riêng 1 người. Sau do/does động từ giữ nguyên mẫu.',
+    exampleAndTrapVi:
+      'VD: What time does she go to bed? / When does your bus arrive? / I don’t like apples. / John has a lot of coins.',
+  },
+  {
+    id: 'trap-can',
+    topicVi: 'Động từ khuyết thiếu can / can’t',
+    ruleVi:
+      'Không chia "-s" ở ngôi thứ 3 số ít; động từ theo sau luôn ở dạng nguyên mẫu không "to".',
+    exampleAndTrapVi:
+      'Đúng: She can play the guitar. (Sai: She cans play... hoặc She can plays...). Nhớ dùng "the" trước nhạc cụ (play the piano/guitar).',
+  },
+  {
+    id: 'trap-plural-howmany',
+    topicVi: 'Số ít – Số nhiều, these/those & How many',
+    ruleVi:
+      'Sau How many, these/those, số lượng ≥ 2 luôn dùng danh từ đếm được số nhiều (thêm s/es). There is + 1 vật; There are + số nhiều.',
+    exampleAndTrapVi:
+      'VD: How many buildings / computer rooms are there? (không dùng How much). Those are your keys. There are three computer rooms.',
+  },
+  {
+    id: 'trap-prepositions',
+    topicVi: 'Giới từ cố định (Thời gian & Nơi chốn)',
+    ruleVi:
+      'Thời gian: at + giờ; on + thứ; in + tháng. Nơi chốn: in (the city / countryside / mountains / town / village); on (the beach); at (the campsite / zoo / school).',
+    exampleAndTrapVi:
+      'VD: at 6.30, at six o’clock, on Mondays, on Sunday afternoon, in January, in August, on the beach, at the campsite.',
+  },
+  {
+    id: 'trap-wh-possessive',
+    topicVi: 'Tính từ sở hữu & Từ để hỏi (Wh-)',
+    ruleVi:
+      'Phân biệt my (của tôi) / your (của bạn) / his (của anh ấy) / her (của cô ấy) và các từ hỏi Where (ở đâu) / When (khi nào) / What (cái gì) / Why (tại sao) / Whose (của ai).',
+    exampleAndTrapVi:
+      'VD: What is your favourite subject? / When do you have maths? / Why do you like art? – Because...',
+  },
+  {
+    id: 'trap-communication',
+    topicVi: 'Mẫu câu giao tiếp & Từ bổ trợ SGK',
+    ruleVi:
+      'Ngày tháng: What is the date today? – It’s the 6th of February. Tuổi: How old is she / are they? Đang làm gì: What are you doing? – I’m playing badminton. Lời mời: Would you like some...? – Yes, please!',
+    exampleAndTrapVi:
+      'Nhớ các từ bổ trợ hay xuất hiện trong đề: book, pencil, duck, dog, apple, banana, pen, key, bus, star, bear, older brother, parents, living room.',
+  },
+];
+
+// Audited strictly against Outline Đề cương HK1 (2026–2027) & SGK Tiếng Anh 4 Global Success Tập 1 (pp. 4–80)
 export const UNITS_DATA: UnitMeta[] = [
   {
     id: 'unit-1',
@@ -12,7 +77,7 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Đảo Tình Bạn',
     accentColor: '#38BDF8',
     skyTint: '#E0F2FE',
-    summaryVi: 'Tên các quốc gia và cách hỏi – trả lời bạn đến từ đâu.',
+    summaryVi: 'Tên các quốc gia (trọng tâm & mở rộng), giới thiệu bạn bè và hỏi bạn đến từ đâu.',
     vocabulary: [
       { word: 'America', ipa: '/əˈmerɪkə/', meaningVi: 'Nước Mỹ', example: "I'm from America.", category: 'Country' },
       { word: 'Australia', ipa: '/ɒˈstreɪliə/', meaningVi: 'Nước Úc', example: "He's from Australia.", category: 'Country' },
@@ -21,7 +86,14 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'Malaysia', ipa: '/məˈleɪziə/', meaningVi: 'Ma-lai-xi-a', example: "I'm from Malaysia.", category: 'Country' },
       { word: 'Singapore', ipa: '/ˌsɪŋəˈpɔː/', meaningVi: 'Sing-ga-po', example: "He's from Singapore.", category: 'Country' },
       { word: 'Thailand', ipa: '/ˈtaɪlænd/', meaningVi: 'Thái Lan', example: "She's from Thailand.", category: 'Country' },
-      { word: 'Viet Nam', ipa: '/ˌviːetˈnɑːm/', meaningVi: 'Việt Nam', example: "I'm from Viet Nam.", category: 'Country' },
+      { word: 'Viet Nam', ipa: '/ˌvjetˈnæm/', meaningVi: 'Việt Nam', example: "I'm from Viet Nam.", category: 'Country' },
+      { word: 'England', ipa: '/ˈɪŋɡlənd/', meaningVi: 'Xứ Anh (Mở rộng)', example: "My pen friend is from England.", category: 'Country' },
+      { word: 'France', ipa: '/frɑːns/', meaningVi: 'Nước Pháp (Mở rộng)', example: "She's from France.", category: 'Country' },
+      { word: 'Russia', ipa: '/ˈrʌʃə/', meaningVi: 'Nước Nga (Mở rộng)', example: "He's from Russia.", category: 'Country' },
+      { word: 'Canada', ipa: '/ˈkænədə/', meaningVi: 'Ca-na-đa (Mở rộng)', example: "They're from Canada.", category: 'Country' },
+      { word: 'Laos', ipa: '/laʊs/', meaningVi: 'Nước Lào (Mở rộng)', example: 'Laos is near Viet Nam.', category: 'Country' },
+      { word: 'friend', ipa: '/frend/', meaningVi: 'người bạn', example: "This is my new friend.", category: 'People' },
+      { word: 'friendly', ipa: '/ˈfrendli/', meaningVi: 'thân thiện', example: 'My friends are very friendly.', category: 'Adjective' },
     ],
     grammar: [
       {
@@ -39,6 +111,14 @@ export const UNITS_DATA: UnitMeta[] = [
         exampleEn: "Where's he from? – He's from Japan.",
         exampleVi: 'Anh ấy đến từ đâu? – Anh ấy đến từ Nhật Bản.',
         commonMistakeVi: 'Dùng nhầm "are" thay vì "is" với he/she.',
+      },
+      {
+        title: 'Hỏi và giới thiệu bạn mới',
+        formula: "Who's that? – It's my new friend, [tên].",
+        usageVi: 'Dùng để hỏi nhận diện một người ở xa và giới thiệu bạn bè.',
+        exampleEn: "Who's that? – It's my new friend, Ben.",
+        exampleVi: 'Kia là ai vậy? – Đó là người bạn mới của mình, Ben.',
+        commonMistakeVi: 'Nhầm lẫn giữa "Who" (hỏi người) và "Where" (hỏi nơi chốn).',
       },
     ],
     phonics: [
@@ -70,16 +150,27 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Thị Trấn Thời Gian',
     accentColor: '#FB923C',
     skyTint: '#FFEDD5',
-    summaryVi: 'Cách nói giờ và hỏi – trả lời thời gian các hoạt động hằng ngày.',
+    summaryVi: 'Cách nói giờ, các buổi trong ngày và hoạt động sinh hoạt hằng ngày.',
     vocabulary: [
       { word: 'at', ipa: '/æt/, /ət/', meaningVi: 'vào lúc (trước giờ)', example: 'I get up at six o’clock.', category: 'Preposition' },
-      { word: 'o’clock', ipa: '/əˈklɒk/', meaningVi: 'giờ đúng', example: "It's seven o'clock.", category: 'Time' },
+      { word: "o'clock", ipa: '/əˈklɒk/', meaningVi: 'giờ đúng', example: "It's seven o'clock.", category: 'Time' },
       { word: 'fifteen', ipa: '/ˌfɪfˈtiːn/', meaningVi: 'mười lăm (phút)', example: "It's seven fifteen.", category: 'Time' },
       { word: 'thirty', ipa: '/ˈθɜːti/', meaningVi: 'ba mươi (phút)', example: "It's six thirty.", category: 'Time' },
       { word: 'forty-five', ipa: '/ˌfɔːti ˈfaɪv/', meaningVi: 'bốn mươi lăm (phút)', example: "It's seven forty-five.", category: 'Time' },
+      { word: 'morning', ipa: '/ˈmɔːnɪŋ/', meaningVi: 'buổi sáng', example: 'I get up early in the morning.', category: 'Time' },
+      { word: 'afternoon', ipa: '/ˌɑːftəˈnuːn/', meaningVi: 'buổi chiều', example: 'I play football in the afternoon.', category: 'Time' },
+      { word: 'evening', ipa: '/ˈiːvnɪŋ/', meaningVi: 'buổi tối', example: 'I watch TV in the evening.', category: 'Time' },
+      { word: 'night', ipa: '/naɪt/', meaningVi: 'ban đêm', example: 'Good night! I go to bed at nine.', category: 'Time' },
       { word: 'get up', ipa: '/ɡet ˈʌp/', meaningVi: 'thức dậy', example: 'I get up at six o’clock.', category: 'Routine' },
+      { word: 'wash my face', ipa: '/wɒʃ maɪ feɪs/', meaningVi: 'rửa mặt', example: 'I wash my face at six fifteen.', category: 'Routine' },
+      { word: 'clean my teeth', ipa: '/kliːn maɪ tiːθ/', meaningVi: 'đánh răng', example: 'I clean my teeth every morning.', category: 'Routine' },
       { word: 'have breakfast', ipa: '/hæv ˈbrekfəst/', meaningVi: 'ăn sáng', example: 'I have breakfast at six thirty.', category: 'Routine' },
       { word: 'go to school', ipa: '/ɡəʊ tə ˈskuːl/', meaningVi: 'đi học', example: 'I go to school at seven o’clock.', category: 'Routine' },
+      { word: 'have lunch', ipa: '/hæv lʌntʃ/', meaningVi: 'ăn trưa', example: 'I have lunch at eleven thirty.', category: 'Routine' },
+      { word: 'have dinner', ipa: '/hæv ˈdɪnə/', meaningVi: 'ăn tối', example: 'We have dinner at six thirty.', category: 'Routine' },
+      { word: 'do homework', ipa: '/duː ˈhəʊmwɜːk/', meaningVi: 'làm bài tập về nhà', example: 'I do homework in the evening.', category: 'Routine' },
+      { word: 'read a book', ipa: '/riːd ə bʊk/', meaningVi: 'đọc sách', example: 'I read a book before bed.', category: 'Routine' },
+      { word: 'watch TV', ipa: '/wɒtʃ ˌtiː ˈviː/', meaningVi: 'xem ti vi', example: 'I watch TV with my dad.', category: 'Routine' },
       { word: 'go to bed', ipa: '/ɡəʊ tə ˈbed/', meaningVi: 'đi ngủ', example: 'I go to bed at nine thirty.', category: 'Routine' },
     ],
     grammar: [
@@ -94,10 +185,18 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi thời gian làm hoạt động hằng ngày',
         formula: 'What time do you + [hoạt động]? – I + [hoạt động] + at + [giờ].',
-        usageVi: 'Luôn dùng giới từ "at" trước thời gian.',
+        usageVi: 'Luôn dùng giới từ "at" trước thời gian. Với he/she dùng "does" (What time does she go to bed?).',
         exampleEn: 'What time do you get up? – I get up at six o’clock.',
         exampleVi: 'Bạn thức dậy lúc mấy giờ? – Mình thức dậy lúc 6 giờ đúng.',
         commonMistakeVi: 'Quên giới từ "at" hoặc dùng nhầm "on" trước giờ.',
+      },
+      {
+        title: 'Câu rủ rê cùng làm việc gì',
+        formula: "Let's + [động từ nguyên mẫu].",
+        usageVi: 'Dùng để đề nghị, rủ bạn bè cùng làm hoạt động nào đó.',
+        exampleEn: "Let's have a break. / Let's go into the classroom.",
+        exampleVi: 'Chúng mình nghỉ giải lao nhé. / Cùng vào lớp học thôi.',
+        commonMistakeVi: 'Thêm "to" sau Let’s (sai: Let’s to go).',
       },
     ],
     phonics: [
@@ -129,7 +228,7 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Ngôi Làng Các Thứ',
     accentColor: '#22C55E',
     skyTint: '#DCFCE7',
-    summaryVi: 'Các thứ trong tuần và các hoạt động thường làm theo từng thứ.',
+    summaryVi: '7 thứ trong tuần, cuối tuần và các hoạt động thường làm theo từng ngày.',
     vocabulary: [
       { word: 'Monday', ipa: '/ˈmʌndeɪ/', meaningVi: 'Thứ Hai', example: 'I go to school on Mondays.', category: 'Day' },
       { word: 'Tuesday', ipa: '/ˈtjuːzdeɪ/', meaningVi: 'Thứ Ba', example: 'Today is Tuesday.', category: 'Day' },
@@ -138,9 +237,15 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'Friday', ipa: '/ˈfraɪdeɪ/', meaningVi: 'Thứ Sáu', example: 'I study at school on Fridays.', category: 'Day' },
       { word: 'Saturday', ipa: '/ˈsætədeɪ/', meaningVi: 'Thứ Bảy', example: 'I listen to music on Saturdays.', category: 'Day' },
       { word: 'Sunday', ipa: '/ˈsʌndeɪ/', meaningVi: 'Chủ Nhật', example: 'I do housework on Sundays.', category: 'Day' },
+      { word: 'weekend', ipa: '/ˌwiːkˈend/', meaningVi: 'cuối tuần', example: "I don't go to school at the weekend.", category: 'Time' },
       { word: 'do housework', ipa: '/duː ˈhaʊswɜːk/', meaningVi: 'làm việc nhà', example: 'I do housework on Sundays.', category: 'Activity' },
       { word: 'listen to music', ipa: '/ˈlɪsn tə ˈmjuːzɪk/', meaningVi: 'nghe nhạc', example: 'He listens to music on Saturday.', category: 'Activity' },
       { word: 'study at school', ipa: '/ˈstʌdi ət skuːl/', meaningVi: 'học ở trường', example: 'I study at school.', category: 'Activity' },
+      { word: 'stay at home', ipa: '/steɪ ət həʊm/', meaningVi: 'ở nhà', example: 'I stay at home on Sundays.', category: 'Activity' },
+      { word: 'play football', ipa: '/pleɪ ˈfʊtbɔːl/', meaningVi: 'chơi bóng đá', example: 'They play football on Saturdays.', category: 'Activity' },
+      { word: 'clean the house', ipa: '/kliːn ðə haʊs/', meaningVi: 'dọn dẹp nhà cửa', example: 'I clean the house with my mom.', category: 'Activity' },
+      { word: 'visit my grandparents', ipa: '/ˈvɪzɪt maɪ ˈɡrænpeərənts/', meaningVi: 'thăm ông bà', example: 'I visit my grandparents on Sundays.', category: 'Activity' },
+      { word: 'help my mom', ipa: '/help maɪ mɒm/', meaningVi: 'giúp mẹ', example: 'I help my mom at the weekend.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -154,7 +259,7 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi hoạt động vào các thứ',
         formula: 'What do you do on + [thứ + s]? – I + [hoạt động].',
-        usageVi: 'Dùng giới từ "on" trước thứ trong tuần.',
+        usageVi: 'Dùng giới từ "on" trước thứ trong tuần và "at the weekend" cho cuối tuần.',
         exampleEn: 'What do you do on Mondays? – I go to school.',
         exampleVi: 'Bạn làm gì vào các ngày thứ Hai? – Mình đi học.',
         commonMistakeVi: 'Dùng nhầm "in" hoặc "at" trước thứ trong tuần.',
@@ -189,20 +294,30 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Vương Quốc Sinh Nhật',
     accentColor: '#EC4899',
     skyTint: '#FCE7F3',
-    summaryVi: 'Các tháng đầu năm, hỏi ngày sinh nhật và món ăn/đồ uống yêu thích.',
+    summaryVi: 'Các tháng đầu năm (Tháng 1–5), tiệc sinh nhật và món ăn/đồ uống yêu thích.',
     vocabulary: [
       { word: 'January', ipa: '/ˈdʒænjuəri/', meaningVi: 'Tháng Một', example: "It's in January.", category: 'Month' },
       { word: 'February', ipa: '/ˈfebruəri/', meaningVi: 'Tháng Hai', example: 'My birthday is in February.', category: 'Month' },
       { word: 'March', ipa: '/mɑːtʃ/', meaningVi: 'Tháng Ba', example: "It's in March.", category: 'Month' },
       { word: 'April', ipa: '/ˈeɪprəl/', meaningVi: 'Tháng Tư', example: "It's in April.", category: 'Month' },
+      { word: 'May', ipa: '/meɪ/', meaningVi: 'Tháng Năm', example: "Her birthday is in May.", category: 'Month' },
       { word: 'birthday', ipa: '/ˈbɜːθdeɪ/', meaningVi: 'sinh nhật', example: "When's your birthday?", category: 'Event' },
       { word: 'party', ipa: '/ˈpɑːti/', meaningVi: 'bữa tiệc', example: 'Welcome to my birthday party!', category: 'Event' },
+      { word: 'birthday cake', ipa: '/ˈbɜːθdeɪ keɪk/', meaningVi: 'bánh sinh nhật', example: 'There is a big birthday cake on the table.', category: 'Food' },
+      { word: 'candle', ipa: '/ˈkændl/', meaningVi: 'cây nến', example: 'There are nine candles on the cake.', category: 'Event' },
       { word: 'chips', ipa: '/tʃɪps/', meaningVi: 'khoai tây chiên', example: 'I want some chips.', category: 'Food' },
       { word: 'grapes', ipa: '/ɡreɪps/', meaningVi: 'quả nho', example: 'I want some grapes.', category: 'Food' },
       { word: 'jam', ipa: '/dʒæm/', meaningVi: 'mứt', example: 'I want some jam.', category: 'Food' },
+      { word: 'chicken', ipa: '/ˈtʃɪkɪn/', meaningVi: 'thịt gà', example: 'I want some chicken and bread.', category: 'Food' },
+      { word: 'bread', ipa: '/bred/', meaningVi: 'bánh mì', example: 'I like bread and jam.', category: 'Food' },
+      { word: 'fish', ipa: '/fɪʃ/', meaningVi: 'cá', example: 'She wants some fish.', category: 'Food' },
+      { word: 'apple', ipa: '/ˈæpl/', meaningVi: 'quả táo', example: 'I want an apple.', category: 'Food' },
+      { word: 'banana', ipa: '/bəˈnɑːnə/', meaningVi: 'quả chuối', example: 'He wants a banana.', category: 'Food' },
       { word: 'juice', ipa: '/dʒuːs/', meaningVi: 'nước ép', example: 'I want some juice.', category: 'Drink' },
+      { word: 'orange juice', ipa: '/ˈɒrɪndʒ dʒuːs/', meaningVi: 'nước cam ép', example: 'I want some orange juice.', category: 'Drink' },
       { word: 'lemonade', ipa: '/ˌleməˈneɪd/', meaningVi: 'nước chanh', example: 'I want some lemonade.', category: 'Drink' },
       { word: 'water', ipa: '/ˈwɔːtə/', meaningVi: 'nước lọc', example: 'I want some water.', category: 'Drink' },
+      { word: 'milk', ipa: '/mɪlk/', meaningVi: 'sữa', example: 'I drink milk every morning.', category: 'Drink' },
     ],
     grammar: [
       {
@@ -220,6 +335,14 @@ export const UNITS_DATA: UnitMeta[] = [
         exampleEn: 'What do you want to drink? – I want some lemonade.',
         exampleVi: 'Bạn muốn uống gì? – Mình muốn một ít nước chanh.',
         commonMistakeVi: 'Quên "to" giữa "want" và "eat/drink".',
+      },
+      {
+        title: 'Chúc mừng sinh nhật & Lời mời lịch sự',
+        formula: 'Happy birthday, [tên]! – Thank you. / Would you like some [món]? – Yes, please!',
+        usageVi: 'Dùng trong hội thoại tiệc sinh nhật để chúc mừng và mời đồ ăn, thức uống.',
+        exampleEn: 'Happy birthday, Mary! – Thank you.',
+        exampleVi: 'Chúc mừng sinh nhật Mary! – Cảm ơn bạn.',
+        commonMistakeVi: 'Quên "please" khi đồng ý lời mời ("Yes, please!").',
       },
     ],
     phonics: [
@@ -251,7 +374,7 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Ngọn Núi Tài Năng',
     accentColor: '#7C3AED',
     skyTint: '#EDE9FE',
-    summaryVi: 'Hỏi và nói về khả năng làm được hoặc không làm được với can / can’t.',
+    summaryVi: 'Hỏi và nói về khả năng, tài năng thể thao – âm nhạc với can / can’t và but.',
     vocabulary: [
       { word: 'can', ipa: '/kən/, /kæn/', meaningVi: 'có thể', example: 'I can swim.', category: 'Modal' },
       { word: 'but', ipa: '/bʌt/', meaningVi: 'nhưng', example: "He can't skate, but he can draw.", category: 'Conjunction' },
@@ -263,15 +386,31 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'ride a horse', ipa: '/raɪd ə hɔːs/', meaningVi: 'cưỡi ngựa', example: 'Can you ride a horse?', category: 'Ability' },
       { word: 'roller skate', ipa: '/ˈrəʊlə skeɪt/', meaningVi: 'trượt patin', example: 'Can she roller skate?', category: 'Ability' },
       { word: 'swim', ipa: '/swɪm/', meaningVi: 'bơi', example: 'Can you swim?', category: 'Ability' },
+      { word: 'fly a kite', ipa: '/flaɪ ə kaɪt/', meaningVi: 'thả diều', example: 'We can fly a kite in the park.', category: 'Ability' },
+      { word: 'skip', ipa: '/skɪp/', meaningVi: 'nhảy dây', example: 'She can skip very fast.', category: 'Ability' },
+      { word: 'play badminton', ipa: '/pleɪ ˈbædmɪntən/', meaningVi: 'chơi cầu lông', example: 'I can play badminton.', category: 'Ability' },
+      { word: 'sing', ipa: '/sɪŋ/', meaningVi: 'hát', example: 'She can sing very well.', category: 'Ability' },
+      { word: 'dance', ipa: '/dɑːns/', meaningVi: 'nhảy múa', example: 'They can dance together.', category: 'Ability' },
+      { word: 'run', ipa: '/rʌn/', meaningVi: 'chạy', example: 'He can run very fast.', category: 'Ability' },
+      { word: 'basketball', ipa: '/ˈbɑːskɪtbɔːl/', meaningVi: 'bóng rổ', example: 'Can you play basketball?', category: 'Sport' },
+      { word: 'volleyball', ipa: '/ˈvɒlibɔːl/', meaningVi: 'bóng chuyền', example: 'We play volleyball at school.', category: 'Sport' },
     ],
     grammar: [
       {
-        title: 'Hỏi và trả lời về khả năng',
-        formula: "Can you / he / she + [V nguyên mẫu]? – Yes, ... can. / No, ... can't.",
+        title: 'Hỏi và trả lời về khả năng (Yes/No)',
+        formula: "Can you / he / she + [V nguyên mẫu]? – Yes, ... can. / No, ... can't, but ... can + [V].",
         usageVi: '"Can" giữ nguyên với mọi chủ ngữ (không thêm s), động từ theo sau ở dạng nguyên mẫu.',
         exampleEn: "Can he roller skate? – No, he can't, but he can draw.",
         exampleVi: 'Cậu ấy biết trượt patin không? – Không, nhưng cậu ấy biết vẽ.',
         commonMistakeVi: 'Thêm "s" vào "can" (sai: She cans) hoặc quên "the" trước nhạc cụ (play the piano).',
+      },
+      {
+        title: 'Hỏi khả năng với What & Chủ ngữ ghép',
+        formula: 'What can you do? – I can + [V]. / Can Lan and Trang swim? – Yes, they can.',
+        usageVi: 'Khi chủ ngữ gồm 2 người (Lan and Trang), câu trả lời ngắn thay bằng "they".',
+        exampleEn: 'What can you do, Minh? – I can ride a bike.',
+        exampleVi: 'Minh biết làm gì? – Mình biết đi xe đạp.',
+        commonMistakeVi: 'Dùng "she" thay vì "they" khi trả lời câu hỏi về 2 người.',
       },
     ],
     phonics: [
@@ -312,7 +451,11 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'building', ipa: '/ˈbɪldɪŋ/', meaningVi: 'tòa nhà', example: 'There are two buildings.', category: 'Facility' },
       { word: 'computer room', ipa: '/kəmˈpjuːtə ruːm/', meaningVi: 'phòng tin học', example: 'There are three computer rooms.', category: 'Facility' },
       { word: 'garden', ipa: '/ˈɡɑːdn/', meaningVi: 'khu vườn', example: 'There is one garden.', category: 'Facility' },
+      { word: 'school garden', ipa: '/skuːl ˈɡɑːdn/', meaningVi: 'vườn trường', example: 'There are many flowers in the school garden.', category: 'Facility' },
       { word: 'playground', ipa: '/ˈpleɪɡraʊnd/', meaningVi: 'sân chơi', example: 'There is one playground.', category: 'Facility' },
+      { word: 'tree', ipa: '/triː/', meaningVi: 'cây xanh', example: 'There are many trees at my school.', category: 'Nature' },
+      { word: 'flower', ipa: '/ˈflaʊə/', meaningVi: 'bông hoa', example: 'The flowers are beautiful.', category: 'Nature' },
+      { word: 'play sports', ipa: '/pleɪ spɔːts/', meaningVi: 'chơi thể thao', example: 'We play sports in the playground.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -361,15 +504,17 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Nhà Ga Thời Khóa Biểu',
     accentColor: '#F59E0B',
     skyTint: '#FEF3C7',
-    summaryVi: 'Các môn học ở trường và cách hỏi thời khóa biểu theo từng ngày.',
+    summaryVi: 'Các môn học ở trường và cách hỏi thời khóa biểu theo từng ngày trong tuần.',
     vocabulary: [
+      { word: 'subject', ipa: '/ˈsʌbdʒɪkt/', meaningVi: 'môn học', example: 'What subjects do you have today?', category: 'Subject' },
       { word: 'art', ipa: '/ɑːt/', meaningVi: 'mỹ thuật', example: 'I have art on Fridays.', category: 'Subject' },
       { word: 'English', ipa: '/ˈɪŋɡlɪʃ/', meaningVi: 'tiếng Anh', example: 'I have English on Mondays.', category: 'Subject' },
       { word: 'history and geography', ipa: '/ˈhɪstri ænd dʒiˈɒɡrəfi/', meaningVi: 'lịch sử và địa lý', example: 'I have history and geography today.', category: 'Subject' },
       { word: 'maths', ipa: '/mæθs/', meaningVi: 'toán học', example: 'I have English and maths.', category: 'Subject' },
       { word: 'music', ipa: '/ˈmjuːzɪk/', meaningVi: 'âm nhạc', example: 'When do you have music?', category: 'Subject' },
       { word: 'science', ipa: '/ˈsaɪəns/', meaningVi: 'khoa học', example: 'I have science on Tuesdays.', category: 'Subject' },
-      { word: 'Vietnamese', ipa: '/ˌviːetnəˈmiːz/', meaningVi: 'tiếng Việt', example: 'I have Vietnamese every day.', category: 'Subject' },
+      { word: 'Vietnamese', ipa: '/ˌvjetnəˈmiːz/', meaningVi: 'tiếng Việt', example: 'I have Vietnamese every school day.', category: 'Subject' },
+      { word: 'every school day', ipa: '/ˈevri skuːl deɪ/', meaningVi: 'mỗi ngày đi học', example: 'We have maths every school day.', category: 'Time' },
     ],
     grammar: [
       {
@@ -382,11 +527,19 @@ export const UNITS_DATA: UnitMeta[] = [
       },
       {
         title: 'Hỏi khi nào có môn học',
-        formula: 'When do you have + [môn học]? – I have it on + [thứ].',
+        formula: 'When do you have + [môn học]? – I have it on + [thứ + s].',
         usageVi: 'Dùng "When" để hỏi thời gian có môn học và "do" đi với "you".',
         exampleEn: 'When do you have music? – I have it on Wednesdays.',
         exampleVi: 'Khi nào bạn có môn Âm nhạc? – Mình có vào các ngày thứ Tư.',
         commonMistakeVi: 'Dùng nhầm "does" với "you" (sai: When does you have...).',
+      },
+      {
+        title: 'Hỏi xác nhận hôm nay có môn học không',
+        formula: "Do you have + [môn học] + today? – Yes, I do. / No, I don't.",
+        usageVi: 'Câu hỏi Yes/No với trợ động từ "Do" ở đầu câu.',
+        exampleEn: "Do you have science today? – No, I don't.",
+        exampleVi: 'Hôm nay bạn có môn Khoa học không? – Không, mình không có.',
+        commonMistakeVi: 'Trả lời sai trợ động từ (sai: No, I am not).',
       },
     ],
     phonics: [
@@ -394,7 +547,7 @@ export const UNITS_DATA: UnitMeta[] = [
         letters: 'se',
         ipa: '/z/',
         exampleWord: 'Vietnamese',
-        wordIpa: '/ˌviːetnəˈmiːz/',
+        wordIpa: '/ˌvjetnəˈmiːz/',
         sentence: 'When do you have Vietnamese?',
         noteVi: 'Tổ hợp "se" ở cuối từ Vietnamese đọc thành âm hữu thanh /z/.',
         sgkPage: 54,
@@ -418,16 +571,24 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Học Viện Ước Mơ',
     accentColor: '#8B5CF6',
     skyTint: '#F3E8FF',
-    summaryVi: 'Môn học yêu thích, nghề nghiệp mơ ước và câu hỏi lý do Why / Because.',
+    summaryVi: 'Môn học yêu thích, nghề nghiệp mơ ước, sở thích và câu hỏi lý do Why / Because.',
     vocabulary: [
       { word: 'IT', ipa: '/ˌaɪ ˈtiː/', meaningVi: 'tin học', example: 'My favourite subject is IT.', category: 'Subject' },
       { word: 'PE', ipa: '/ˌpiː ˈiː/', meaningVi: 'thể dục', example: 'I like PE.', category: 'Subject' },
       { word: 'English teacher', ipa: '/ˈɪŋɡlɪʃ ˈtiːtʃə/', meaningVi: 'giáo viên tiếng Anh', example: 'I want to be an English teacher.', category: 'Job' },
-      { word: 'painter', ipa: '/ˈpeɪntə/', meaningVi: 'họa sĩ', example: 'I want to be a painter.', category: 'Job' },
       { word: 'maths teacher', ipa: '/mæθs ˈtiːtʃə/', meaningVi: 'giáo viên Toán', example: 'I want to be a maths teacher.', category: 'Job' },
+      { word: 'IT teacher', ipa: '/ˌaɪ ˈtiː ˈtiːtʃə/', meaningVi: 'giáo viên Tin học', example: 'He wants to be an IT teacher.', category: 'Job' },
+      { word: 'painter', ipa: '/ˈpeɪntə/', meaningVi: 'họa sĩ', example: 'I want to be a painter.', category: 'Job' },
       { word: 'singer', ipa: '/ˈsɪŋə/', meaningVi: 'ca sĩ', example: 'I want to be a singer.', category: 'Job' },
       { word: 'why', ipa: '/waɪ/', meaningVi: 'tại sao', example: 'Why do you like English?', category: 'Question' },
       { word: 'because', ipa: '/bɪˈkɒz/', meaningVi: 'bởi vì', example: 'Because I want to be an English teacher.', category: 'Conjunction' },
+      { word: 'story', ipa: '/ˈstɔːri/', meaningVi: 'câu chuyện', example: 'I like reading English stories.', category: 'Activity' },
+      { word: 'write a story', ipa: '/raɪt ə ˈstɔːri/', meaningVi: 'viết truyện', example: 'I can write a story in English.', category: 'Activity' },
+      { word: 'write a letter', ipa: '/raɪt ə ˈletə/', meaningVi: 'viết thư', example: 'She writes a letter to her pen friend.', category: 'Activity' },
+      { word: 'drawing', ipa: '/ˈdrɔːɪŋ/', meaningVi: 'việc vẽ tranh', example: 'I like drawing very much.', category: 'Activity' },
+      { word: 'singing', ipa: '/ˈsɪŋɪŋ/', meaningVi: 'việc ca hát', example: 'She likes singing English songs.', category: 'Activity' },
+      { word: 'computers', ipa: '/kəmˈpjuːtəz/', meaningVi: 'máy tính', example: 'I like working with computers.', category: 'Facility' },
+      { word: 'be good at', ipa: '/biː ɡʊd æt/', meaningVi: 'giỏi về việc gì', example: 'I am good at drawing, but I am not good at singing.', category: 'Ability' },
     ],
     grammar: [
       {
@@ -441,10 +602,18 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi lý do và nghề nghiệp mơ ước',
         formula: 'Why do you like + [môn học]? – Because I want to be a/an + [nghề nghiệp].',
-        usageVi: 'Dùng "an" trước "English teacher" (bắt đầu bằng nguyên âm).',
+        usageVi: 'Dùng "an" trước "English teacher" / "IT teacher" (bắt đầu bằng nguyên âm).',
         exampleEn: 'Why do you like English? – Because I want to be an English teacher.',
         exampleVi: 'Tại sao bạn thích tiếng Anh? – Bởi vì mình muốn làm giáo viên tiếng Anh.',
         commonMistakeVi: 'Quên "to be" sau "want" (sai: want an English teacher).',
+      },
+      {
+        title: 'Nói về điểm mạnh / điểm yếu (good at)',
+        formula: 'I am (not) good at + [môn học / V-ing].',
+        usageVi: 'Cụm "be good at" dùng để diễn tả giỏi (hoặc không giỏi) một môn học/kỹ năng.',
+        exampleEn: 'I am good at art, but I am not good at music.',
+        exampleVi: 'Mình giỏi môn Mỹ thuật, nhưng mình không giỏi môn Âm nhạc.',
+        commonMistakeVi: 'Dùng nhầm giới từ "in" thay vì "at" sau "good".',
       },
     ],
     phonics: [
@@ -476,7 +645,7 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Đấu Trường Thể Thao',
     accentColor: '#EF4444',
     skyTint: '#FEE2E2',
-    summaryVi: 'Các tháng từ tháng 5 đến tháng 12 và hỏi về ngày hội thể thao.',
+    summaryVi: 'Các tháng từ tháng 5 đến tháng 12, nhà thi đấu và ngày hội thể thao của trường.',
     vocabulary: [
       { word: 'May', ipa: '/meɪ/', meaningVi: 'Tháng Năm', example: "It's in May.", category: 'Month' },
       { word: 'June', ipa: '/dʒuːn/', meaningVi: 'Tháng Sáu', example: 'Is your sports day in June?', category: 'Month' },
@@ -487,6 +656,8 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'November', ipa: '/nəʊˈvembə/', meaningVi: 'Tháng Mười Một', example: "It's in November.", category: 'Month' },
       { word: 'December', ipa: '/dɪˈsembə/', meaningVi: 'Tháng Mười Hai', example: "It's in December.", category: 'Month' },
       { word: 'sports day', ipa: '/ˈspɔːts deɪ/', meaningVi: 'ngày hội thể thao', example: "When's your sports day?", category: 'Event' },
+      { word: 'school gym', ipa: '/skuːl dʒɪm/', meaningVi: 'phòng thể chất trường học', example: 'We play badminton in the school gym.', category: 'Facility' },
+      { word: 'a lot of fun', ipa: '/ə lɒt əv fʌn/', meaningVi: 'rất nhiều niềm vui', example: 'Our sports day is a lot of fun!', category: 'Event' },
     ],
     grammar: [
       {
@@ -535,17 +706,28 @@ export const UNITS_DATA: UnitMeta[] = [
     islandThemeVi: 'Thiên Đường Kỳ Nghỉ',
     accentColor: '#14B8A6',
     skyTint: '#CCFBF1',
-    summaryVi: 'Địa điểm kỳ nghỉ, các thành phố lớn và thì quá khứ đơn với was / were.',
+    summaryVi: 'Địa điểm kỳ nghỉ, các thành phố lớn, cặp từ Thành phố – Nông thôn và thì quá khứ đơn (was / were).',
     vocabulary: [
       { word: 'beach', ipa: '/biːtʃ/', meaningVi: 'bãi biển', example: 'I was on the beach.', category: 'Place' },
       { word: 'campsite', ipa: '/ˈkæmpsaɪt/', meaningVi: 'khu cắm trại', example: 'Were you at the campsite?', category: 'Place' },
       { word: 'countryside', ipa: '/ˈkʌntrisaɪd/', meaningVi: 'vùng nông thôn', example: 'I was in the countryside.', category: 'Place' },
+      { word: 'zoo', ipa: '/zuː/', meaningVi: 'sở thú', example: 'We were at the zoo yesterday.', category: 'Place' },
+      { word: 'bay', ipa: '/beɪ/', meaningVi: 'vịnh biển', example: 'We were in Ha Long Bay last summer.', category: 'Place' },
       { word: 'Bangkok', ipa: '/bæŋˈkɒk/', meaningVi: 'Băng Cốc', example: 'She was in Bangkok.', category: 'City' },
       { word: 'London', ipa: '/ˈlʌndən/', meaningVi: 'Luân Đôn', example: 'He was in London.', category: 'City' },
       { word: 'Sydney', ipa: '/ˈsɪdni/', meaningVi: 'Xít-ni', example: 'They were in Sydney.', category: 'City' },
       { word: 'Tokyo', ipa: '/ˈtəʊkiəʊ/', meaningVi: 'Tô-ky-ô', example: 'I was in Tokyo.', category: 'City' },
       { word: 'yesterday', ipa: '/ˈjestədeɪ/', meaningVi: 'hôm qua', example: 'We were at the zoo yesterday.', category: 'Time' },
       { word: 'last weekend', ipa: '/lɑːst ˌwiːkˈend/', meaningVi: 'cuối tuần trước', example: 'She was at the campsite last weekend.', category: 'Time' },
+      { word: 'last month', ipa: '/lɑːst mʌnθ/', meaningVi: 'tháng trước', example: 'Were you in London last month?', category: 'Time' },
+      { word: 'last summer', ipa: '/lɑːst ˈsʌmə/', meaningVi: 'mùa hè năm ngoái', example: 'Where were you last summer?', category: 'Time' },
+      { word: 'on holiday', ipa: '/ɒn ˈhɒlədeɪ/', meaningVi: 'đang đi nghỉ mát', example: 'I was on holiday with my family.', category: 'Event' },
+      { word: 'busy', ipa: '/ˈbɪzi/', meaningVi: 'nhộn nhịp, bận rộn', example: 'The city is very busy.', category: 'Adjective' },
+      { word: 'noisy', ipa: '/ˈnɔɪzi/', meaningVi: 'ồn ào', example: 'There is a lot of traffic, so it is noisy.', category: 'Adjective' },
+      { word: 'quiet', ipa: '/ˈkwaɪət/', meaningVi: 'yên tĩnh', example: 'The countryside is quiet and fresh.', category: 'Adjective' },
+      { word: 'beautiful', ipa: '/ˈbjuːtɪfl/', meaningVi: 'xinh đẹp', example: 'The beach was very beautiful.', category: 'Adjective' },
+      { word: 'tall buildings', ipa: '/tɔːl ˈbɪldɪŋz/', meaningVi: 'những tòa nhà cao tầng', example: 'There are many tall buildings in the city.', category: 'Location' },
+      { word: 'fields', ipa: '/fiːldz/', meaningVi: 'những cánh đồng', example: 'There are green fields in the countryside.', category: 'Nature' },
     ],
     grammar: [
       {

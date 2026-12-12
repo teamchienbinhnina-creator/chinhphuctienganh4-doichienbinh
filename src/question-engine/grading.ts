@@ -32,9 +32,15 @@ export function normalizeApostrophesAndSpaces(input: string): string {
 export function expandValidContractions(input: string): string {
   return input
     .replace(/\bi'm\b/gi, 'i am')
+    .replace(/\byou're\b/gi, 'you are')
+    .replace(/\bwe're\b/gi, 'we are')
+    .replace(/\bthey're\b/gi, 'they are')
     .replace(/\bhe's\b/gi, 'he is')
     .replace(/\bshe's\b/gi, 'she is')
     .replace(/\bit's\b/gi, 'it is')
+    .replace(/\bthere's\b/gi, 'there is')
+    .replace(/\bthat's\b/gi, 'that is')
+    .replace(/\bwho's\b/gi, 'who is')
     .replace(/\bwhere's\b/gi, 'where is')
     .replace(/\bwhen's\b/gi, 'when is')
     .replace(/\bwhat's\b/gi, 'what is')
@@ -294,7 +300,9 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
     case 'WordForm': {
       const raw = normalizeApostrophesAndSpaces(String(answer || ''));
       const accepted = question.acceptedAnswers || [];
-      const isCorrect = accepted.some((acc) => acc.toLowerCase() === raw.toLowerCase());
+      const isCorrect = accepted.some(
+        (acc) => normalizeApostrophesAndSpaces(acc).toLowerCase() === raw.toLowerCase()
+      );
       return {
         isCorrect,
         scoreRatio: isCorrect ? 1 : 0,

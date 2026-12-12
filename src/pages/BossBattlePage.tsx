@@ -110,7 +110,9 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
 
   const previewQuestionCount = useMemo(() => {
     if (!selectedBoss) return 0;
-    return buildBossQuestions(selectedBoss.id, filter.unitId, filter.difficulty).length;
+    return buildBossQuestions(selectedBoss.id, filter.unitId, filter.difficulty, {
+      recordHistory: false,
+    }).length;
   }, [filter.difficulty, filter.unitId, selectedBoss]);
 
   const startBattle = useCallback((boss: BossMeta, cfg: GameFilterConfig) => {

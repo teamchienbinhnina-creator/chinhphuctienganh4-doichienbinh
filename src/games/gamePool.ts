@@ -7,6 +7,8 @@ import type {
 } from '../types/curriculum';
 import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
 import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { MOCK_EXAM_QUESTIONS } from '../data/mockExams';
+import { OUTLINE_SUPPLEMENT_QUESTIONS } from '../data/outlineSupplementQuestions';
 import { UNITS_DATA } from '../data/units';
 
 export type GameSkillFilter =
@@ -86,7 +88,8 @@ export interface ArcadeRound {
 
 export interface WordPuzzleRound {
   id: string;
-  word: string;
+  word: string; // Uppercase A-Z letters for slot matching & grading
+  displayWord: string; // Original spelling with spaces/casing (e.g. "birthday cake", "Viet Nam")
   meaningVi: string;
   hintVi: string;
   scrambledLetters: string[];
@@ -95,6 +98,7 @@ export interface WordPuzzleRound {
   sourceQuestion?: QuestionItem;
   ipa?: string;
   example?: string;
+  category?: string;
 }
 
 export interface MemoryCardPair {
@@ -102,6 +106,7 @@ export interface MemoryCardPair {
   word: string;
   meaningVi: string;
   ipa?: string;
+  category?: string;
   unitId: string;
   unitNumber: number;
 }
@@ -454,17 +459,105 @@ export function getBossForUnit(unitId: string): BossId {
   }
 }
 
+// Normalize Mock Exam listening items for standalone Game/Boss rounds:
+// drop full-exam 5-question .wav `audioAsset` while preserving per-question `audioScript`
+const GAME_READY_MOCK_EXAM_QUESTIONS: QuestionItem[] = MOCK_EXAM_QUESTIONS.map((q) => {
+  if (q.audioAsset && q.audioScript) {
+    const { audioAsset: _omitFullExamWav, ...standalone } = q;
+    return standalone;
+  }
+  return q;
+});
+
 export function getAllSharedApprovedQuestions(): QuestionItem[] {
-  return [...APPROVED_OFFICIAL_QUESTIONS, ...APPROVED_EXTENDED_QUESTIONS];
+  return [
+    ...APPROVED_OFFICIAL_QUESTIONS,
+    ...GAME_READY_MOCK_EXAM_QUESTIONS,
+    ...APPROVED_EXTENDED_QUESTIONS,
+    ...OUTLINE_SUPPLEMENT_QUESTIONS,
+  ];
+}
+
+function randomInt(maxExclusive: number): number {
+  if (maxExclusive <= 1) return 0;
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    const buf = new Uint32Array(1);
+    window.crypto.getRandomValues(buf);
+    return buf[0] % maxExclusive;
+  }
+  return Math.floor(Math.random() * maxExclusive);
 }
 
 function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+interface PoolHistoryEntry {
+  recent: string[];
+  last: string[];
+}
+
+const sessionPoolHistory = new Map<string, PoolHistoryEntry>();
+
+/**
+ * 3-tier non-repeating random selector:
+ * 1) Never/least recently shown items first
+ * 2) Older seen items (not from immediately previous round)
+ * 3) Previous round items only if pool is smaller than needed
+ * Also guarantees a different first item & non-identical order on consecutive replays.
+ */
+function pickNonRepeating<T>(
+  pool: T[],
+  count: number,
+  getKey: (item: T) => string,
+  bucketKey: string,
+  recordHistory = true
+): T[] {
+  const targetCount = Math.min(count, pool.length);
+  if (targetCount <= 0) return [];
+
+  const history = sessionPoolHistory.get(bucketKey);
+  const recentSet = new Set(history?.recent ?? []);
+  const lastKeys = history?.last ?? [];
+  const lastSet = new Set(lastKeys);
+  const prevFirstKey = lastKeys[0] ?? null;
+
+  const fresh = pool.filter((item) => !recentSet.has(getKey(item)));
+  const older = pool.filter((item) => recentSet.has(getKey(item)) && !lastSet.has(getKey(item)));
+  const fromLast = pool.filter((item) => lastSet.has(getKey(item)));
+
+  const ordered = [...shuffleArray(fresh), ...shuffleArray(older), ...shuffleArray(fromLast)];
+  const chosen = shuffleArray(ordered.slice(0, targetCount));
+
+  if (chosen.length > 1 && prevFirstKey && getKey(chosen[0]) === prevFirstKey) {
+    const swapIdx = 1 + randomInt(chosen.length - 1);
+    [chosen[0], chosen[swapIdx]] = [chosen[swapIdx], chosen[0]];
+  }
+
+  if (
+    chosen.length > 1 &&
+    lastKeys.length === chosen.length &&
+    chosen.every((item, idx) => getKey(item) === lastKeys[idx])
+  ) {
+    chosen.push(chosen.shift()!);
+  }
+
+  if (recordHistory) {
+    const chosenKeys = chosen.map(getKey);
+    const mergedRecent = [
+      ...(history?.recent ?? []).filter((k) => !chosenKeys.includes(k)),
+      ...chosenKeys,
+    ];
+    const nextRecent = mergedRecent.length >= pool.length ? chosenKeys : mergedRecent;
+    sessionPoolHistory.set(bucketKey, { recent: nextRecent, last: chosenKeys });
+  }
+
+  return chosen;
 }
 
 function matchesSkillCategory(q: QuestionItem, skill: GameSkillFilter): boolean {
@@ -563,25 +656,159 @@ const DISTRACTOR_FALLBACK_WORDS = [
   'eight o’clock',
 ];
 
-function buildDistractorsForAnswer(correctText: string, unitId: string): string[] {
-  const cleanCorrect = correctText.trim().toLowerCase();
-  const unitObj = UNITS_DATA.find((u) => u.id === unitId);
-  const unitWords = unitObj ? unitObj.vocabulary.map((v) => v.word) : [];
-  const allUnitWords = UNITS_DATA.flatMap((u) => u.vocabulary.map((v) => v.word));
-  const pool = [...unitWords, ...DISTRACTOR_FALLBACK_WORDS, ...allUnitWords];
+function normalizeOptionKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, '');
+}
 
+const GRAMMAR_DISTRACTOR_GROUPS: string[][] = [
+  ['was', 'were', 'is', 'are', 'am'],
+  ["wasn't", "weren't", "isn't", "aren't"],
+  ['at', 'on', 'in', 'from', 'to'],
+  ['a', 'an', 'the', 'some'],
+  ['do', 'does', 'is', 'are', 'can'],
+  ["don't", "doesn't", "can't", "isn't"],
+  ['what', 'where', 'when', 'why', 'who', 'whose'],
+  ['many', 'much', 'old', 'long'],
+  ['because', 'but', 'and', 'so'],
+  ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+  [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ],
+  [
+    'America',
+    'Australia',
+    'Britain',
+    'Japan',
+    'Malaysia',
+    'Singapore',
+    'Thailand',
+    'Viet Nam',
+    'England',
+    'France',
+    'Canada',
+  ],
+  [
+    'English',
+    'maths',
+    'science',
+    'Vietnamese',
+    'art',
+    'music',
+    'IT',
+    'PE',
+    'history and geography',
+  ],
+  [
+    'six fifteen',
+    'six thirty',
+    'seven fifteen',
+    'seven forty-five',
+    'eight thirty',
+    'nine forty-five',
+    "ten o'clock",
+    "seven o'clock",
+  ],
+  [
+    "It's six fifteen.",
+    "It's eight thirty.",
+    "It's nine forty-five.",
+    "It's eleven fifteen.",
+    "It's nine o'clock.",
+    "It's one o'clock.",
+    "It's seven o'clock.",
+  ],
+];
+
+function matchCaseToAnswer(candidate: string, reference: string): string {
+  if (/^[A-Z\s'-]+$/.test(reference) && /[A-Z]/.test(reference)) {
+    return candidate.toUpperCase();
+  }
+  if (/^[A-Z]/.test(reference) && !/^[A-Z]/.test(candidate)) {
+    return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+  }
+  return candidate;
+}
+
+function buildDistractorsForAnswer(
+  correctText: string,
+  unitId: string,
+  question?: QuestionItem
+): string[] {
+  const cleanCorrect = correctText.trim();
+  const seen = new Set<string>([normalizeOptionKey(cleanCorrect)]);
   const unique: string[] = [];
-  const seen = new Set<string>([cleanCorrect]);
-  for (const candidate of shuffleArray(pool)) {
-    const trimmed = candidate.trim();
-    const key = trimmed.toLowerCase();
-    if (!trimmed || seen.has(key)) continue;
-    // Prefer distractors roughly similar in length
-    if (Math.abs(trimmed.length - correctText.length) > 14 && unique.length >= 2) continue;
+
+  const pushCandidate = (cand: string) => {
+    const trimmed = cand.trim();
+    const key = normalizeOptionKey(trimmed);
+    if (!trimmed || seen.has(key)) return;
     seen.add(key);
     unique.push(trimmed);
-    if (unique.length >= 3) break;
+  };
+
+  // 1. WordForm singular/plural morphological distractors
+  if (question?.questionType === 'WordForm') {
+    const baseMatch = question.questionText.match(/\(([^)]+)\)/);
+    const base = (question.wordFormBase || baseMatch?.[1] || '').trim();
+    if (base) {
+      const article = /^[aeiou]/i.test(base) ? 'an' : 'a';
+      const morphPool = [
+        base,
+        `${base}s`,
+        `${base}es`,
+        `${article} ${base}`,
+        base.endsWith('y') ? `${base.slice(0, -1)}ies` : `two ${base}`,
+      ];
+      for (const m of morphPool) {
+        if (unique.length >= 3) break;
+        pushCandidate(m);
+      }
+    }
   }
+
+  // 2. Category-matched grammar/lexical group
+  const normClean = normalizeOptionKey(cleanCorrect);
+  const matchedGroup = GRAMMAR_DISTRACTOR_GROUPS.find((grp) =>
+    grp.some((item) => normalizeOptionKey(item) === normClean)
+  );
+  if (matchedGroup) {
+    for (const item of shuffleArray(matchedGroup)) {
+      if (unique.length >= 3) break;
+      pushCandidate(matchCaseToAnswer(item, cleanCorrect));
+    }
+  }
+
+  // 3. Fallback to same-unit vocabulary, then general curriculum vocabulary
+  if (unique.length < 3) {
+    const unitObj = UNITS_DATA.find((u) => u.id === unitId);
+    const unitWords = unitObj ? unitObj.vocabulary.map((v) => v.word) : [];
+    const allUnitWords = UNITS_DATA.flatMap((u) => u.vocabulary.map((v) => v.word));
+    const pool = [...unitWords, ...DISTRACTOR_FALLBACK_WORDS, ...allUnitWords];
+
+    for (const candidate of shuffleArray(pool)) {
+      if (unique.length >= 3) break;
+      const trimmed = candidate.trim();
+      if (!trimmed || seen.has(normalizeOptionKey(trimmed))) continue;
+      if (Math.abs(trimmed.length - cleanCorrect.length) > 14 && unique.length >= 2) continue;
+      pushCandidate(matchCaseToAnswer(trimmed, cleanCorrect));
+    }
+  }
+
   return unique.slice(0, 3);
 }
 
@@ -590,22 +817,53 @@ function buildDistractorsForAnswer(correctText: string, unitId: string): string[
  * while preserving `sourceQuestion` so XP, Achievements & Mistake Notebook stay 100% authentic.
  */
 export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
+  // Exclude picture-dependent True/False or ImageCompletion questions since text-only arcade UI does not show scene drawings
+  if (q.imageAssets && q.imageAssets.length > 0) {
+    return null;
+  }
+
   // 1. Native multiple choice / listening choice / reading comprehension with options
   if (q.options && q.options.length >= 2 && q.correctOptionIds && q.correctOptionIds.length >= 1) {
     const correctSet = new Set(q.correctOptionIds);
-    const shuffledOpts = shuffleArray(q.options);
+    // Deduplicate identical option texts (e.g., official Part 7 Q6 PDF anomaly with two "at" options)
+    const seenOptTexts = new Set<string>();
+    const dedupedOpts: Array<{ id: string; text: string; isCorrect: boolean }> = [];
+    for (const opt of q.options) {
+      const key = normalizeOptionKey(opt.text);
+      if (seenOptTexts.has(key)) continue;
+      seenOptTexts.add(key);
+      dedupedOpts.push({
+        id: opt.id,
+        text: opt.text,
+        isCorrect: correctSet.has(opt.id),
+      });
+    }
+
+    // If deduplication reduced a 4-choice MCQ to 3 choices, top up with 1 clean distractor
+    if (q.options.length >= 4 && dedupedOpts.length < 4) {
+      const refCorrect = dedupedOpts.find((o) => o.isCorrect)?.text || dedupedOpts[0]?.text || '';
+      const extras = buildDistractorsForAnswer(refCorrect, q.unitId, q);
+      for (const extra of extras) {
+        if (dedupedOpts.length >= 4) break;
+        const key = normalizeOptionKey(extra);
+        if (seenOptTexts.has(key)) continue;
+        seenOptTexts.add(key);
+        dedupedOpts.push({ id: `dedup-dist-${dedupedOpts.length}`, text: extra, isCorrect: false });
+      }
+    }
+
+    const shuffledOpts = shuffleArray(dedupedOpts);
     const labels = ['A', 'B', 'C', 'D'];
     const options: ArcadeChoiceOption[] = shuffledOpts.slice(0, 4).map((opt, idx) => ({
       id: opt.id,
       label: labels[idx] || String(idx + 1),
       text: opt.text,
-      isCorrect: correctSet.has(opt.id),
+      isCorrect: opt.isCorrect,
     }));
     if (!options.some((o) => o.isCorrect)) return null;
-    const correctDisplay = options
-      .filter((o) => o.isCorrect)
-      .map((o) => o.text)
-      .join(' / ');
+    const correctDisplay = Array.from(
+      new Set(options.filter((o) => o.isCorrect).map((o) => o.text))
+    ).join(' / ');
 
     return {
       id: `arcade-${q.id}`,
@@ -622,10 +880,14 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
     };
   }
 
-  // 2. True/False or ReadingTrueFalse
+  // 2. True/False or ReadingTrueFalse without explicit options
   if (q.questionType === 'TrueFalse' || q.questionType === 'ReadingTrueFalse') {
     const accepted = (q.acceptedAnswers?.[0] || q.correctOptionIds?.[0] || 'true').toLowerCase();
-    const isTrue = accepted === 'true' || accepted === 't' || accepted === 'yes';
+    const isTrue =
+      accepted === 'true' ||
+      accepted === 't' ||
+      accepted === 'yes' ||
+      accepted.endsWith('-true');
     return {
       id: `arcade-${q.id}`,
       sourceQuestion: q,
@@ -644,7 +906,7 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
     };
   }
 
-  // 3. Single short accepted answer (FillBlank, WordForm, ClockReading, LetterReorder, FillMissingLetters)
+  // 3. Single short accepted answer (FillBlank, WordForm, ClockReading, LetterReorder, FillMissingLetters, ListeningDictation)
   const answer = q.acceptedAnswers?.[0]?.trim();
   if (
     answer &&
@@ -653,19 +915,24 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
       q.questionType === 'WordForm' ||
       q.questionType === 'ClockReading' ||
       q.questionType === 'LetterReorder' ||
-      q.questionType === 'FillMissingLetters')
+      q.questionType === 'FillMissingLetters' ||
+      q.questionType === 'ListeningDictation')
   ) {
-    const distractors = buildDistractorsForAnswer(answer, q.unitId);
+    const distractors = buildDistractorsForAnswer(answer, q.unitId, q);
     if (distractors.length >= 3) {
       const raw = shuffleArray([
         { id: 'correct', text: answer, isCorrect: true },
         ...distractors.map((d, i) => ({ id: `dist-${i}`, text: d, isCorrect: false })),
       ]);
       const labels = ['A', 'B', 'C', 'D'];
-      const prompt =
-        q.questionType === 'ClockReading' && q.clockData
-          ? `${q.questionText} (${q.clockData.hour}:${String(q.clockData.minute).padStart(2, '0')})`
-          : q.questionText;
+      let prompt = q.questionText;
+      if (q.questionType === 'ClockReading' && q.clockData) {
+        prompt = `${q.questionText} (${q.clockData.hour}:${String(q.clockData.minute).padStart(2, '0')})`;
+      } else if (q.questionType === 'LetterReorder' && q.letterTiles?.length) {
+        prompt = `${q.questionText} [ ${q.letterTiles.join(' · ')} ]`;
+      } else if (q.questionType === 'FillMissingLetters' && q.missingLetterTemplate) {
+        prompt = `${q.questionText} "${q.missingLetterTemplate}"`;
+      }
 
       return {
         id: `arcade-${q.id}`,
@@ -690,10 +957,16 @@ export function countMatchingPool(filter: GameFilterConfig, gameId: MiniGameId):
   if (gameId === 'memory-cards') {
     const units =
       filter.unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === filter.unitId);
-    return units.reduce((sum, u) => sum + u.vocabulary.length, 0);
+    const seen = new Set<string>();
+    for (const u of units) {
+      for (const v of u.vocabulary) {
+        seen.add(v.word.trim().toLowerCase());
+      }
+    }
+    return seen.size;
   }
   if (gameId === 'word-puzzle') {
-    const rounds = buildWordPuzzleRounds(filter, 50);
+    const rounds = buildWordPuzzleRounds(filter, 250, { recordHistory: false });
     return rounds.length;
   }
   const filtered = filterSharedPool(filter);
@@ -701,7 +974,12 @@ export function countMatchingPool(filter: GameFilterConfig, gameId: MiniGameId):
   return arcade.length;
 }
 
-export function buildArcadeRounds(filter: GameFilterConfig, count = 10): ArcadeRound[] {
+export function buildArcadeRounds(
+  filter: GameFilterConfig,
+  count = 10,
+  options?: { recordHistory?: boolean; gameId?: MiniGameId }
+): ArcadeRound[] {
+  const recordHistory = options?.recordHistory ?? true;
   let candidates = filterSharedPool(filter)
     .map(toArcadeChoiceRound)
     .filter((r): r is ArcadeRound => r !== null);
@@ -747,36 +1025,79 @@ export function buildArcadeRounds(filter: GameFilterConfig, count = 10): ArcadeR
     }
   }
 
-  // Prefer non-passage items slightly for snappy arcade pacing unless reading filter is chosen
-  const preferred =
-    filter.skill === 'reading'
-      ? candidates
-      : [
-          ...shuffleArray(candidates.filter((c) => !c.passageId)),
-          ...shuffleArray(candidates.filter((c) => Boolean(c.passageId))),
-        ];
+  const bucketKey = `arcade:${options?.gameId || 'any'}:${filter.unitId}:${filter.skill}:${filter.difficulty}`;
 
-  return preferred.slice(0, count);
+  // Prefer non-passage items for snappy arcade pacing unless reading filter is chosen
+  if (filter.skill === 'reading') {
+    return pickNonRepeating(candidates, count, (c) => c.sourceQuestion.id, bucketKey, recordHistory);
+  }
+
+  const nonPassage = candidates.filter((c) => !c.passageId);
+  const withPassage = candidates.filter((c) => Boolean(c.passageId));
+  if (nonPassage.length >= count) {
+    return pickNonRepeating(nonPassage, count, (c) => c.sourceQuestion.id, bucketKey, recordHistory);
+  }
+  const pickedPrimary = pickNonRepeating(
+    nonPassage,
+    nonPassage.length,
+    (c) => c.sourceQuestion.id,
+    `${bucketKey}:np`,
+    recordHistory
+  );
+  const pickedExtra = pickNonRepeating(
+    withPassage,
+    count - pickedPrimary.length,
+    (c) => c.sourceQuestion.id,
+    `${bucketKey}:p`,
+    recordHistory
+  );
+  return [...pickedPrimary, ...pickedExtra];
 }
 
 function scrambleWordLetters(word: string): string[] {
-  const letters = word.replace(/\s+/g, '').toUpperCase().split('');
-  if (letters.length <= 2) return letters;
+  const letters = word.replace(/[^a-zA-Z]/g, '').toUpperCase().split('');
+  if (letters.length <= 1) return letters;
+  const target = letters.join('');
+  const hasDistinct = new Set(letters).size > 1;
   let shuffled = shuffleArray(letters);
-  let tries = 0;
-  while (shuffled.join('') === letters.join('') && tries < 6) {
-    shuffled = shuffleArray(letters);
-    tries += 1;
+  if (hasDistinct) {
+    for (let tries = 0; tries < 12; tries += 1) {
+      if (shuffled.join('') !== target) break;
+      shuffled = shuffleArray(letters);
+    }
+    if (shuffled.join('') === target) {
+      const diffIdx = shuffled.findIndex((ch) => ch !== shuffled[0]);
+      if (diffIdx > 0) {
+        [shuffled[0], shuffled[diffIdx]] = [shuffled[diffIdx], shuffled[0]];
+      }
+    }
   }
   return shuffled;
 }
+
+const STANDALONE_WP_MEANINGS: Record<string, { displayWord: string; meaningVi: string; ipa?: string }> = {
+  guitar: { displayWord: 'guitar', meaningVi: 'đàn ghi-ta', ipa: '/ɡɪˈtɑː/' },
+  piano: { displayWord: 'piano', meaningVi: 'đàn pi-a-nô', ipa: '/piˈænəʊ/' },
+  breakfast: { displayWord: 'breakfast', meaningVi: 'bữa sáng', ipa: '/ˈbrekfəst/' },
+  housework: { displayWord: 'housework', meaningVi: 'việc nhà', ipa: '/ˈhaʊswɜːk/' },
+  geography: { displayWord: 'geography', meaningVi: 'môn Địa lý', ipa: '/dʒiˈɒɡrəfi/' },
+  badminton: { displayWord: 'badminton', meaningVi: 'môn cầu lông', ipa: '/ˈbædmɪntən/' },
+  teacher: { displayWord: 'teacher', meaningVi: 'giáo viên', ipa: '/ˈtiːtʃə/' },
+  goswimming: { displayWord: 'go swimming', meaningVi: 'đi bơi', ipa: '/ɡəʊ ˈswɪmɪŋ/' },
+};
+
+// Exclude V-ing participle-only spelling drills from Word Puzzle so students aren't asked
+// to spell "jumping" for "Nhảy" (base verb is "jump") or "playing football" when "play football" exists.
+const EXCLUDED_WP_INFLECTED_KEYS = new Set(['jumping', 'kicking', 'playingfootball']);
 
 function extractSafeVietnameseMeaning(
   explanationVi: string,
   rawAnswer: string,
   cleanAnswer: string
 ): string {
-  const firstSentence = (explanationVi || '').split('.')[0].trim();
+  // Strip any IPA transcriptions like (/ɡɪˈtɑː/) so IPA never replaces Vietnamese meaning
+  const withoutIpa = (explanationVi || '').replace(/\(\s*\/[^/]+\/\s*\)/g, '').replace(/\/[^/]+\//g, '');
+  const firstSentence = withoutIpa.split('.')[0].trim();
   const escapedRaw = rawAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const escapedClean = cleanAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const stripAnswer = (str: string) =>
@@ -789,7 +1110,7 @@ function extractSafeVietnameseMeaning(
   // Pattern 1: "England (nước Anh)" -> "Nước Anh"
   const parenMatch = firstSentence.match(/\(([^)]+)\)/);
   if (parenMatch && parenMatch[1]) {
-    const inside = stripAnswer(parenMatch[1]);
+    const inside = stripAnswer(parenMatch[1]).replace(/^[,.;:\-–—\s]+|[,.;:\-–—\s]+$/g, '');
     if (inside.length >= 2) {
       return inside.charAt(0).toUpperCase() + inside.slice(1);
     }
@@ -798,13 +1119,22 @@ function extractSafeVietnameseMeaning(
   // Pattern 2: "get up — thức dậy" or "get up - thức dậy" -> "Thức dậy"
   const dashSplit = firstSentence.split(/\s*[—–:-]\s*/);
   if (dashSplit.length >= 2) {
-    const rhs = stripAnswer(dashSplit.slice(1).join(' - '));
+    const rhs = stripAnswer(dashSplit.slice(1).join(' - ')).replace(/^[,.;:\-–—\s]+|[,.;:\-–—\s]+$/g, '');
     if (rhs.length >= 2) {
       return rhs.charAt(0).toUpperCase() + rhs.slice(1);
     }
   }
 
-  // Pattern 3: Remove answer words from firstSentence; if nothing meaningful remains, use neutral prompt
+  // Pattern 3: "nghĩa là ..." -> extract Vietnamese meaning after "nghĩa là"
+  const nghiaMatch = firstSentence.match(/nghĩa là\s+(.+)$/i);
+  if (nghiaMatch && nghiaMatch[1]) {
+    const rhs = stripAnswer(nghiaMatch[1]).replace(/^[,.;:\-–—"\s]+|[,.;:\-–—"\s]+$/g, '');
+    if (rhs.length >= 2) {
+      return rhs.charAt(0).toUpperCase() + rhs.slice(1);
+    }
+  }
+
+  // Pattern 4: Remove answer words from firstSentence; if nothing meaningful remains, use neutral prompt
   const cleaned = stripAnswer(firstSentence).replace(/^[,.;:\-–—\s]+|[,.;:\-–—\s]+$/g, '');
   if (cleaned.length >= 3 && !cleaned.toLowerCase().includes(cleanAnswer.toLowerCase())) {
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
@@ -812,11 +1142,61 @@ function extractSafeVietnameseMeaning(
   return 'Sắp xếp các chữ cái thành từ tiếng Anh đúng';
 }
 
-export function buildWordPuzzleRounds(filter: GameFilterConfig, count = 8): WordPuzzleRound[] {
-  const rounds: WordPuzzleRound[] = [];
+export function buildWordPuzzleRounds(
+  filter: GameFilterConfig,
+  count = 8,
+  options?: { recordHistory?: boolean }
+): WordPuzzleRound[] {
+  const recordHistory = options?.recordHistory ?? true;
+  const allCandidates: WordPuzzleRound[] = [];
   const usedWords = new Set<string>();
 
-  // 1. Pull real spelling/letter-reorder questions from shared Question Bank first
+  // Build quick lookup from UNITS_DATA for category/illustration metadata
+  const vocabMetaByWord = new Map<string, VocabItem>();
+  for (const u of UNITS_DATA) {
+    for (const v of u.vocabulary) {
+      const key = v.word.replace(/[^a-zA-Z]/g, '').toLowerCase();
+      if (!vocabMetaByWord.has(key)) vocabMetaByWord.set(key, v);
+    }
+  }
+
+  // 1. Enrich with ALL 159 Global Success Grade 4 & Outline vocabulary items (including multi-word phrases!)
+  const targetUnits =
+    filter.unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === filter.unitId);
+
+  for (const u of targetUnits) {
+    for (const v of u.vocabulary) {
+      const displayWord = v.word.trim();
+      const clean = displayWord.replace(/[^a-zA-Z]/g, '');
+      if (clean.length < 2 || clean.length > 15) continue;
+      const inferredDiff: DifficultyLevel =
+        clean.length <= 5 && !displayWord.includes(' ')
+          ? 1
+          : clean.length <= 9
+            ? 2
+            : 3;
+      if (filter.difficulty !== 'all' && inferredDiff !== filter.difficulty) continue;
+      const key = clean.toLowerCase();
+      if (usedWords.has(key)) continue;
+      usedWords.add(key);
+
+      allCandidates.push({
+        id: `wp-v-${u.id}-${key}`,
+        word: clean.toUpperCase(),
+        displayWord,
+        meaningVi: v.meaningVi,
+        hintVi: `Unit ${u.number}: ${u.title}`,
+        scrambledLetters: scrambleWordLetters(clean),
+        unitId: u.id,
+        difficulty: inferredDiff,
+        ipa: v.ipa,
+        example: v.example,
+        category: v.category,
+      });
+    }
+  }
+
+  // 2. Also include canonical spelling/letter-reorder words from shared Question Bank (if not already covered)
   const spellingQs = getAllSharedApprovedQuestions().filter((q) => {
     if (filter.unitId !== 'all' && q.unitId !== filter.unitId) return false;
     if (filter.difficulty !== 'all' && q.difficulty !== filter.difficulty) return false;
@@ -826,144 +1206,138 @@ export function buildWordPuzzleRounds(filter: GameFilterConfig, count = 8): Word
     );
   });
 
-  for (const q of shuffleArray(spellingQs)) {
+  for (const q of spellingQs) {
     const rawWord = (q.acceptedAnswers?.[0] || '').trim();
     const clean = rawWord.replace(/[^a-zA-Z]/g, '');
-    if (clean.length < 3 || clean.length > 12) continue;
+    if (clean.length < 2 || clean.length > 15) continue;
     const key = clean.toLowerCase();
+    if (EXCLUDED_WP_INFLECTED_KEYS.has(key)) continue;
     if (usedWords.has(key)) continue;
     usedWords.add(key);
 
-    const safeMeaning = extractSafeVietnameseMeaning(q.explanationVi, rawWord, clean);
+    const matchedMeta = vocabMetaByWord.get(key);
+    const standaloneOverride = STANDALONE_WP_MEANINGS[key];
+    const safeMeaning =
+      matchedMeta?.meaningVi ||
+      standaloneOverride?.meaningVi ||
+      extractSafeVietnameseMeaning(q.explanationVi, rawWord, clean);
+    const unitObj = UNITS_DATA.find((u) => u.id === q.unitId);
     const rawHint = q.questionText || '';
+    const isGenericDrillPrompt = /điền chữ cái còn thiếu|ghép chữ cái|sắp xếp/i.test(rawHint);
     const hintLeaks =
       rawHint.toLowerCase().includes(clean.toLowerCase()) ||
       (rawWord.length >= 3 && rawHint.toLowerCase().includes(rawWord.toLowerCase()));
+    const cleanHint =
+      isGenericDrillPrompt || hintLeaks
+        ? unitObj
+          ? `Unit ${unitObj.number}: ${unitObj.title}`
+          : `Từ vựng gồm ${clean.length} chữ cái`
+        : rawHint;
 
-    rounds.push({
+    allCandidates.push({
       id: `wp-q-${q.id}`,
       word: clean.toUpperCase(),
+      displayWord: matchedMeta?.word || standaloneOverride?.displayWord || rawWord,
       meaningVi: safeMeaning,
-      hintVi: hintLeaks ? `Từ vựng gồm ${clean.length} chữ cái` : rawHint,
+      hintVi: cleanHint,
       scrambledLetters: scrambleWordLetters(clean),
       unitId: q.unitId,
       difficulty: q.difficulty,
       sourceQuestion: q,
-    });
-  }
-
-  // 2. Enrich with real Global Success Grade 4 vocabulary from UNITS_DATA
-  const targetUnits =
-    filter.unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === filter.unitId);
-
-  const vocabPool: Array<{ vocab: VocabItem; unitId: string }> = [];
-  for (const u of targetUnits) {
-    for (const v of u.vocabulary) {
-      vocabPool.push({ vocab: v, unitId: u.id });
-    }
-  }
-
-  for (const entry of shuffleArray(vocabPool)) {
-    const singleWord = entry.vocab.word.trim();
-    if (singleWord.includes(' ')) continue;
-    const clean = singleWord.replace(/[^a-zA-Z]/g, '');
-    if (clean.length < 3 || clean.length > 12) continue;
-    const inferredDiff: DifficultyLevel = clean.length <= 5 ? 1 : clean.length <= 7 ? 2 : 3;
-    if (filter.difficulty !== 'all' && inferredDiff !== filter.difficulty) continue;
-    const key = clean.toLowerCase();
-    if (usedWords.has(key)) continue;
-    usedWords.add(key);
-
-    rounds.push({
-      id: `wp-v-${entry.unitId}-${key}`,
-      word: clean.toUpperCase(),
-      meaningVi: entry.vocab.meaningVi,
-      hintVi: `Từ loại / Chủ đề: ${entry.vocab.category}`,
-      scrambledLetters: scrambleWordLetters(clean),
-      unitId: entry.unitId,
-      difficulty: inferredDiff,
-      ipa: entry.vocab.ipa,
-      example: entry.vocab.example,
+      ipa: matchedMeta?.ipa || standaloneOverride?.ipa,
+      example: matchedMeta?.example,
+      category: matchedMeta?.category,
     });
   }
 
   // Fallback if narrow filter yields fewer than `count`
-  if (rounds.length < count) {
-    for (const u of shuffleArray(UNITS_DATA)) {
-      for (const v of shuffleArray(u.vocabulary)) {
-        if (v.word.includes(' ')) continue;
-        const clean = v.word.replace(/[^a-zA-Z]/g, '');
+  if (allCandidates.length < count) {
+    for (const u of UNITS_DATA) {
+      for (const v of u.vocabulary) {
+        const displayWord = v.word.trim();
+        const clean = displayWord.replace(/[^a-zA-Z]/g, '');
         const key = clean.toLowerCase();
-        if (clean.length < 3 || clean.length > 12 || usedWords.has(key)) continue;
+        if (clean.length < 2 || clean.length > 15 || usedWords.has(key)) continue;
         usedWords.add(key);
-        rounds.push({
+        allCandidates.push({
           id: `wp-fb-${u.id}-${key}`,
           word: clean.toUpperCase(),
+          displayWord,
           meaningVi: v.meaningVi,
-          hintVi: `Từ vựng ${u.title}`,
+          hintVi: `Unit ${u.number}: ${u.title}`,
           scrambledLetters: scrambleWordLetters(clean),
           unitId: u.id,
-          difficulty: clean.length <= 5 ? 1 : clean.length <= 7 ? 2 : 3,
+          difficulty: clean.length <= 5 ? 1 : clean.length <= 9 ? 2 : 3,
           ipa: v.ipa,
           example: v.example,
+          category: v.category,
         });
-        if (rounds.length >= count) break;
       }
-      if (rounds.length >= count) break;
     }
   }
 
-  return rounds.slice(0, count);
+  const bucketKey = `wp:${filter.unitId}:${filter.difficulty}`;
+  const picked = pickNonRepeating(allCandidates, count, (r) => r.word, bucketKey, recordHistory);
+  // Freshly scramble tiles for every picked word on each replay
+  return picked.map((r) => ({
+    ...r,
+    scrambledLetters: scrambleWordLetters(r.word),
+  }));
 }
 
 export function buildMemoryCardPairs(
   unitId: string,
-  difficulty: 'all' | DifficultyLevel
+  difficulty: 'all' | DifficultyLevel,
+  options?: { recordHistory?: boolean }
 ): MemoryCardPair[] {
+  const recordHistory = options?.recordHistory ?? true;
   const pairCount = difficulty === 1 ? 6 : difficulty === 3 ? 10 : 8;
   const targetUnits =
     unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === unitId);
 
-  const pairs: MemoryCardPair[] = [];
+  const pool: MemoryCardPair[] = [];
   const seenWords = new Set<string>();
 
   const collectFromUnits = (units: typeof UNITS_DATA) => {
-    for (const u of shuffleArray(units)) {
-      for (const v of shuffleArray(u.vocabulary)) {
+    for (const u of units) {
+      for (const v of u.vocabulary) {
         const key = v.word.trim().toLowerCase();
         if (seenWords.has(key)) continue;
         seenWords.add(key);
-        pairs.push({
-          pairId: `mem-${u.id}-${key.replace(/\s+/g, '-')}`,
+        pool.push({
+          pairId: `mem-${u.id}-${key.replace(/[^a-z0-9]+/g, '-')}`,
           word: v.word,
           meaningVi: v.meaningVi,
           ipa: v.ipa,
+          category: v.category,
           unitId: u.id,
           unitNumber: u.number,
         });
-        if (pairs.length >= pairCount) return;
       }
     }
   };
 
   collectFromUnits(targetUnits);
-  if (pairs.length < pairCount) {
+  if (pool.length < pairCount) {
     collectFromUnits(UNITS_DATA);
   }
 
-  return pairs.slice(0, pairCount);
+  const bucketKey = `mem:${unitId}:${difficulty}`;
+  return pickNonRepeating(pool, pairCount, (p) => p.word.toLowerCase(), bucketKey, recordHistory);
 }
 
 /**
  * Selects real multi-type QuestionItems for each of the 6 Bosses.
- * Uses authentic QuestionRenderer types (ClockSetting, WordReorder, ErrorCorrection, ReadingComprehension, etc.)
- * rather than flattening everything to MCQ!
+ * Combines Official Outline (140), 5 HK1 Mock Exams (125), Extended SGK (330), and Outline Supplements (42).
+ * Uses authentic QuestionRenderer types and non-repeating randomization across rematches!
  */
 export function buildBossQuestions(
   bossId: BossId,
   unitFilter: string,
-  difficultyFilter: 'all' | DifficultyLevel
+  difficultyFilter: 'all' | DifficultyLevel,
+  options?: { recordHistory?: boolean }
 ): QuestionItem[] {
+  const recordHistory = options?.recordHistory ?? true;
   const boss = BOSSES_CATALOG.find((b) => b.id === bossId) || BOSSES_CATALOG[0];
   const all = getAllSharedApprovedQuestions().filter((q) => {
     // Exclude complex multi-picture boards that need huge full-page screens
@@ -979,14 +1353,15 @@ export function buildBossQuestions(
     });
 
   const matchesBossTheme = (q: QuestionItem): boolean => {
+    const s = (q.skillId || '').toLowerCase();
     switch (bossId) {
       case 'word-monster':
         return (
           q.questionType === 'LetterReorder' ||
           q.questionType === 'FillMissingLetters' ||
           q.questionType === 'WordBankCompletion' ||
-          q.skillId.toLowerCase().includes('vocab') ||
-          q.skillId.toLowerCase().includes('spell')
+          s.includes('vocab') ||
+          s.includes('spell')
         );
       case 'clock-robot':
         return (
@@ -1006,7 +1381,8 @@ export function buildBossQuestions(
           q.questionType === 'FillBlank' ||
           q.questionType === 'MultipleBlanks' ||
           q.questionType === 'WordForm' ||
-          q.skillId.toLowerCase().includes('grammar')
+          s.includes('grammar') ||
+          s.includes('error')
         );
       case 'reading-wizard':
         return (
@@ -1020,7 +1396,9 @@ export function buildBossQuestions(
     }
   };
 
-  // Special handling for Reading Wizard: keep passage groups intact
+  const bucketKey = `boss:${bossId}:${unitFilter}:${difficultyFilter}`;
+
+  // Special handling for Reading Wizard: keep passage groups intact & rotate passages across rematches
   if (bossId === 'reading-wizard') {
     let themed = applyUserFilters(all.filter(matchesBossTheme));
     if (themed.length < boss.questionCount) {
@@ -1033,75 +1411,93 @@ export function buildBossQuestions(
       arr.push(q);
       passageGroups.set(key, arr);
     }
-    const groups = shuffleArray(Array.from(passageGroups.values()));
-    return groups.flat().slice(0, boss.questionCount);
+    const groupEntries = Array.from(passageGroups.entries());
+    const orderedGroups = pickNonRepeating(
+      groupEntries,
+      groupEntries.length,
+      ([passageKey]) => passageKey,
+      bucketKey,
+      recordHistory
+    );
+    return orderedGroups.flatMap(([, qs]) => qs).slice(0, boss.questionCount);
   }
 
-  // Special handling for Final Boss: balanced spread across Units 1–10 & mixed types
+  // Special handling for Final Boss: balanced spread across Units 1–10 & mixed Official + Mock + Extended + Supplement
   if (bossId === 'final-boss') {
     const filtered = applyUserFilters(all);
     const pool = filtered.length >= boss.questionCount ? filtered : all;
+    const standalonePool = pool.filter((q) => !q.passageId);
+
+    const history = sessionPoolHistory.get(bucketKey);
+    const recentSet = new Set(history?.recent ?? []);
     const picked: QuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    // Pick 1 from each unit 1..10 first for true Semester 1 grand coverage
+    // Pick 1 from each unit 1..10 first (prioritizing unseen questions) for true Semester 1 coverage
     for (const u of shuffleArray(UNITS_DATA)) {
-      const unitQs = shuffleArray(
-        pool.filter((q) => q.unitId === u.id && !q.passageId && !usedIds.has(q.id))
-      );
-      if (unitQs[0]) {
-        picked.push(unitQs[0]);
-        usedIds.add(unitQs[0].id);
+      const unitAll = standalonePool.filter((q) => q.unitId === u.id && !usedIds.has(q.id));
+      const unitFresh = unitAll.filter((q) => !recentSet.has(q.id));
+      const unitPool = unitFresh.length > 0 ? unitFresh : unitAll;
+      if (unitPool.length > 0) {
+        const chosen = unitPool[randomInt(unitPool.length)];
+        picked.push(chosen);
+        usedIds.add(chosen.id);
       }
       if (picked.length >= boss.questionCount) break;
     }
 
-    // Fill remainder with diverse interactive question types
-    const remaining = shuffleArray(pool.filter((q) => !usedIds.has(q.id) && !q.passageId));
-    for (const q of remaining) {
-      picked.push(q);
-      usedIds.add(q.id);
-      if (picked.length >= boss.questionCount) break;
+    // Fill remainder with diverse unseen questions (blending Mock Exams, Outline Supplements & interactive types)
+    const remainingPool = standalonePool.filter((q) => !usedIds.has(q.id));
+    const extra = pickNonRepeating(
+      remainingPool,
+      boss.questionCount - picked.length,
+      (q) => q.id,
+      `${bucketKey}:extra`,
+      recordHistory
+    );
+    const finalSet = shuffleArray([...picked, ...extra]).slice(0, boss.questionCount);
+
+    if (recordHistory) {
+      const chosenKeys = finalSet.map((q) => q.id);
+      const mergedRecent = [
+        ...(history?.recent ?? []).filter((k) => !chosenKeys.includes(k)),
+        ...chosenKeys,
+      ];
+      sessionPoolHistory.set(bucketKey, {
+        recent: mergedRecent.length >= standalonePool.length ? chosenKeys : mergedRecent,
+        last: chosenKeys,
+      });
     }
-    return picked.slice(0, boss.questionCount);
+    return finalSet;
   }
 
-  // Standard themed Bosses: prioritize exact theme + user filter, then gracefully backfill
-  let selected = shuffleArray(applyUserFilters(all.filter(matchesBossTheme)));
-  const seen = new Set(selected.map((q) => q.id));
+  // Standard themed Bosses: prioritize exact theme + user filter, non-repeating across rematches
+  const strictThemed = applyUserFilters(all.filter(matchesBossTheme));
+  let candidates = [...strictThemed];
+  const seen = new Set(candidates.map((q) => q.id));
 
-  if (selected.length < boss.questionCount) {
-    const themeRelaxed = shuffleArray(all.filter((q) => matchesBossTheme(q) && !seen.has(q.id)));
-    for (const q of themeRelaxed) {
-      selected.push(q);
+  if (candidates.length < boss.questionCount) {
+    for (const q of all.filter((item) => matchesBossTheme(item) && !seen.has(item.id))) {
+      candidates.push(q);
       seen.add(q.id);
-      if (selected.length >= boss.questionCount) break;
     }
   }
 
-  if (selected.length < boss.questionCount) {
-    const unitPool = shuffleArray(applyUserFilters(all).filter((q) => !seen.has(q.id)));
-    for (const q of unitPool) {
-      selected.push(q);
+  if (candidates.length < boss.questionCount) {
+    for (const q of applyUserFilters(all).filter((item) => !seen.has(item.id))) {
+      candidates.push(q);
       seen.add(q.id);
-      if (selected.length >= boss.questionCount) break;
     }
   }
 
-  // Put interactive specialty types (ClockSetting, WordReorder, ErrorCorrection, LetterReorder) upfront
-  const specialtyTypes = new Set([
-    'ClockSetting',
-    'ClockReading',
-    'WordReorder',
-    'ErrorCorrection',
-    'LetterReorder',
-    'FillMissingLetters',
-    'WordForm',
-  ]);
-  selected = [
-    ...selected.filter((q) => specialtyTypes.has(q.questionType)),
-    ...selected.filter((q) => !specialtyTypes.has(q.questionType)),
-  ];
+  const chosen = pickNonRepeating(
+    candidates,
+    boss.questionCount,
+    (q) => q.id,
+    bucketKey,
+    recordHistory
+  );
 
-  return selected.slice(0, boss.questionCount);
+  // Mix specialty interactive types with MCQ/new Mock Exam questions while keeping non-repeating order
+  return chosen;
 }

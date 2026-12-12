@@ -223,40 +223,61 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
-        {isListening && question.audioScript && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                <Headphones className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-slate-900">
-                  Bài nghe Tiếng Anh (Nhấn để nghe lại không giới hạn)
+        {isListening && (question.audioScript || question.audioAsset) && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Headphones className="w-6 h-6" />
                 </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Lời thoại chỉ hiển thị sau khi bạn kiểm tra đáp án để rèn kỹ năng nghe thật.
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {question.audioAsset
+                      ? `Bài nghe chuẩn Mã đề ${question.originalPart} (Nhấn phát file gốc hoặc nghe từng câu)`
+                      : 'Bài nghe Tiếng Anh (Nhấn để nghe lại không giới hạn)'}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-600">
+                    Lời thoại chỉ hiển thị sau khi em kiểm tra đáp án để rèn kỹ năng nghe thật.
+                  </div>
                 </div>
               </div>
+              {question.audioScript && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
+                    className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    {question.audioAsset ? 'Nghe riêng câu này' : 'Nghe chuẩn'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
+                    className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+                    title="Nghe chậm 0.78x"
+                  >
+                    <Gauge className="w-4 h-4 text-[#7C3AED]" />
+                    Nghe chậm
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
-              >
-                <Volume2 className="w-4 h-4" />
-                Nghe chuẩn
-              </button>
-              <button
-                type="button"
-                onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
-                title="Nghe chậm 0.78x"
-              >
-                <Gauge className="w-4 h-4 text-[#7C3AED]" />
-                Nghe chậm
-              </button>
-            </div>
+
+            {question.audioAsset && (
+              <div className="rounded-xl bg-white/90 border border-sky-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
+                  File nghe gốc Đề {question.originalPart} (.wav):
+                </span>
+                <audio
+                  key={question.audioAsset}
+                  controls
+                  preload="metadata"
+                  src={question.audioAsset}
+                  className="w-full h-9"
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -716,39 +737,60 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const textVal = typeof value === 'string' ? value : '';
     return (
       <div className="space-y-5">
-        {question.audioScript && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                <Headphones className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-slate-900">
-                  Nghe và điền thông tin còn thiếu
+        {(question.audioScript || question.audioAsset) && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Headphones className="w-6 h-6" />
                 </div>
-                <div className="text-xs font-semibold text-slate-600">
-                  Nhấn &ldquo;Nghe chuẩn&rdquo; hoặc &ldquo;Nghe chậm&rdquo; rồi gõ từ nghe được vào ô bên dưới.
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    Nghe và điền 1 từ còn thiếu vào chỗ trống
+                  </div>
+                  <div className="text-xs font-semibold text-slate-600">
+                    {question.audioAsset
+                      ? `Nghe file gốc Mã đề ${question.originalPart} hoặc nghe riêng từng câu rồi gõ từ nghe được.`
+                      : 'Nhấn “Nghe chuẩn” hoặc “Nghe chậm” rồi gõ từ nghe được vào ô bên dưới.'}
+                  </div>
                 </div>
               </div>
+              {question.audioScript && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
+                    className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    {question.audioAsset ? 'Nghe riêng câu này' : 'Nghe chuẩn'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
+                    className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+                  >
+                    <Gauge className="w-4 h-4 text-[#7C3AED]" />
+                    Nghe chậm
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
-              >
-                <Volume2 className="w-4 h-4" />
-                Nghe chuẩn
-              </button>
-              <button
-                type="button"
-                onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
-              >
-                <Gauge className="w-4 h-4 text-[#7C3AED]" />
-                Nghe chậm
-              </button>
-            </div>
+
+            {question.audioAsset && (
+              <div className="rounded-xl bg-white/90 border border-sky-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
+                  File nghe gốc Đề {question.originalPart} (.wav):
+                </span>
+                <audio
+                  key={question.audioAsset}
+                  controls
+                  preload="metadata"
+                  src={question.audioAsset}
+                  className="w-full h-9"
+                />
+              </div>
+            )}
           </div>
         )}
 

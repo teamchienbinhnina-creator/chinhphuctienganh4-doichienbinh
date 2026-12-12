@@ -2,11 +2,14 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Eye,
+  FileCheck2,
+  Headphones,
   Play,
   RotateCcw,
   Shuffle,
@@ -19,6 +22,11 @@ import {
   getApprovedQuestionsByPart,
   getReviewQuestionsByPart,
 } from '../data/officialQuestions';
+import {
+  getMockExamQuestions,
+  MOCK_EXAMS,
+  type MockExamMeta,
+} from '../data/mockExams';
 import {
   getCompletedOfficialPartsCount,
   getTotalOfficialStars,
@@ -69,8 +77,10 @@ function formatUnitLabels(unitIds: string[]): string {
 
 export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
+  const [sectionTab, setSectionTab] = useState<'outline-25' | 'mock-exams'>('outline-25');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
+  const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
 
   const scoredParts = useMemo(
@@ -85,10 +95,24 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     (completedPartsCount / Math.max(1, scoredParts.length)) * 100
   );
 
+  const completedMockCount = useMemo(
+    () =>
+      MOCK_EXAMS.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED').length,
+    [progress.partProgress]
+  );
+
   const officialMistakeIds = useMemo(
     () =>
       Object.values(progress.mistakes)
-        .filter((m) => !m.resolved && m.partNumber > 0)
+        .filter((m) => !m.resolved && m.partNumber >= 1 && m.partNumber <= 25)
+        .map((m) => m.questionId),
+    [progress.mistakes]
+  );
+
+  const mockExamMistakeIds = useMemo(
+    () =>
+      Object.values(progress.mistakes)
+        .filter((m) => !m.resolved && m.partNumber >= 101 && m.partNumber <= 105)
         .map((m) => m.questionId),
     [progress.mistakes]
   );
@@ -244,20 +268,56 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   };
 
   const handlePracticeAllOfficialMistakes = () => {
-    if (officialMistakeIds.length === 0) return;
+    const ids = sectionTab === 'mock-exams' ? mockExamMistakeIds : officialMistakeIds;
+    if (ids.length === 0) return;
     soundService.playClick();
     onNavigate({
       page: 'practice',
-      sessionKey: `official-mistakes-${Date.now()}`,
-      title: 'Ôn câu sai Đề cương HK1',
-      subtitle: `${officialMistakeIds.length} câu cần rèn lại · +5 XP mỗi câu sửa đúng`,
+      sessionKey: `${sectionTab === 'mock-exams' ? 'mock-mistakes' : 'official-mistakes'}-${Date.now()}`,
+      title: sectionTab === 'mock-exams' ? 'Ôn câu sai Bộ 5 Mã Đề HK1' : 'Ôn câu sai Đề cương HK1',
+      subtitle: `${ids.length} câu cần rèn lại · +5 XP mỗi câu sửa đúng`,
       sourceMode: 'MISTAKES',
       partNumber: 0,
-      questionIds: officialMistakeIds,
+      questionIds: ids,
       forceRestart: true,
       returnTo: 'official-review',
     });
   };
+
+  const startMockExam = (
+    exam: MockExamMeta,
+    mode: 'start' | 'continue' | 'restart' | 'mistakes'
+  ) => {
+    const questions = getMockExamQuestions(exam.code);
+    const prog = progress.partProgress[exam.code];
+    let questionIds = questions.map((q) => q.id);
+    let sessionKey = `mock-exam-${exam.code}`;
+
+    if (mode === 'mistakes') {
+      questionIds = (prog?.wrongIds || []).filter((id) => questions.some((q) => q.id === id));
+      sessionKey = `mock-exam-${exam.code}-mistakes`;
+    }
+    if (questionIds.length === 0) return;
+
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey,
+      title: `${exam.title} – Kiểm tra HK1`,
+      subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${exam.totalQuestions} câu (0.4đ/câu)`,
+      sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
+      partNumber: exam.code,
+      questionIds,
+      forceRestart: mode === 'restart' || mode === 'mistakes',
+      shuffleQuestions: false,
+      returnTo: 'official-review',
+    });
+  };
+
+  const selectedMockExam = useMemo(
+    () => MOCK_EXAMS.find((m) => m.code === selectedExamCode) || MOCK_EXAMS[0],
+    [selectedExamCode]
+  );
 
   const sel = selectedEntry;
   const selTypeVi = QUESTION_TYPE_VI[sel.part.primaryQuestionType] || sel.part.primaryQuestionType;
@@ -290,65 +350,428 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               Quay lại Trang chủ
             </button>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Ôn Đề Cương HK1 – 25 Phần
+              {sectionTab === 'outline-25'
+                ? 'Ôn Đề Cương HK1 – 25 Phần'
+                : 'Bộ 5 Mã Đề Kiểm Tra HK1 (101–105)'}
             </h1>
             <p className="text-sm font-semibold text-slate-600">
-              Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài ({APPROVED_OFFICIAL_QUESTIONS.length} câu chấm điểm tự động).
+              {sectionTab === 'outline-25'
+                ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${APPROVED_OFFICIAL_QUESTIONS.length} câu chấm điểm tự động).`
+                : 'Bộ 5 đề thi thử chuẩn theo Đề cương HK1 (25 câu · 40 phút · thang 10 điểm) kèm file nghe gốc .wav.'}
             </p>
           </div>
 
           {/* Compact Right Metrics */}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 lg:pl-6 lg:border-l border-slate-100 shrink-0">
-            <div>
-              <div className="text-xs font-bold text-slate-500">Hoàn thành</div>
-              <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                {completedPartsCount}/{scoredParts.length}{' '}
-                <span className="text-xs font-bold text-[#0284C7]">({overallPercent}%)</span>
-              </div>
-            </div>
-
-            <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
-            <div>
-              <div className="text-xs font-bold text-slate-500">Sao đạt được</div>
-              <div className="text-lg font-display font-extrabold text-amber-600 tabular-nums inline-flex items-center gap-1">
-                {totalStars}/{maxScoredStars}
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-              </div>
-            </div>
-
-            <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
-            <div>
-              <div className="text-xs font-bold text-slate-500">Câu sai Đề cương</div>
-              {officialMistakeIds.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handlePracticeAllOfficialMistakes}
-                  className="text-base sm:text-lg font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
-                >
-                  {officialMistakeIds.length} câu · Ôn ngay →
-                </button>
-              ) : (
-                <div className="text-lg font-display font-extrabold text-emerald-600 tabular-nums">
-                  0 câu
+            {sectionTab === 'outline-25' ? (
+              <>
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Hoàn thành</div>
+                  <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
+                    {completedPartsCount}/{scoredParts.length}{' '}
+                    <span className="text-xs font-bold text-[#0284C7]">({overallPercent}%)</span>
+                  </div>
                 </div>
-              )}
-            </div>
+
+                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Sao đạt được</div>
+                  <div className="text-lg font-display font-extrabold text-amber-600 tabular-nums inline-flex items-center gap-1">
+                    {totalStars}/{maxScoredStars}
+                    <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  </div>
+                </div>
+
+                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Câu sai Đề cương</div>
+                  {officialMistakeIds.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handlePracticeAllOfficialMistakes}
+                      className="text-base sm:text-lg font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
+                    >
+                      {officialMistakeIds.length} câu · Ôn ngay →
+                    </button>
+                  ) : (
+                    <div className="text-lg font-display font-extrabold text-emerald-600 tabular-nums">
+                      0 câu
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Số đề đã xong</div>
+                  <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
+                    {completedMockCount}/{MOCK_EXAMS.length} mã đề
+                  </div>
+                </div>
+
+                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Quy mô bộ đề</div>
+                  <div className="text-lg font-display font-extrabold text-[#0284C7] tabular-nums">
+                    125 câu · 5 file nghe
+                  </div>
+                </div>
+
+                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+
+                <div>
+                  <div className="text-xs font-bold text-slate-500">Câu sai Bộ đề</div>
+                  {mockExamMistakeIds.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handlePracticeAllOfficialMistakes}
+                      className="text-base sm:text-lg font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
+                    >
+                      {mockExamMistakeIds.length} câu · Ôn ngay →
+                    </button>
+                  ) : (
+                    <div className="text-lg font-display font-extrabold text-emerald-600 tabular-nums">
+                      0 câu
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
+        </div>
+
+        {/* Section Switcher: Đề cương 25 Phần vs Bộ 5 Mã Đề Kiểm Tra HK1 */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSectionTab('outline-25');
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                sectionTab === 'outline-25'
+                  ? 'bg-[#0284C7] text-white shadow-sm'
+                  : 'text-slate-700 hover:bg-white/80'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              Đề cương 25 Phần ({completedPartsCount}/{scoredParts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSectionTab('mock-exams');
+              }}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                sectionTab === 'mock-exams'
+                  ? 'bg-[#7C3AED] text-white shadow-sm'
+                  : 'text-slate-700 hover:bg-white/80'
+              }`}
+            >
+              <FileCheck2 className="w-4 h-4" />
+              Bộ 5 Mã Đề Kiểm Tra HK1 ({completedMockCount}/5)
+            </button>
+          </div>
+
+          <span className="text-xs font-bold text-slate-500">
+            {sectionTab === 'outline-25'
+              ? 'Luyện chắc từng chuyên đề trong Đề cương gốc'
+              : 'Thi thử trọn đề 4 kỹ năng bám sát Đề cương HK1'}
+          </span>
         </div>
 
         {/* Thin Full-Width Overall Progress Bar */}
         <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E] transition-all duration-300"
-            style={{ width: `${Math.max(overallPercent > 0 ? 3 : 0, overallPercent)}%` }}
+            className={`h-full rounded-full transition-all duration-300 ${
+              sectionTab === 'outline-25'
+                ? 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E]'
+                : 'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#22C55E]'
+            }`}
+            style={{
+              width: `${
+                sectionTab === 'outline-25'
+                  ? Math.max(overallPercent > 0 ? 3 : 0, overallPercent)
+                  : Math.max(completedMockCount > 0 ? 5 : 0, Math.round((completedMockCount / MOCK_EXAMS.length) * 100))
+              }%`,
+            }}
           />
         </div>
       </section>
 
-      {/* MAIN MASTER–DETAIL WORKSPACE: 25-Part Overview Board (Left) + Selected Part Action Panel (Right) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* MOCK EXAMS VIEW (Bộ 5 Mã Đề Kiểm Tra HK1: 101–105) */}
+      {sectionTab === 'mock-exams' ? (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT 7 COLS: 5 MOCK EXAM CARDS */}
+          <div className="lg:col-span-7 space-y-3.5">
+            {MOCK_EXAMS.map((exam) => {
+              const prog = progress.partProgress[exam.code];
+              const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
+              const isSelected = selectedMockExam.code === exam.code;
+              const isCompleted = prog?.status === 'COMPLETED';
+              const answeredCount = prog?.answeredIds.length || 0;
+              const wrongCount = prog?.wrongIds.length || 0;
+              const bestScoreTen =
+                prog && prog.bestScorePercent > 0
+                  ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
+                  : null;
+
+              return (
+                <div
+                  key={exam.code}
+                  onClick={() => {
+                    soundService.playClick();
+                    setSelectedExamCode(exam.code);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      soundService.playClick();
+                      setSelectedExamCode(exam.code);
+                    }
+                  }}
+                  className={`rounded-3xl border-2 p-4 sm:p-5 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-white border-[#7C3AED] ring-2 ring-purple-200 shadow-md'
+                      : isCompleted
+                        ? 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400'
+                        : 'bg-white border-slate-200 hover:border-purple-300'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                        <span className="text-[#7C3AED]">{exam.title}</span>
+                        <span className="text-slate-300">·</span>
+                        <span className="text-slate-500">
+                          {exam.totalQuestions} câu · {exam.durationMinutes} phút · Có file nghe .wav
+                        </span>
+                        {isCompleted && (
+                          <>
+                            <span className="text-slate-300">·</span>
+                            <span className="text-emerald-600 inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Đã xong
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      <h3 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
+                        Đề Kiểm Tra HK1 – {exam.title} ({exam.academicYear})
+                      </h3>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
+                        {exam.focusSummaryVi}
+                      </p>
+                    </div>
+
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                      {bestScoreTen ? (
+                        <div className="text-right">
+                          <div className="text-xl font-display font-extrabold text-[#7C3AED] tabular-nums">
+                            {bestScoreTen} / 10
+                          </div>
+                          <div className="flex items-center justify-end gap-0.5">
+                            {[1, 2, 3].map((n) => (
+                              <Star
+                                key={n}
+                                className={`w-3.5 h-3.5 ${
+                                  (prog?.stars || 0) >= n
+                                    ? 'text-amber-400 fill-amber-400'
+                                    : 'text-slate-200 fill-slate-100'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ) : activeSession ? (
+                        <span className="text-xs font-extrabold text-[#0284C7] tabular-nums">
+                          Đang làm ({answeredCount}/25)
+                        </span>
+                      ) : (
+                        <span className="text-xs font-bold text-slate-400">Chưa làm</span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startMockExam(
+                            exam,
+                            activeSession ? 'continue' : isCompleted ? 'restart' : 'start'
+                          );
+                        }}
+                        className={`btn-3d px-4 py-2 text-xs sm:text-sm whitespace-nowrap ${
+                          activeSession
+                            ? 'btn-3d-green'
+                            : isCompleted
+                              ? 'btn-3d-purple'
+                              : 'btn-3d-gold'
+                        }`}
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        {activeSession ? 'Tiếp tục' : isCompleted ? 'Làm lại' : `Làm ${exam.title}`}
+                      </button>
+                    </div>
+                  </div>
+
+                  {wrongCount > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold text-rose-600">
+                      <span>Còn {wrongCount} câu sai ở {exam.title}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startMockExam(exam, 'mistakes');
+                        }}
+                        className="hover:underline cursor-pointer"
+                      >
+                        Ôn riêng {wrongCount} câu sai →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* RIGHT 5 COLS: SELECTED MOCK EXAM DETAILS + REAL WAV AUDIO PREVIEW */}
+          {(() => {
+            const exam = selectedMockExam;
+            const prog = progress.partProgress[exam.code];
+            const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
+            const isCompleted = prog?.status === 'COMPLETED';
+            const wrongCount = prog?.wrongIds.length || 0;
+            const bestScoreTen =
+              prog && prog.bestScorePercent > 0
+                ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
+                : null;
+
+            return (
+              <div className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-purple-200 shadow-sm p-5 sm:p-6 space-y-5">
+                <div className="space-y-1 pb-3 border-b border-slate-100">
+                  <div className="text-xs font-extrabold text-[#7C3AED]">
+                    {exam.schoolName} · Năm học {exam.academicYear}
+                  </div>
+                  <h2 className="text-2xl font-display font-extrabold text-slate-900">
+                    {exam.title} – Đề Kiểm Tra HK1
+                  </h2>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                    {exam.focusSummaryVi}
+                  </p>
+                </div>
+
+                {/* Exam Structure Matrix */}
+                <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 text-xs sm:text-sm font-bold text-slate-700">
+                  <div className="flex items-center justify-between">
+                    <span>Part A · Listening (Nghe chọn & điền từ)</span>
+                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Part B · Odd one out & Trắc nghiệm</span>
+                    <span className="text-slate-900 tabular-nums">10 câu · 4.0đ</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Part B · Đọc hiểu True / False</span>
+                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Part C · Viết sắp xếp câu</span>
+                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[#7C3AED]">
+                    <span>Tổng điểm tối đa (0.4đ/câu)</span>
+                    <span className="font-display font-extrabold text-base tabular-nums">
+                      10.0 điểm
+                    </span>
+                  </div>
+                </div>
+
+                {/* Official WAV Audio Preview Box */}
+                <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0284C7]">
+                    <Headphones className="w-4 h-4 shrink-0" />
+                    <span>Nghe thử file Audio gốc ({exam.audioLabel})</span>
+                  </div>
+                  <audio
+                    key={exam.audioAsset}
+                    controls
+                    preload="metadata"
+                    src={exam.audioAsset}
+                    className="w-full h-9"
+                  />
+                  <p className="text-[11px] font-semibold text-slate-600">
+                    File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
+                  </p>
+                </div>
+
+                {bestScoreTen && (
+                  <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between text-sm font-bold text-emerald-900">
+                    <span>Điểm cao nhất đã đạt:</span>
+                    <span className="font-display text-lg font-extrabold text-emerald-700 tabular-nums">
+                      {bestScoreTen} / 10.0 điểm
+                    </span>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        startMockExam(
+                          exam,
+                          activeSession ? 'continue' : isCompleted ? 'restart' : 'start'
+                        )
+                      }
+                      className={`btn-3d flex-1 py-3 text-base whitespace-nowrap ${
+                        activeSession ? 'btn-3d-green' : 'btn-3d-purple'
+                      }`}
+                    >
+                      <Play className="w-5 h-5 fill-current" />
+                      {activeSession
+                        ? `Tiếp tục ${exam.title}`
+                        : isCompleted
+                          ? `Làm lại ${exam.title}`
+                          : `Bắt đầu làm ${exam.title}`}
+                    </button>
+
+                    {activeSession && (
+                      <button
+                        type="button"
+                        onClick={() => startMockExam(exam, 'restart')}
+                        className="btn-3d btn-3d-surface px-4 py-3 text-sm whitespace-nowrap"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Làm lại
+                      </button>
+                    )}
+                  </div>
+
+                  {wrongCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => startMockExam(exam, 'mistakes')}
+                      className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap"
+                    >
+                      Ôn riêng {wrongCount} câu sai của {exam.title}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </section>
+      ) : (
+        /* MAIN MASTER–DETAIL WORKSPACE: 25-Part Overview Board (Left) + Selected Part Action Panel (Right) */
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT 7 COLS: COMPACT 25-PART OVERVIEW MAP */}
         <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
           {/* Filter Tabs Row */}
@@ -822,6 +1245,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 };

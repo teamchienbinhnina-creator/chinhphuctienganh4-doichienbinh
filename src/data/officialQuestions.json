@@ -1164,7 +1164,7 @@
         { "id": "b2", "acceptedAnswers": ["i"], "expectedLength": 1 }
       ],
       "acceptedAnswers": ["kicking"],
-      "explanationVi": "kicking — đá.",
+      "explanationVi": "kicking — đang đá / hành động đá (dạng V-ing của động từ kick).",
       "grammarPoint": "Action verbs (-ing)",
       "vocabularyTags": ["kicking"],
       "isExample": false,
@@ -1192,7 +1192,7 @@
         { "id": "b2", "acceptedAnswers": ["i"], "expectedLength": 1 }
       ],
       "acceptedAnswers": ["jumping"],
-      "explanationVi": "jumping — nhảy.",
+      "explanationVi": "jumping — đang nhảy / hành động nhảy (dạng V-ing của động từ jump).",
       "grammarPoint": "Action verbs (-ing)",
       "vocabularyTags": ["jumping"],
       "isExample": false,
@@ -1222,7 +1222,7 @@
         { "id": "b4", "acceptedAnswers": ["l"], "expectedLength": 1 }
       ],
       "acceptedAnswers": ["playing football"],
-      "explanationVi": "playing football — chơi bóng đá.",
+      "explanationVi": "playing football — đang chơi bóng đá / hoạt động chơi bóng đá (dạng V-ing của play football).",
       "grammarPoint": "Sports & activities",
       "vocabularyTags": ["football"],
       "isExample": false,
@@ -2706,7 +2706,7 @@
       "instruction": "Read the passage about Linh's birthday and fill in the blank.",
       "questionText": "Many of Linh's ____________________ are coming.",
       "acceptedAnswers": ["classmates"],
-      "explanationVi": "classmates — Theo bài đọc: \"Many of her classmates are coming to her birthday party.\"",
+      "explanationVi": "classmates — Theo bài đọc: \"Many of Linh's classmates are coming.\"",
       "grammarPoint": "Reading for specific details",
       "vocabularyTags": ["classmates", "party"],
       "isExample": false,
@@ -2735,7 +2735,7 @@
         { "id": "b2", "acceptedAnswers": ["living room"] }
       ],
       "acceptedAnswers": ["big table / living room"],
-      "explanationVi": "big table / living room — Theo bài đọc: \"There is a birthday cake on the big table in the living room.\"",
+      "explanationVi": "big table / living room — Theo bài đọc: \"On the big table in the living room, there are lots of flowers, food and fruits. There is a very big birthday cake...\"",
       "grammarPoint": "Reading for specific details",
       "vocabularyTags": ["big table", "living room"],
       "isExample": false,

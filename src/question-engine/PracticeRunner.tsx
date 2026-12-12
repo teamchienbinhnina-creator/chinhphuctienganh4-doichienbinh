@@ -78,6 +78,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       if (
         q?.options &&
         q.options.length > 1 &&
+        q.originalPart < 101 &&
         q.questionType !== 'ReadingTrueFalse' &&
         q.questionType !== 'TrueFalse'
       ) {
@@ -265,6 +266,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       if (
         q?.options &&
         q.options.length > 1 &&
+        q.originalPart < 101 &&
         q.questionType !== 'ReadingTrueFalse' &&
         q.questionType !== 'TrueFalse'
       ) {
@@ -356,9 +358,13 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         <div className="grid grid-cols-3 gap-3.5">
           <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200">
             <div className="text-2xl md:text-3xl font-display font-extrabold text-[#0284C7] tabular-nums">
-              {scorePercent}%
+              {partNumber && partNumber >= 101
+                ? `${(correctCount * 0.4).toFixed(1)}/10`
+                : `${scorePercent}%`}
             </div>
-            <div className="text-sm font-bold text-slate-600 mt-0.5">Tỷ lệ đúng</div>
+            <div className="text-sm font-bold text-slate-600 mt-0.5">
+              {partNumber && partNumber >= 101 ? 'Điểm kiểm tra' : 'Tỷ lệ đúng'}
+            </div>
           </div>
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
             <div className="text-2xl md:text-3xl font-display font-extrabold text-emerald-600 tabular-nums">
@@ -552,9 +558,11 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 {currentPassage.content}
               </p>
               <p className="text-sm text-slate-500 mt-2.5 font-semibold">
-                {currentPassage.originalPart > 0
-                  ? `Nguồn: Đề cương chính thức · Phần ${currentPassage.originalPart} · Trang ${currentPassage.sourcePage}`
-                  : `Nguồn: Luyện mở rộng SGK Global Success 4 · Trang ${currentPassage.sourcePage}`}
+                {currentPassage.originalPart >= 101
+                  ? `Nguồn: Bộ đề kiểm tra HK1 theo đề cương · Mã đề ${currentPassage.originalPart}`
+                  : currentPassage.originalPart > 0
+                    ? `Nguồn: Đề cương chính thức · Phần ${currentPassage.originalPart} · Trang ${currentPassage.sourcePage}`
+                    : `Nguồn: Luyện mở rộng SGK Global Success 4 · Trang ${currentPassage.sourcePage}`}
               </p>
             </div>
           </div>
@@ -565,7 +573,15 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             {/* Quiet unboxed metadata line */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-500 border-b border-slate-100 pb-3.5">
               <div>
-                {currentQuestion.sourceType === 'OFFICIAL_OUTLINE' ? (
+                {currentQuestion.originalPart >= 101 ? (
+                  <>
+                    <span className="text-[#0284C7]">Bộ đề kiểm tra HK1</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>Mã đề {currentQuestion.originalPart} – Câu {currentQuestion.originalQuestionNumber}/25</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>0.4 điểm/câu</span>
+                  </>
+                ) : currentQuestion.sourceType === 'OFFICIAL_OUTLINE' ? (
                   <>
                     <span>Đề cương chính thức</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>

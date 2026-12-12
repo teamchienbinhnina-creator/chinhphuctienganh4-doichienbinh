@@ -19,6 +19,7 @@ import {
 } from '../services/storageService';
 import { soundService } from '../services/soundService';
 import { getApprovedQuestionsByPart } from '../data/officialQuestions';
+import { getMockExamQuestions } from '../data/mockExams';
 import {
   ACHIEVEMENT_CATALOG,
   INVENTORY_CATALOG,
@@ -576,7 +577,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           correctSet.delete(question.id);
         }
 
-        const totalImported = getApprovedQuestionsByPart(pNum).length || 1;
+        const totalImported =
+          pNum >= 101
+            ? getMockExamQuestions(pNum).length || 25
+            : getApprovedQuestionsByPart(pNum).length || 1;
         const percent = Math.round((correctSet.size / totalImported) * 100);
         const stars: 0 | 1 | 2 | 3 =
           answeredSet.size >= totalImported
@@ -678,9 +682,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       awardBonusOnce(
         `part-complete:${partNumber}`,
-        50,
-        25,
-        `Hoàn thành Part ${partNumber}!`,
+        partNumber >= 101 ? 80 : 50,
+        partNumber >= 101 ? 40 : 25,
+        partNumber >= 101 ? `Hoàn thành Mã đề ${partNumber}!` : `Hoàn thành Part ${partNumber}!`,
         stars === 3 ? 2 : 1
       );
     },

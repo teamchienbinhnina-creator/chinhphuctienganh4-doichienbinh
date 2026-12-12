@@ -378,11 +378,15 @@ export interface AchievementDef {
 }
 
 export function getTotalOfficialStars(p: PlayerProgressData): number {
-  return Object.values(p.partProgress).reduce((sum, part) => sum + (part.stars || 0), 0);
+  return Object.values(p.partProgress)
+    .filter((part) => part.partNumber >= 1 && part.partNumber <= 25)
+    .reduce((sum, part) => sum + (part.stars || 0), 0);
 }
 
 export function getCompletedOfficialPartsCount(p: PlayerProgressData): number {
-  return Object.values(p.partProgress).filter((part) => part.status === 'COMPLETED').length;
+  return Object.values(p.partProgress).filter(
+    (part) => part.partNumber >= 1 && part.partNumber <= 25 && part.status === 'COMPLETED'
+  ).length;
 }
 
 export function getResolvedMistakesCount(p: PlayerProgressData): number {

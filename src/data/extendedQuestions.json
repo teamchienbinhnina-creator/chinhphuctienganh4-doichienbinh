@@ -3276,6 +3276,7 @@
         "Because he wants to be a singer.",
         "Because he wants to be a singer too.",
         "He wants to be a singer.",
+        "He wants to be a singer too.",
         "a singer"
       ],
       "explanationVi": "Trong bài viết: \"I also like music because I want to be a singer too.\"",
@@ -7857,21 +7858,19 @@
       "questionText": "Tìm và sửa động từ sai trong câu sau:",
       "errorCorrection": {
         "sentenceTokens": [
-          "What",
-          "do",
-          "you",
+          "I",
           "want",
           "to",
           "eat",
-          "—",
+          "some",
           "lemonade",
-          "?"
+          "."
         ],
-        "wrongTokenIndex": 5,
+        "wrongTokenIndex": 3,
         "acceptedReplacements": [
           "drink"
         ],
-        "correctedSentence": "What do you want to drink — lemonade?"
+        "correctedSentence": "I want to drink some lemonade."
       },
       "explanationVi": "Nước chanh (lemonade) là đồ uống nên dùng động từ \"drink\" (uống), không dùng \"eat\" (ăn).",
       "grammarPoint": "eat vs drink",

@@ -74,7 +74,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     } else if (meta.engineType === 'memory-cards') {
       setMemoryPairs(buildMemoryCardPairs(cfg.unitId, cfg.difficulty));
     } else {
-      setArcadeRounds(buildArcadeRounds(cfg, meta.defaultRounds));
+      setArcadeRounds(buildArcadeRounds(cfg, meta.defaultRounds, { gameId: meta.id }));
     }
     setRunKey((k) => k + 1);
     setMode('playing');

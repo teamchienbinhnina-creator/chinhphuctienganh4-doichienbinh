@@ -5,6 +5,7 @@ import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 import { MiniGameIconArt } from './GameArt';
 import { PetBadge } from '../components/AvatarPetArt';
+import { VocabIllustration } from '../components/VocabIllustration';
 
 interface MemoryCardsGameProps {
   meta: MiniGameMeta;
@@ -21,6 +22,7 @@ interface DeckCard {
   text: string;
   subText?: string;
   wordForAudio: string;
+  category?: string;
 }
 
 function buildShuffledDeck(pairs: MemoryCardPair[]): DeckCard[] {
@@ -33,6 +35,7 @@ function buildShuffledDeck(pairs: MemoryCardPair[]): DeckCard[] {
       text: p.word,
       subText: p.ipa,
       wordForAudio: p.word,
+      category: p.category,
     });
     cards.push({
       cardId: `${p.pairId}-vi`,
@@ -41,6 +44,7 @@ function buildShuffledDeck(pairs: MemoryCardPair[]): DeckCard[] {
       text: p.meaningVi,
       subText: `Unit ${p.unitNumber}`,
       wordForAudio: p.word,
+      category: p.category,
     });
   });
 
@@ -344,22 +348,28 @@ export const MemoryCardsGame: React.FC<MemoryCardsGameProps> = ({
             >
               {isFlipped ? (
                 <>
-                  <span
-                    className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md mb-1 ${
-                      isMatched
-                        ? 'bg-emerald-200 text-emerald-900'
-                        : card.side === 'en'
-                          ? 'bg-sky-200 text-sky-900'
+                  {card.side === 'en' ? (
+                    <VocabIllustration
+                      word={card.wordForAudio}
+                      category={card.category}
+                      className="w-11 h-11 sm:w-12 sm:h-12 mb-1 shrink-0"
+                    />
+                  ) : (
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md mb-1 ${
+                        isMatched
+                          ? 'bg-emerald-200 text-emerald-900'
                           : 'bg-pink-200 text-pink-900'
-                    }`}
-                  >
-                    {card.side === 'en' ? 'English' : 'Tiếng Việt'}
-                  </span>
-                  <span className="font-display font-extrabold text-sm sm:text-base leading-tight break-words">
+                      }`}
+                    >
+                      Tiếng Việt
+                    </span>
+                  )}
+                  <span className="font-display font-extrabold text-xs sm:text-sm leading-tight break-words">
                     {card.text}
                   </span>
                   {card.subText && (
-                    <span className="text-[11px] font-semibold opacity-75 mt-0.5">
+                    <span className="text-[10px] sm:text-[11px] font-semibold opacity-75 mt-0.5">
                       {card.subText}
                     </span>
                   )}

@@ -15,6 +15,7 @@ import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 import { MiniGameIconArt } from './GameArt';
 import { PetBadge } from '../components/AvatarPetArt';
+import { VocabIllustration } from '../components/VocabIllustration';
 
 interface WordPuzzleGameProps {
   meta: MiniGameMeta;
@@ -94,7 +95,7 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
       setScore((s) => s + 120);
       setCorrectCount((c) => c + 1);
       soundService.playCorrect();
-      soundService.speakEnglish(current.word.toLowerCase());
+      soundService.speakEnglish(current.displayWord);
     } else {
       soundService.playWrong();
     }
@@ -104,11 +105,11 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
         question: current.sourceQuestion,
         isCorrect: isRight,
         studentDisplay: builtWord,
-        correctDisplay: current.word,
+        correctDisplay: current.displayWord,
         sessionKey: sessionId,
       });
     } else if (isRight) {
-      awardBonusOnce(`wp-word:${current.id}`, 10, 5, `Giải mã từ ${current.word}!`);
+      awardBonusOnce(`wp-word:${current.id}`, 10, 5, `Giải mã từ ${current.displayWord}!`);
     }
   }, [awardBonusOnce, builtWord, checkedStatus, current, pickedIndices.length, recordQuestionResult, sessionId]);
 
@@ -272,56 +273,84 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
 
       {/* Main Puzzle Stage */}
       <div className="quest-card p-5 sm:p-7 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {current.unitId.toUpperCase()} · {current.word.length} chữ cái
-            </span>
-            <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
-              {current.meaningVi}
-            </h3>
-            <p className="text-sm font-semibold text-slate-500 mt-0.5">
-              {current.hintVi}
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <VocabIllustration
+              word={current.displayWord}
+              category={current.category}
+              className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
+            />
+            <div className="min-w-0">
+              <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200 inline-block">
+                {current.unitId.toUpperCase()} · {current.word.length} chữ cái
+                {current.displayWord.includes(' ') ? ' (cụm từ)' : ''}
+              </span>
+              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 leading-tight">
+                {current.meaningVi}
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+                {current.hintVi}
+                {current.ipa ? ` · ${current.ipa}` : ''}
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            onClick={() => soundService.speakEnglish(current.word.toLowerCase())}
-            className="btn-3d btn-3d-sky px-4 py-2.5 text-sm shrink-0"
+            onClick={() => soundService.speakEnglish(current.displayWord)}
+            className="btn-3d btn-3d-sky px-4 py-2.5 text-sm shrink-0 whitespace-nowrap self-start sm:self-center"
           >
             <Volume2 className="w-4 h-4" />
             Nghe phát âm
           </button>
         </div>
 
-        {/* Target Letter Slots */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 py-2">
-          {Array.from({ length: current.word.length }).map((_, slotIdx) => {
-            const tileIdx = pickedIndices[slotIdx];
-            const char = tileIdx !== undefined ? current.scrambledLetters[tileIdx] : '';
-            const slotStyle =
-              checkedStatus === 'correct'
-                ? 'bg-emerald-500 border-emerald-600 text-white'
-                : checkedStatus === 'wrong'
-                  ? 'bg-amber-100 border-amber-400 text-amber-950'
-                  : char
-                    ? 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1]'
-                    : 'bg-sky-50/70 border-dashed border-sky-300 text-sky-400';
+        {/* Target Letter Slots (supports single words & multi-word phrases cleanly) */}
+        <div className="flex flex-wrap items-center justify-center gap-2 py-2">
+          {(() => {
+            let slotCursor = 0;
+            return current.displayWord.split('').map((rawChar, rawIdx) => {
+              if (!/^[a-zA-Z]$/.test(rawChar)) {
+                if (rawChar === ' ') {
+                  return <div key={`sp-${rawIdx}`} className="w-5 sm:w-7" aria-hidden="true" />;
+                }
+                return (
+                  <span
+                    key={`punc-${rawIdx}`}
+                    className="text-2xl font-display font-extrabold text-slate-500 px-0.5"
+                  >
+                    {rawChar}
+                  </span>
+                );
+              }
 
-            return (
-              <button
-                key={slotIdx}
-                type="button"
-                disabled={!char || checkedStatus !== 'idle'}
-                onClick={() => handleRemoveSlot(slotIdx)}
-                className={`w-13 h-14 sm:w-15 sm:h-16 rounded-2xl border-2 font-letter text-[28px] sm:text-[32px] font-bold leading-none flex items-center justify-center transition-all ${slotStyle} ${
-                  char && checkedStatus === 'idle' ? 'cursor-pointer hover:scale-95' : ''
-                }`}
-              >
-                {char ? char : <span className="font-sans text-sm font-bold">{slotIdx + 1}</span>}
-              </button>
-            );
-          })}
+              const slotIdx = slotCursor;
+              slotCursor += 1;
+              const tileIdx = pickedIndices[slotIdx];
+              const char = tileIdx !== undefined ? current.scrambledLetters[tileIdx] : '';
+              const slotStyle =
+                checkedStatus === 'correct'
+                  ? 'bg-emerald-500 border-emerald-600 text-white'
+                  : checkedStatus === 'wrong'
+                    ? 'bg-amber-100 border-amber-400 text-amber-950'
+                    : char
+                      ? 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_0_#0369A1]'
+                      : 'bg-sky-50/70 border-dashed border-sky-300 text-sky-400';
+
+              return (
+                <button
+                  key={`slot-${slotIdx}`}
+                  type="button"
+                  disabled={!char || checkedStatus !== 'idle'}
+                  onClick={() => handleRemoveSlot(slotIdx)}
+                  className={`w-11 h-12 sm:w-14 sm:h-15 rounded-2xl border-2 font-letter text-[24px] sm:text-[30px] font-bold leading-none flex items-center justify-center transition-all ${slotStyle} ${
+                    char && checkedStatus === 'idle' ? 'cursor-pointer hover:scale-95' : ''
+                  }`}
+                >
+                  {char ? char : <span className="font-sans text-xs sm:text-sm font-bold">{slotIdx + 1}</span>}
+                </button>
+              );
+            });
+          })()}
         </div>
 
         {/* Scrambled Letter Tiles */}
@@ -402,8 +431,8 @@ export const WordPuzzleGame: React.FC<WordPuzzleGameProps> = ({
               <div>
                 <p className="font-display font-extrabold text-base">
                   {checkedStatus === 'correct'
-                    ? `Chính xác! Từ đúng là ${current.word}`
-                    : `Gần đúng rồi! Đáp án chuẩn là: ${current.word}`}
+                    ? `Chính xác! Từ đúng là ${current.displayWord}`
+                    : `Gần đúng rồi! Đáp án chuẩn là: ${current.displayWord}`}
                   {current.ipa && (
                     <span className="ml-2 font-mono text-sm font-bold opacity-80">{current.ipa}</span>
                   )}
