@@ -180,13 +180,40 @@ export interface PhonicsRule {
   sgkPage: number;
 }
 
+export interface GrammarFormulaLine {
+  role: 'question' | 'answer' | 'yes' | 'no' | 'statement' | 'note';
+  label: string;
+  text: string;
+}
+
+export interface GrammarExampleLine {
+  kind: 'qa' | 'sentence';
+  questionEn?: string;
+  questionVi?: string;
+  answerEn?: string;
+  answerVi?: string;
+  sentenceEn?: string;
+  sentenceVi?: string;
+  speakText: string;
+}
+
+export interface GrammarMistakeDetail {
+  wrongEn?: string;
+  rightEn?: string;
+  noteVi: string;
+}
+
 export interface GrammarRule {
   title: string;
   formula: string;
+  formulaLines?: GrammarFormulaLine[];
   usageVi: string;
+  usagePoints?: string[];
   exampleEn: string;
   exampleVi: string;
+  examples?: GrammarExampleLine[];
   commonMistakeVi: string;
+  mistakeDetail?: GrammarMistakeDetail;
 }
 
 export interface UnitMeta {

@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  BookOpen,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Mic,
+  ChevronUp,
+  Layers,
   Play,
   RotateCw,
   Search,
@@ -14,9 +17,15 @@ import {
   Sparkles,
   Volume2,
   X,
+  XCircle,
 } from 'lucide-react';
-import type { AppRoute, VocabItem } from '../types/curriculum';
-import { EXAM_GRAMMAR_CHECKLIST, UNITS_DATA } from '../data/units';
+import type { AppRoute, GrammarFormulaLine, VocabItem } from '../types/curriculum';
+import {
+  EXAM_GRAMMAR_CHECKLIST,
+  STARTER_UNIT_DATA,
+  UNITS_DATA,
+  type ExamGrammarChecklistItem,
+} from '../data/units';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { VocabPracticeLab } from '../components/VocabPracticeLab';
 import { soundService } from '../services/soundService';
@@ -57,28 +66,152 @@ function getCategoryVi(category: string): string {
   return CATEGORY_VI[category] || category;
 }
 
+/** Highlights target phonics letters inside the SGK example word (e.g. Americ[a], Austral[ia]) */
+function renderHighlightedPhonicsWord(word: string, letters: string): React.ReactNode {
+  const lowerWord = word.toLowerCase();
+  const lowerLetters = letters.toLowerCase();
+  // Most SGK phonics targets appear at the end or start; match last occurrence if suffix, else first
+  const idx = lowerWord.endsWith(lowerLetters)
+    ? lowerWord.length - lowerLetters.length
+    : lowerWord.indexOf(lowerLetters);
+  if (idx < 0) return word;
+  return (
+    <>
+      {word.slice(0, idx)}
+      <span className="text-[#7C3AED] underline decoration-2 underline-offset-4">
+        {word.slice(idx, idx + letters.length)}
+      </span>
+      {word.slice(idx + letters.length)}
+    </>
+  );
+}
+
+const CHECKLIST_ACCENT_STYLES: Record<
+  ExamGrammarChecklistItem['accent'],
+  { numBg: string; numText: string; keyText: string; labelText: string }
+> = {
+  sky: { numBg: 'bg-sky-100', numText: 'text-sky-700', keyText: 'text-[#0284C7]', labelText: 'text-sky-900' },
+  purple: { numBg: 'bg-purple-100', numText: 'text-purple-700', keyText: 'text-[#6D28D9]', labelText: 'text-purple-950' },
+  emerald: { numBg: 'bg-emerald-100', numText: 'text-emerald-700', keyText: 'text-emerald-700', labelText: 'text-emerald-950' },
+  indigo: { numBg: 'bg-indigo-100', numText: 'text-indigo-700', keyText: 'text-indigo-700', labelText: 'text-indigo-950' },
+  amber: { numBg: 'bg-amber-100', numText: 'text-amber-800', keyText: 'text-amber-700', labelText: 'text-amber-950' },
+  rose: { numBg: 'bg-rose-100', numText: 'text-rose-700', keyText: 'text-rose-700', labelText: 'text-rose-950' },
+  teal: { numBg: 'bg-teal-100', numText: 'text-teal-700', keyText: 'text-teal-700', labelText: 'text-teal-950' },
+};
+
+const FORMULA_ROLE_STYLES: Record<
+  GrammarFormulaLine['role'],
+  { rowBg: string; labelText: string; formulaText: string }
+> = {
+  question: {
+    rowBg: 'bg-purple-50/80',
+    labelText: 'text-[#6D28D9]',
+    formulaText: 'text-[#4C1D95]',
+  },
+  answer: {
+    rowBg: 'bg-sky-50/80',
+    labelText: 'text-[#0369A1]',
+    formulaText: 'text-slate-900',
+  },
+  yes: {
+    rowBg: 'bg-emerald-50/80',
+    labelText: 'text-emerald-700',
+    formulaText: 'text-emerald-950',
+  },
+  no: {
+    rowBg: 'bg-rose-50/80',
+    labelText: 'text-rose-700',
+    formulaText: 'text-rose-950',
+  },
+  statement: {
+    rowBg: 'bg-indigo-50/80',
+    labelText: 'text-indigo-700',
+    formulaText: 'text-indigo-950',
+  },
+  note: {
+    rowBg: 'bg-amber-50/80',
+    labelText: 'text-amber-800',
+    formulaText: 'text-amber-950',
+  },
+};
+
+const GRAMMAR_NUM_STYLES = [
+  { bg: 'bg-purple-100', text: 'text-[#6D28D9]' },
+  { bg: 'bg-sky-100', text: 'text-[#0284C7]' },
+  { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  { bg: 'bg-amber-100', text: 'text-amber-800' },
+];
+
+/** Highlights bracketed slots like [V nguyên mẫu] or [tháng] in distinct color for Grade 4 learners */
+function renderFormulaTokens(text: string): React.ReactNode {
+  const parts = text.split(/(\[[^\]]+\])/g);
+  return parts.map((part, i) =>
+    part.startsWith('[') && part.endsWith(']') ? (
+      <span
+        key={i}
+        className="text-[#0284C7] font-extrabold underline decoration-sky-300 decoration-2 underline-offset-4"
+      >
+        {part}
+      </span>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
   initialUnitId,
   onNavigate,
 }) => {
   const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
-  const [tab, setTab] = useState<'vocab' | 'practice' | 'flashcard' | 'phonics' | 'grammar'>('vocab');
+  const [tab, setTab] = useState<'vocab' | 'flashcard' | 'practice' | 'phonics' | 'grammar'>('vocab');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [cardOrder, setCardOrder] = useState<number[]>([]);
   const [cardPos, setCardPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [showExamChecklist, setShowExamChecklist] = useState(false);
+
+  const allStudyUnits = useMemo(() => [STARTER_UNIT_DATA, ...UNITS_DATA], []);
 
   const unit = useMemo(
-    () => UNITS_DATA.find((u) => u.id === selectedUnitId) || UNITS_DATA[0],
-    [selectedUnitId]
+    () => allStudyUnits.find((u) => u.id === selectedUnitId) || UNITS_DATA[0],
+    [allStudyUnits, selectedUnitId]
   );
 
-  // Sync default card order whenever unit changes
+  const isStarter = unit.id === 'starter';
+  const unitShortLabel = isStarter ? 'Starter' : `Unit ${unit.number}`;
+  const unitHeading = isStarter
+    ? 'Starter · Khởi động đầu năm (SGK trang 7–9)'
+    : `Unit ${unit.number}: ${unit.title}`;
+
+  const unitCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const v of unit.vocabulary) {
+      if (!seen.has(v.category)) {
+        seen.add(v.category);
+        list.push(v.category);
+      }
+    }
+    return list;
+  }, [unit]);
+
+  const filteredVocab = useMemo(() => {
+    if (activeCategory === 'all') return unit.vocabulary;
+    return unit.vocabulary.filter((v) => v.category === activeCategory);
+  }, [unit.vocabulary, activeCategory]);
+
+  // Reset per-unit view state cleanly when unit changes
   useEffect(() => {
     setCardOrder(unit.vocabulary.map((_, idx) => idx));
     setCardPos(0);
     setFlipped(false);
-  }, [unit]);
+    setActiveCategory('all');
+    if ((unit.phonics?.length || 0) === 0 && tab === 'phonics') {
+      setTab('vocab');
+    }
+  }, [unit, tab]);
 
   const handleUnitSelect = (id: string) => {
     soundService.playClick();
@@ -132,36 +265,40 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [tab, searchQuery, unit.vocabulary.length]);
 
-  // Global vocabulary search across all 10 units
+  // Global vocabulary search across Starter + all 10 units (deduplicated)
   const globalSearchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    const matches: Array<{ unitId: string; unitNumber: number; unitTitle: string; vocab: VocabItem }> = [];
-    UNITS_DATA.forEach((u) => {
+    const matches: Array<{ unitId: string; unitLabel: string; vocab: VocabItem }> = [];
+    const seen = new Set<string>();
+    allStudyUnits.forEach((u) => {
       u.vocabulary.forEach((v) => {
+        const dedupeKey = v.word.trim().toLowerCase();
+        if (seen.has(dedupeKey)) return;
         if (
           v.word.toLowerCase().includes(q) ||
           v.meaningVi.toLowerCase().includes(q) ||
           v.example.toLowerCase().includes(q)
         ) {
+          seen.add(dedupeKey);
           matches.push({
             unitId: u.id,
-            unitNumber: u.number,
-            unitTitle: u.title,
+            unitLabel: u.id === 'starter' ? 'Starter' : `Unit ${u.number}`,
             vocab: v,
           });
         }
       });
     });
     return matches;
-  }, [searchQuery]);
+  }, [allStudyUnits, searchQuery]);
 
   const isSearching = searchQuery.trim().length > 0;
+  const hasPhonics = (unit.phonics?.length || 0) > 0;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="max-w-6xl mx-auto space-y-5">
+      {/* 1. CLEAN SINGLE-ROW PAGE HEADER (Back + Title on left, Global Search on right) */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <button
             type="button"
@@ -169,82 +306,170 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs sm:text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Quay lại Trang chủ
           </button>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
             Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-            Trọn bộ từ vựng kèm hình minh họa sống động, luyện chuyên từ vựng, Phonics và bảng chốt tránh bẫy thi HK1.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quick Global Vocab Search */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tra nhanh từ (10 Unit)..."
-              aria-label="Tra nhanh từ vựng trong cả 10 Unit"
-              className="pl-9 pr-8 py-2 w-56 sm:w-64 rounded-xl bg-white border-2 border-slate-200 focus:border-[#0284C7] focus:outline-none text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400"
-            />
-            {isSearching && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'extended-practice', unitId: unit.id });
-            }}
-            className="btn-3d btn-3d-purple px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-          >
-            <Play className="w-4 h-4" />
-            Luyện Unit {unit.number}
-          </button>
-        </div>
-      </div>
-
-      {/* Compact Single-Row 10-Unit Selector */}
-      <div className="bg-white p-1.5 rounded-2xl border-2 border-slate-200 grid grid-cols-5 sm:grid-cols-10 gap-1">
-        {UNITS_DATA.map((u) => {
-          const active = !isSearching && u.id === unit.id;
-          return (
+        {/* Global Quick Search */}
+        <div className="relative w-full sm:w-72 shrink-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tra nhanh từ (Starter & 10 Unit)..."
+            aria-label="Tra nhanh từ vựng trong Starter và 10 Unit"
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 shadow-xs focus:border-[#0284C7] focus:outline-none text-sm font-semibold text-slate-800 placeholder:text-slate-400"
+          />
+          {isSearching && (
             <button
-              key={u.id}
               type="button"
-              title={`Unit ${u.number}: ${u.title}`}
-              onClick={() => handleUnitSelect(u.id)}
-              className={`px-2 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                active
-                  ? 'bg-[#0284C7] text-white shadow-sm'
-                  : 'bg-slate-50 text-slate-700 hover:bg-sky-50'
-              }`}
+              onClick={() => setSearchQuery('')}
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
             >
-              Unit {u.number}
+              <X className="w-4 h-4" />
             </button>
-          );
-        })}
+          )}
+        </div>
       </div>
 
-      {/* GLOBAL SEARCH RESULTS MODE */}
+      {/* 2. UNIFIED STUDY NAVIGATION DECK (Unit Strip + Active Unit Context + Logical Study Tabs) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        {/* Top rail: Starter + Unit 1..10 (clean horizontal scroll on small screens, single full row on lg) */}
+        <div className="p-2 bg-slate-50/80 border-b border-slate-200/80 overflow-x-auto">
+          <div className="flex lg:grid lg:grid-cols-11 gap-1 min-w-max lg:min-w-0">
+            {allStudyUnits.map((u) => {
+              const active = !isSearching && u.id === unit.id;
+              const label = u.id === 'starter' ? 'Starter' : `Unit ${u.number}`;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  title={u.id === 'starter' ? u.title : `Unit ${u.number}: ${u.title}`}
+                  onClick={() => handleUnitSelect(u.id)}
+                  className={`px-3 lg:px-1.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums text-center ${
+                    active
+                      ? 'bg-[#0284C7] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom rail (hidden while searching): Unit summary + Logical 5-tab bar */}
+        {!isSearching && (
+          <div className="px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
+                  {unitHeading}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    onNavigate({ page: 'extended-practice', unitId: isStarter ? 'unit-1' : unit.id });
+                  }}
+                  className="text-xs font-extrabold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  {isStarter ? 'Làm bài tập HK1' : `Làm bài tập Unit ${unit.number}`}
+                </button>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">{unit.summaryVi}</p>
+            </div>
+
+            {/* Clean Segmented Tabs: Vocabulary Track (Từ vựng · Flashcard · Luyện tập) | Phonics & Grammar */}
+            <div
+              role="tablist"
+              aria-label="Khu vực học trong bài"
+              className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl shrink-0"
+            >
+              {(
+                [
+                  { id: 'vocab', label: `Từ vựng (${unit.vocabulary.length})` },
+                  { id: 'flashcard', label: 'Flashcard' },
+                  { id: 'practice', label: 'Luyện Từ Vựng', accent: true },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setTab(t.id);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    tab === t.id
+                      ? 'bg-[#0284C7] text-white shadow-xs'
+                      : 'accent' in t && t.accent
+                        ? 'text-[#0284C7] hover:bg-white/80'
+                        : 'text-slate-700 hover:bg-white/80'
+                  }`}
+                >
+                  {'accent' in t && t.accent && <Sparkles className="w-3.5 h-3.5" />}
+                  {t.label}
+                </button>
+              ))}
+
+              <span className="hidden sm:inline-block w-px h-5 bg-slate-300 mx-0.5" aria-hidden="true" />
+
+              {hasPhonics && (
+                <button
+                  role="tab"
+                  aria-selected={tab === 'phonics'}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setTab('phonics');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    tab === 'phonics'
+                      ? 'bg-[#7C3AED] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white/80'
+                  }`}
+                >
+                  Ngữ âm ({unit.phonics?.length || 0})
+                </button>
+              )}
+
+              <button
+                role="tab"
+                aria-selected={tab === 'grammar'}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setTab('grammar');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  tab === 'grammar'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-white/80'
+                }`}
+              >
+                Ngữ pháp ({unit.grammar.length})
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. GLOBAL SEARCH RESULTS MODE */}
       {isSearching ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-700">
             <span>
               Tìm thấy <strong className="text-[#0284C7] tabular-nums">{globalSearchResults.length}</strong> từ khớp với “{searchQuery.trim()}”
@@ -254,229 +479,269 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               onClick={() => setSearchQuery('')}
               className="text-xs font-bold text-[#0284C7] hover:underline cursor-pointer"
             >
-              Quay lại Unit {unit.number}
+              Quay lại {unitShortLabel}
             </button>
           </div>
 
           {globalSearchResults.length === 0 ? (
-            <div className="quest-card p-8 text-center space-y-2">
+            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
               <div className="text-base font-extrabold text-slate-800">
-                Không tìm thấy từ vựng phù hợp trong 10 Unit
+                Không tìm thấy từ vựng phù hợp trong Starter & 10 Unit
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-500">
-                Thử gõ từ ngắn hơn bằng tiếng Anh (VD: maths, beach, Tuesday) hoặc tiếng Việt (VD: biển, nhạc).
+                Thử gõ từ ngắn hơn bằng tiếng Anh (VD: maths, beach, Tuesday, jump) hoặc tiếng Việt (VD: biển, nhạc, nhảy).
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {globalSearchResults.map((item) => (
-                <div
+                <article
                   key={`${item.unitId}-${item.vocab.word}`}
-                  className="quest-card p-4 flex flex-col justify-between gap-2.5"
+                  className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-3 shadow-xs hover:border-sky-300 transition-colors"
                 >
-                  <div className="flex items-start gap-3">
-                    <VocabIllustration
-                      word={item.vocab.word}
-                      category={item.vocab.category}
-                      className="w-15 h-15 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-3.5">
+                    <button
+                      type="button"
+                      onClick={() => soundService.speakEnglish(item.vocab.word)}
+                      className="shrink-0 cursor-pointer rounded-2xl focus-visible:outline-2"
+                      aria-label={`Nghe phát âm ${item.vocab.word}`}
+                      title="Chạm để nghe phát âm"
+                    >
+                      <VocabIllustration
+                        word={item.vocab.word}
+                        category={item.vocab.category}
+                        className="w-16 h-16"
+                      />
+                    </button>
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
                           handleUnitSelect(item.unitId);
                           setTab('vocab');
                         }}
-                        className="text-[11px] font-extrabold text-[#7C3AED] hover:underline cursor-pointer"
+                        className="text-xs font-bold text-[#7C3AED] hover:underline cursor-pointer block text-left"
                       >
-                        Unit {item.unitNumber} · {getCategoryVi(item.vocab.category)}
+                        {item.unitLabel} · {getCategoryVi(item.vocab.category)}
                       </button>
-                      <div className="text-lg font-display font-extrabold text-slate-900 leading-tight truncate">
+                      <div className="text-lg font-display font-extrabold text-slate-900 leading-snug">
                         {item.vocab.word}
                       </div>
                       {item.vocab.ipa && (
-                        <div className="text-xs font-mono font-semibold text-purple-700">
+                        <div className="text-xs font-mono font-medium text-slate-500">
                           {item.vocab.ipa}
                         </div>
                       )}
-                      <div className="text-sm font-bold text-[#0284C7] mt-0.5">
+                      <div className="text-sm font-bold text-[#0284C7] pt-0.5 leading-snug">
                         {item.vocab.meaningVi}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => soundService.speakEnglish(item.vocab.word)}
-                      className="w-8 h-8 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                       aria-label={`Nghe phát âm ${item.vocab.word}`}
                       title="Nghe phát âm"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-700 leading-snug">
+
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-600 leading-relaxed">
                       {item.vocab.example}
                     </span>
                     <button
                       type="button"
                       onClick={() => soundService.speakEnglish(item.vocab.example)}
-                      className="text-slate-500 hover:text-[#0284C7] shrink-0 cursor-pointer"
+                      className="w-7 h-7 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                       title="Nghe câu ví dụ"
                       aria-label="Nghe câu ví dụ"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </div>
       ) : (
         <>
-          {/* Unit Title + 5-Tab Switcher on one compact row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="min-w-0">
-              <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900">
-                Unit {unit.number}: {unit.title}
-              </h2>
-              <p className="text-xs sm:text-sm font-semibold text-slate-600">{unit.summaryVi}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
-              {(
-                [
-                  { id: 'vocab', label: `Từ vựng (${unit.vocabulary.length})` },
-                  { id: 'practice', label: 'Luyện Từ Vựng', highlight: true },
-                  { id: 'flashcard', label: 'Flashcard' },
-                  { id: 'phonics', label: `Ngữ âm (${unit.phonics?.length || 0})` },
-                  { id: 'grammar', label: `Ngữ pháp (${unit.grammar.length})` },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setTab(t.id);
-                  }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
-                    tab === t.id
-                      ? 'bg-[#7C3AED] text-white'
-                      : 'highlight' in t && t.highlight
-                        ? 'bg-sky-50 text-[#0284C7] hover:bg-sky-100'
-                        : 'text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  {'highlight' in t && t.highlight && <Sparkles className="w-3.5 h-3.5" />}
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* TAB 1: ILLUSTRATED VOCABULARY GRID */}
+          {/* TAB 1: ILLUSTRATED VOCABULARY GRID (Spacious 3-Column Layout + Category Filter) */}
           {tab === 'vocab' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                {unit.vocabulary.map((v) => (
-                  <div
-                    key={v.word}
-                    className="quest-card p-3.5 flex flex-col justify-between gap-2.5"
+              {/* Smart Category Filter Bar (only shown when a unit has 2+ groups) */}
+              {unitCategories.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setActiveCategory('all');
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      activeCategory === 'all'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <VocabIllustration
-                        word={v.word}
-                        category={v.category}
-                        className="w-16 h-16 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
+                    Tất cả ({unit.vocabulary.length})
+                  </button>
+                  {unitCategories.map((cat) => {
+                    const count = unit.vocabulary.filter((v) => v.category === cat).length;
+                    const active = activeCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setActiveCategory(cat);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {getCategoryVi(cat)} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Spacious 3-Column Vocabulary Cards (No Card-inside-Card Nesting) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredVocab.map((v) => (
+                  <article
+                    key={v.word}
+                    className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-3 shadow-xs hover:border-sky-300 transition-colors"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => soundService.speakEnglish(v.word)}
+                        className="shrink-0 cursor-pointer rounded-2xl"
+                        aria-label={`Nghe phát âm ${v.word}`}
+                        title="Chạm hình để nghe phát âm"
+                      >
+                        <VocabIllustration
+                          word={v.word}
+                          category={v.category}
+                          className="w-16 h-16"
+                        />
+                      </button>
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="text-[11px] font-bold text-slate-500">
                           {getCategoryVi(v.category)}
                         </div>
-                        <div className="text-base sm:text-lg font-display font-extrabold text-slate-900 leading-tight">
+                        <div className="text-lg font-display font-extrabold text-slate-900 leading-snug">
                           {v.word}
                         </div>
                         {v.ipa && (
-                          <div className="text-xs font-mono font-semibold text-purple-700 mt-0.5">
+                          <div className="text-xs font-mono font-medium text-slate-500">
                             {v.ipa}
                           </div>
                         )}
-                        <div className="text-sm font-bold text-[#0284C7] mt-0.5 leading-snug">
+                        <div className="text-sm font-bold text-[#0284C7] pt-0.5 leading-snug">
                           {v.meaningVi}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => soundService.speakEnglish(v.word)}
-                        className="w-8 h-8 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                         aria-label={`Nghe phát âm ${v.word}`}
                         title="Nghe phát âm"
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-700 leading-snug">
+
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-600 leading-relaxed">
                         {v.example}
                       </span>
                       <button
                         type="button"
                         onClick={() => soundService.speakEnglish(v.example)}
-                        className="text-slate-500 hover:text-[#0284C7] shrink-0 cursor-pointer"
+                        className="w-7 h-7 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                         title="Nghe câu ví dụ"
                         aria-label="Nghe câu ví dụ"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
 
-              {/* Direct Call-to-Action to Vocab Practice Lab */}
-              <div className="rounded-2xl bg-gradient-to-r from-sky-50 via-white to-purple-50 border-2 border-sky-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
+              {/* Clean Next-Step Strip (Guided Learning Progression) */}
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
                   <div className="font-display font-extrabold text-slate-900 text-base">
-                    Đã xem xong {unit.vocabulary.length} từ vựng Unit {unit.number}?
+                    Bước tiếp theo sau khi xem {unit.vocabulary.length} từ {unitShortLabel}
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                    Thực hành ngay 3 dạng bài ôn chuyên Từ vựng: Ghép chữ cái, Điền chữ cái và Ghép nối từ – nghĩa!
+                  <p className="text-xs sm:text-sm font-medium text-slate-600">
+                    Lật Flashcard để nhớ nhanh mặt chữ, rồi vào Luyện Từ Vựng (Ghép chữ, Điền chữ, Ghép nối).
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setTab('practice');
-                  }}
-                  className="btn-3d btn-3d-sky px-5 py-2.5 text-sm whitespace-nowrap"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Vào Luyện Từ Vựng ngay
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setTab('flashcard');
+                    }}
+                    className="btn-3d btn-3d-surface px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                  >
+                    <Layers className="w-4 h-4" />
+                    Ôn Flashcard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setTab('practice');
+                    }}
+                    className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Luyện Từ Vựng
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* TAB 2: DEDICATED VOCABULARY PRACTICE LAB (Ghép chữ, Điền chữ, Ghép nối) */}
-          {tab === 'practice' && <VocabPracticeLab unit={unit} />}
-
-          {/* TAB 3: INTERACTIVE ILLUSTRATED FLASHCARD */}
+          {/* TAB 2: INTERACTIVE ILLUSTRATED FLASHCARD */}
           {tab === 'flashcard' && currentCard && (
-            <div className="max-w-xl mx-auto space-y-4">
-              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-500">
+            <div className="max-w-xl mx-auto space-y-4 py-1">
+              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-600">
                 <span className="tabular-nums">
-                  Thẻ {cardPos + 1} / {unit.vocabulary.length} · Phím Space để lật · ← → đổi thẻ
+                  Thẻ {cardPos + 1} / {unit.vocabulary.length}
+                  <span className="hidden sm:inline text-slate-400 font-semibold">
+                    {' '}· Space lật thẻ · ← → chuyển thẻ
+                  </span>
                 </span>
                 <button
                   type="button"
                   onClick={handleShuffleCards}
-                  className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
                 >
                   <Shuffle className="w-3.5 h-3.5" />
-                  Trộn thẻ
+                  Trộn ngẫu nhiên
                 </button>
+              </div>
+
+              {/* Progress thin bar */}
+              <div className="h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#0284C7] transition-all duration-200"
+                  style={{ width: `${((cardPos + 1) / Math.max(1, unit.vocabulary.length)) * 100}%` }}
+                />
               </div>
 
               <button
@@ -485,7 +750,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                   soundService.playClick();
                   setFlipped((f) => !f);
                 }}
-                className="w-full min-h-[280px] quest-card-interactive p-7 flex flex-col items-center justify-center gap-3 text-center cursor-pointer"
+                className="w-full min-h-[290px] quest-card-interactive p-7 flex flex-col items-center justify-center gap-3 text-center cursor-pointer"
               >
                 <VocabIllustration
                   word={currentCard.word}
@@ -494,31 +759,31 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                 />
                 {!flipped ? (
                   <>
-                    <span className="text-xs font-extrabold text-[#7C3AED]">
+                    <span className="text-xs font-bold text-slate-500">
                       {getCategoryVi(currentCard.category)}
                     </span>
-                    <div className="text-4xl sm:text-5xl font-display font-extrabold text-slate-900">
+                    <div className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
                       {currentCard.word}
                     </div>
                     {currentCard.ipa && (
-                      <div className="text-base font-mono font-semibold text-purple-700">
+                      <div className="text-sm sm:text-base font-mono font-medium text-slate-500">
                         {currentCard.ipa}
                       </div>
                     )}
-                    <span className="text-xs sm:text-sm font-semibold text-slate-500 flex items-center gap-1.5 mt-1">
-                      <RotateCw className="w-4 h-4" />
-                      Chạm để lật xem nghĩa tiếng Việt
+                    <span className="text-xs font-semibold text-[#0284C7] flex items-center gap-1.5 mt-2">
+                      <RotateCw className="w-3.5 h-3.5" />
+                      Chạm thẻ để xem nghĩa & câu ví dụ
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="text-xs font-extrabold text-emerald-600">
+                    <span className="text-xs font-bold text-emerald-700">
                       Nghĩa tiếng Việt & Câu ví dụ
                     </span>
-                    <div className="text-3xl sm:text-4xl font-display font-extrabold text-[#0284C7]">
+                    <div className="text-2xl sm:text-3xl font-display font-extrabold text-[#0284C7]">
                       {currentCard.meaningVi}
                     </div>
-                    <p className="text-base sm:text-lg font-bold text-slate-700">
+                    <p className="text-sm sm:text-base font-semibold text-slate-700 max-w-md leading-relaxed">
                       &ldquo;{currentCard.example}&rdquo;
                     </p>
                   </>
@@ -552,8 +817,8 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                     onClick={() => soundService.speakEnglish(currentCard.example)}
                     className="btn-3d btn-3d-purple px-4 py-2 text-sm"
                   >
-                    <Mic className="w-4 h-4" />
-                    Nghe câu ví dụ
+                    <Volume2 className="w-4 h-4" />
+                    Nghe ví dụ
                   </button>
                 )}
                 <button
@@ -572,150 +837,489 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
             </div>
           )}
 
+          {/* TAB 3: DEDICATED VOCABULARY PRACTICE LAB (Ghép chữ, Điền chữ, Ghép nối) */}
+          {tab === 'practice' && <VocabPracticeLab unit={unit} />}
+
           {/* TAB 4: PHONICS (SGK LESSON 3) */}
-          {tab === 'phonics' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(unit.phonics || []).map((p, idx) => (
-                <div key={idx} className="quest-card p-5 space-y-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#38BDF8] text-white font-display font-extrabold text-xl flex items-center justify-center shadow-sm shrink-0">
-                        {p.letters}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-500">
-                          SGK Lesson 3 · Trang {p.sgkPage}
+          {tab === 'phonics' && hasPhonics && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(unit.phonics || []).map((p, idx) => (
+                  <article
+                    key={idx}
+                    className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between gap-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-200 text-[#7C3AED] font-display font-extrabold text-xl flex items-center justify-center shrink-0">
+                          {p.letters}
                         </div>
-                        <div className="text-xl font-display font-extrabold text-slate-900">
-                          {p.exampleWord}
-                        </div>
-                        <div className="text-xs sm:text-sm font-mono font-bold text-purple-700">
-                          Âm {p.ipa} · {p.wordIpa}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => soundService.speakEnglish(p.exampleWord)}
-                      className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center shrink-0 cursor-pointer"
-                      aria-label={`Nghe phát âm ${p.exampleWord}`}
-                      title="Nghe từ mẫu"
-                    >
-                      <Volume2 className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[11px] font-bold text-[#0284C7] mb-0.5">Câu mẫu SGK</div>
-                      <div className="text-sm sm:text-base font-extrabold text-slate-900">
-                        {p.sentence}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => soundService.speakEnglish(p.sentence)}
-                      className="btn-3d btn-3d-sky px-3 py-1.5 text-xs shrink-0"
-                    >
-                      <Mic className="w-3.5 h-3.5" />
-                      Nghe câu
-                    </button>
-                  </div>
-
-                  <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-                    {p.noteVi}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* TAB 5: GRAMMAR BOOK + EXAM TRAP CHECKLIST */}
-          {tab === 'grammar' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {unit.grammar.map((g, idx) => (
-                  <div key={idx} className="quest-card p-5 flex flex-col justify-between gap-3.5">
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-lg font-display font-extrabold text-slate-900 flex items-center gap-2">
-                          <BookOpen className="w-4 h-4 text-[#7C3AED] shrink-0" />
-                          <span>
-                            {idx + 1}. {g.title}
-                          </span>
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => soundService.speakEnglish(g.exampleEn)}
-                          className="btn-3d btn-3d-sky px-3 py-1.5 text-xs shrink-0"
-                        >
-                          <Volume2 className="w-3.5 h-3.5" />
-                          Nghe ví dụ
-                        </button>
-                      </div>
-
-                      <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 font-display font-bold text-sm sm:text-base text-[#5B21B6]">
-                        {g.formula}
-                      </div>
-
-                      <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-                        <strong>Cách dùng:</strong> {g.usageVi}
-                      </p>
-
-                      <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-0.5">
-                        <div className="text-sm sm:text-base font-extrabold text-slate-900">
-                          {g.exampleEn}
-                        </div>
-                        <div className="text-xs sm:text-sm font-semibold text-slate-600">
-                          {g.exampleVi}
+                        <div>
+                          <div className="text-xs font-semibold text-slate-500">
+                            SGK Lesson 3 · Trang {p.sgkPage}
+                          </div>
+                          <div className="text-2xl font-display font-extrabold text-slate-900 leading-tight">
+                            {renderHighlightedPhonicsWord(p.exampleWord, p.letters)}
+                          </div>
+                          <div className="text-xs sm:text-sm font-mono font-semibold text-[#7C3AED] mt-0.5">
+                            Âm {p.ipa} · {p.wordIpa}
+                          </div>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => soundService.speakEnglish(p.exampleWord)}
+                        className="w-10 h-10 rounded-xl bg-purple-50 text-[#7C3AED] hover:bg-purple-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        aria-label={`Nghe phát âm ${p.exampleWord}`}
+                        title="Nghe từ mẫu"
+                      >
+                        <Volume2 className="w-5 h-5" />
+                      </button>
                     </div>
 
-                    <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-xs sm:text-sm font-semibold text-amber-950">
-                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <span>
-                        <strong>Lỗi thường gặp:</strong> {g.commonMistakeVi}
-                      </span>
+                    <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <div className="text-[11px] font-bold text-[#0284C7]">Câu mẫu SGK</div>
+                        <div className="text-sm sm:text-base font-bold text-slate-900">
+                          {p.sentence}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => soundService.speakEnglish(p.sentence)}
+                        className="px-3 py-2 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        Nghe câu
+                      </button>
                     </div>
-                  </div>
+
+                    <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed pt-2 border-t border-slate-100">
+                      <strong className="text-slate-800">Mẹo đọc chuẩn:</strong> {p.noteVi}
+                    </p>
+                  </article>
                 ))}
               </div>
 
-              {/* Part II of Outline: Bảng Chốt Ngữ Pháp & Tránh Bẫy Thi HK1 */}
-              <div className="rounded-3xl bg-white border-2 border-amber-200 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
-                      Bảng Chốt Ngữ Pháp & Các Lỗi Sai Thường Gặp (Đề cương HK1)
-                    </h3>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                      7 quy tắc vàng bắt buộc nắm chắc trước khi làm Bộ 5 Mã Đề Kiểm Tra Học kì 1.
-                    </p>
-                  </div>
-                </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setTab('grammar');
+                  }}
+                  className="text-xs sm:text-sm font-extrabold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  Chuyển sang Ngữ pháp {unitShortLabel}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {EXAM_GRAMMAR_CHECKLIST.map((item, idx) => (
-                    <div
-                      key={item.id}
-                      className="rounded-2xl bg-amber-50/50 border border-amber-200/90 p-4 space-y-1.5"
+          {/* TAB 5: GRAMMAR BOOK + COLLAPSIBLE HK1 EXAM CHECKLIST */}
+          {tab === 'grammar' && (
+            <div className="space-y-6">
+              {/* Unit Grammar Sheets: Full-width spacious layout, line-by-line formulas, paired Q&A dialogues, larger Grade 4 typography */}
+              <div className="space-y-5">
+                {unit.grammar.map((g, idx) => {
+                  const numTone = GRAMMAR_NUM_STYLES[idx % GRAMMAR_NUM_STYLES.length];
+                  const formulaLines: GrammarFormulaLine[] =
+                    g.formulaLines && g.formulaLines.length > 0
+                      ? g.formulaLines
+                      : g.formula.split(/\s*·\s*/).map((part) => ({
+                          role: 'statement',
+                          label: 'Mẫu câu',
+                          text: part,
+                        }));
+                  const usagePoints =
+                    g.usagePoints && g.usagePoints.length > 0 ? g.usagePoints : [g.usageVi];
+                  const allSpeakText =
+                    g.examples && g.examples.length > 0
+                      ? g.examples.map((ex) => ex.speakText).join(' ')
+                      : g.exampleEn;
+
+                  return (
+                    <article
+                      key={idx}
+                      className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden"
                     >
-                      <div className="font-display font-extrabold text-sm sm:text-base text-slate-900">
-                        {idx + 1}. {item.topicVi}
+                      {/* Card Header */}
+                      <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-9 h-9 rounded-xl ${numTone.bg} ${numTone.text} font-display font-extrabold text-base flex items-center justify-center shrink-0 tabular-nums`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <h3 className="text-lg sm:text-2xl font-display font-extrabold text-slate-900 leading-snug">
+                            {g.title}
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => soundService.speakEnglish(allSpeakText)}
+                          className="px-4 py-2 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 text-sm font-extrabold inline-flex items-center gap-2 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                          Nghe tất cả ví dụ
+                        </button>
                       </div>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-                        {item.ruleVi}
-                      </p>
-                      <p className="text-xs font-bold text-amber-900 bg-white/80 rounded-xl px-3 py-2 border border-amber-200/70 leading-relaxed">
-                        {item.exampleAndTrapVi}
+
+                      {/* Main 2-Column Split: Left = Formula + Usage | Right = Line-by-line Examples */}
+                      <div className="grid grid-cols-1 lg:grid-cols-12">
+                        {/* Left Column: Formula lines + Usage points */}
+                        <div className="lg:col-span-6 p-5 sm:p-6 lg:border-r lg:border-slate-100 space-y-5">
+                          {/* Section A: Separated Formula Rows */}
+                          <div className="space-y-2.5">
+                            <div className="text-sm font-extrabold text-[#6D28D9]">
+                              Công thức cần nhớ (mỗi ý 1 dòng)
+                            </div>
+                            <div className="space-y-2">
+                              {formulaLines.map((line, fIdx) => {
+                                const style = FORMULA_ROLE_STYLES[line.role];
+                                return (
+                                  <div
+                                    key={fIdx}
+                                    className={`${style.rowBg} rounded-xl px-4 py-3 space-y-1`}
+                                  >
+                                    <div className={`text-xs sm:text-sm font-extrabold ${style.labelText}`}>
+                                      {line.label}:
+                                    </div>
+                                    <div
+                                      className={`font-display font-extrabold text-lg sm:text-xl ${style.formulaText} leading-snug`}
+                                    >
+                                      {renderFormulaTokens(line.text)}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Section B: Line-by-line Usage Points */}
+                          <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                            <div className="text-sm font-extrabold text-slate-800">
+                              Cách dùng dễ hiểu
+                            </div>
+                            <ul className="space-y-2.5">
+                              {usagePoints.map((point, uIdx) => (
+                                <li
+                                  key={uIdx}
+                                  className="flex items-start gap-2.5 text-[15px] sm:text-base font-semibold text-slate-700 leading-relaxed"
+                                >
+                                  <span className="font-display font-extrabold text-[#0284C7] shrink-0 tabular-nums">
+                                    {uIdx + 1}.
+                                  </span>
+                                  <span>{point}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+
+                        {/* Right Column: Paired English–Vietnamese Dialogues / Sentences */}
+                        <div className="lg:col-span-6 p-5 sm:p-6 bg-slate-50/40 border-t lg:border-t-0 border-slate-100 space-y-3">
+                          <div className="text-sm font-extrabold text-[#0284C7]">
+                            Ví dụ minh họa (tách từng câu Hỏi – Đáp)
+                          </div>
+
+                          {g.examples && g.examples.length > 0 ? (
+                            <div className="divide-y divide-slate-200/75">
+                              {g.examples.map((ex, eIdx) => (
+                                <div
+                                  key={eIdx}
+                                  className="py-4 first:pt-1 last:pb-0 flex items-start justify-between gap-3"
+                                >
+                                  {ex.kind === 'qa' ? (
+                                    <div className="min-w-0 flex-1 space-y-3">
+                                      {/* Question Line */}
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-baseline gap-2.5">
+                                          <span className="text-xs sm:text-sm font-extrabold text-[#6D28D9] shrink-0 w-10">
+                                            Hỏi:
+                                          </span>
+                                          <span className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                                            {ex.questionEn}
+                                          </span>
+                                        </div>
+                                        {ex.questionVi && (
+                                          <div className="pl-[50px] text-sm sm:text-[15px] font-semibold text-slate-500 leading-snug">
+                                            {ex.questionVi}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {/* Answer Line */}
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-baseline gap-2.5">
+                                          <span className="text-xs sm:text-sm font-extrabold text-emerald-700 shrink-0 w-10">
+                                            Đáp:
+                                          </span>
+                                          <span className="text-base sm:text-lg font-extrabold text-[#0284C7] leading-snug">
+                                            {ex.answerEn}
+                                          </span>
+                                        </div>
+                                        {ex.answerVi && (
+                                          <div className="pl-[50px] text-sm sm:text-[15px] font-semibold text-slate-500 leading-snug">
+                                            {ex.answerVi}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <div className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                                        {ex.sentenceEn}
+                                      </div>
+                                      {ex.sentenceVi && (
+                                        <div className="text-sm sm:text-[15px] font-semibold text-slate-500 leading-snug">
+                                          {ex.sentenceVi}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => soundService.speakEnglish(ex.speakText)}
+                                    className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#0284C7] hover:bg-sky-50 hover:border-sky-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                    title="Nghe ví dụ này"
+                                    aria-label={`Nghe ví dụ ${ex.speakText}`}
+                                  >
+                                    <Volume2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              <div className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                                {g.exampleEn}
+                              </div>
+                              <div className="text-sm sm:text-[15px] font-semibold text-slate-500 leading-relaxed">
+                                {g.exampleVi}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Bottom Band: Distinct Wrong vs. Right Trap Comparison */}
+                      <div className="px-5 sm:px-6 py-4 bg-amber-50/45 border-t border-amber-200/75 space-y-2">
+                        <div className="text-sm font-extrabold text-amber-900">
+                          Tránh lỗi sai thường gặp
+                        </div>
+                        {g.mistakeDetail ? (
+                          <div className="space-y-2 text-[15px] sm:text-base leading-relaxed">
+                            {g.mistakeDetail.wrongEn && (
+                              <div className="flex items-start gap-2.5 text-rose-700 font-bold">
+                                <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                                <span>
+                                  <strong className="font-extrabold">Hay viết sai:</strong>{' '}
+                                  <span className="line-through decoration-2 decoration-rose-400">
+                                    {g.mistakeDetail.wrongEn}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                            {g.mistakeDetail.rightEn && (
+                              <div className="flex items-start gap-2.5 text-emerald-800 font-extrabold">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                                <span>
+                                  <strong>Viết đúng:</strong> {g.mistakeDetail.rightEn}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex items-start gap-2.5 text-amber-950 font-semibold">
+                              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                              <span>
+                                <strong className="font-extrabold text-amber-900">Ghi nhớ:</strong>{' '}
+                                {g.mistakeDetail.noteVi}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-start gap-2.5 text-[15px] sm:text-base font-semibold text-amber-950 leading-relaxed">
+                            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                            <span>{g.commonMistakeVi}</span>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Collapsible HK1 Exam Grammar Checklist (Structured line-by-line typography & color coding) */}
+              <div className="bg-white rounded-2xl border border-amber-200/90 shadow-xs overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setShowExamChecklist((open) => !open);
+                  }}
+                  aria-expanded={showExamChecklist}
+                  className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-amber-50/40 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                      <ShieldAlert className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-display font-extrabold text-lg sm:text-xl text-slate-900">
+                        Bảng Chốt 7 Quy Tắc Vàng Tránh Bẫy Thi HK1 (Dùng chung cả 10 Unit)
+                      </div>
+                      <p className="text-sm font-semibold text-slate-600 truncate">
+                        To be (hiện tại & quá khứ), do/does, can/can’t, How many, giới từ at/on/in, Wh-questions…
                       </p>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-sm font-extrabold text-amber-800 shrink-0 whitespace-nowrap">
+                    {showExamChecklist ? 'Thu gọn' : 'Xem 7 quy tắc'}
+                    {showExamChecklist ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </span>
+                </button>
+
+                {showExamChecklist && (
+                  <div className="p-4 sm:p-5 bg-slate-50/60 border-t border-amber-200/80 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {EXAM_GRAMMAR_CHECKLIST.map((item, idx) => {
+                      const tone = CHECKLIST_ACCENT_STYLES[item.accent];
+                      const isFullWidth =
+                        idx === EXAM_GRAMMAR_CHECKLIST.length - 1 && EXAM_GRAMMAR_CHECKLIST.length % 2 === 1;
+                      return (
+                        <article
+                          key={item.id}
+                          className={`bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4 ${
+                            isFullWidth ? 'lg:col-span-2' : ''
+                          }`}
+                        >
+                          {/* Card Header */}
+                          <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+                            <span
+                              className={`w-9 h-9 rounded-xl ${tone.numBg} ${tone.numText} font-display font-extrabold text-base flex items-center justify-center shrink-0 tabular-nums`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <h4 className="font-display font-extrabold text-lg sm:text-xl text-slate-900 leading-snug">
+                              {item.topicVi}
+                            </h4>
+                          </div>
+
+                          {/* Body: split 2 columns nicely on the full-width 7th card */}
+                          <div className={`grid gap-5 ${isFullWidth ? 'grid-cols-1 lg:grid-cols-2 lg:gap-6' : 'grid-cols-1'}`}>
+                            {/* Zone A: Line-separated Rules */}
+                            <div className="space-y-3">
+                              <div className="text-sm font-extrabold text-slate-600">
+                                Quy tắc cần nhớ
+                              </div>
+                              <ul className="space-y-3">
+                                {item.rules.map((r, rIdx) => (
+                                  <li
+                                    key={rIdx}
+                                    className="text-[15px] sm:text-base leading-relaxed pb-2.5 border-b border-slate-100 last:border-b-0 last:pb-0 space-y-1"
+                                  >
+                                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                      <span className={`font-extrabold ${tone.labelText}`}>
+                                        {r.label}:
+                                      </span>
+                                      {r.keyEn && (
+                                        <span className={`font-display font-extrabold text-base sm:text-lg ${tone.keyText}`}>
+                                          {r.keyEn}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-sm sm:text-[15px] font-semibold text-slate-600">
+                                      {r.detailVi}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            {/* Zone B: Separated Example Sentences (1 sentence per line + audio) */}
+                            <div className={`space-y-3 ${isFullWidth ? '' : 'pt-3.5 border-t border-slate-100'}`}>
+                              <div className="text-sm font-extrabold text-emerald-700">
+                                {isFullWidth ? 'Nhóm từ bổ trợ hay gặp' : 'Ví dụ mẫu (mỗi câu 1 dòng)'}
+                              </div>
+                              <ul className="space-y-2.5">
+                                {item.examples.map((ex, eIdx) => (
+                                  <li
+                                    key={eIdx}
+                                    className="flex items-start justify-between gap-2.5 text-[15px] sm:text-base leading-snug"
+                                  >
+                                    <div className="flex items-start gap-2.5 min-w-0">
+                                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                                      <div className="min-w-0 space-y-0.5">
+                                        <div className="font-extrabold text-slate-900">
+                                          {ex.en}
+                                        </div>
+                                        {ex.vi && (
+                                          <div className="text-sm font-semibold text-slate-500">
+                                            {ex.vi}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {ex.speakText && (
+                                      <button
+                                        type="button"
+                                        onClick={() => soundService.speakEnglish(ex.speakText!)}
+                                        className="w-8 h-8 rounded-lg text-slate-400 hover:text-[#0284C7] hover:bg-sky-50 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                        title="Nghe câu ví dụ"
+                                        aria-label={`Nghe câu ví dụ ${ex.en}`}
+                                      >
+                                        <Volume2 className="w-4 h-4" />
+                                      </button>
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+
+                          {/* Zone C: High-contrast Right vs. Wrong Trap Callout */}
+                          {(item.trapWrongVi || item.trapRightVi || item.trapNoteVi) && (
+                            <div className="pt-3.5 border-t border-amber-100 space-y-2 text-sm sm:text-[15px] leading-relaxed">
+                              {item.trapWrongVi && (
+                                <div className="flex items-start gap-2 text-rose-700 font-bold">
+                                  <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong className="font-extrabold">Hay viết sai:</strong>{' '}
+                                    <span className="line-through decoration-2 decoration-rose-400">
+                                      {item.trapWrongVi}
+                                    </span>
+                                  </span>
+                                </div>
+                              )}
+                              {item.trapRightVi && (
+                                <div className="flex items-start gap-2 text-emerald-800 font-extrabold">
+                                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong>Viết đúng:</strong> {item.trapRightVi}
+                                  </span>
+                                </div>
+                              )}
+                              {item.trapNoteVi && (
+                                <div className="flex items-start gap-2 text-amber-950 font-semibold">
+                                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong className="font-extrabold text-amber-900">Mẹo phân biệt nhanh:</strong>{' '}
+                                    {item.trapNoteVi}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

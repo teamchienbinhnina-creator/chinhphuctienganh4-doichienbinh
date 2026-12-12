@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { UnitMeta, VocabItem } from '../types/curriculum';
-import { UNITS_DATA } from '../data/units';
+import { STARTER_UNIT_DATA, UNITS_DATA } from '../data/units';
 import { VocabIllustration } from './VocabIllustration';
 import { soundService } from '../services/soundService';
 import { useGame } from '../game-engine/GameContext';
@@ -69,11 +69,17 @@ function isAlpha(ch: string): boolean {
 const ROUND_SIZE = 6;
 const MATCH_PAIRS = 5;
 
+function formatUnitLabel(unitNumber: number): string {
+  return unitNumber === 0 ? 'Starter' : `Unit ${unitNumber}`;
+}
+
 function getPoolForScope(scope: ScopeMode, unit: UnitMeta, mode: DrillMode): ScopedVocab[] {
   const rawPool: ScopedVocab[] =
     scope === 'unit'
       ? unit.vocabulary.map((v) => ({ ...v, unitNumber: unit.number }))
-      : UNITS_DATA.flatMap((u) => u.vocabulary.map((v) => ({ ...v, unitNumber: u.number })));
+      : [STARTER_UNIT_DATA, ...UNITS_DATA].flatMap((u) =>
+          u.vocabulary.map((v) => ({ ...v, unitNumber: u.number }))
+        );
 
   // Deduplicate words that appear in multiple units (e.g. May, mountains, watch TV)
   const seenWords = new Set<string>();
@@ -213,7 +219,7 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
         `vocab-lab:${drillKey}:${scopeTag}:${activeRound.nonce}`,
         xp,
         gold,
-        `Hoàn thành luyện từ vựng (${scope === 'unit' ? `Unit ${unit.number}` : '10 Unit'})!`,
+        `Hoàn thành luyện từ vựng (${scope === 'unit' ? formatUnitLabel(unit.number) : 'Starter & 10 Unit'})!`,
         scoreRatio === 1 ? 1 : 0
       );
     },
@@ -258,14 +264,14 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
 
   return (
     <div className="space-y-4">
-      {/* Top Mode & Scope Toolbar */}
-      <div className="rounded-3xl bg-white border-2 border-sky-200/90 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Compact Mode & Scope Toolbar */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-xl">
           {(
             [
               { id: 'scramble', label: 'Ghép chữ cái', icon: Shuffle },
               { id: 'fill', label: 'Điền chữ cái', icon: PenLine },
-              { id: 'matching', label: 'Ghép nối từ – nghĩa', icon: Link2 },
+              { id: 'matching', label: 'Ghép nối', icon: Link2 },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -275,13 +281,13 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
                 key={item.id}
                 type="button"
                 onClick={() => handleChangeMode(item.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#0284C7] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                    ? 'bg-[#0284C7] text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-white/80'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 {item.label}
               </button>
             );
@@ -289,34 +295,34 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold">
+          <div className="inline-flex items-center p-1 rounded-xl bg-slate-100/90 text-xs font-bold">
             <button
               type="button"
               onClick={() => handleChangeScope('unit')}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
-                scope === 'unit' ? 'bg-white text-[#7C3AED] shadow-xs' : 'text-slate-600'
+              className={`px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
+                scope === 'unit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Unit {unit.number} ({unit.vocabulary.length} từ)
+              {formatUnitLabel(unit.number)} ({unit.vocabulary.length})
             </button>
             <button
               type="button"
               onClick={() => handleChangeScope('all')}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
-                scope === 'all' ? 'bg-white text-[#7C3AED] shadow-xs' : 'text-slate-600'
+              className={`px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
+                scope === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tổng hợp 10 Unit
+              Tổng hợp HK1
             </button>
           </div>
 
           <button
             type="button"
             onClick={startFreshRound}
-            className="btn-3d btn-3d-surface px-3 py-1.5 text-xs whitespace-nowrap"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Đổi bộ từ ngẫu nhiên
+            <RotateCcw className="w-3.5 h-3.5 text-[#0284C7]" />
+            Đổi bộ từ
           </button>
         </div>
       </div>
@@ -525,7 +531,7 @@ const ScrambleDrill: React.FC<{
         <VocabIllustration word={current.word} category={current.category} className="w-24 h-24 shrink-0" />
         <div className="flex-1 text-center sm:text-left space-y-1">
           <div className="text-xs font-extrabold text-[#7C3AED]">
-            Unit {current.unitNumber} · Nhìn hình và nghĩa để ghép từ Tiếng Anh
+            {formatUnitLabel(current.unitNumber)} · Nhìn hình và nghĩa để ghép từ Tiếng Anh
           </div>
           <div className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
             {current.meaningVi}
@@ -886,7 +892,7 @@ const FillLettersDrill: React.FC<{
         <VocabIllustration word={current.word} category={current.category} className="w-24 h-24 shrink-0" />
         <div className="flex-1 text-center sm:text-left space-y-1">
           <div className="text-xs font-extrabold text-[#7C3AED]">
-            Unit {current.unitNumber} · Chạm chữ cái bên dưới hoặc gõ phím để điền
+            {formatUnitLabel(current.unitNumber)} · Chạm chữ cái bên dưới hoặc gõ phím để điền
           </div>
           <div className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
             {current.meaningVi}

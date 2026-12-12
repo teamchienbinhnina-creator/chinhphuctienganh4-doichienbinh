@@ -26,6 +26,14 @@ export const VocabIllustration: React.FC<VocabIllustrationProps> = ({
     teacher: 'english teacher',
     'go swimming': 'swim',
     vietnam: 'viet nam',
+    grape: 'grapes',
+    wash: 'wash my face',
+    study: 'study at school',
+    jumping: 'jump',
+    kicking: 'kick',
+    cycling: 'cycle',
+    weekdays: 'weekday',
+    activities: 'activity',
   };
   const key = ILLUSTRATION_ALIASES[rawKey] || rawKey;
 
@@ -1399,6 +1407,249 @@ export const VocabIllustration: React.FC<VocabIllustrationProps> = ({
         <circle cx="72" cy="24" r="9" fill="#F59E0B" />
         <path d="M10 56 Q48 44 86 56 V78 C86 83 80 86 74 86 H22 C16 86 10 83 10 78 Z" fill="#84CC16" />
         <path d="M18 76 Q48 64 78 76 M24 66 Q48 56 72 66" stroke="#4D7C0F" strokeWidth="3" fill="none" />
+      </svg>
+    );
+  }
+
+  // ==================== NEWLY ADDED SGK WORDLIST & STARTER VOCABULARY ====================
+  if (key === 'today') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FEF3C7" />
+        <rect x="16" y="20" width="64" height="60" rx="13" fill="#FFFFFF" stroke="#F59E0B" strokeWidth="3.5" />
+        <path d="M16 32 C16 25 21 20 28 20 H68 C75 20 80 25 80 32 V39 H16 Z" fill="#F59E0B" />
+        <rect x="28" y="13" width="7" height="14" rx="3.5" fill="#1E293B" />
+        <rect x="61" y="13" width="7" height="14" rx="3.5" fill="#1E293B" />
+        <text x="48" y="34" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900" fontFamily="sans-serif">
+          TODAY
+        </text>
+        <circle cx="48" cy="59" r="14" fill="#FDE047" stroke="#EA580C" strokeWidth="2.5" />
+        <path d="M42 59 L46.5 63.5 L55 54.5" fill="none" stroke="#15803D" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (key === 'weekday') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#DCFCE7" />
+        <rect x="14" y="20" width="68" height="58" rx="12" fill="#FFFFFF" stroke="#16A34A" strokeWidth="3.2" />
+        <path d="M14 31 C14 25 19 20 25 20 H71 C77 20 82 25 82 31 V37 H14 Z" fill="#16A34A" />
+        <text x="48" y="32.5" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="900" fontFamily="sans-serif">
+          MON – FRI
+        </text>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i}>
+            <rect x={20 + i * 11.5} y="44" width="9" height="14" rx="3" fill="#22C55E" />
+            <circle cx={24.5 + i * 11.5} cy="51" r="2" fill="#FFFFFF" />
+          </g>
+        ))}
+        <rect x="24" y="63" width="48" height="9" rx="4.5" fill="#E0F2FE" />
+        <text x="48" y="70" textAnchor="middle" fill="#0369A1" fontSize="7.5" fontWeight="900" fontFamily="sans-serif">
+          5 SCHOOL DAYS
+        </text>
+      </svg>
+    );
+  }
+  if (key === 'when') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FCE7F3" />
+        <circle cx="38" cy="48" r="22" fill="#FFFFFF" stroke="#EC4899" strokeWidth="4" />
+        <line x1="38" y1="48" x2="38" y2="35" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
+        <line x1="38" y1="48" x2="48" y2="48" stroke="#EC4899" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="38" cy="48" r="2.8" fill="#1E293B" />
+        <circle cx="67" cy="42" r="17" fill="#7C3AED" />
+        <text x="67" y="49" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="900" fontFamily="sans-serif">
+          ?
+        </text>
+        <rect x="24" y="73" width="48" height="12" rx="6" fill="#DB2777" />
+        <text x="48" y="82" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900" fontFamily="sans-serif">
+          WHEN?
+        </text>
+      </svg>
+    );
+  }
+  if (key === 'hat') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FEF3C7" />
+        <ellipse cx="48" cy="70" rx="33" ry="10" fill="#F97316" stroke="#C2410C" strokeWidth="2.5" />
+        <path d="M24 68 Q26 30 48 28 Q70 30 72 68 Z" fill="#FB923C" stroke="#C2410C" strokeWidth="2.5" />
+        <path d="M24 62 Q48 70 72 62 L72 68 Q48 76 24 68 Z" fill="#2563EB" />
+        <circle cx="48" cy="48" r="4.5" fill="#FDE047" />
+        <circle cx="37" cy="54" r="3" fill="#EC4899" />
+        <circle cx="59" cy="54" r="3" fill="#22C55E" />
+        <circle cx="48" cy="24" r="6" fill="#FDE047" stroke="#EA580C" strokeWidth="2" />
+      </svg>
+    );
+  }
+  if (key === 'jump') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#EDE9FE" />
+        <ellipse cx="48" cy="80" rx="20" ry="5" fill="#C4B5FD" />
+        <path d="M22 66 Q18 52 24 40 M74 66 Q78 52 72 40" stroke="#7C3AED" strokeWidth="3" strokeDasharray="4 4" fill="none" strokeLinecap="round" />
+        <circle cx="48" cy="25" r="9" fill="#FDBA74" stroke="#9A3412" strokeWidth="2" />
+        <path d="M34 39 L48 36 L62 39" stroke="#7C3AED" strokeWidth="5.5" strokeLinecap="round" fill="none" />
+        <path d="M48 36 V54" stroke="#2563EB" strokeWidth="8" strokeLinecap="round" />
+        <path d="M46 53 L35 66 M50 53 L62 63" stroke="#1E293B" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M48 11 L44 16 H52 Z" fill="#10B981" />
+      </svg>
+    );
+  }
+  if (key === 'activity') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#E0F2FE" />
+        <circle cx="33" cy="36" r="14" fill="#FB923C" stroke="#C2410C" strokeWidth="2.5" />
+        <path d="M23 36 H43 M33 22 V50" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="52" y="22" width="26" height="24" rx="8" fill="#8B5CF6" />
+        <circle cx="62" cy="38" r="3.5" fill="#FFFFFF" />
+        <path d="M65.5 38 V27 L73 25 V35" stroke="#FFFFFF" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <circle cx="71" cy="36" r="3.2" fill="#FFFFFF" />
+        <rect x="20" y="56" width="56" height="22" rx="11" fill="#10B981" />
+        <polygon points="34,62 36,66 40,66 37,68.5 38,72.5 34,70 30,72.5 31,68.5 28,66 32,66" fill="#FDE047" />
+        <text x="56" y="70.5" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="900" fontFamily="sans-serif">
+          ACTIVE!
+        </text>
+      </svg>
+    );
+  }
+  if (key === 'outdoor') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#BAE6FD" />
+        <circle cx="70" cy="26" r="10" fill="#FACC15" />
+        <path d="M18 32 Q24 24 34 27 Q42 22 48 31 H18 Z" fill="#FFFFFF" />
+        <path d="M10 64 Q48 48 86 64 V78 C86 83 80 86 74 86 H22 C16 86 10 83 10 78 Z" fill="#22C55E" />
+        <rect x="26" y="47" width="6" height="20" rx="2" fill="#92400E" />
+        <circle cx="29" cy="43" r="12" fill="#15803D" />
+        <rect x="60" y="52" width="5" height="16" rx="2" fill="#92400E" />
+        <circle cx="62.5" cy="48" r="9.5" fill="#16A34A" />
+        <path d="M38 78 Q48 66 56 78" stroke="#FEF08A" strokeWidth="3" fill="none" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (key === 'last') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#CCFBF1" />
+        <circle cx="48" cy="44" r="24" fill="#FFFFFF" stroke="#0D9488" strokeWidth="4" />
+        <path d="M56 44 H36 M43 36 L34 44 L43 52" fill="none" stroke="#0F766E" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="22" y="72" width="52" height="14" rx="7" fill="#0D9488" />
+        <text x="48" y="82" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="900" fontFamily="sans-serif">
+          LAST
+        </text>
+      </svg>
+    );
+  }
+  if (key === 'kick') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#DCFCE7" />
+        <circle cx="65" cy="36" r="14" fill="#FFFFFF" stroke="#1E293B" strokeWidth="3" />
+        <polygon points="65,28 70,33 68,40 62,40 60,33" fill="#1E293B" />
+        <path d="M40 50 L50 42 M44 58 L54 50" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M18 68 H44 C48 68 50 64 47 60 L38 52 L24 58 Z" fill="#EF4444" stroke="#991B1B" strokeWidth="2.5" />
+        <rect x="18" y="68" width="28" height="5" rx="2.5" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+  if (key === 'cycle') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#DBEAFE" />
+        <circle cx="28" cy="62" r="14" fill="none" stroke="#1E293B" strokeWidth="4" />
+        <circle cx="68" cy="62" r="14" fill="none" stroke="#1E293B" strokeWidth="4" />
+        <path d="M28 62 L44 40 H60 L68 62 M44 40 L52 62 H28" fill="none" stroke="#0284C7" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M39 36 H49 M56 34 H66" stroke="#EA580C" strokeWidth="4" strokeLinecap="round" />
+        <path d="M14 34 H28 M18 42 H26" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (key === 'hobby') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FCE7F3" />
+        <path
+          d="M48 76 C26 61 18 48 18 35 C18 25 26 18 35 18 C41 18 46 21 48 26 C50 21 55 18 61 18 C70 18 78 25 78 35 C78 48 70 61 48 76 Z"
+          fill="#EC4899"
+          stroke="#BE185D"
+          strokeWidth="2.5"
+        />
+        <polygon points="48,32 51.5,41 61,41 53.5,46.5 56,56 48,50.5 40,56 42.5,46.5 35,41 44.5,41" fill="#FEF08A" />
+      </svg>
+    );
+  }
+  if (key === 'come in') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FEF3C7" />
+        <rect x="30" y="16" width="42" height="64" rx="6" fill="#FDE68A" stroke="#B45309" strokeWidth="3" />
+        <path d="M46 16 L72 22 V74 L46 80 Z" fill="#D97706" stroke="#92400E" strokeWidth="2.5" />
+        <circle cx="53" cy="49" r="3" fill="#FEF08A" />
+        <path d="M16 49 H38 M32 42 L40 49 L32 56" fill="none" stroke="#16A34A" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (key === 'sit down') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#E0F2FE" />
+        <path d="M26 30 V74 M26 54 H54 V74" stroke="#B45309" strokeWidth="5" strokeLinecap="round" fill="none" />
+        <circle cx="44" cy="28" r="8" fill="#FDBA74" stroke="#9A3412" strokeWidth="2" />
+        <path d="M40 38 V52 H55 V68" stroke="#2563EB" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path d="M72 24 V52 M65 45 L72 54 L79 45" fill="none" stroke="#0284C7" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (key === 'stand up') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#DCFCE7" />
+        <circle cx="40" cy="24" r="8.5" fill="#FDBA74" stroke="#9A3412" strokeWidth="2" />
+        <path d="M40 35 V58 M29 44 L40 39 L51 44 M35 58 V76 M45 58 V76" stroke="#7C3AED" strokeWidth="5.5" strokeLinecap="round" fill="none" />
+        <path d="M70 64 V32 M63 39 L70 30 L77 39" fill="none" stroke="#16A34A" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (key === 'open your books') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#EDE9FE" />
+        <path d="M16 30 Q32 24 48 32 V72 Q32 64 16 70 Z" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="3" />
+        <path d="M80 30 Q64 24 48 32 V72 Q64 64 80 70 Z" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="3" />
+        <line x1="23" y1="42" x2="41" y2="44" stroke="#A78BFA" strokeWidth="2.8" strokeLinecap="round" />
+        <line x1="23" y1="52" x2="41" y2="54" stroke="#A78BFA" strokeWidth="2.8" strokeLinecap="round" />
+        <line x1="55" y1="44" x2="73" y2="42" stroke="#38BDF8" strokeWidth="2.8" strokeLinecap="round" />
+        <line x1="55" y1="54" x2="73" y2="52" stroke="#38BDF8" strokeWidth="2.8" strokeLinecap="round" />
+        <circle cx="48" cy="20" r="4" fill="#FACC15" />
+      </svg>
+    );
+  }
+  if (key === 'read aloud') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FFEDD5" />
+        <path d="M14 42 Q27 37 40 43 V74 Q27 68 14 73 Z" fill="#FFFFFF" stroke="#EA580C" strokeWidth="2.8" />
+        <path d="M66 42 Q53 37 40 43 V74 Q53 68 66 73 Z" fill="#FFFFFF" stroke="#EA580C" strokeWidth="2.8" />
+        <path d="M62 28 Q70 32 70 40" stroke="#0284C7" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M68 20 Q80 28 80 42" stroke="#7C3AED" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <circle cx="52" cy="27" r="7" fill="#FB923C" />
+        <text x="52" y="30" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="900">A</text>
+      </svg>
+    );
+  }
+  if (key === 'say goodbye') {
+    return (
+      <svg viewBox="0 0 96 96" className={className} role="img" aria-label={word}>
+        <rect x="6" y="6" width="84" height="84" rx="22" fill="#FCE7F3" />
+        <path d="M36 52 V30 C36 27 40 27 40 30 V44 V24 C40 21 45 21 45 24 V44 V26 C45 23 50 23 50 26 V46 V32 C50 29 55 29 55 32 V54 C55 64 49 70 41 70 C33 70 28 64 28 56 L24 46 C23 43 27 41 29 44 L36 52 Z" fill="#FDBA74" stroke="#C2410C" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M62 24 Q68 28 65 36 M69 20 Q77 27 73 39" stroke="#EC4899" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+        <rect x="24" y="74" width="48" height="12" rx="6" fill="#EC4899" />
+        <text x="48" y="83" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900" fontFamily="sans-serif">
+          BYE!
+        </text>
       </svg>
     );
   }

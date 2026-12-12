@@ -1,10 +1,26 @@
 import type { UnitMeta } from '../types/curriculum';
 
+export interface ExamGrammarRuleLine {
+  label: string;
+  keyEn?: string;
+  detailVi: string;
+}
+
+export interface ExamGrammarExampleLine {
+  en: string;
+  vi?: string;
+  speakText?: string;
+}
+
 export interface ExamGrammarChecklistItem {
   id: string;
   topicVi: string;
-  ruleVi: string;
-  exampleAndTrapVi: string;
+  accent: 'sky' | 'purple' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'teal';
+  rules: ExamGrammarRuleLine[];
+  examples: ExamGrammarExampleLine[];
+  trapRightVi?: string;
+  trapWrongVi?: string;
+  trapNoteVi?: string;
 }
 
 // Part II: BẢNG CHỐT NGỮ PHÁP & CÁC LỖI SAI THƯỜNG GẶP (Đề cương ôn tập HK1 2026–2027)
@@ -12,58 +28,218 @@ export const EXAM_GRAMMAR_CHECKLIST: ExamGrammarChecklistItem[] = [
   {
     id: 'trap-to-be',
     topicVi: 'Động từ to be (Hiện tại & Quá khứ)',
-    ruleVi:
-      "Hiện tại: is / isn't (số ít: she, he, it, Trang, Lina) – are / aren't (số nhiều: you, they, Sam and Kate). Quá khứ: was / wasn't (I, she, he, it) – were / weren't (we, you, they).",
-    exampleAndTrapVi:
-      'Bẫy hay sai: Chủ ngữ ghép (Sam and Kate, Lan and Trang) là số nhiều nên dùng "are" / "were", không dùng "is" / "was".',
+    accent: 'sky',
+    rules: [
+      {
+        label: 'Hiện tại (số ít)',
+        keyEn: "is / isn't",
+        detailVi: 'đi với he, she, it, tên 1 người (Trang, Lina).',
+      },
+      {
+        label: 'Hiện tại (số nhiều)',
+        keyEn: "are / aren't",
+        detailVi: 'đi với you, we, they, từ 2 người (Sam and Kate).',
+      },
+      {
+        label: 'Quá khứ (số ít)',
+        keyEn: "was / wasn't",
+        detailVi: 'đi với I, he, she, it.',
+      },
+      {
+        label: 'Quá khứ (số nhiều)',
+        keyEn: "were / weren't",
+        detailVi: 'đi với you, we, they, chủ ngữ ghép.',
+      },
+    ],
+    examples: [
+      { en: 'Sam and Kate are from Australia.', vi: 'Chủ ngữ ghép (2 người) → dùng are.', speakText: 'Sam and Kate are from Australia.' },
+      { en: 'We were on the beach yesterday.', vi: 'Quá khứ số nhiều → dùng were.', speakText: 'We were on the beach yesterday.' },
+    ],
+    trapWrongVi: 'Sam and Kate is my friends. / Lan and Trang was at school.',
+    trapRightVi: 'Sam and Kate are my friends. / Lan and Trang were at school.',
   },
   {
     id: 'trap-do-does',
     topicVi: 'Trợ động từ do / does & Hiện tại đơn',
-    ruleVi:
-      'do đi với I / you / we / they; does đi với he / she / it / tên riêng 1 người. Sau do/does động từ giữ nguyên mẫu.',
-    exampleAndTrapVi:
-      'VD: What time does she go to bed? / When does your bus arrive? / I don’t like apples. / John has a lot of coins.',
+    accent: 'purple',
+    rules: [
+      {
+        label: 'Dùng do / don’t',
+        keyEn: 'I / you / we / they',
+        detailVi: 'đi với chủ ngữ I, you và số nhiều.',
+      },
+      {
+        label: 'Dùng does / doesn’t',
+        keyEn: 'he / she / it / 1 người',
+        detailVi: 'đi với chủ ngữ ngôi thứ 3 số ít.',
+      },
+      {
+        label: 'Quy tắc sau do / does',
+        keyEn: 'V nguyên mẫu',
+        detailVi: 'động từ chính KHÔNG thêm -s / -es.',
+      },
+    ],
+    examples: [
+      { en: 'What time does she go to bed?', vi: 'Sau does, dùng go (không dùng goes).', speakText: 'What time does she go to bed?' },
+      { en: 'When does your bus arrive?', vi: 'Your bus là số ít → dùng does.', speakText: 'When does your bus arrive?' },
+      { en: "I don't like apples.", vi: 'Phủ định với I → dùng don’t + V nguyên mẫu.', speakText: "I don't like apples." },
+      { en: 'John has a lot of coins.', vi: 'Khẳng định số ít (John) → have đổi thành has.', speakText: 'John has a lot of coins.' },
+    ],
+    trapWrongVi: 'What time does she goes to bed?',
+    trapRightVi: 'What time does she go to bed?',
   },
   {
     id: 'trap-can',
     topicVi: 'Động từ khuyết thiếu can / can’t',
-    ruleVi:
-      'Không chia "-s" ở ngôi thứ 3 số ít; động từ theo sau luôn ở dạng nguyên mẫu không "to".',
-    exampleAndTrapVi:
-      'Đúng: She can play the guitar. (Sai: She cans play... hoặc She can plays...). Nhớ dùng "the" trước nhạc cụ (play the piano/guitar).',
+    accent: 'emerald',
+    rules: [
+      {
+        label: 'Không chia "-s"',
+        keyEn: "can / can't",
+        detailVi: 'giữ nguyên với mọi chủ ngữ (I, you, he, she, they).',
+      },
+      {
+        label: 'Động từ theo sau',
+        keyEn: 'V nguyên mẫu (không "to")',
+        detailVi: 'viết trực tiếp động từ gốc sau can / can’t.',
+      },
+      {
+        label: 'Cụm nhạc cụ cố định',
+        keyEn: 'play the + nhạc cụ',
+        detailVi: 'luôn có "the": play the piano, play the guitar.',
+      },
+    ],
+    examples: [
+      { en: 'She can play the guitar.', vi: 'Cô ấy biết chơi đàn ghi-ta.', speakText: 'She can play the guitar.' },
+      { en: "He can't swim, but he can ride a bike.", vi: 'Cậu ấy không biết bơi nhưng biết đi xe đạp.', speakText: "He can't swim, but he can ride a bike." },
+    ],
+    trapWrongVi: 'She cans play guitar. / She can plays the guitar.',
+    trapRightVi: 'She can play the guitar.',
   },
   {
     id: 'trap-plural-howmany',
     topicVi: 'Số ít – Số nhiều, these/those & How many',
-    ruleVi:
-      'Sau How many, these/those, số lượng ≥ 2 luôn dùng danh từ đếm được số nhiều (thêm s/es). There is + 1 vật; There are + số nhiều.',
-    exampleAndTrapVi:
-      'VD: How many buildings / computer rooms are there? (không dùng How much). Those are your keys. There are three computer rooms.',
+    accent: 'indigo',
+    rules: [
+      {
+        label: 'Danh từ số nhiều (+ s/es)',
+        keyEn: 'How many / these / those / số ≥ 2',
+        detailVi: 'danh từ đếm được đứng sau luôn chia số nhiều.',
+      },
+      {
+        label: 'Có 1 vật (số ít)',
+        keyEn: 'There is + 1 vật',
+        detailVi: 'VD: There is one garden.',
+      },
+      {
+        label: 'Có từ 2 vật (số nhiều)',
+        keyEn: 'There are + số nhiều',
+        detailVi: 'VD: There are three computer rooms.',
+      },
+    ],
+    examples: [
+      { en: 'How many buildings are there at your school?', vi: 'Hỏi số lượng đếm được → How many + N(s).', speakText: 'How many buildings are there at your school?' },
+      { en: 'Those are your keys.', vi: 'Those đi với are và danh từ số nhiều keys.', speakText: 'Those are your keys.' },
+      { en: 'There are three computer rooms.', vi: 'Từ 2 phòng trở lên → There are + rooms.', speakText: 'There are three computer rooms.' },
+    ],
+    trapWrongVi: 'How much buildings are there? / There is three rooms.',
+    trapRightVi: 'How many buildings are there? / There are three rooms.',
   },
   {
     id: 'trap-prepositions',
     topicVi: 'Giới từ cố định (Thời gian & Nơi chốn)',
-    ruleVi:
-      'Thời gian: at + giờ; on + thứ; in + tháng. Nơi chốn: in (the city / countryside / mountains / town / village); on (the beach); at (the campsite / zoo / school).',
-    exampleAndTrapVi:
-      'VD: at 6.30, at six o’clock, on Mondays, on Sunday afternoon, in January, in August, on the beach, at the campsite.',
+    accent: 'amber',
+    rules: [
+      {
+        label: 'Thời gian · AT',
+        keyEn: 'at + giờ / at the weekend',
+        detailVi: 'at 6.30, at six o’clock, at the weekend.',
+      },
+      {
+        label: 'Thời gian · ON',
+        keyEn: 'on + thứ / buổi của thứ',
+        detailVi: 'on Mondays, on Sunday afternoon.',
+      },
+      {
+        label: 'Thời gian · IN',
+        keyEn: 'in + tháng / buổi',
+        detailVi: 'in January, in August, in the morning.',
+      },
+      {
+        label: 'Nơi chốn · IN / ON / AT',
+        keyEn: 'in (vùng/thành phố) · on (bãi biển) · at (địa điểm)',
+        detailVi: 'in the city / countryside / mountains / town / village · on the beach · at the campsite / zoo / school.',
+      },
+    ],
+    examples: [
+      { en: 'I get up at six o’clock on Mondays.', vi: 'at + giờ · on + thứ.', speakText: 'I get up at six o clock on Mondays.' },
+      { en: 'We were on the beach in August.', vi: 'on the beach · in + tháng.', speakText: 'We were on the beach in August.' },
+      { en: 'She was at the campsite last weekend.', vi: 'at the campsite.', speakText: 'She was at the campsite last weekend.' },
+    ],
+    trapWrongVi: 'in Monday · on January · in the beach · in the campsite',
+    trapRightVi: 'on Monday · in January · on the beach · at the campsite',
   },
   {
     id: 'trap-wh-possessive',
     topicVi: 'Tính từ sở hữu & Từ để hỏi (Wh-)',
-    ruleVi:
-      'Phân biệt my (của tôi) / your (của bạn) / his (của anh ấy) / her (của cô ấy) và các từ hỏi Where (ở đâu) / When (khi nào) / What (cái gì) / Why (tại sao) / Whose (của ai).',
-    exampleAndTrapVi:
-      'VD: What is your favourite subject? / When do you have maths? / Why do you like art? – Because...',
+    accent: 'rose',
+    rules: [
+      {
+        label: 'Tính từ sở hữu',
+        keyEn: 'my · your · his · her',
+        detailVi: 'của tôi · của bạn · của anh ấy · của cô ấy (đứng trước danh từ).',
+      },
+      {
+        label: 'Where / When',
+        keyEn: 'Where (ở đâu) · When (khi nào)',
+        detailVi: 'hỏi địa điểm và hỏi thời gian.',
+      },
+      {
+        label: 'What / Why / Whose',
+        keyEn: 'What (cái gì) · Why (tại sao) · Whose (của ai)',
+        detailVi: 'hỏi sự vật, hỏi lý do (trả lời Because...) và hỏi sở hữu.',
+      },
+    ],
+    examples: [
+      { en: "What's your favourite subject?", vi: 'Môn học yêu thích của bạn là gì?', speakText: "What's your favourite subject?" },
+      { en: 'When do you have maths?', vi: 'Khi nào bạn có môn Toán?', speakText: 'When do you have maths?' },
+      { en: 'Why do you like art? – Because I want to be a painter.', vi: 'Tại sao bạn thích Mỹ thuật? – Bởi vì...', speakText: 'Why do you like art? Because I want to be a painter.' },
+      { en: 'Whose books are these? – They are my books.', vi: 'Những quyển sách này của ai?', speakText: 'Whose books are these? They are my books.' },
+    ],
+    trapNoteVi: 'Đọc kỹ câu trả lời để chọn đúng từ để hỏi: trả lời "Because..." → chọn Why; trả lời "in March / on Mondays" → chọn When; trả lời địa điểm → chọn Where.',
   },
   {
     id: 'trap-communication',
-    topicVi: 'Mẫu câu giao tiếp & Từ bổ trợ SGK',
-    ruleVi:
-      'Ngày tháng: What is the date today? – It’s the 6th of February. Tuổi: How old is she / are they? Đang làm gì: What are you doing? – I’m playing badminton. Lời mời: Would you like some...? – Yes, please!',
-    exampleAndTrapVi:
-      'Nhớ các từ bổ trợ hay xuất hiện trong đề: book, pencil, duck, dog, apple, banana, pen, key, bus, star, bear, older brother, parents, living room.',
+    topicVi: 'Mẫu câu giao tiếp & Từ bổ trợ hay gặp trong đề HK1',
+    accent: 'teal',
+    rules: [
+      {
+        label: 'Hỏi ngày tháng',
+        keyEn: "What is the date today? – It's the 6th of February.",
+        detailVi: 'Hôm nay là ngày mấy? – Ngày 6 tháng 2.',
+      },
+      {
+        label: 'Hỏi tuổi',
+        keyEn: 'How old is she / are they? – She is 10 / They are 20.',
+        detailVi: 'Chú ý dùng "is" cho 1 người, "are" cho nhiều người.',
+      },
+      {
+        label: 'Hỏi đang làm gì',
+        keyEn: "What are you doing? – I'm playing badminton.",
+        detailVi: 'Thì hiện tại tiếp diễn: am / is / are + V-ing.',
+      },
+      {
+        label: 'Lời mời lịch sự',
+        keyEn: 'Would you like some...? – Yes, please! / No, thanks.',
+        detailVi: 'Mời ăn hoặc uống lịch sự trong hội thoại.',
+      },
+    ],
+    examples: [
+      { en: 'Đồ dùng & đồ vật: book, pencil, pen, key, bus, star', vi: 'sách, bút chì, bút mực, chìa khóa, xe buýt, ngôi sao' },
+      { en: 'Con vật & đồ ăn: duck, dog, bear, apple, banana', vi: 'con vịt, con chó, con gấu, quả táo, quả chuối' },
+      { en: 'Gia đình & nhà ở: older brother, parents, living room', vi: 'anh trai, bố mẹ, phòng khách' },
+    ],
+    trapNoteVi: 'Phân biệt nhanh: "What day is it today?" hỏi THỨ (Monday), còn "What is the date today?" hỏi NGÀY THÁNG (the 6th of February).',
   },
 ];
 
@@ -83,10 +259,10 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'Australia', ipa: '/ɒˈstreɪliə/', meaningVi: 'Nước Úc', example: "He's from Australia.", category: 'Country' },
       { word: 'Britain', ipa: '/ˈbrɪtn/', meaningVi: 'Nước Anh', example: "She's from Britain.", category: 'Country' },
       { word: 'Japan', ipa: '/dʒəˈpæn/', meaningVi: 'Nhật Bản', example: "He's from Japan.", category: 'Country' },
-      { word: 'Malaysia', ipa: '/məˈleɪziə/', meaningVi: 'Ma-lai-xi-a', example: "I'm from Malaysia.", category: 'Country' },
+      { word: 'Malaysia', ipa: '/məˈleɪziə/, /məˈleɪʒə/', meaningVi: 'Ma-lai-xi-a', example: "I'm from Malaysia.", category: 'Country' },
       { word: 'Singapore', ipa: '/ˌsɪŋəˈpɔː/', meaningVi: 'Sing-ga-po', example: "He's from Singapore.", category: 'Country' },
       { word: 'Thailand', ipa: '/ˈtaɪlænd/', meaningVi: 'Thái Lan', example: "She's from Thailand.", category: 'Country' },
-      { word: 'Viet Nam', ipa: '/ˌvjetˈnæm/', meaningVi: 'Việt Nam', example: "I'm from Viet Nam.", category: 'Country' },
+      { word: 'Viet Nam', ipa: '/ˌviːetˈnæm/', meaningVi: 'Việt Nam', example: "I'm from Viet Nam.", category: 'Country' },
       { word: 'England', ipa: '/ˈɪŋɡlənd/', meaningVi: 'Xứ Anh (Mở rộng)', example: "My pen friend is from England.", category: 'Country' },
       { word: 'France', ipa: '/frɑːns/', meaningVi: 'Nước Pháp (Mở rộng)', example: "She's from France.", category: 'Country' },
       { word: 'Russia', ipa: '/ˈrʌʃə/', meaningVi: 'Nước Nga (Mở rộng)', example: "He's from Russia.", category: 'Country' },
@@ -99,26 +275,113 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi bạn đến từ đâu',
         formula: 'Where are you from? – I’m from + [quốc gia].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Where are you from?' },
+          { role: 'answer', label: 'Đáp', text: "I'm from + [tên quốc gia]." },
+        ],
         usageVi: 'Dùng để hỏi quê quán hoặc đất nước của người đối thoại.',
+        usagePoints: [
+          'Dùng "Where are you from?" khi hỏi trực tiếp người đang nói chuyện với mình.',
+          'Trả lời bắt đầu bằng "I’m from..." (viết tắt của I am from...).',
+          'Tên quốc gia luôn viết hoa chữ cái đầu (America, Viet Nam, Japan...).',
+        ],
         exampleEn: "Where are you from? – I'm from America.",
         exampleVi: 'Bạn đến từ đâu? – Mình đến từ nước Mỹ.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Where are you from?',
+            questionVi: 'Bạn đến từ đâu?',
+            answerEn: "I'm from America.",
+            answerVi: 'Mình đến từ nước Mỹ.',
+            speakText: "Where are you from? I'm from America.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Where are you from?',
+            questionVi: 'Bạn đến từ đâu?',
+            answerEn: "I'm from Viet Nam.",
+            answerVi: 'Mình đến từ Việt Nam.',
+            speakText: "Where are you from? I'm from Viet Nam.",
+          },
+        ],
         commonMistakeVi: 'Quên viết hoa chữ cái đầu tên quốc gia hoặc thiếu giới từ "from".',
+        mistakeDetail: {
+          wrongEn: "I'm america. / Where are you?",
+          rightEn: "I'm from America. / Where are you from?",
+          noteVi: 'Luôn có giới từ "from" và viết hoa chữ cái đầu tên nước.',
+        },
       },
       {
         title: 'Hỏi anh ấy / cô ấy đến từ đâu',
         formula: "Where's he / she from? – He's / She's from + [quốc gia].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "Where's he / she from?" },
+          { role: 'answer', label: 'Đáp', text: "He's / She's from + [tên quốc gia]." },
+        ],
         usageVi: 'Dùng "is" (viết tắt \'s) với chủ ngữ số ít he / she hoặc tên riêng.',
+        usagePoints: [
+          "Where's = Where is · He's = He is · She's = She is.",
+          'Dùng "he" cho bạn nam, dùng "she" cho bạn nữ.',
+          'Nếu hỏi 2 người trở lên thì dùng "are": Where are they from? – They’re from...',
+        ],
         exampleEn: "Where's he from? – He's from Japan.",
         exampleVi: 'Anh ấy đến từ đâu? – Anh ấy đến từ Nhật Bản.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "Where's he from?",
+            questionVi: 'Anh ấy đến từ đâu?',
+            answerEn: "He's from Japan.",
+            answerVi: 'Anh ấy đến từ Nhật Bản.',
+            speakText: "Where's he from? He's from Japan.",
+          },
+          {
+            kind: 'qa',
+            questionEn: "Where's she from?",
+            questionVi: 'Cô ấy đến từ đâu?',
+            answerEn: "She's from Australia.",
+            answerVi: 'Cô ấy đến từ nước Úc.',
+            speakText: "Where's she from? She's from Australia.",
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "are" thay vì "is" với he/she.',
+        mistakeDetail: {
+          wrongEn: 'Where are he from? / She are from Japan.',
+          rightEn: "Where's he from? / She's from Japan.",
+          noteVi: 'Chủ ngữ số ít (he, she, tên 1 người) luôn đi với "is" (’s).',
+        },
       },
       {
         title: 'Hỏi và giới thiệu bạn mới',
         formula: "Who's that? – It's my new friend, [tên].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "Who's that?" },
+          { role: 'answer', label: 'Đáp', text: "It's my new friend, [tên]." },
+        ],
         usageVi: 'Dùng để hỏi nhận diện một người ở xa và giới thiệu bạn bè.',
+        usagePoints: [
+          '"Who" dùng để hỏi NGƯỜI (Ai kia?).',
+          'Dùng "that" cho người đứng ở xa, "this" cho người đứng gần.',
+        ],
         exampleEn: "Who's that? – It's my new friend, Ben.",
         exampleVi: 'Kia là ai vậy? – Đó là người bạn mới của mình, Ben.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "Who's that?",
+            questionVi: 'Kia là ai vậy?',
+            answerEn: "It's my new friend, Ben.",
+            answerVi: 'Đó là người bạn mới của mình, Ben.',
+            speakText: "Who's that? It's my new friend, Ben.",
+          },
+        ],
         commonMistakeVi: 'Nhầm lẫn giữa "Who" (hỏi người) và "Where" (hỏi nơi chốn).',
+        mistakeDetail: {
+          wrongEn: "Where's that? – It's Ben.",
+          rightEn: "Who's that? – It's my new friend, Ben.",
+          noteVi: 'Hỏi người dùng "Who", còn hỏi địa điểm/quốc gia mới dùng "Where".',
+        },
       },
     ],
     phonics: [
@@ -177,26 +440,118 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi bây giờ là mấy giờ',
         formula: "What time is it? – It's + [giờ] + [phút / o'clock].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'What time is it?' },
+          { role: 'answer', label: 'Giờ chẵn', text: "It's + [giờ] + o'clock." },
+          { role: 'answer', label: 'Giờ lẻ', text: "It's + [giờ] + [phút]." },
+        ],
         usageVi: 'Dùng "o’clock" cho giờ chẵn; với giờ lẻ đọc giờ trước rồi đến phút.',
+        usagePoints: [
+          'Giờ đúng (00 phút): thêm "o’clock" ở cuối (six o’clock = 6 giờ đúng).',
+          'Giờ lẻ: đọc số giờ trước, số phút sau, KHÔNG dùng "o’clock".',
+          'Các mốc phút trọng tâm: fifteen (15), thirty (30), forty-five (45).',
+        ],
         exampleEn: "What time is it? – It's seven forty-five.",
         exampleVi: 'Bây giờ là mấy giờ? – 7 giờ 45 phút.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What time is it?',
+            questionVi: 'Bây giờ là mấy giờ?',
+            answerEn: "It's seven o'clock.",
+            answerVi: 'Bây giờ là 7 giờ đúng.',
+            speakText: "What time is it? It's seven o'clock.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What time is it?',
+            questionVi: 'Bây giờ là mấy giờ?',
+            answerEn: "It's seven forty-five.",
+            answerVi: 'Bây giờ là 7 giờ 45 phút.',
+            speakText: "What time is it? It's seven forty-five.",
+          },
+        ],
         commonMistakeVi: 'Viết sai chính tả "fifteen" thành "fiveteen" hoặc quên "It’s".',
+        mistakeDetail: {
+          wrongEn: "It's seven fiveteen o'clock.",
+          rightEn: "It's seven fifteen.",
+          noteVi: 'Viết đúng "fifteen" (15), "forty-five" (45) và không thêm "o’clock" vào giờ lẻ.',
+        },
       },
       {
         title: 'Hỏi thời gian làm hoạt động hằng ngày',
         formula: 'What time do you + [hoạt động]? – I + [hoạt động] + at + [giờ].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi bạn', text: 'What time do you + [hoạt động]?' },
+          { role: 'answer', label: 'Đáp', text: 'I + [hoạt động] + at + [giờ].' },
+          { role: 'note', label: 'Hỏi he/she', text: 'What time does he / she + [hoạt động]?' },
+        ],
         usageVi: 'Luôn dùng giới từ "at" trước thời gian. Với he/she dùng "does" (What time does she go to bed?).',
+        usagePoints: [
+          'Trước giờ luôn dùng giới từ "at" (at 6.00, at six thirty).',
+          'Với "you / we / they" dùng trợ động từ "do".',
+          'Với "he / she" dùng trợ động từ "does" và động từ chính giữ nguyên mẫu.',
+        ],
         exampleEn: 'What time do you get up? – I get up at six o’clock.',
         exampleVi: 'Bạn thức dậy lúc mấy giờ? – Mình thức dậy lúc 6 giờ đúng.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What time do you get up?',
+            questionVi: 'Bạn thức dậy lúc mấy giờ?',
+            answerEn: "I get up at six o'clock.",
+            answerVi: 'Mình thức dậy lúc 6 giờ đúng.',
+            speakText: "What time do you get up? I get up at six o'clock.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What time does she go to bed?',
+            questionVi: 'Cô ấy đi ngủ lúc mấy giờ?',
+            answerEn: 'She goes to bed at nine thirty.',
+            answerVi: 'Cô ấy đi ngủ lúc 9 giờ 30 phút.',
+            speakText: 'What time does she go to bed? She goes to bed at nine thirty.',
+          },
+        ],
         commonMistakeVi: 'Quên giới từ "at" hoặc dùng nhầm "on" trước giờ.',
+        mistakeDetail: {
+          wrongEn: 'I get up on six o’clock. / What time does she goes to bed?',
+          rightEn: 'I get up at six o’clock. / What time does she go to bed?',
+          noteVi: 'Trước giờ phải dùng "at"; sau "does" động từ giữ nguyên mẫu.',
+        },
       },
       {
         title: 'Câu rủ rê cùng làm việc gì',
         formula: "Let's + [động từ nguyên mẫu].",
+        formulaLines: [
+          { role: 'statement', label: 'Mẫu câu', text: "Let's + [V nguyên mẫu]." },
+        ],
         usageVi: 'Dùng để đề nghị, rủ bạn bè cùng làm hoạt động nào đó.',
+        usagePoints: [
+          "Let's = Let us (Chúng mình cùng... nhé!).",
+          'Sau "Let’s" đi thẳng động từ nguyên mẫu (không có "to", không thêm "-ing").',
+        ],
         exampleEn: "Let's have a break. / Let's go into the classroom.",
         exampleVi: 'Chúng mình nghỉ giải lao nhé. / Cùng vào lớp học thôi.',
+        examples: [
+          {
+            kind: 'sentence',
+            sentenceEn: "Let's have a break.",
+            sentenceVi: 'Chúng mình nghỉ giải lao nhé.',
+            speakText: "Let's have a break.",
+          },
+          {
+            kind: 'sentence',
+            sentenceEn: "Let's go into the classroom.",
+            sentenceVi: 'Cùng vào lớp học thôi.',
+            speakText: "Let's go into the classroom.",
+          },
+        ],
         commonMistakeVi: 'Thêm "to" sau Let’s (sai: Let’s to go).',
+        mistakeDetail: {
+          wrongEn: "Let's to go to school.",
+          rightEn: "Let's go to school.",
+          noteVi: 'Không bao giờ thêm "to" giữa "Let’s" và động từ.',
+        },
       },
     ],
     phonics: [
@@ -237,7 +592,9 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'Friday', ipa: '/ˈfraɪdeɪ/', meaningVi: 'Thứ Sáu', example: 'I study at school on Fridays.', category: 'Day' },
       { word: 'Saturday', ipa: '/ˈsætədeɪ/', meaningVi: 'Thứ Bảy', example: 'I listen to music on Saturdays.', category: 'Day' },
       { word: 'Sunday', ipa: '/ˈsʌndeɪ/', meaningVi: 'Chủ Nhật', example: 'I do housework on Sundays.', category: 'Day' },
-      { word: 'weekend', ipa: '/ˌwiːkˈend/', meaningVi: 'cuối tuần', example: "I don't go to school at the weekend.", category: 'Time' },
+      { word: 'today', ipa: '/təˈdeɪ/', meaningVi: 'hôm nay', example: 'What day is it today?', category: 'Time' },
+      { word: 'weekday', ipa: '/ˈwiːkdeɪ/', meaningVi: 'ngày trong tuần (Thứ Hai – Thứ Sáu)', example: 'I go to school on weekdays.', category: 'Time' },
+      { word: 'weekend', ipa: '/ˌwiːkˈend/', meaningVi: 'ngày cuối tuần (Thứ Bảy & Chủ Nhật)', example: "I don't go to school at the weekend.", category: 'Time' },
       { word: 'do housework', ipa: '/duː ˈhaʊswɜːk/', meaningVi: 'làm việc nhà', example: 'I do housework on Sundays.', category: 'Activity' },
       { word: 'listen to music', ipa: '/ˈlɪsn tə ˈmjuːzɪk/', meaningVi: 'nghe nhạc', example: 'He listens to music on Saturday.', category: 'Activity' },
       { word: 'study at school', ipa: '/ˈstʌdi ət skuːl/', meaningVi: 'học ở trường', example: 'I study at school.', category: 'Activity' },
@@ -251,18 +608,82 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi hôm nay là thứ mấy',
         formula: "What day is it today? – It's + [thứ].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'What day is it today?' },
+          { role: 'answer', label: 'Đáp', text: "It's + [thứ trong tuần]." },
+        ],
         usageVi: 'Các thứ trong tuần luôn phải viết hoa chữ cái đầu.',
+        usagePoints: [
+          'Dùng "What day" để hỏi THỨ trong tuần (khác với "What is the date" hỏi ngày tháng).',
+          'Tên cả 7 thứ trong tuần luôn viết hoa chữ cái đầu (Monday, Tuesday...).',
+        ],
         exampleEn: "What day is it today? – It's Wednesday.",
         exampleVi: 'Hôm nay là thứ mấy? – Hôm nay là thứ Tư.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What day is it today?',
+            questionVi: 'Hôm nay là thứ mấy?',
+            answerEn: "It's Wednesday.",
+            answerVi: 'Hôm nay là thứ Tư.',
+            speakText: "What day is it today? It's Wednesday.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What day is it today?',
+            questionVi: 'Hôm nay là thứ mấy?',
+            answerEn: "It's Sunday.",
+            answerVi: 'Hôm nay là Chủ Nhật.',
+            speakText: "What day is it today? It's Sunday.",
+          },
+        ],
         commonMistakeVi: 'Viết sai chữ "Wednesday" (quên chữ d ở giữa).',
+        mistakeDetail: {
+          wrongEn: "It's wenesday.",
+          rightEn: "It's Wednesday.",
+          noteVi: 'Nhớ chữ "d" ẩn ở giữa từ Wed-nes-day và viết hoa chữ W.',
+        },
       },
       {
         title: 'Hỏi hoạt động vào các thứ',
         formula: 'What do you do on + [thứ + s]? – I + [hoạt động].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'What do you do on + [thứ + s]?' },
+          { role: 'answer', label: 'Đáp', text: 'I + [hoạt động] (+ on [thứ + s]).' },
+          { role: 'note', label: 'Cuối tuần', text: 'on weekdays (ngày thường) · at the weekend (cuối tuần)' },
+        ],
         usageVi: 'Dùng giới từ "on" trước thứ trong tuần và "at the weekend" cho cuối tuần.',
+        usagePoints: [
+          'Trước thứ trong tuần luôn dùng giới từ "on" (on Mondays, on Sundays).',
+          'Thêm "-s" sau tên thứ (Mondays) để chỉ thói quen lặp lại vào mọi thứ Hai.',
+          'Với cuối tuần, dùng cụm cố định "at the weekend".',
+        ],
         exampleEn: 'What do you do on Mondays? – I go to school.',
         exampleVi: 'Bạn làm gì vào các ngày thứ Hai? – Mình đi học.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What do you do on Mondays?',
+            questionVi: 'Bạn làm gì vào các ngày thứ Hai?',
+            answerEn: 'I study at school.',
+            answerVi: 'Mình học ở trường.',
+            speakText: 'What do you do on Mondays? I study at school.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What do you do on Sundays?',
+            questionVi: 'Bạn làm gì vào các ngày Chủ Nhật?',
+            answerEn: 'I do housework and listen to music.',
+            answerVi: 'Mình làm việc nhà và nghe nhạc.',
+            speakText: 'What do you do on Sundays? I do housework and listen to music.',
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "in" hoặc "at" trước thứ trong tuần.',
+        mistakeDetail: {
+          wrongEn: 'I listen to music in Saturdays.',
+          rightEn: 'I listen to music on Saturdays.',
+          noteVi: 'Luôn nhớ quy tắc: ON + thứ trong tuần.',
+        },
       },
     ],
     phonics: [
@@ -301,8 +722,10 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'March', ipa: '/mɑːtʃ/', meaningVi: 'Tháng Ba', example: "It's in March.", category: 'Month' },
       { word: 'April', ipa: '/ˈeɪprəl/', meaningVi: 'Tháng Tư', example: "It's in April.", category: 'Month' },
       { word: 'May', ipa: '/meɪ/', meaningVi: 'Tháng Năm', example: "Her birthday is in May.", category: 'Month' },
+      { word: 'when', ipa: '/wen/', meaningVi: 'khi nào', example: "When's your birthday? – It's in March.", category: 'Question' },
       { word: 'birthday', ipa: '/ˈbɜːθdeɪ/', meaningVi: 'sinh nhật', example: "When's your birthday?", category: 'Event' },
       { word: 'party', ipa: '/ˈpɑːti/', meaningVi: 'bữa tiệc', example: 'Welcome to my birthday party!', category: 'Event' },
+      { word: 'hat', ipa: '/hæt/', meaningVi: 'cái mũ', example: 'She is wearing a party hat.', category: 'Event' },
       { word: 'birthday cake', ipa: '/ˈbɜːθdeɪ keɪk/', meaningVi: 'bánh sinh nhật', example: 'There is a big birthday cake on the table.', category: 'Food' },
       { word: 'candle', ipa: '/ˈkændl/', meaningVi: 'cây nến', example: 'There are nine candles on the cake.', category: 'Event' },
       { word: 'chips', ipa: '/tʃɪps/', meaningVi: 'khoai tây chiên', example: 'I want some chips.', category: 'Food' },
@@ -323,26 +746,125 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi tháng sinh nhật',
         formula: "When's your birthday? – It's in + [tháng].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "When's your birthday?" },
+          { role: 'answer', label: 'Đáp', text: "It's in + [tháng]." },
+        ],
         usageVi: 'Dùng giới từ "in" trước tháng và viết hoa chữ đầu tên tháng.',
+        usagePoints: [
+          'Dùng từ để hỏi "When" (Khi nào) để hỏi về thời điểm sinh nhật.',
+          'Trước tên tháng đứng một mình luôn dùng giới từ "in" (in January, in March).',
+          'Tên tất cả các tháng trong tiếng Anh đều viết hoa chữ cái đầu.',
+        ],
         exampleEn: "When's your birthday? – It's in January.",
         exampleVi: 'Sinh nhật bạn vào khi nào? – Vào tháng Một.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "When's your birthday?",
+            questionVi: 'Sinh nhật của bạn vào khi nào?',
+            answerEn: "It's in January.",
+            answerVi: 'Nó vào tháng Một.',
+            speakText: "When's your birthday? It's in January.",
+          },
+          {
+            kind: 'qa',
+            questionEn: "When's her birthday?",
+            questionVi: 'Sinh nhật của cô ấy vào khi nào?',
+            answerEn: "It's in May.",
+            answerVi: 'Nó vào tháng Năm.',
+            speakText: "When's her birthday? It's in May.",
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "on" trước tháng đứng một mình.',
+        mistakeDetail: {
+          wrongEn: "It's on January. / It's in march.",
+          rightEn: "It's in January. / It's in March.",
+          noteVi: 'Trước tháng dùng "in" và nhớ viết hoa chữ cái đầu tên tháng.',
+        },
       },
       {
         title: 'Hỏi muốn ăn / uống gì',
-        formula: 'What do you want to eat / drink? – I want some + [đồ ăn / đồ uống].',
+        formula: 'What do you want to eat / drink? – I want some + [món số nhiều / không đếm được] / a(n) + [món số ít].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi ăn', text: 'What do you want to eat?' },
+          { role: 'question', label: 'Hỏi uống', text: 'What do you want to drink?' },
+          { role: 'answer', label: 'Đáp (nhiều / lỏng)', text: 'I want some + [chips / grapes / jam / juice / water...].' },
+          { role: 'answer', label: 'Đáp (1 món)', text: 'I want a / an + [banana / apple...].' },
+        ],
         usageVi: 'Sau "want" luôn có "to + động từ nguyên mẫu" (want to eat / want to drink).',
+        usagePoints: [
+          'Đồ uống (water, juice, lemonade) và đồ ăn số nhiều (chips, grapes) đi với "some".',
+          '1 quả/món đếm được đi với "a" (a banana) hoặc "an" (an apple).',
+          'Giữa "want" và "eat / drink" bắt buộc phải có "to".',
+        ],
         exampleEn: 'What do you want to drink? – I want some lemonade.',
         exampleVi: 'Bạn muốn uống gì? – Mình muốn một ít nước chanh.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What do you want to eat?',
+            questionVi: 'Bạn muốn ăn gì?',
+            answerEn: 'I want some chips and grapes.',
+            answerVi: 'Mình muốn một ít khoai tây chiên và nho.',
+            speakText: 'What do you want to eat? I want some chips and grapes.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What do you want to drink?',
+            questionVi: 'Bạn muốn uống gì?',
+            answerEn: 'I want some lemonade.',
+            answerVi: 'Mình muốn một ít nước chanh.',
+            speakText: 'What do you want to drink? I want some lemonade.',
+          },
+        ],
         commonMistakeVi: 'Quên "to" giữa "want" và "eat/drink".',
+        mistakeDetail: {
+          wrongEn: 'What do you want eat? / I want a water.',
+          rightEn: 'What do you want to eat? / I want some water.',
+          noteVi: 'Nhớ "want to eat / drink" và dùng "some" với nước uống.',
+        },
       },
       {
         title: 'Chúc mừng sinh nhật & Lời mời lịch sự',
         formula: 'Happy birthday, [tên]! – Thank you. / Would you like some [món]? – Yes, please!',
+        formulaLines: [
+          { role: 'statement', label: 'Chúc mừng', text: 'Happy birthday, [tên]! – Thank you.' },
+          { role: 'question', label: 'Lời mời', text: 'Would you like some + [món ăn / đồ uống]?' },
+          { role: 'yes', label: 'Đồng ý', text: 'Yes, please!' },
+          { role: 'no', label: 'Từ chối', text: 'No, thanks.' },
+        ],
         usageVi: 'Dùng trong hội thoại tiệc sinh nhật để chúc mừng và mời đồ ăn, thức uống.',
+        usagePoints: [
+          'Khi được chúc mừng sinh nhật, đáp lại lịch sự bằng "Thank you."',
+          'Khi đồng ý lời mời "Would you like...?", luôn đáp "Yes, please!" (không nói "Yes, I do").',
+        ],
         exampleEn: 'Happy birthday, Mary! – Thank you.',
         exampleVi: 'Chúc mừng sinh nhật Mary! – Cảm ơn bạn.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Happy birthday, Mary!',
+            questionVi: 'Chúc mừng sinh nhật Mary!',
+            answerEn: 'Thank you very much!',
+            answerVi: 'Cảm ơn bạn rất nhiều!',
+            speakText: 'Happy birthday, Mary! Thank you very much!',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Would you like some juice?',
+            questionVi: 'Bạn có muốn uống một ít nước ép không?',
+            answerEn: 'Yes, please!',
+            answerVi: 'Có, cho mình xin nhé!',
+            speakText: 'Would you like some juice? Yes, please!',
+          },
+        ],
         commonMistakeVi: 'Quên "please" khi đồng ý lời mời ("Yes, please!").',
+        mistakeDetail: {
+          wrongEn: 'Would you like some juice? – Yes, I like.',
+          rightEn: 'Would you like some juice? – Yes, please!',
+          noteVi: 'Đáp lại "Would you like...?" đúng chuẩn là "Yes, please!" hoặc "No, thanks."',
+        },
       },
     ],
     phonics: [
@@ -392,25 +914,135 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'sing', ipa: '/sɪŋ/', meaningVi: 'hát', example: 'She can sing very well.', category: 'Ability' },
       { word: 'dance', ipa: '/dɑːns/', meaningVi: 'nhảy múa', example: 'They can dance together.', category: 'Ability' },
       { word: 'run', ipa: '/rʌn/', meaningVi: 'chạy', example: 'He can run very fast.', category: 'Ability' },
+      { word: 'jump', ipa: '/dʒʌmp/', meaningVi: 'nhảy', example: 'I can jump high.', category: 'Ability' },
+      { word: 'activity', ipa: '/ækˈtɪvəti/', meaningVi: 'hoạt động', example: 'Swimming is my favourite activity.', category: 'Activity' },
+      { word: 'outdoor', ipa: '/ˈaʊtdɔː/', meaningVi: 'ngoài trời', example: 'We like outdoor activities.', category: 'Adjective' },
       { word: 'basketball', ipa: '/ˈbɑːskɪtbɔːl/', meaningVi: 'bóng rổ', example: 'Can you play basketball?', category: 'Sport' },
       { word: 'volleyball', ipa: '/ˈvɒlibɔːl/', meaningVi: 'bóng chuyền', example: 'We play volleyball at school.', category: 'Sport' },
     ],
     grammar: [
       {
-        title: 'Hỏi và trả lời về khả năng (Yes/No)',
-        formula: "Can you / he / she + [V nguyên mẫu]? – Yes, ... can. / No, ... can't, but ... can + [V].",
-        usageVi: '"Can" giữ nguyên với mọi chủ ngữ (không thêm s), động từ theo sau ở dạng nguyên mẫu.',
+        title: 'Hỏi khả năng của bạn (Can you ...?)',
+        formula: "Can you + [V nguyên mẫu]? – Yes, I can. / No, I can't.",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Can you + [V nguyên mẫu]?' },
+          { role: 'yes', label: 'Đáp (Có)', text: 'Yes, I can.' },
+          { role: 'no', label: 'Đáp (Không)', text: "No, I can't." },
+        ],
+        usageVi: 'Dùng "Can you...?" để hỏi xem bạn đối thoại có biết làm một hoạt động nào đó không.',
+        usagePoints: [
+          'Đảo "Can" lên đầu câu để đặt câu hỏi Có / Không.',
+          'Động từ sau "Can you" luôn ở dạng nguyên mẫu (không "to", không "-ing").',
+          'Trước nhạc cụ luôn có "the": play the guitar, play the piano.',
+        ],
+        exampleEn: "Can you ride a bike? – Yes, I can. / Can you swim? – No, I can't.",
+        exampleVi: 'Bạn biết đi xe đạp không? – Có, mình biết. / Bạn biết bơi không? – Không, mình không biết.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Can you ride a bike?',
+            questionVi: 'Bạn biết đi xe đạp không?',
+            answerEn: 'Yes, I can.',
+            answerVi: 'Có, mình biết.',
+            speakText: 'Can you ride a bike? Yes, I can.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Can you swim?',
+            questionVi: 'Bạn biết bơi không?',
+            answerEn: "No, I can't.",
+            answerVi: 'Không, mình không biết.',
+            speakText: "Can you swim? No, I can't.",
+          },
+        ],
+        commonMistakeVi: 'Quên động từ nguyên mẫu sau can hoặc quên "the" trước nhạc cụ (play the piano / play the guitar).',
+        mistakeDetail: {
+          wrongEn: 'Can you swimming? / I can play piano.',
+          rightEn: 'Can you swim? / I can play the piano.',
+          noteVi: 'Sau "can" dùng động từ gốc, và luôn có "the" trước tên nhạc cụ.',
+        },
+      },
+      {
+        title: 'Hỏi khả năng của anh ấy / cô ấy (Can he / she ...?)',
+        formula: "Can he / she + [V nguyên mẫu]? – Yes, he / she can. / No, he / she can't, but he / she can + [V].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Can he / she + [V nguyên mẫu]?' },
+          { role: 'yes', label: 'Đáp (Có)', text: 'Yes, he / she can.' },
+          { role: 'no', label: 'Đáp (Không)', text: "No, he / she can't, but he / she can + [V]." },
+        ],
+        usageVi: '"Can" giữ nguyên với mọi chủ ngữ (không thêm -s). Dùng liên từ "but" để nối hai ý đối lập.',
+        usagePoints: [
+          '"Can" KHÔNG thay đổi với he / she (không bao giờ viết "cans").',
+          'Động từ đứng sau "can / can’t" cũng giữ nguyên mẫu (không thêm -s).',
+          'Dùng từ nối "but" (nhưng) để nói: không biết làm việc A, nhưng biết làm việc B.',
+        ],
         exampleEn: "Can he roller skate? – No, he can't, but he can draw.",
         exampleVi: 'Cậu ấy biết trượt patin không? – Không, nhưng cậu ấy biết vẽ.',
-        commonMistakeVi: 'Thêm "s" vào "can" (sai: She cans) hoặc quên "the" trước nhạc cụ (play the piano).',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Can he roller skate?',
+            questionVi: 'Cậu ấy biết trượt patin không?',
+            answerEn: "No, he can't, but he can draw.",
+            answerVi: 'Không, cậu ấy không biết, nhưng cậu ấy biết vẽ.',
+            speakText: "Can he roller skate? No, he can't, but he can draw.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Can she play the guitar?',
+            questionVi: 'Cô ấy biết chơi đàn ghi-ta không?',
+            answerEn: 'Yes, she can.',
+            answerVi: 'Có, cô ấy biết.',
+            speakText: 'Can she play the guitar? Yes, she can.',
+          },
+        ],
+        commonMistakeVi: 'Thêm "-s" vào "can" (sai: She cans) hoặc thêm "-s" vào động từ sau can (sai: He can draws).',
+        mistakeDetail: {
+          wrongEn: 'She cans cook. / He can draws.',
+          rightEn: 'She can cook. / He can draw.',
+          noteVi: 'Không bao giờ thêm "-s" vào "can" hoặc vào động từ đứng sau "can".',
+        },
       },
       {
         title: 'Hỏi khả năng với What & Chủ ngữ ghép',
         formula: 'What can you do? – I can + [V]. / Can Lan and Trang swim? – Yes, they can.',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi (What)', text: 'What can you / he / she do?' },
+          { role: 'answer', label: 'Đáp', text: 'I / He / She can + [V nguyên mẫu].' },
+          { role: 'question', label: 'Hỏi 2 người', text: 'Can [Lan and Trang] + [V nguyên mẫu]?' },
+          { role: 'yes', label: 'Đáp 2 người', text: "Yes, they can. / No, they can't." },
+        ],
         usageVi: 'Khi chủ ngữ gồm 2 người (Lan and Trang), câu trả lời ngắn thay bằng "they".',
+        usagePoints: [
+          'Dùng "What can you do?" để hỏi bạn biết làm những tài năng nào.',
+          'Chủ ngữ có 2 người trở lên (Lan and Trang) → câu trả lời thay bằng đại từ "they".',
+        ],
         exampleEn: 'What can you do, Minh? – I can ride a bike.',
         exampleVi: 'Minh biết làm gì? – Mình biết đi xe đạp.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What can you do, Minh?',
+            questionVi: 'Minh biết làm gì?',
+            answerEn: 'I can ride a bike.',
+            answerVi: 'Mình biết đi xe đạp.',
+            speakText: 'What can you do, Minh? I can ride a bike.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Can Lan and Trang swim?',
+            questionVi: 'Lan và Trang biết bơi không?',
+            answerEn: 'Yes, they can.',
+            answerVi: 'Có, các bạn ấy biết bơi.',
+            speakText: 'Can Lan and Trang swim? Yes, they can.',
+          },
+        ],
         commonMistakeVi: 'Dùng "she" thay vì "they" khi trả lời câu hỏi về 2 người.',
+        mistakeDetail: {
+          wrongEn: 'Can Lan and Trang swim? – Yes, she can.',
+          rightEn: 'Can Lan and Trang swim? – Yes, they can.',
+          noteVi: 'Từ 2 người trở lên luôn thay bằng "they" (họ / các bạn ấy).',
+        },
       },
     ],
     phonics: [
@@ -461,18 +1093,82 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi vị trí trường học',
         formula: "Where's your school? – It's in the + [city/town/village/mountains].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "Where's your school?" },
+          { role: 'answer', label: 'Đáp', text: "It's in the + [city / town / village / mountains]." },
+        ],
         usageVi: 'Dùng "in the" trước địa điểm.',
+        usagePoints: [
+          'Cả 4 địa điểm của Unit 6 đều đi với cụm "in the":',
+          'in the city (trong thành phố) · in the town (trong thị trấn) · in the village (ở ngôi làng) · in the mountains (ở vùng núi).',
+        ],
         exampleEn: "Where's your school? – It's in the city.",
         exampleVi: 'Trường của bạn ở đâu? – Ở trong thành phố.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "Where's your school?",
+            questionVi: 'Trường của bạn ở đâu?',
+            answerEn: "It's in the city.",
+            answerVi: 'Nó ở trong thành phố.',
+            speakText: "Where's your school? It's in the city.",
+          },
+          {
+            kind: 'qa',
+            questionEn: "Where's your school?",
+            questionVi: 'Trường của bạn ở đâu?',
+            answerEn: "It's in the mountains.",
+            answerVi: 'Nó ở vùng núi.',
+            speakText: "Where's your school? It's in the mountains.",
+          },
+        ],
         commonMistakeVi: 'Quên mạo từ "the" trước city/town/village.',
+        mistakeDetail: {
+          wrongEn: "It's in city. / It's in mountain.",
+          rightEn: "It's in the city. / It's in the mountains.",
+          noteVi: 'Luôn có "the" trước city / town / village / mountains (và mountains có "-s").',
+        },
       },
       {
         title: 'Hỏi số lượng phòng / khu vực',
         formula: 'How many + [danh từ số nhiều] + are there at your school? – There is one. / There are + [số ≥ 2].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'How many + [N số nhiều] + are there at your school?' },
+          { role: 'answer', label: 'Có 1', text: 'There is one (+ [N số ít]).' },
+          { role: 'answer', label: 'Có từ 2', text: 'There are + [số ≥ 2] (+ [N số nhiều]).' },
+        ],
         usageVi: 'Sau "How many" luôn là danh từ số nhiều (thêm s/es). Số 1 dùng "There is", từ 2 trở lên dùng "There are".',
+        usagePoints: [
+          'Đứng ngay sau "How many" luôn là danh từ số nhiều: buildings, computer rooms, gardens, playgrounds.',
+          'Có 1 khu vực → dùng "There is one." (số ít).',
+          'Có từ 2 khu vực trở lên → dùng "There are two / three..." (số nhiều).',
+        ],
         exampleEn: 'How many buildings are there at your school? – There are two.',
         exampleVi: 'Trường bạn có bao nhiêu tòa nhà? – Có hai tòa nhà.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'How many buildings are there at your school?',
+            questionVi: 'Trường bạn có bao nhiêu tòa nhà?',
+            answerEn: 'There are two.',
+            answerVi: 'Có hai tòa nhà.',
+            speakText: 'How many buildings are there at your school? There are two.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'How many playgrounds are there at your school?',
+            questionVi: 'Trường bạn có bao nhiêu sân chơi?',
+            answerEn: 'There is one.',
+            answerVi: 'Có một sân chơi.',
+            speakText: 'How many playgrounds are there at your school? There is one.',
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "How much" thay vì "How many" hoặc dùng "There is" cho số nhiều.',
+        mistakeDetail: {
+          wrongEn: 'How much building are there? / There is three computer rooms.',
+          rightEn: 'How many buildings are there? / There are three computer rooms.',
+          noteVi: 'Hỏi số lượng đếm được dùng "How many + N(s)", từ 2 trở lên dùng "There are".',
+        },
       },
     ],
     phonics: [
@@ -506,40 +1202,136 @@ export const UNITS_DATA: UnitMeta[] = [
     skyTint: '#FEF3C7',
     summaryVi: 'Các môn học ở trường và cách hỏi thời khóa biểu theo từng ngày trong tuần.',
     vocabulary: [
-      { word: 'subject', ipa: '/ˈsʌbdʒɪkt/', meaningVi: 'môn học', example: 'What subjects do you have today?', category: 'Subject' },
+      { word: 'subject', ipa: '/ˈsʌbdʒɪkt/, /ˈsʌbdʒekt/', meaningVi: 'môn học', example: 'What subjects do you have today?', category: 'Subject' },
       { word: 'art', ipa: '/ɑːt/', meaningVi: 'mỹ thuật', example: 'I have art on Fridays.', category: 'Subject' },
       { word: 'English', ipa: '/ˈɪŋɡlɪʃ/', meaningVi: 'tiếng Anh', example: 'I have English on Mondays.', category: 'Subject' },
       { word: 'history and geography', ipa: '/ˈhɪstri ænd dʒiˈɒɡrəfi/', meaningVi: 'lịch sử và địa lý', example: 'I have history and geography today.', category: 'Subject' },
       { word: 'maths', ipa: '/mæθs/', meaningVi: 'toán học', example: 'I have English and maths.', category: 'Subject' },
       { word: 'music', ipa: '/ˈmjuːzɪk/', meaningVi: 'âm nhạc', example: 'When do you have music?', category: 'Subject' },
       { word: 'science', ipa: '/ˈsaɪəns/', meaningVi: 'khoa học', example: 'I have science on Tuesdays.', category: 'Subject' },
-      { word: 'Vietnamese', ipa: '/ˌvjetnəˈmiːz/', meaningVi: 'tiếng Việt', example: 'I have Vietnamese every school day.', category: 'Subject' },
+      { word: 'Vietnamese', ipa: '/ˌviːetnəˈmiːz/', meaningVi: 'tiếng Việt', example: 'I have Vietnamese every school day.', category: 'Subject' },
       { word: 'every school day', ipa: '/ˈevri skuːl deɪ/', meaningVi: 'mỗi ngày đi học', example: 'We have maths every school day.', category: 'Time' },
     ],
     grammar: [
       {
         title: 'Hỏi hôm nay có môn gì',
         formula: 'What subjects do you have today? – I have + [các môn học].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'What subjects do you have today?' },
+          { role: 'answer', label: 'Đáp', text: 'I have + [môn 1], [môn 2] and [môn 3].' },
+        ],
         usageVi: 'Dùng "subjects" số nhiều khi hỏi chung các môn học trong ngày.',
+        usagePoints: [
+          'Vì một ngày học nhiều môn, nên trong câu hỏi dùng "subjects" (có -s).',
+          'Tên môn ngôn ngữ luôn viết hoa: English, Vietnamese.',
+          'Các môn khác viết thường khi đứng giữa câu: maths, art, music, science, history and geography.',
+        ],
         exampleEn: 'What subjects do you have today? – I have English and maths.',
         exampleVi: 'Hôm nay bạn có những môn học nào? – Mình có tiếng Anh và Toán.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'What subjects do you have today?',
+            questionVi: 'Hôm nay bạn có những môn học nào?',
+            answerEn: 'I have English and maths.',
+            answerVi: 'Mình có tiếng Anh và Toán.',
+            speakText: 'What subjects do you have today? I have English and maths.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'What subjects do you have today?',
+            questionVi: 'Hôm nay bạn có những môn học nào?',
+            answerEn: 'I have Vietnamese, science and art.',
+            answerVi: 'Mình có tiếng Việt, Khoa học và Mỹ thuật.',
+            speakText: 'What subjects do you have today? I have Vietnamese, science and art.',
+          },
+        ],
         commonMistakeVi: 'Viết "subject" thiếu "s" sau "What" trong câu hỏi nhiều môn.',
+        mistakeDetail: {
+          wrongEn: 'What subject do you have today? / I have english.',
+          rightEn: 'What subjects do you have today? / I have English.',
+          noteVi: 'Nhớ thêm "-s" vào "subjects" và viết hoa "English / Vietnamese".',
+        },
       },
       {
         title: 'Hỏi khi nào có môn học',
         formula: 'When do you have + [môn học]? – I have it on + [thứ + s].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'When do you have + [môn học]?' },
+          { role: 'answer', label: 'Đáp', text: 'I have it on + [thứ + s].' },
+        ],
         usageVi: 'Dùng "When" để hỏi thời gian có môn học và "do" đi với "you".',
+        usagePoints: [
+          'Dùng "When" (Khi nào) để hỏi ngày có môn học trong thời khóa biểu.',
+          'Trong câu trả lời dùng "it" thay cho tên môn học đã nhắc ở câu hỏi.',
+          'Trước các thứ trong tuần luôn dùng giới từ "on".',
+        ],
         exampleEn: 'When do you have music? – I have it on Wednesdays.',
         exampleVi: 'Khi nào bạn có môn Âm nhạc? – Mình có vào các ngày thứ Tư.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'When do you have music?',
+            questionVi: 'Khi nào bạn có môn Âm nhạc?',
+            answerEn: 'I have it on Wednesdays.',
+            answerVi: 'Mình có vào các ngày thứ Tư.',
+            speakText: 'When do you have music? I have it on Wednesdays.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'When do you have history and geography?',
+            questionVi: 'Khi nào bạn có môn Lịch sử và Địa lý?',
+            answerEn: 'I have it on Tuesdays and Thursdays.',
+            answerVi: 'Mình có vào thứ Ba và thứ Năm.',
+            speakText: 'When do you have history and geography? I have it on Tuesdays and Thursdays.',
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "does" với "you" (sai: When does you have...).',
+        mistakeDetail: {
+          wrongEn: 'When does you have music?',
+          rightEn: 'When do you have music?',
+          noteVi: 'Chủ ngữ "you" luôn đi với trợ động từ "do".',
+        },
       },
       {
         title: 'Hỏi xác nhận hôm nay có môn học không',
         formula: "Do you have + [môn học] + today? – Yes, I do. / No, I don't.",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Do you have + [môn học] + today?' },
+          { role: 'yes', label: 'Đáp (Có)', text: 'Yes, I do.' },
+          { role: 'no', label: 'Đáp (Không)', text: "No, I don't." },
+        ],
         usageVi: 'Câu hỏi Yes/No với trợ động từ "Do" ở đầu câu.',
+        usagePoints: [
+          'Câu hỏi bắt đầu bằng "Do you...?" thì trả lời cũng dùng "do / don’t".',
+          'Không dùng "am / am not" để trả lời cho câu hỏi "Do you...?".',
+        ],
         exampleEn: "Do you have science today? – No, I don't.",
         exampleVi: 'Hôm nay bạn có môn Khoa học không? – Không, mình không có.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Do you have science today?',
+            questionVi: 'Hôm nay bạn có môn Khoa học không?',
+            answerEn: "No, I don't.",
+            answerVi: 'Không, mình không có.',
+            speakText: "Do you have science today? No, I don't.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Do you have Vietnamese today?',
+            questionVi: 'Hôm nay bạn có môn Tiếng Việt không?',
+            answerEn: 'Yes, I do.',
+            answerVi: 'Có, mình có.',
+            speakText: 'Do you have Vietnamese today? Yes, I do.',
+          },
+        ],
         commonMistakeVi: 'Trả lời sai trợ động từ (sai: No, I am not).',
+        mistakeDetail: {
+          wrongEn: 'Do you have art today? – No, I am not.',
+          rightEn: "Do you have art today? – No, I don't.",
+          noteVi: 'Hỏi bằng "Do you...?" thì phải đáp "Yes, I do." hoặc "No, I don’t."',
+        },
       },
     ],
     phonics: [
@@ -547,7 +1339,7 @@ export const UNITS_DATA: UnitMeta[] = [
         letters: 'se',
         ipa: '/z/',
         exampleWord: 'Vietnamese',
-        wordIpa: '/ˌvjetnəˈmiːz/',
+        wordIpa: '/ˌviːetnəˈmiːz/',
         sentence: 'When do you have Vietnamese?',
         noteVi: 'Tổ hợp "se" ở cuối từ Vietnamese đọc thành âm hữu thanh /z/.',
         sgkPage: 54,
@@ -573,8 +1365,8 @@ export const UNITS_DATA: UnitMeta[] = [
     skyTint: '#F3E8FF',
     summaryVi: 'Môn học yêu thích, nghề nghiệp mơ ước, sở thích và câu hỏi lý do Why / Because.',
     vocabulary: [
-      { word: 'IT', ipa: '/ˌaɪ ˈtiː/', meaningVi: 'tin học', example: 'My favourite subject is IT.', category: 'Subject' },
-      { word: 'PE', ipa: '/ˌpiː ˈiː/', meaningVi: 'thể dục', example: 'I like PE.', category: 'Subject' },
+      { word: 'IT', ipa: '/aɪ ˈtiː/', meaningVi: 'tin học (information technology)', example: 'My favourite subject is IT.', category: 'Subject' },
+      { word: 'PE', ipa: '/ˌpiː ˈiː/', meaningVi: 'thể dục (physical education)', example: 'I like PE.', category: 'Subject' },
       { word: 'English teacher', ipa: '/ˈɪŋɡlɪʃ ˈtiːtʃə/', meaningVi: 'giáo viên tiếng Anh', example: 'I want to be an English teacher.', category: 'Job' },
       { word: 'maths teacher', ipa: '/mæθs ˈtiːtʃə/', meaningVi: 'giáo viên Toán', example: 'I want to be a maths teacher.', category: 'Job' },
       { word: 'IT teacher', ipa: '/ˌaɪ ˈtiː ˈtiːtʃə/', meaningVi: 'giáo viên Tin học', example: 'He wants to be an IT teacher.', category: 'Job' },
@@ -594,26 +1386,117 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi môn học yêu thích',
         formula: "What's your favourite subject? – It's + [môn học].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "What's your favourite subject?" },
+          { role: 'answer', label: 'Đáp (Cách 1)', text: "It's + [môn học]." },
+          { role: 'answer', label: 'Đáp (Cách 2)', text: 'My favourite subject is + [môn học].' },
+        ],
         usageVi: 'Dùng "is" (What\'s) vì "favourite subject" ở dạng số ít.',
+        usagePoints: [
+          '"favourite subject" là 1 môn (số ít) nên dùng "What’s" (= What is).',
+          'Các môn viết tắt phải viết hoa cả 2 chữ cái: IT (Tin học), PE (Thể dục).',
+        ],
         exampleEn: "What's your favourite subject? – It's English.",
         exampleVi: 'Môn học yêu thích của bạn là gì? – Đó là tiếng Anh.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "What's your favourite subject?",
+            questionVi: 'Môn học yêu thích của bạn là gì?',
+            answerEn: "It's English.",
+            answerVi: 'Đó là môn Tiếng Anh.',
+            speakText: "What's your favourite subject? It's English.",
+          },
+          {
+            kind: 'qa',
+            questionEn: "What's your favourite subject?",
+            questionVi: 'Môn học yêu thích của bạn là gì?',
+            answerEn: "It's IT.",
+            answerVi: 'Đó là môn Tin học.',
+            speakText: "What's your favourite subject? It's IT.",
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "What are your favourite subject?" (sai động từ to be).',
+        mistakeDetail: {
+          wrongEn: 'What are your favourite subject?',
+          rightEn: "What's your favourite subject?",
+          noteVi: '"subject" không có "-s" (số ít) nên phải đi với "is" (What’s).',
+        },
       },
       {
         title: 'Hỏi lý do và nghề nghiệp mơ ước',
         formula: 'Why do you like + [môn học]? – Because I want to be a/an + [nghề nghiệp].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi lý do', text: 'Why do you like + [môn học]?' },
+          { role: 'answer', label: 'Đáp (nghề)', text: 'Because I want to be a / an + [nghề nghiệp].' },
+        ],
         usageVi: 'Dùng "an" trước "English teacher" / "IT teacher" (bắt đầu bằng nguyên âm).',
+        usagePoints: [
+          'Hỏi bằng "Why" (Tại sao) → trả lời bắt đầu bằng "Because" (Bởi vì).',
+          'Muốn làm nghề gì luôn dùng cụm "want to be a / an + [nghề]".',
+          'Dùng "an" trước an English teacher, an IT teacher; dùng "a" trước a painter, a maths teacher, a singer.',
+        ],
         exampleEn: 'Why do you like English? – Because I want to be an English teacher.',
         exampleVi: 'Tại sao bạn thích tiếng Anh? – Bởi vì mình muốn làm giáo viên tiếng Anh.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Why do you like English?',
+            questionVi: 'Tại sao bạn thích môn Tiếng Anh?',
+            answerEn: 'Because I want to be an English teacher.',
+            answerVi: 'Bởi vì mình muốn trở thành giáo viên Tiếng Anh.',
+            speakText: 'Why do you like English? Because I want to be an English teacher.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Why do you like art?',
+            questionVi: 'Tại sao bạn thích môn Mỹ thuật?',
+            answerEn: 'Because I want to be a painter.',
+            answerVi: 'Bởi vì mình muốn trở thành họa sĩ.',
+            speakText: 'Why do you like art? Because I want to be a painter.',
+          },
+        ],
         commonMistakeVi: 'Quên "to be" sau "want" (sai: want an English teacher).',
+        mistakeDetail: {
+          wrongEn: 'Because I want a English teacher.',
+          rightEn: 'Because I want to be an English teacher.',
+          noteVi: 'Nhớ đủ cụm "want to be" và dùng "an" trước "English teacher / IT teacher".',
+        },
       },
       {
         title: 'Nói về điểm mạnh / điểm yếu (good at)',
         formula: 'I am (not) good at + [môn học / V-ing].',
+        formulaLines: [
+          { role: 'yes', label: 'Giỏi về', text: 'I am good at + [môn học / V-ing].' },
+          { role: 'no', label: 'Không giỏi', text: 'I am not good at + [môn học / V-ing].' },
+        ],
         usageVi: 'Cụm "be good at" dùng để diễn tả giỏi (hoặc không giỏi) một môn học/kỹ năng.',
+        usagePoints: [
+          'Cụm cố định là "good at" (giỏi về), luôn đi với giới từ "at".',
+          'Sau "good at" là tên môn học (art, maths) hoặc động từ thêm "-ing" (drawing, singing).',
+        ],
         exampleEn: 'I am good at art, but I am not good at music.',
         exampleVi: 'Mình giỏi môn Mỹ thuật, nhưng mình không giỏi môn Âm nhạc.',
+        examples: [
+          {
+            kind: 'sentence',
+            sentenceEn: 'I am good at art, but I am not good at music.',
+            sentenceVi: 'Mình giỏi môn Mỹ thuật, nhưng mình không giỏi môn Âm nhạc.',
+            speakText: 'I am good at art, but I am not good at music.',
+          },
+          {
+            kind: 'sentence',
+            sentenceEn: 'She is good at drawing.',
+            sentenceVi: 'Cô ấy giỏi vẽ tranh.',
+            speakText: 'She is good at drawing.',
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm giới từ "in" thay vì "at" sau "good".',
+        mistakeDetail: {
+          wrongEn: 'I am good in maths.',
+          rightEn: 'I am good at maths.',
+          noteVi: 'Cụm đúng luôn là "good at" (không dùng "good in").',
+        },
       },
     ],
     phonics: [
@@ -663,18 +1546,81 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi xác nhận tháng của ngày hội thể thao',
         formula: "Is your sports day in + [tháng]? – Yes, it is. / No, it isn't. It's in + [tháng].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Is your sports day in + [tháng]?' },
+          { role: 'yes', label: 'Đáp (Đúng)', text: 'Yes, it is.' },
+          { role: 'no', label: 'Đáp (Sai)', text: "No, it isn't. It's in + [tháng đúng]." },
+        ],
         usageVi: 'Câu hỏi Yes/No đảo "Is" lên đầu câu.',
-        exampleEn: "Is your sports day in June? – No, it isn't. It's in April.",
-        exampleVi: 'Ngày hội thể thao của bạn vào tháng Sáu phải không? – Không phải. Nó vào tháng Tư.',
+        usagePoints: [
+          'Đảo "Is" lên đầu câu để hỏi xác nhận có phải tháng đó không.',
+          'Nếu trả lời "No, it isn’t.", thường nói thêm tháng đúng ngay sau bằng "It’s in + [tháng]."',
+        ],
+        exampleEn: "Is your sports day in September? – No, it isn't. It's in October.",
+        exampleVi: 'Ngày hội thể thao của bạn vào tháng Chín phải không? – Không phải. Nó vào tháng Mười.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Is your sports day in September?',
+            questionVi: 'Ngày hội thể thao của bạn vào tháng Chín phải không?',
+            answerEn: "No, it isn't. It's in October.",
+            answerVi: 'Không phải. Nó vào tháng Mười.',
+            speakText: "Is your sports day in September? No, it isn't. It's in October.",
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Is your sports day in June?',
+            questionVi: 'Ngày hội thể thao của bạn vào tháng Sáu phải không?',
+            answerEn: 'Yes, it is.',
+            answerVi: 'Đúng rồi.',
+            speakText: 'Is your sports day in June? Yes, it is.',
+          },
+        ],
         commonMistakeVi: 'Quên "in" trước tên tháng.',
+        mistakeDetail: {
+          wrongEn: 'Is your sports day September?',
+          rightEn: 'Is your sports day in September?',
+          noteVi: 'Trước tên tháng luôn phải có giới từ "in".',
+        },
       },
       {
         title: 'Hỏi khi nào diễn ra ngày hội thể thao',
         formula: "When's your sports day? – It's in + [tháng].",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: "When's your sports day?" },
+          { role: 'answer', label: 'Đáp', text: "It's in + [tháng]." },
+        ],
         usageVi: 'Tương tự mẫu câu hỏi sinh nhật.',
+        usagePoints: [
+          'Dùng "When’s" (= When is) để hỏi thời điểm diễn ra ngày hội thể thao.',
+          'Nhớ viết hoa chữ cái đầu tất cả các tháng (May, June, July, August, September, October, November, December).',
+        ],
         exampleEn: "When's your sports day? – It's in August.",
         exampleVi: 'Ngày hội thể thao của bạn khi nào? – Vào tháng Tám.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: "When's your sports day?",
+            questionVi: 'Ngày hội thể thao của bạn khi nào?',
+            answerEn: "It's in August.",
+            answerVi: 'Nó vào tháng Tám.',
+            speakText: "When's your sports day? It's in August.",
+          },
+          {
+            kind: 'qa',
+            questionEn: "When's your sports day?",
+            questionVi: 'Ngày hội thể thao của bạn khi nào?',
+            answerEn: "It's in November.",
+            answerVi: 'Nó vào tháng Mười Một.',
+            speakText: "When's your sports day? It's in November.",
+          },
+        ],
         commonMistakeVi: 'Không viết hoa tên các tháng trong tiếng Anh.',
+        mistakeDetail: {
+          wrongEn: "It's on november.",
+          rightEn: "It's in November.",
+          noteVi: 'Dùng giới từ "in" và viết hoa chữ cái đầu tên tháng.',
+        },
       },
     ],
     phonics: [
@@ -718,6 +1664,7 @@ export const UNITS_DATA: UnitMeta[] = [
       { word: 'Sydney', ipa: '/ˈsɪdni/', meaningVi: 'Xít-ni', example: 'They were in Sydney.', category: 'City' },
       { word: 'Tokyo', ipa: '/ˈtəʊkiəʊ/', meaningVi: 'Tô-ky-ô', example: 'I was in Tokyo.', category: 'City' },
       { word: 'yesterday', ipa: '/ˈjestədeɪ/', meaningVi: 'hôm qua', example: 'We were at the zoo yesterday.', category: 'Time' },
+      { word: 'last', ipa: '/lɑːst/', meaningVi: 'trước, lần trước', example: 'Were you on the beach last weekend?', category: 'Time' },
       { word: 'last weekend', ipa: '/lɑːst ˌwiːkˈend/', meaningVi: 'cuối tuần trước', example: 'She was at the campsite last weekend.', category: 'Time' },
       { word: 'last month', ipa: '/lɑːst mʌnθ/', meaningVi: 'tháng trước', example: 'Were you in London last month?', category: 'Time' },
       { word: 'last summer', ipa: '/lɑːst ˈsʌmə/', meaningVi: 'mùa hè năm ngoái', example: 'Where were you last summer?', category: 'Time' },
@@ -733,18 +1680,125 @@ export const UNITS_DATA: UnitMeta[] = [
       {
         title: 'Hỏi bạn đã ở đâu trong quá khứ',
         formula: 'Were you + [at/on/in + địa điểm] + [last weekend / yesterday]? – Yes, I was. / No, I wasn’t.',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Were you + [at / on / in + địa điểm] + last weekend?' },
+          { role: 'yes', label: 'Đáp (Có)', text: 'Yes, I was.' },
+          { role: 'no', label: 'Đáp (Không)', text: "No, I wasn't." },
+        ],
         usageVi: 'I / He / She / It đi với "was"; You / We / They đi với "were".',
+        usagePoints: [
+          'Quá khứ số ít (I / he / she / it) → dùng "was / wasn’t".',
+          'Quá khứ số nhiều (you / we / they) → dùng "were / weren’t".',
+          'Dấu hiệu thì quá khứ: yesterday (hôm qua), last weekend / last month / last summer.',
+        ],
         exampleEn: "Were you in the mountains last month? – No, I wasn't. I was on the beach.",
         exampleVi: 'Tháng trước bạn ở vùng núi phải không? – Không, mình đã ở bãi biển.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Were you at the campsite last weekend?',
+            questionVi: 'Cuối tuần trước bạn đã ở khu cắm trại phải không?',
+            answerEn: 'Yes, I was.',
+            answerVi: 'Đúng rồi, mình đã ở đó.',
+            speakText: 'Were you at the campsite last weekend? Yes, I was.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Were you in the mountains last month?',
+            questionVi: 'Tháng trước bạn đã ở vùng núi phải không?',
+            answerEn: "No, I wasn't. I was on the beach.",
+            answerVi: 'Không phải. Mình đã ở trên bãi biển.',
+            speakText: "Were you in the mountains last month? No, I wasn't. I was on the beach.",
+          },
+        ],
         commonMistakeVi: 'Dùng nhầm "was" với "you/we/they" hoặc sai giới từ (on the beach, at the campsite, in the countryside).',
+        mistakeDetail: {
+          wrongEn: 'Was you on the beach? – Yes, I were.',
+          rightEn: 'Were you on the beach? – Yes, I was.',
+          noteVi: '"you" đi với "were", còn "I" đi với "was".',
+        },
       },
       {
         title: 'Hỏi nơi ở kỳ nghỉ hè trước',
         formula: 'Where were you last summer? – I was + [in/on/at + địa điểm].',
+        formulaLines: [
+          { role: 'question', label: 'Hỏi', text: 'Where were you last summer?' },
+          { role: 'answer', label: 'Đáp', text: 'I was + [in / on / at + địa điểm].' },
+        ],
         usageVi: 'Dùng "Where were you...?" để hỏi địa điểm đã đi trong quá khứ.',
+        usagePoints: [
+          'Vì "last summer" (mùa hè năm ngoái) là quá khứ, phải dùng "were" và "was".',
+          'Nếu nói về gia đình/nhóm mình (We), dùng "We were + [địa điểm]."',
+        ],
         exampleEn: 'Where were you last summer? – I was in the countryside.',
         exampleVi: 'Hè năm ngoái bạn đã ở đâu? – Mình đã ở vùng nông thôn.',
+        examples: [
+          {
+            kind: 'qa',
+            questionEn: 'Where were you last summer?',
+            questionVi: 'Mùa hè năm ngoái bạn đã ở đâu?',
+            answerEn: 'I was in the countryside.',
+            answerVi: 'Mình đã ở vùng nông thôn.',
+            speakText: 'Where were you last summer? I was in the countryside.',
+          },
+          {
+            kind: 'qa',
+            questionEn: 'Where were you last summer?',
+            questionVi: 'Mùa hè năm ngoái bạn đã ở đâu?',
+            answerEn: 'I was in Tokyo.',
+            answerVi: 'Mình đã ở Tô-ky-ô.',
+            speakText: 'Where were you last summer? I was in Tokyo.',
+          },
+        ],
         commonMistakeVi: 'Dùng hiện tại "are/am" khi có dấu hiệu quá khứ "last summer / yesterday".',
+        mistakeDetail: {
+          wrongEn: 'Where are you last summer? – I am in London.',
+          rightEn: 'Where were you last summer? – I was in London.',
+          noteVi: 'Thấy "last summer / last weekend / yesterday" phải đổi sang quá khứ "was / were".',
+        },
+      },
+      {
+        title: 'Giới từ chỉ nơi chốn: at / on / in (+ địa điểm)',
+        formula: 'on the beach · at the campsite / zoo / school · in the countryside / city / London / Bangkok / Sydney / Tokyo',
+        formulaLines: [
+          { role: 'question', label: 'ON + bãi biển', text: 'on the beach' },
+          { role: 'yes', label: 'AT + địa điểm cụ thể', text: 'at the campsite · at the zoo · at school' },
+          { role: 'answer', label: 'IN + vùng / thành phố', text: 'in the countryside · in the city · in London / Bangkok / Sydney / Tokyo' },
+        ],
+        usageVi: 'Theo Book map Unit 10, mỗi địa điểm đi với một giới từ cố định (at, on, in).',
+        usagePoints: [
+          'Bãi biển (beach) luôn đi với "on" (trên bãi biển).',
+          'Khu cắm trại (campsite), sở thú (zoo), trường học (school) đi với "at".',
+          'Nông thôn (countryside), thành phố, tên thủ đô (London, Tokyo, Bangkok, Sydney) đi với "in".',
+        ],
+        exampleEn: 'I was on the beach, Minh was at the campsite, and Mai was in London.',
+        exampleVi: 'Mình ở trên bãi biển, Minh ở khu cắm trại, còn Mai ở Luân Đôn.',
+        examples: [
+          {
+            kind: 'sentence',
+            sentenceEn: 'I was on the beach yesterday.',
+            sentenceVi: 'Hôm qua mình đã ở trên bãi biển.',
+            speakText: 'I was on the beach yesterday.',
+          },
+          {
+            kind: 'sentence',
+            sentenceEn: 'Minh was at the campsite last weekend.',
+            sentenceVi: 'Cuối tuần trước Minh đã ở khu cắm trại.',
+            speakText: 'Minh was at the campsite last weekend.',
+          },
+          {
+            kind: 'sentence',
+            sentenceEn: 'Mai was in London last summer.',
+            sentenceVi: 'Mùa hè năm ngoái Mai đã ở Luân Đôn.',
+            speakText: 'Mai was in London last summer.',
+          },
+        ],
+        commonMistakeVi: 'Dùng sai "in the beach" (đúng là "on the beach") hoặc "in the campsite" (đúng là "at the campsite").',
+        mistakeDetail: {
+          wrongEn: 'in the beach / in the campsite',
+          rightEn: 'on the beach / at the campsite',
+          noteVi: 'Học thuộc 3 cụm vàng rất hay thi: on the beach · at the campsite · in the countryside.',
+        },
       },
     ],
     phonics: [
@@ -769,3 +1823,149 @@ export const UNITS_DATA: UnitMeta[] = [
     ],
   },
 ];
+
+// Starter (Book map p. 4 · SGK Trang 7–9): Khởi động đầu năm lớp 4
+export const STARTER_UNIT_DATA: UnitMeta = {
+  id: 'starter',
+  number: 0,
+  title: 'Starter (Trang 7–9 SGK)',
+  islandName: 'Starter Bay',
+  islandThemeVi: 'Vịnh Khởi Động',
+  accentColor: '#0284C7',
+  skyTint: '#E0F2FE',
+  summaryVi: 'Chào hỏi & giới thiệu bản thân, hoạt động trong lớp học và hoạt động ngoài trời (Book map trang 4).',
+  vocabulary: [
+    { word: 'activity', ipa: '/ækˈtɪvəti/', meaningVi: 'hoạt động', example: 'We enjoy classroom and outdoor activities.', category: 'Activity' },
+    { word: 'outdoor', ipa: '/ˈaʊtdɔː/', meaningVi: 'ngoài trời', example: 'Swimming is a fun outdoor activity.', category: 'Adjective' },
+    { word: 'jump', ipa: '/dʒʌmp/', meaningVi: 'nhảy', example: 'He can jump high.', category: 'Ability' },
+    { word: 'kick', ipa: '/kɪk/', meaningVi: 'đá (bóng)', example: 'He can kick the ball hard.', category: 'Ability' },
+    { word: 'cycle', ipa: '/ˈsaɪkl/', meaningVi: 'đạp xe', example: 'She can cycle fast.', category: 'Ability' },
+    { word: 'hobby', ipa: '/ˈhɒbi/', meaningVi: 'sở thích', example: 'His hobby is swimming.', category: 'Activity' },
+    { word: 'come in', ipa: '/kʌm ɪn/', meaningVi: 'mời vào', example: 'May I come in? – Yes, come in!', category: 'Activity' },
+    { word: 'sit down', ipa: '/sɪt daʊn/', meaningVi: 'ngồi xuống', example: 'Please sit down.', category: 'Activity' },
+    { word: 'stand up', ipa: '/stænd ʌp/', meaningVi: 'đứng lên', example: 'Stand up and say hello!', category: 'Activity' },
+    { word: 'open your books', ipa: '/ˈəʊpən jɔː bʊks/', meaningVi: 'mở sách ra', example: 'Open your books to page seven.', category: 'Activity' },
+    { word: 'read aloud', ipa: '/riːd əˈlaʊd/', meaningVi: 'đọc to thành tiếng', example: 'Listen and read aloud.', category: 'Activity' },
+    { word: 'say goodbye', ipa: '/seɪ ˌɡʊdˈbaɪ/', meaningVi: 'chào tạm biệt', example: 'Let’s say goodbye to our teacher.', category: 'Activity' },
+  ],
+  grammar: [
+    {
+      title: 'Chào hỏi & giới thiệu bản thân / bạn bè (Greeting & Self-introducing)',
+      formula: "Hello / Hi! Nice to see you again. · How are you? – I'm fine, thank you. · This is + [tên].",
+      formulaLines: [
+        { role: 'statement', label: 'Chào gặp lại', text: 'Hello / Hi! Nice to see you again.' },
+        { role: 'question', label: 'Hỏi thăm', text: 'How are you?' },
+        { role: 'answer', label: 'Trả lời', text: "I'm fine, thank you." },
+        { role: 'statement', label: 'Giới thiệu bạn', text: 'This is my friend, [tên].' },
+      ],
+      usageVi: 'Dùng khi gặp lại thầy cô, bạn bè đầu năm học mới và giới thiệu tên của bản thân hoặc người bên cạnh.',
+      usagePoints: [
+        'Dùng "Nice to see you again." khi gặp lại người quen sau kỳ nghỉ.',
+        'Dùng "This is + [tên]." để giới thiệu một người đứng gần mình.',
+      ],
+      exampleEn: "Hello! Nice to see you again. How are you? – I'm fine, thank you. This is my friend, Minh.",
+      exampleVi: 'Xin chào! Rất vui được gặp lại bạn. Bạn khỏe không? – Mình khỏe, cảm ơn bạn. Đây là bạn của mình, Minh.',
+      examples: [
+        {
+          kind: 'qa',
+          questionEn: 'Hello! How are you?',
+          questionVi: 'Xin chào! Bạn có khỏe không?',
+          answerEn: "I'm fine, thank you.",
+          answerVi: 'Mình khỏe, cảm ơn bạn.',
+          speakText: "Hello! How are you? I'm fine, thank you.",
+        },
+        {
+          kind: 'sentence',
+          sentenceEn: 'This is my friend, Minh.',
+          sentenceVi: 'Đây là bạn của mình, Minh.',
+          speakText: 'This is my friend, Minh.',
+        },
+      ],
+      commonMistakeVi: 'Quên động từ to be "is" trong mẫu câu giới thiệu "This is..." hoặc quên "are" trong "How are you?".',
+      mistakeDetail: {
+        wrongEn: 'How you? / This my friend, Minh.',
+        rightEn: 'How are you? / This is my friend, Minh.',
+        noteVi: 'Không được bỏ quên động từ to be "are" và "is".',
+      },
+    },
+    {
+      title: 'Hiệu lệnh & hoạt động trong lớp học (Classroom activities)',
+      formula: 'Come in! · Sit down! · Open your books! · Read aloud! · Stand up! · Say goodbye!',
+      formulaLines: [
+        { role: 'statement', label: 'Vào lớp', text: 'Come in! (Mời vào!) · Sit down! (Ngồi xuống!)' },
+        { role: 'statement', label: 'Trong giờ học', text: 'Open your books! (Mở sách!) · Read aloud! (Đọc to!)' },
+        { role: 'statement', label: 'Cuối giờ học', text: 'Stand up! (Đứng lên!) · Say goodbye! (Chào tạm biệt!)' },
+      ],
+      usageVi: 'Câu mệnh lệnh trong lớp học bắt đầu bằng động từ nguyên mẫu (không có chủ ngữ đứng trước).',
+      usagePoints: [
+        'Câu hiệu lệnh bắt đầu ngay bằng động từ gốc (Come, Sit, Open, Read, Stand, Say).',
+        'Có thể thêm "please" ở đầu hoặc cuối câu để nói lịch sự hơn.',
+      ],
+      exampleEn: 'Sit down, open your books and read aloud, please.',
+      exampleVi: 'Các em hãy ngồi xuống, mở sách ra và đọc to nhé.',
+      examples: [
+        {
+          kind: 'sentence',
+          sentenceEn: 'Sit down and open your books, please.',
+          sentenceVi: 'Các em hãy ngồi xuống và mở sách ra nhé.',
+          speakText: 'Sit down and open your books, please.',
+        },
+        {
+          kind: 'sentence',
+          sentenceEn: 'Listen and read aloud!',
+          sentenceVi: 'Hãy lắng nghe và đọc to thành tiếng!',
+          speakText: 'Listen and read aloud!',
+        },
+      ],
+      commonMistakeVi: 'Thêm "to" hoặc "-ing" vào động từ mệnh lệnh (sai: Sitting down!).',
+      mistakeDetail: {
+        wrongEn: 'Sitting down! / To open your books!',
+        rightEn: 'Sit down! / Open your books!',
+        noteVi: 'Câu mệnh lệnh luôn bắt đầu trực tiếp bằng động từ nguyên mẫu.',
+      },
+    },
+    {
+      title: 'Nói về hoạt động ngoài trời & sở thích (Outdoor activities)',
+      formula: "What are they doing? – They're + [V-ing]. · What's his/her hobby? – His/Her hobby is + [V-ing].",
+      formulaLines: [
+        { role: 'question', label: 'Hỏi đang làm gì', text: 'What are they doing?' },
+        { role: 'answer', label: 'Đáp đang làm', text: "They're + [V-ing] (swimming / jumping / cycling...)." },
+        { role: 'question', label: 'Hỏi sở thích', text: "What's his / her hobby?" },
+        { role: 'answer', label: 'Đáp sở thích', text: 'His / Her hobby is + [V-ing].' },
+      ],
+      usageVi: 'Dùng thì Hiện tại tiếp diễn (am/is/are + V-ing) để tả hành động đang diễn ra ngoài trời (swimming, jumping, cycling).',
+      usagePoints: [
+        'Tả hành động ĐANG diễn ra: am / is / are + V-ing (They’re swimming = Họ đang bơi).',
+        'Nói về SỞ THÍCH: hobby is + V-ing (His hobby is cycling = Sở thích của cậu ấy là đạp xe).',
+      ],
+      exampleEn: "What are they doing? – They're swimming. His hobby is swimming.",
+      exampleVi: 'Họ đang làm gì vậy? – Họ đang bơi. Sở thích của cậu ấy là bơi lội.',
+      examples: [
+        {
+          kind: 'qa',
+          questionEn: 'What are they doing?',
+          questionVi: 'Họ đang làm gì vậy?',
+          answerEn: "They're swimming.",
+          answerVi: 'Họ đang bơi.',
+          speakText: "What are they doing? They're swimming.",
+        },
+        {
+          kind: 'qa',
+          questionEn: "What's his hobby?",
+          questionVi: 'Sở thích của cậu ấy là gì?',
+          answerEn: 'His hobby is cycling.',
+          answerVi: 'Sở thích của cậu ấy là đạp xe.',
+          speakText: "What's his hobby? His hobby is cycling.",
+        },
+      ],
+      commonMistakeVi: 'Nhầm giữa động từ nguyên mẫu (jump = nhảy) và dạng V-ing đang diễn ra (jumping = đang nhảy).',
+      mistakeDetail: {
+        wrongEn: "They're swim. / jump = đang nhảy",
+        rightEn: "They're swimming. / jump = nhảy, jumping = đang nhảy",
+        noteVi: 'Sau "am / is / are" để tả hành động đang diễn ra phải thêm "-ing" vào động từ.',
+      },
+    },
+  ],
+  phonics: [],
+};
+
