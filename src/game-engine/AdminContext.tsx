@@ -202,7 +202,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const loadStudentAndVerifyDevice = useCallback(
     async (emailLower: string, options?: { forceTakeover?: boolean }) => {
       setStudentLoadError(null);
-      try {
+
+      const attemptLoad = async () => {
         const myRec = await fetchMyStudentRecord(emailLower);
         if (!myRec) {
           setCurrentStudent(null);
@@ -222,11 +223,69 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDeviceBlocked(false);
           setSessionBlocked(false);
         }
-      } catch (err) {
-        console.warn('Could not load/verify student record (network/transient):', err);
-        setStudentLoadError(
-          'Không thể kết nối máy chủ để xác thực tài khoản lớp học. Vui lòng kiểm tra Wi-Fi / 4G rồi bấm "Thử kết nối lại".'
-        );
+      };
+
+      try {
+        // Ensure Firebase Auth ID token is ready before first Firestore security-rule evaluation
+        if (auth.currentUser) {
+          await auth.currentUser.getIdToken().catch(() => {});
+        }
+        await attemptLoad();
+      } catch (firstErr) {
+        // Automatic 1-time recovery for transient network hiccups or post-popup token propagation races
+        try {
+          if (auth.currentUser) {
+            await auth.currentUser.getIdToken(true).catch(() => {});
+          }
+          await new Promise((resolve) => window.setTimeout(resolve, 650));
+          await attemptLoad();
+          return;
+        } catch (err) {
+          console.warn('Could not load/verify student record after retry:', firstErr, err);
+
+          let rawMsg = err instanceof Error ? err.message : String(err || '');
+          let opLabel = '';
+          let pathLabel = '';
+          try {
+            const parsed = JSON.parse(rawMsg) as {
+              error?: string;
+              operationType?: string;
+              path?: string;
+            };
+            if (parsed && typeof parsed.error === 'string') {
+              rawMsg = parsed.error;
+              opLabel = parsed.operationType ? String(parsed.operationType).toUpperCase() : '';
+              pathLabel = parsed.path ? String(parsed.path) : '';
+            }
+          } catch {
+            // Keep rawMsg as-is
+          }
+
+          const lower = rawMsg.toLowerCase();
+          const diagSuffix = [opLabel, pathLabel].filter(Boolean).join(' ');
+
+          if (lower.includes('resource-exhausted') || lower.includes('quota exceeded')) {
+            setStudentLoadError(
+              'Hệ thống tạm chạm hạn mức truy cập miễn phí trong ngày của máy chủ Cloud. Hạn mức sẽ tự động mở lại vào ngày hôm sau hoặc sau khi Admin nâng cấp gói Firebase. [Mã: QUOTA_EXCEEDED]'
+            );
+          } else if (
+            lower.includes('permission-denied') ||
+            lower.includes('missing or insufficient permissions')
+          ) {
+            setStudentLoadError(
+              `Máy chủ từ chối quyền xác thực hồ sơ học sinh. Vui lòng bấm "Thử kết nối lại" hoặc gửi ảnh này cho Admin Đội Chiến binh kiểm tra tài khoản. [Mã: PERMISSION_DENIED${diagSuffix ? ` · ${diagSuffix}` : ''}]`
+            );
+          } else if (lower.includes('offline') || lower.includes('unavailable')) {
+            setStudentLoadError(
+              `Không thể kết nối máy chủ để xác thực tài khoản lớp học. Vui lòng kiểm tra Wi-Fi / 4G (hoặc tắt VPN / trình chặn quảng cáo) rồi bấm "Thử kết nối lại". [Mã: OFFLINE_UNAVAILABLE${diagSuffix ? ` · ${diagSuffix}` : ''}]`
+            );
+          } else {
+            const shortCode = rawMsg.slice(0, 90).replace(/\s+/g, ' ').trim() || 'UNKNOWN';
+            setStudentLoadError(
+              `Chưa thể xác thực tài khoản lớp học lúc này. Vui lòng bấm "Thử kết nối lại" hoặc báo Admin Đội Chiến binh. [Mã: ${shortCode}${diagSuffix ? ` · ${diagSuffix}` : ''}]`
+            );
+          }
+        }
       }
     },
     []

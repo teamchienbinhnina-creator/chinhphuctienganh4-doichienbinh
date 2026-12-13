@@ -905,11 +905,13 @@ export async function verifyAndBindStudentDevice(
   }
 
   // Case 2: New device within limit -> bind device + claim active session in 1 atomic write
+  const safeLabel = trunc(currentLabel || 'Thiết bị học tập', 80) || 'Thiết bị học tập';
+  const safeNow = Math.floor(now);
   const newDevice: StudentDevice = {
     deviceId: currentDeviceId,
-    label: currentLabel,
-    firstSeenAtMs: now,
-    lastSeenAtMs: now,
+    label: safeLabel,
+    firstSeenAtMs: safeNow,
+    lastSeenAtMs: safeNow,
   };
   const nextDevices = [...student.devices, newDevice];
   const path = `students/${student.studentKey}`;
@@ -919,7 +921,7 @@ export async function verifyAndBindStudentDevice(
       devices: nextDevices,
       activeSessionId: sessionId,
       activeDeviceId: currentDeviceId,
-      activeDeviceLabel: currentLabel,
+      activeDeviceLabel: safeLabel,
       activeSessionAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -934,10 +936,10 @@ export async function verifyAndBindStudentDevice(
         devices: nextDevices,
         activeSessionId: sessionId,
         activeDeviceId: currentDeviceId,
-        activeDeviceLabel: currentLabel,
-        activeSessionAtMs: now,
-        lastLoginAtMs: now,
-        updatedAtMs: now,
+        activeDeviceLabel: safeLabel,
+        activeSessionAtMs: safeNow,
+        lastLoginAtMs: safeNow,
+        updatedAtMs: safeNow,
       },
       currentDeviceId,
     };

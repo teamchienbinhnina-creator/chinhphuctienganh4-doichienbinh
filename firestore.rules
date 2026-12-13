@@ -41,7 +41,7 @@ service cloud.firestore {
 
     function isStudentActiveAndUnexpired(stu) {
       return stu.status == 'ACTIVE' &&
-        (!('expiresAt' in stu) || stu.expiresAt > request.time);
+        (!('expiresAt' in stu) || stu.expiresAt == null || stu.expiresAt > request.time);
     }
 
     function isApprovedStudent() {
@@ -396,13 +396,13 @@ service cloud.firestore {
         data.note is string && data.note.size() <= 400 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
-        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp) &&
-        (!('expiresAt' in data) || data.expiresAt is timestamp) &&
-        (!('approvalEmailSentAt' in data) || data.approvalEmailSentAt is timestamp) &&
+        (!('lastLoginAt' in data) || data.lastLoginAt == null || data.lastLoginAt is timestamp) &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp) &&
+        (!('approvalEmailSentAt' in data) || data.approvalEmailSentAt == null || data.approvalEmailSentAt is timestamp) &&
         isValidOptionalId(data, 'activeSessionId', 64) &&
         isValidOptionalId(data, 'activeDeviceId', 64) &&
         isOptionalString(data, 'activeDeviceLabel', 80) &&
-        (!('activeSessionAt' in data) || data.activeSessionAt is timestamp);
+        (!('activeSessionAt' in data) || data.activeSessionAt == null || data.activeSessionAt is timestamp);
     }
 
     // ==================== COLLECTION RULES ====================

@@ -1,14 +1,35 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'teamchienbinh.nina@gmail.com';
 
 const app = initializeApp(firebaseConfig);
 
-// Pass firestoreDatabaseId explicitly per Firebase Enterprise provisioning config
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Pass firestoreDatabaseId explicitly per Firebase Enterprise provisioning config,
+// and enable auto-detect long-polling so students on restricted Wi-Fi/4G/Netlify never hit "client is offline".
+function createFirestoreInstance(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

@@ -1037,54 +1037,84 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
           )}
 
           {/* 8. NETWORK_ERROR */}
-          {effectiveState === 'NETWORK_ERROR' && (
-            <>
-              <div>
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
-                  <WifiOff className="w-4 h-4 shrink-0 text-amber-700" />
-                  <span>Kết nối mạng không ổn định</span>
-                </div>
-                <h2 className="mt-2 font-display font-extrabold text-2xl sm:text-[26px] text-slate-900 leading-tight text-balance">
-                  Chưa kết nối được tới máy chủ lớp học
-                </h2>
-                <p className="mt-2.5 text-sm sm:text-[15px] font-medium text-slate-600 leading-relaxed">
-                  {studentLoadError ||
-                    'Kết nối Wi-Fi hoặc 4G đang tạm gián đoạn nên hệ thống chưa thể xác thực hồ sơ học sinh. Vui lòng kiểm tra mạng rồi thử lại.'}
-                </p>
-              </div>
+          {effectiveState === 'NETWORK_ERROR' && (() => {
+            const rawErr =
+              studentLoadError ||
+              'Kết nối Wi-Fi hoặc 4G đang tạm gián đoạn nên hệ thống chưa thể xác thực hồ sơ học sinh. Vui lòng kiểm tra mạng rồi thử lại.';
+            const codeMatch = rawErr.match(/\[Mã:\s*([^\]]+)\]\s*$/);
+            const diagCode = codeMatch ? codeMatch[1].trim() : '';
+            const cleanMessage = codeMatch ? rawErr.replace(codeMatch[0], '').trim() : rawErr;
+            const isQuotaErr = diagCode.includes('QUOTA_EXCEEDED');
+            const isPermissionErr = diagCode.includes('PERMISSION_DENIED');
 
-              <div className="mt-6 border-y border-slate-200/80 py-4 space-y-1.5">
-                <div className="text-xs font-semibold text-slate-500">Tài khoản đang đăng nhập</div>
-                <div className="text-sm font-bold text-slate-900 truncate">
-                  {user?.email || '—'}
-                </div>
-                <p className="text-xs font-medium text-slate-500">
-                  Tài khoản và tiến độ học tập của em không bị mất — chỉ cần mạng ổn định là vào
-                  lớp bình thường.
-                </p>
-              </div>
+            const badgeText = isQuotaErr
+              ? 'Tạm chạm hạn mức máy chủ trong ngày'
+              : isPermissionErr
+              ? 'Chưa xác thực được quyền truy cập hồ sơ'
+              : 'Kết nối mạng không ổn định';
 
-              <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <button
-                  type="button"
-                  disabled={rechecking}
-                  onClick={() => void handleRecheck()}
-                  className="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm sm:text-[15px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors whitespace-nowrap disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-4 h-4 shrink-0 ${rechecking ? 'animate-spin' : ''}`} />
-                  <span>{rechecking ? 'Đang thử kết nối lại...' : 'Thử kết nối lại'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="min-h-[48px] px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <LogOut className="w-4 h-4 shrink-0 text-slate-500" />
-                  <span>Đổi tài khoản</span>
-                </button>
-              </div>
-            </>
-          )}
+            const headingText = isQuotaErr
+              ? 'Hệ thống tạm đạt giới hạn truy cập hôm nay'
+              : isPermissionErr
+              ? 'Chưa thể xác thực hồ sơ học sinh'
+              : 'Chưa kết nối được tới máy chủ lớp học';
+
+            return (
+              <>
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-800">
+                    {isPermissionErr || isQuotaErr ? (
+                      <ShieldAlert className="w-4 h-4 shrink-0 text-amber-700" />
+                    ) : (
+                      <WifiOff className="w-4 h-4 shrink-0 text-amber-700" />
+                    )}
+                    <span>{badgeText}</span>
+                  </div>
+                  <h2 className="mt-2 font-display font-extrabold text-2xl sm:text-[26px] text-slate-900 leading-tight text-balance">
+                    {headingText}
+                  </h2>
+                  <p className="mt-2.5 text-sm sm:text-[15px] font-medium text-slate-600 leading-relaxed">
+                    {cleanMessage}
+                  </p>
+                </div>
+
+                <div className="mt-6 border-y border-slate-200/80 py-4 space-y-2">
+                  <div className="text-xs font-semibold text-slate-500">Tài khoản đang đăng nhập</div>
+                  <div className="text-sm font-bold text-slate-900 truncate">
+                    {user?.email || '—'}
+                  </div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Tài khoản và tiến độ học tập của em vẫn an toàn và không bị mất.
+                  </p>
+                  {diagCode && (
+                    <div className="pt-1 text-[11px] font-mono font-semibold text-slate-500 break-all">
+                      Mã chẩn đoán cho Admin: {diagCode}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    disabled={rechecking}
+                    onClick={() => void handleRecheck()}
+                    className="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm sm:text-[15px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors whitespace-nowrap disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-4 h-4 shrink-0 ${rechecking ? 'animate-spin' : ''}`} />
+                    <span>{rechecking ? 'Đang thử kết nối lại...' : 'Thử kết nối lại'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="min-h-[48px] px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0 text-slate-500" />
+                    <span>Đổi tài khoản</span>
+                  </button>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>
