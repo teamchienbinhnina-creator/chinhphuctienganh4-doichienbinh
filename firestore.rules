@@ -59,12 +59,29 @@ service cloud.firestore {
         get(/databases/$(database)/documents/siteConfig/global).data.requireStudentLogin == false;
     }
 
+    function isSelfRequestAllowed() {
+      return exists(/databases/$(database)/documents/siteConfig/global) &&
+        get(/databases/$(database)/documents/siteConfig/global).data.allowSelfRequestAccess == true;
+    }
+
     function isBoundedStringList(arr, maxLen) {
       return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
     }
 
     function isOptionalString(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isOptionalSafeContactUrl(data, key) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= 300 &&
+        (data[key].size() == 0 || data[key].matches('^(https?://|tel:|mailto:)[^\\s]+$'))
+      );
     }
 
     function isOptionalStringList(data, key, maxLen) {
@@ -173,11 +190,14 @@ service cloud.firestore {
           'hiddenMiniGameIds',
           'hiddenBossIds',
           'requireStudentLogin',
+          'allowSelfRequestAccess',
           'defaultMaxDevices',
           'contentVersion',
           'bundleChunkCount',
           'announcementEnabled',
           'announcementText',
+          'supportContactLabel',
+          'supportContactUrl',
           'updatedAt',
           'updatedByUid'
         ]) &&
@@ -188,11 +208,14 @@ service cloud.firestore {
         isOptionalStringList(data, 'hiddenMiniGameIds', 20) &&
         isOptionalStringList(data, 'hiddenBossIds', 20) &&
         data.requireStudentLogin is bool &&
+        isOptionalBool(data, 'allowSelfRequestAccess') &&
         isOptionalIntRange(data, 'defaultMaxDevices', 1, 2) &&
         isOptionalIntRange(data, 'contentVersion', 0, 1000000000) &&
         isOptionalIntRange(data, 'bundleChunkCount', 0, 20) &&
         data.announcementEnabled is bool &&
         data.announcementText is string && data.announcementText.size() <= 400 &&
+        isOptionalString(data, 'supportContactLabel', 80) &&
+        isOptionalSafeContactUrl(data, 'supportContactUrl') &&
         data.updatedAt is timestamp &&
         isValidId(data.updatedByUid) &&
         data.updatedByUid == request.auth.uid;
@@ -427,11 +450,14 @@ service cloud.firestore {
           'hiddenMiniGameIds',
           'hiddenBossIds',
           'requireStudentLogin',
+          'allowSelfRequestAccess',
           'defaultMaxDevices',
           'contentVersion',
           'bundleChunkCount',
           'announcementEnabled',
           'announcementText',
+          'supportContactLabel',
+          'supportContactUrl',
           'updatedAt',
           'updatedByUid'
         ]) &&
@@ -539,6 +565,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
           isAdmin() || (
+            isSelfRequestAllowed() &&
             request.auth.token.email is string &&
             studentKey == emailToKey(request.auth.token.email) &&
             incoming().email == request.auth.token.email.lower() &&

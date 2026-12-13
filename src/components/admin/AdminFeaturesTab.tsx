@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   Eye,
   EyeOff,
   Megaphone,
+  MessageCircle,
   Save,
   Sparkles,
 } from 'lucide-react';
 import {
   ALL_UNIT_IDS,
+  DEFAULT_SITE_CONFIG,
+  sanitizeSupportContactUrl,
   SITE_FEATURE_CATALOG,
   type SiteFeatureId,
 } from '../../types/admin';
@@ -20,7 +25,24 @@ export const AdminFeaturesTab: React.FC = () => {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [bannerText, setBannerText] = useState(siteConfig.announcementText);
   const [bannerEnabled, setBannerEnabled] = useState(siteConfig.announcementEnabled);
+  const [supportLabel, setSupportLabel] = useState(
+    siteConfig.supportContactLabel || DEFAULT_SITE_CONFIG.supportContactLabel
+  );
+  const [supportUrl, setSupportUrl] = useState(siteConfig.supportContactUrl || '');
+  const [supportError, setSupportError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBannerText(siteConfig.announcementText);
+    setBannerEnabled(siteConfig.announcementEnabled);
+    setSupportLabel(siteConfig.supportContactLabel || DEFAULT_SITE_CONFIG.supportContactLabel);
+    setSupportUrl(siteConfig.supportContactUrl || '');
+  }, [
+    siteConfig.announcementText,
+    siteConfig.announcementEnabled,
+    siteConfig.supportContactLabel,
+    siteConfig.supportContactUrl,
+  ]);
 
   const flashNotice = (text: string) => {
     setSavedNotice(text);
@@ -77,6 +99,39 @@ export const AdminFeaturesTab: React.FC = () => {
       setSavingKey(null);
     }
   };
+
+  const handleSaveSupportContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSupportError(null);
+    const trimmedUrl = supportUrl.trim();
+    const cleanedUrl = sanitizeSupportContactUrl(trimmedUrl);
+    if (trimmedUrl && !cleanedUrl) {
+      setSupportError(
+        'Đường dẫn liên hệ chưa hợp lệ. Hãy nhập link bắt đầu bằng https:// (Zalo/Facebook) hoặc số điện thoại.'
+      );
+      return;
+    }
+    const cleanedLabel = supportLabel.trim().slice(0, 80) || DEFAULT_SITE_CONFIG.supportContactLabel;
+
+    setSavingKey('support');
+    try {
+      await saveSiteConfig({
+        supportContactLabel: cleanedLabel,
+        supportContactUrl: cleanedUrl,
+      });
+      setSupportUrl(cleanedUrl);
+      setSupportLabel(cleanedLabel);
+      flashNotice(
+        cleanedUrl
+          ? 'Đã lưu nút liên hệ Admin Đội Chiến binh cho các màn hình khóa và email duyệt.'
+          : 'Đã gỡ đường dẫn liên hệ trực tiếp.'
+      );
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const previewCleanSupportUrl = sanitizeSupportContactUrl(supportUrl);
 
   const groups: Array<{ id: 'study' | 'play' | 'profile'; title: string }> = [
     { id: 'study', title: 'Học tập & Ôn thi chính' },
@@ -174,6 +229,93 @@ export const AdminFeaturesTab: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Admin Support Contact Link (Shown on Student Lock Screens & Approval Emails) */}
+      <form
+        onSubmit={handleSaveSupportContact}
+        className="rounded-2xl bg-white border border-slate-200/90 shadow-xs p-5 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-[#0284C7] shrink-0" />
+              <h2 className="text-base font-display font-extrabold text-slate-900">
+                Nút liên hệ hỗ trợ Admin (Zalo / Facebook / SĐT)
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-slate-500">
+              Tự động xuất hiện trên các màn hình khóa (Quá 2 máy, Hết hạn 1 năm, Tạm khóa, Chưa duyệt)
+              và trong Email duyệt tài khoản để phụ huynh nhắn Admin chỉ với 1 chạm.
+            </p>
+          </div>
+          {previewCleanSupportUrl && (
+            <a
+              href={previewCleanSupportUrl}
+              target={previewCleanSupportUrl.startsWith('http') ? '_blank' : undefined}
+              rel={previewCleanSupportUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-[#0369A1] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-center"
+              title="Xem thử nút liên hệ"
+            >
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{supportLabel.trim() || DEFAULT_SITE_CONFIG.supportContactLabel}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+            </a>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="md:col-span-7">
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Đường dẫn Zalo / Facebook Messenger / SĐT liên hệ
+            </label>
+            <input
+              type="text"
+              maxLength={300}
+              value={supportUrl}
+              onChange={(e) => {
+                setSupportUrl(e.target.value);
+                if (supportError) setSupportError(null);
+              }}
+              placeholder="VD: https://zalo.me/0912345678 hoặc https://m.me/suongbach hoặc 0912345678"
+              className="w-full min-h-[40px] px-3.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+            />
+          </div>
+          <div className="md:col-span-5">
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Nhãn hiển thị trên nút
+            </label>
+            <input
+              type="text"
+              maxLength={80}
+              value={supportLabel}
+              onChange={(e) => setSupportLabel(e.target.value)}
+              placeholder="VD: Nhắn Zalo Admin Đội Chiến binh"
+              className="w-full min-h-[40px] px-3.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {supportError && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-rose-800 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{supportError}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-slate-500">
+            Để trống đường dẫn nếu Admin muốn tạm ẩn nút liên hệ nhanh.
+          </span>
+          <button
+            type="submit"
+            disabled={savingKey === 'support'}
+            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Save className="w-4 h-4 shrink-0" />
+            <span>{savingKey === 'support' ? 'Đang lưu...' : 'Lưu kênh hỗ trợ'}</span>
+          </button>
+        </div>
+      </form>
 
       {/* Unified Feature Visibility Table (Single card with clean hairline dividers) */}
       <section className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-200/80">

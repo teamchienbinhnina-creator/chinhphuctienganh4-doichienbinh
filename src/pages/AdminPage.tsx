@@ -23,7 +23,10 @@ import { SITE_FEATURE_CATALOG, type StudentStatus } from '../types/admin';
 import { BOSSES_CATALOG, MINI_GAMES_CATALOG } from '../games/gamePool';
 import { useAdmin } from '../game-engine/AdminContext';
 import { getAdminCompleteQuestionCatalog } from '../data/questionLookup';
-import { isStudentAccountExpired } from '../services/adminFirestoreService';
+import {
+  getEffectiveStudentExpiresAtMs,
+  isStudentAccountExpired,
+} from '../services/adminFirestoreService';
 import { AdminQuestionBankTab } from '../components/admin/AdminQuestionBankTab';
 import { AdminGamesBossTab } from '../components/admin/AdminGamesBossTab';
 import { AdminFeaturesTab } from '../components/admin/AdminFeaturesTab';
@@ -35,7 +38,7 @@ interface AdminPageProps {
 }
 
 type AdminTabId = 'overview' | 'questions' | 'games-boss' | 'features' | 'students';
-type StudentFilterPreset = 'ALL' | StudentStatus | 'EXPIRED';
+type StudentFilterPreset = 'ALL' | StudentStatus | 'EXPIRED' | 'EXPIRING_SOON';
 
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const {
@@ -75,14 +78,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   }, [overlayVersion]);
 
   const studentStats = useMemo(() => {
+    const now = Date.now();
     const expired = students.filter(
       (s) => s.status === 'ACTIVE' && isStudentAccountExpired(s)
     ).length;
+    const expiringSoon = students.filter((s) => {
+      if (s.status !== 'ACTIVE' || isStudentAccountExpired(s)) return false;
+      const expMs = getEffectiveStudentExpiresAtMs(s);
+      if (!expMs) return false;
+      const days = Math.ceil((expMs - now) / (24 * 60 * 60 * 1000));
+      return days >= 0 && days <= 30;
+    }).length;
     const active = students.filter(
       (s) => s.status === 'ACTIVE' && !isStudentAccountExpired(s)
     ).length;
     const pending = students.filter((s) => s.status === 'PENDING').length;
-    return { total: students.length, active, pending, expired };
+    return { total: students.length, active, pending, expired, expiringSoon };
   }, [students]);
 
   const hiddenGamesBossCount =
@@ -472,8 +483,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       {/* Active Tab Content */}
       {activeTab === 'overview' && (
         <div className="space-y-5">
-          {/* Action-Needed Reminder Strip (Only shown when pending approvals or expired accounts exist) */}
-          {(studentStats.pending > 0 || studentStats.expired > 0) && (
+          {/* Action-Needed Reminder Strip (Only shown when pending approvals, expiring soon, or expired accounts exist) */}
+          {(studentStats.pending > 0 ||
+            studentStats.expiringSoon > 0 ||
+            studentStats.expired > 0) && (
             <div className="rounded-2xl bg-amber-50/80 border border-amber-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {studentStats.pending > 0 ? (
@@ -481,25 +494,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 ) : (
                   <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
                 )}
-                <div className="text-sm font-semibold text-slate-800">
+                <div className="text-sm font-semibold text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   {studentStats.pending > 0 && (
                     <span>
                       Có <strong className="text-amber-950 tabular-nums">{studentStats.pending}</strong> học
-                      sinh đang chờ duyệt tài khoản
+                      sinh đang chờ duyệt
                     </span>
                   )}
-                  {studentStats.pending > 0 && studentStats.expired > 0 && (
-                    <span className="mx-1.5 text-slate-400">·</span>
+                  {studentStats.expiringSoon > 0 && (
+                    <span>
+                      {studentStats.pending > 0 && <span className="mr-2 text-slate-400">·</span>}
+                      <strong className="text-amber-900 tabular-nums">
+                        {studentStats.expiringSoon}
+                      </strong>{' '}
+                      tài khoản sắp hết hạn (≤30 ngày)
+                    </span>
                   )}
                   {studentStats.expired > 0 && (
                     <span>
+                      {(studentStats.pending > 0 || studentStats.expiringSoon > 0) && (
+                        <span className="mr-2 text-slate-400">·</span>
+                      )}
                       <strong className="text-rose-800 tabular-nums">{studentStats.expired}</strong> tài
                       khoản đã hết hạn 1 năm
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {studentStats.pending > 0 && (
                   <button
                     type="button"
@@ -510,16 +532,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                 )}
-                {studentStats.pending === 0 && studentStats.expired > 0 && (
+                {studentStats.expiringSoon > 0 && (
                   <button
                     type="button"
-                    onClick={() => handleOpenStudentsWithFilter('EXPIRED')}
-                    className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    onClick={() => handleOpenStudentsWithFilter('EXPIRING_SOON')}
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
-                    <span>Xem danh sách hết hạn</span>
+                    <span>Xem sắp hết hạn</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                 )}
+                {studentStats.pending === 0 &&
+                  studentStats.expiringSoon === 0 &&
+                  studentStats.expired > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudentsWithFilter('EXPIRED')}
+                      className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Xem danh sách hết hạn</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                  )}
               </div>
             </div>
           )}
@@ -614,9 +648,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   {studentStats.active}
                 </div>
                 <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  {studentStats.pending} chờ duyệt ·{' '}
-                  {siteConfig.requireStudentLogin ? 'Đang khóa cổng' : 'Đang mở tự do'} · Tối đa{' '}
-                  {siteConfig.defaultMaxDevices} máy
+                  {studentStats.pending} chờ duyệt · {studentStats.expiringSoon} sắp hết hạn · Tối
+                  đa {siteConfig.defaultMaxDevices} máy
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">

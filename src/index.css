@@ -413,3 +413,36 @@
 .reduced-motion * {
   transition-duration: 0.01ms !important;
 }
+
+/* Clean A4 printable report styles for parents & students */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 13px !important;
+  }
+
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .quest-card,
+  .portal-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+}

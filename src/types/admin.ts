@@ -129,11 +129,14 @@ export interface SiteConfigData {
   hiddenMiniGameIds: string[];
   hiddenBossIds: string[];
   requireStudentLogin: boolean;
+  allowSelfRequestAccess: boolean;
   defaultMaxDevices: 1 | 2;
   contentVersion: number;
   bundleChunkCount: number;
   announcementEnabled: boolean;
   announcementText: string;
+  supportContactLabel: string;
+  supportContactUrl: string;
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
@@ -144,12 +147,34 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   hiddenMiniGameIds: [],
   hiddenBossIds: [],
   requireStudentLogin: true,
+  allowSelfRequestAccess: false,
   defaultMaxDevices: 2,
   contentVersion: 0,
   bundleChunkCount: 0,
   announcementEnabled: false,
   announcementText: '',
+  supportContactLabel: 'Nhắn Admin Đội Chiến binh',
+  supportContactUrl: '',
 };
+
+/**
+ * Validates Admin support contact URLs strictly to safe schemes only
+ * (https://, http://, tel:, mailto:). Blocks javascript: or arbitrary schemes.
+ */
+export function sanitizeSupportContactUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 300);
+  if (!trimmed) return '';
+  // Allow plain Vietnamese phone numbers (e.g. 0912345678) by normalizing to tel:
+  if (/^[0-9+\-.\s()]{8,20}$/.test(trimmed)) {
+    const digits = trimmed.replace(/[^0-9+]/g, '');
+    return digits.length >= 8 ? `tel:${digits}` : '';
+  }
+  if (/^(https?:\/\/|tel:|mailto:)[^\s]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
 
 export interface AdminQuestionRecord extends QuestionItem {
   origin: 'CUSTOM' | 'BUILTIN_OVERRIDE';

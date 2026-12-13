@@ -42,6 +42,7 @@ import {
   parseQuestionsFromText,
 } from '../../services/questionImportExport';
 import { sanitizeFirestoreId } from '../../services/firebase';
+import { MAX_ADMIN_QUESTIONS_QUERY } from '../../services/adminFirestoreService';
 
 const EDITABLE_QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
   { id: 'MultipleChoice', label: 'Trắc nghiệm (A/B/C/D)' },
@@ -553,6 +554,22 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* Capacity warning when custom/override Firestore question documents approach 1,000 */}
+      {stats.custom + stats.edited + stats.deleted >= Math.floor(MAX_ADMIN_QUESTIONS_QUERY * 0.9) && (
+        <div
+          role="status"
+          className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-950 flex items-start gap-2.5"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+          <p className="leading-relaxed">
+            Kho câu hỏi tùy chỉnh trên Cloud hiện có{' '}
+            <strong className="tabular-nums">{stats.custom + stats.edited + stats.deleted}</strong> /{' '}
+            <strong className="tabular-nums">{MAX_ADMIN_QUESTIONS_QUERY}</strong> bản ghi tối đa.
+            Admin nên xuất file sao lưu (.docx / .json) và dọn bớt câu hỏi cũ không còn dùng.
+          </p>
         </div>
       )}
 

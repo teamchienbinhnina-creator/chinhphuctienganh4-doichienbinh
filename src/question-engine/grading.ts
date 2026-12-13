@@ -268,7 +268,7 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
           details,
           isSelfReview: true,
           selfReviewMessageVi: passedGrammar
-            ? 'Hợp lý về số ít/số nhiều và cặp khẳng định – phủ định! (Câu thuộc nhóm NEEDS_REVIEW nên không chấm cứng 1 phương án duy nhất).'
+            ? 'Hợp lý về số ít/số nhiều và cặp khẳng định – phủ định! (Câu thuộc nhóm tự đối chiếu nên chấp nhận nhiều phương án đúng).'
             : 'Kiểm tra lại sự hòa hợp chủ ngữ số ít (is / isn’t) hay số nhiều (are / aren’t) và đảm bảo 2 vế mang nghĩa tương phản nhé!',
         };
       }

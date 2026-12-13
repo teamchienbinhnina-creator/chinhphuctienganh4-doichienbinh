@@ -10,6 +10,7 @@ import {
   Laptop,
   LogIn,
   LogOut,
+  MessageCircle,
   MonitorSmartphone,
   RefreshCw,
   Send,
@@ -19,6 +20,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useAdmin } from '../game-engine/AdminContext';
+import { sanitizeSupportContactUrl } from '../types/admin';
 import { getEffectiveStudentExpiresAtMs } from '../services/adminFirestoreService';
 import { formatDateVi } from '../services/gmailApprovalService';
 import { detectInAppBrowser } from '../utils/inAppBrowser';
@@ -129,6 +131,31 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const supportContactUrl = useMemo(
+    () => sanitizeSupportContactUrl(siteConfig.supportContactUrl),
+    [siteConfig.supportContactUrl]
+  );
+  const supportContactLabel =
+    (siteConfig.supportContactLabel || 'Nhắn Admin Đội Chiến binh').trim() ||
+    'Nhắn Admin Đội Chiến binh';
+  const isExternalHttpSupport = /^https?:\/\//i.test(supportContactUrl);
+
+  const renderSupportContactButton = (extraClass = '') => {
+    if (!supportContactUrl) return null;
+    return (
+      <a
+        href={supportContactUrl}
+        target={isExternalHttpSupport ? '_blank' : undefined}
+        rel={isExternalHttpSupport ? 'noopener noreferrer' : undefined}
+        className={`min-h-[42px] px-4 py-2 rounded-xl border border-sky-200 bg-sky-50/75 hover:bg-sky-100/80 text-[#0369A1] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 ${extraClass}`}
+      >
+        <MessageCircle className="w-4 h-4 shrink-0" />
+        <span>{supportContactLabel}</span>
+        {isExternalHttpSupport && <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />}
+      </a>
+    );
+  };
 
   const handleCopyClassLink = async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -592,7 +619,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
 
               <hr className="my-6 border-slate-200/80" />
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
                   Cần đổi sang máy mới?
                 </h3>
@@ -602,6 +629,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                   <span className="font-bold text-slate-900">&quot;Gỡ thiết bị cũ&quot;</span> nếu
                   gia đình vừa đổi điện thoại hoặc máy tính mới.
                 </p>
+                {supportContactUrl && <div className="pt-1.5">{renderSupportContactButton()}</div>}
               </div>
             </>
           )}
@@ -672,7 +700,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
 
               <hr className="my-6 border-slate-200/80" />
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
                   Điều gì xảy ra khi chuyển máy?
                 </h3>
@@ -681,6 +709,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                   mạch trên máy này. Nếu cần hỗ trợ, vui lòng nhắn{' '}
                   <span className="font-bold text-slate-900">Admin Đội Chiến binh</span>.
                 </p>
+                {supportContactUrl && <div className="pt-1.5">{renderSupportContactButton()}</div>}
               </div>
             </>
           )}
@@ -753,7 +782,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
 
               <hr className="my-6 border-slate-200/80" />
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="font-display font-extrabold text-sm sm:text-[15px] text-slate-900">
                   Cách gia hạn tài khoản học tập
                 </h3>
@@ -762,6 +791,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                   nhận gia hạn thêm 1 năm, em chỉ cần bấm nút kiểm tra ở trên để quay lại lớp học
                   ngay mà không mất tiến độ cũ.
                 </p>
+                {supportContactUrl && <div className="pt-1.5">{renderSupportContactButton()}</div>}
               </div>
             </>
           )}
@@ -799,64 +829,109 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
 
               <hr className="my-6 border-slate-200/80" />
 
-              <form onSubmit={(e) => void handleRequestSubmit(e)} className="space-y-3.5">
-                <div className="text-xs font-bold text-slate-500">
-                  Hoặc gửi nhanh yêu cầu duyệt trực tiếp
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Họ và tên học sinh *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="VD: Nguyễn Minh Anh"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                    />
+              {siteConfig.allowSelfRequestAccess ? (
+                <form onSubmit={(e) => void handleRequestSubmit(e)} className="space-y-3.5">
+                  <div className="text-xs font-bold text-slate-500">
+                    Hoặc gửi nhanh yêu cầu duyệt trực tiếp
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Lớp học *</label>
-                    <input
-                      type="text"
-                      required
-                      value={className}
-                      onChange={(e) => setClassName(e.target.value)}
-                      placeholder="VD: 4A1"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Họ và tên học sinh *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="VD: Nguyễn Minh Anh"
+                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Lớp học *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={className}
+                        onChange={(e) => setClassName(e.target.value)}
+                        placeholder="VD: 4A1"
+                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {submitError && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm font-bold text-rose-800">
-                    {submitError}
-                  </div>
-                )}
+                  {submitError && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm font-bold text-rose-800">
+                      {submitError}
+                    </div>
+                  )}
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    <Send className="w-4 h-4 shrink-0" />
-                    <span>
-                      {submitting ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu cho Admin Đội Chiến binh'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <LogOut className="w-4 h-4 shrink-0 text-slate-500" />
-                    <span>Đổi tài khoản</span>
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>
+                        {submitting
+                          ? 'Đang gửi yêu cầu...'
+                          : 'Gửi yêu cầu cho Admin Đội Chiến binh'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0 text-slate-500" />
+                      <span>Đổi tài khoản</span>
+                    </button>
+                  </div>
+
+                  {supportContactUrl && (
+                    <div className="pt-1">{renderSupportContactButton()}</div>
+                  )}
+                </form>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      disabled={rechecking}
+                      onClick={() => void handleRecheck()}
+                      className="flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors whitespace-nowrap disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={`w-4 h-4 shrink-0 ${rechecking ? 'animate-spin' : ''}`}
+                      />
+                      <span>
+                        {rechecking ? 'Đang kiểm tra...' : 'Kiểm tra lại sau khi Admin duyệt'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0 text-slate-500" />
+                      <span>Đổi tài khoản</span>
+                    </button>
+                  </div>
+
+                  <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                    Nếu gia đình đã đăng ký bằng một Gmail khác, hãy bấm{' '}
+                    <span className="font-bold text-slate-900">Đổi tài khoản</span> và chọn đúng
+                    email đã gửi cho{' '}
+                    <span className="font-bold text-slate-900">Admin Đội Chiến binh</span>.
+                  </p>
+
+                  {supportContactUrl && <div>{renderSupportContactButton()}</div>}
                 </div>
-              </form>
+              )}
             </>
           )}
 
@@ -916,12 +991,15 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
 
               <hr className="my-6 border-slate-200/80" />
 
-              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-                Sau khi nhận email xác nhận duyệt từ{' '}
-                <span className="font-bold text-slate-900">Admin Đội Chiến binh</span>, em hãy bấm{' '}
-                <span className="font-bold text-slate-900">Kiểm tra lại trạng thái</span> để vào
-                học ngay.
-              </p>
+              <div className="space-y-2.5">
+                <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                  Sau khi nhận email xác nhận duyệt từ{' '}
+                  <span className="font-bold text-slate-900">Admin Đội Chiến binh</span>, em hãy bấm{' '}
+                  <span className="font-bold text-slate-900">Kiểm tra lại trạng thái</span> để vào
+                  học ngay.
+                </p>
+                {supportContactUrl && <div>{renderSupportContactButton()}</div>}
+              </div>
             </>
           )}
 
@@ -945,6 +1023,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
               </div>
 
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                {renderSupportContactButton('min-h-[48px] px-5 text-sm sm:text-[15px]')}
                 <button
                   type="button"
                   onClick={handleSignOut}

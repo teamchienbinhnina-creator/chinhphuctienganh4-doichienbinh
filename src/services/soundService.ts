@@ -127,24 +127,101 @@ class SoundService {
     });
   }
 
-  speakEnglish(text: string, rateMultiplier = 1) {
+  private cachedVoices: SpeechSynthesisVoice[] = [];
+  private voicesBound = false;
+
+  private ensureVoicesLoaded(): SpeechSynthesisVoice[] {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+    const synth = window.speechSynthesis;
+    if (!this.voicesBound) {
+      this.voicesBound = true;
+      const refresh = () => {
+        try {
+          const list = synth.getVoices();
+          if (list.length > 0) this.cachedVoices = list;
+        } catch {
+          // Ignore browser voice errors
+        }
+      };
+      refresh();
+      if (typeof synth.addEventListener === 'function') {
+        synth.addEventListener('voiceschanged', refresh);
+      } else {
+        synth.onvoiceschanged = refresh;
+      }
+    }
+    const latest = synth.getVoices();
+    if (latest.length > 0) {
+      this.cachedVoices = latest;
+    }
+    return this.cachedVoices;
+  }
+
+  private pickBestEnglishVoice(preferredLang: 'en-GB' | 'en-US'): SpeechSynthesisVoice | null {
+    const voices = this.ensureVoicesLoaded();
+    if (voices.length === 0) return null;
+
+    const targetPrefix = preferredLang.toLowerCase();
+    const preferredNames =
+      preferredLang === 'en-GB'
+        ? ['google uk english female', 'google uk english', 'martha', 'arthur', 'daniel', 'serena', 'sonia', 'libby', 'ryan']
+        : ['google us english', 'samantha', 'ava', 'allison', 'aria', 'jenny', 'guy', 'alex'];
+
+    const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+    if (englishVoices.length === 0) return null;
+
+    const scoreVoice = (v: SpeechSynthesisVoice): number => {
+      const lang = v.lang.toLowerCase().replace('_', '-');
+      const name = v.name.toLowerCase();
+      let score = 0;
+      if (lang === targetPrefix) score += 50;
+      else if (lang.startsWith(targetPrefix)) score += 40;
+      else if (lang.startsWith('en')) score += 10;
+
+      if (preferredNames.some((n) => name.includes(n))) score += 35;
+      if (name.includes('natural') || name.includes('neural') || name.includes('enhanced') || name.includes('premium')) {
+        score += 20;
+      }
+      if (v.localService) score += 4;
+      if (name.includes('compact') || name.includes('espeak')) score -= 15;
+      return score;
+    };
+
+    return [...englishVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
+  }
+
+  stopSpeaking() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+
+  speakEnglish(text: string, rateMultiplier = 1) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const cleaned = text.replace(/\s+/g, ' ').trim();
+    if (!cleaned) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      if (synth.paused) {
+        synth.resume();
+      }
+      const utterance = new SpeechSynthesisUtterance(cleaned);
       const preferredLang = this.settings.voiceAccent;
-      const matchedVoice =
-        voices.find((v) => v.lang.toLowerCase().startsWith(preferredLang.toLowerCase())) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+      const matchedVoice = this.pickBestEnglishVoice(preferredLang);
 
       if (matchedVoice) {
         utterance.voice = matchedVoice;
+        utterance.lang = matchedVoice.lang || preferredLang;
+      } else {
+        utterance.lang = preferredLang;
       }
-      utterance.lang = preferredLang;
       utterance.rate = Math.max(0.55, Math.min(1.4, this.settings.speechRate * rateMultiplier));
-      utterance.volume = this.settings.soundEnabled ? this.settings.soundVolume : 0.8;
-      window.speechSynthesis.speak(utterance);
+      utterance.volume = this.settings.soundEnabled ? Math.max(0.25, this.settings.soundVolume) : 0.8;
+      synth.speak(utterance);
     } catch {
       // Fail gracefully if speech synthesis is unavailable
     }

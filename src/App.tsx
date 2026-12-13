@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Award,
   BarChart3,
   BookMarked,
   BookOpenCheck,
+  CalendarClock,
   EyeOff,
   Gamepad2,
   Headphones,
@@ -16,13 +17,24 @@ import {
   Layers,
   Map,
   Megaphone,
+  MessageCircle,
   NotebookPen,
   ShieldCheck,
   Sparkles,
   Swords,
+  X,
 } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
-import { isRouteControllableFeature, type SiteFeatureId } from './types/admin';
+import {
+  isRouteControllableFeature,
+  sanitizeSupportContactUrl,
+  type SiteFeatureId,
+} from './types/admin';
+import {
+  getEffectiveStudentExpiresAtMs,
+  isStudentAccountExpired,
+} from './services/adminFirestoreService';
+import { formatDateVi } from './services/gmailApprovalService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
 import { AdminProvider, useAdmin } from './game-engine/AdminContext';
@@ -56,14 +68,32 @@ const AppShell: React.FC = () => {
     authReady,
     configLoaded,
     siteConfig,
+    currentStudent,
     accessGateState,
     isFeatureVisible,
     verifySessionOnActivity,
   } = useAdmin();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
+  const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved
   ).length;
+
+  const studentExpiryNotice = useMemo(() => {
+    if (isAdmin || !currentStudent || currentStudent.status !== 'ACTIVE') return null;
+    if (isStudentAccountExpired(currentStudent)) return null;
+    const expMs = getEffectiveStudentExpiresAtMs(currentStudent);
+    if (!expMs) return null;
+    const remainingDays = Math.ceil((expMs - Date.now()) / (24 * 60 * 60 * 1000));
+    if (remainingDays < 0 || remainingDays > 14) return null;
+    return {
+      remainingDays,
+      expiresDateVi: formatDateVi(expMs),
+      supportUrl: sanitizeSupportContactUrl(siteConfig.supportContactUrl),
+      supportLabel:
+        (siteConfig.supportContactLabel || 'Nhắn Admin gia hạn').trim() || 'Nhắn Admin gia hạn',
+    };
+  }, [isAdmin, currentStudent, siteConfig.supportContactUrl, siteConfig.supportContactLabel]);
 
   const navigate = (next: AppRoute) => {
     void verifySessionOnActivity();
@@ -198,12 +228,12 @@ const AppShell: React.FC = () => {
     <div className="min-h-screen flex flex-col">
       <HeaderHUD route={route} onNavigate={navigate} isLocked={isBlockedByGate} />
 
-      {/* Teacher Global Announcement Banner */}
+      {/* Admin Global Announcement Banner */}
       {!isBlockedByGate &&
         siteConfig.announcementEnabled &&
         siteConfig.announcementText.trim().length > 0 &&
         route.page !== 'practice' && (
-          <div className="bg-amber-50 border-b-2 border-amber-200 px-4 py-2.5">
+          <div className="no-print bg-amber-50 border-b-2 border-amber-200 px-4 py-2.5">
             <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 text-sm font-bold text-amber-950">
               <Megaphone className="w-4 h-4 text-amber-700 shrink-0" />
               <span className="leading-snug">{siteConfig.announcementText}</span>
@@ -211,9 +241,57 @@ const AppShell: React.FC = () => {
           </div>
         )}
 
+      {/* Polite <=14-day Account Expiry Reminder for Students & Parents */}
+      {!isBlockedByGate &&
+        !expiryBannerDismissed &&
+        studentExpiryNotice &&
+        route.page !== 'practice' && (
+          <div className="no-print bg-sky-50 border-b border-sky-200 px-4 py-2">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-sky-950">
+              <div className="flex items-center gap-2 min-w-0">
+                <CalendarClock className="w-4 h-4 text-[#0284C7] shrink-0" />
+                <span className="leading-snug">
+                  Tài khoản học tập còn{' '}
+                  <strong className="tabular-nums text-[#0369A1]">
+                    {studentExpiryNotice.remainingDays} ngày
+                  </strong>{' '}
+                  sử dụng (đến hết ngày{' '}
+                  <strong className="tabular-nums">{studentExpiryNotice.expiresDateVi}</strong>).
+                  Phụ huynh vui lòng liên hệ Admin Đội Chiến binh để gia hạn sớm nhé.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {studentExpiryNotice.supportUrl && (
+                  <a
+                    href={studentExpiryNotice.supportUrl}
+                    target={/^https?:\/\//i.test(studentExpiryNotice.supportUrl) ? '_blank' : undefined}
+                    rel={
+                      /^https?:\/\//i.test(studentExpiryNotice.supportUrl)
+                        ? 'noopener noreferrer'
+                        : undefined
+                    }
+                    className="px-3 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{studentExpiryNotice.supportLabel}</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setExpiryBannerDismissed(true)}
+                  className="p-1 rounded-lg hover:bg-sky-200/70 text-sky-800 cursor-pointer"
+                  aria-label="Ẩn nhắc nhở hết hạn"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz & gate) */}
       {route.page !== 'practice' && !isBlockedByGate && (
-        <div className="lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2.5 overflow-x-auto">
+        <div className="no-print lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2.5 overflow-x-auto">
           <div className="flex items-center gap-2 min-w-max">
             {mobileNavItems.map((item) => {
               const active = route.page === item.page;

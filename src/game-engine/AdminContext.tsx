@@ -51,6 +51,7 @@ import {
   getEffectiveStudentExpiresAtMs,
   isStudentAccountExpired,
   markStudentApprovalEmailSent,
+  MAX_ADMIN_QUESTIONS_QUERY,
   parseAdminQuestionDoc,
   parseSiteConfigSnapshot,
   publishQuestionBundleToFirestore,
@@ -373,7 +374,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     if (isAdmin) {
-      const q = query(collection(db, 'adminQuestions'), limit(500));
+      const q = query(collection(db, 'adminQuestions'), limit(MAX_ADMIN_QUESTIONS_QUERY));
       const unsub = onSnapshot(
         q,
         (snap) => {
@@ -976,6 +977,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         expiresAtMs,
         maxDevices: student.maxDevices,
         appUrl,
+        supportContactUrl: siteConfigRef.current.supportContactUrl,
+        supportContactLabel: siteConfigRef.current.supportContactLabel,
       });
 
       try {

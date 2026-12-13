@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   Eye,
   Laptop,
   Lock,
@@ -44,6 +45,7 @@ import { useAdmin } from '../../game-engine/AdminContext';
 import {
   getEffectiveStudentExpiresAtMs,
   isStudentAccountExpired,
+  MAX_ADMIN_STUDENTS_QUERY,
 } from '../../services/adminFirestoreService';
 import {
   addOneYearFromMs,
@@ -198,8 +200,83 @@ function parseBulkStudentLines(
   return parsed;
 }
 
+function escapeCsvCell(value: string | number | undefined | null): string {
+  const raw = value === undefined || value === null ? '' : String(value);
+  // Mitigate spreadsheet formula injection while preserving clean Vietnamese text
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function getStudentStatusLabelVi(student: StudentAccount): string {
+  if (student.status === 'ACTIVE') {
+    return isStudentAccountExpired(student) ? 'Hết hạn 1 năm' : 'Đang học';
+  }
+  if (student.status === 'PENDING') return 'Chờ duyệt';
+  return 'Tạm khóa';
+}
+
+function exportStudentsToCsv(rows: StudentAccount[], filename: string): void {
+  const headers = [
+    'Họ và tên',
+    'Email Google',
+    'Lớp',
+    'Trạng thái',
+    'Vai trò',
+    'Ngày đăng ký',
+    'Hết hạn (1 năm)',
+    'Còn lại (ngày)',
+    'Số thiết bị đã gắn',
+    'Giới hạn thiết bị',
+    'Danh sách thiết bị',
+    'Đăng nhập gần nhất',
+    'Ghi chú',
+  ];
+
+  const csvLines = [headers.map(escapeCsvCell).join(',')];
+
+  for (const stu of rows) {
+    const regMs = stu.createdAtMs ?? 0;
+    const expMs = getEffectiveStudentExpiresAtMs(stu);
+    const remainingDays = expMs ? Math.max(0, getRemainingDays(expMs)) : '';
+    const deviceNames = stu.devices.map((d) => d.label).join(' | ');
+    const line = [
+      stu.fullName,
+      stu.email,
+      stu.className,
+      getStudentStatusLabelVi(stu),
+      stu.role === 'ADMIN' ? 'Admin' : 'Học sinh',
+      regMs ? formatDateVi(regMs) : '',
+      expMs ? formatDateVi(expMs) : '',
+      remainingDays,
+      stu.devices.length,
+      stu.maxDevices,
+      deviceNames,
+      formatDateTime(stu.lastLoginAtMs),
+      stu.note,
+    ];
+    csvLines.push(line.map(escapeCsvCell).join(','));
+  }
+
+  // UTF-8 BOM ensures Vietnamese diacritics open cleanly in Microsoft Excel
+  const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type StudentStatusFilter = 'ALL' | StudentStatus | 'EXPIRED' | 'EXPIRING_SOON';
+
 interface AdminStudentsTabProps {
-  initialStatusFilter?: 'ALL' | StudentStatus | 'EXPIRED';
+  initialStatusFilter?: StudentStatusFilter;
 }
 
 export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatusFilter }) => {
@@ -223,15 +300,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   } = useAdmin();
 
   const [searchText, setSearchText] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus | 'EXPIRED'>(
+  const [statusFilter, setStatusFilter] = useState<StudentStatusFilter>(
     initialStatusFilter ?? 'ALL'
   );
+  const [classFilter, setClassFilter] = useState<string>('ALL');
   const [formState, setFormState] = useState<StudentFormState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<StudentAccount | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState('');
   const [bulkDefaultClass, setBulkDefaultClass] = useState('4A1');
   const [savingGate, setSavingGate] = useState(false);
+  const [savingSelfRequest, setSavingSelfRequest] = useState(false);
   const [savingDefaultDevices, setSavingDefaultDevices] = useState(false);
   const [connectingGmail, setConnectingGmail] = useState(false);
   const [deviceActionKey, setDeviceActionKey] = useState<string | null>(null);
@@ -272,10 +351,29 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
     setEmailConfirmModal(next);
   };
 
+  const classOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of students) {
+      const cls = (s.className || '').trim();
+      if (!cls) continue;
+      counts.set(cls, (counts.get(cls) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b, 'vi'))
+      .map(([name, count]) => ({ name, count }));
+  }, [students]);
+
   const stats = useMemo(() => {
     const expired = students.filter(
       (s) => s.status === 'ACTIVE' && isStudentAccountExpired(s)
     ).length;
+    const expiringSoon = students.filter((s) => {
+      if (s.status !== 'ACTIVE' || isStudentAccountExpired(s)) return false;
+      const expMs = getEffectiveStudentExpiresAtMs(s);
+      if (!expMs) return false;
+      const days = getRemainingDays(expMs);
+      return days >= 0 && days <= 30;
+    }).length;
     const active = students.filter(
       (s) => s.status === 'ACTIVE' && !isStudentAccountExpired(s)
     ).length;
@@ -284,7 +382,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
     const fullDevices = students.filter(
       (s) => s.status === 'ACTIVE' && s.devices.length >= s.maxDevices
     ).length;
-    return { total: students.length, active, pending, suspended, expired, fullDevices };
+    return {
+      total: students.length,
+      active,
+      pending,
+      suspended,
+      expired,
+      expiringSoon,
+      fullDevices,
+    };
   }, [students]);
 
   const filteredStudents = useMemo(() => {
@@ -292,11 +398,22 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
     return students.filter((s) => {
       if (statusFilter === 'EXPIRED') {
         if (!(s.status === 'ACTIVE' && isStudentAccountExpired(s))) return false;
+      } else if (statusFilter === 'EXPIRING_SOON') {
+        if (s.status !== 'ACTIVE' || isStudentAccountExpired(s)) return false;
+        const expMs = getEffectiveStudentExpiresAtMs(s);
+        if (!expMs) return false;
+        const days = getRemainingDays(expMs);
+        if (!(days >= 0 && days <= 30)) return false;
       } else if (statusFilter === 'ACTIVE') {
         if (s.status !== 'ACTIVE' || isStudentAccountExpired(s)) return false;
       } else if (statusFilter !== 'ALL' && s.status !== statusFilter) {
         return false;
       }
+
+      if (classFilter !== 'ALL' && (s.className || '').trim() !== classFilter) {
+        return false;
+      }
+
       if (!q) return true;
       return (
         s.fullName.toLowerCase().includes(q) ||
@@ -306,7 +423,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
         s.devices.some((d) => d.label.toLowerCase().includes(q))
       );
     });
-  }, [students, searchText, statusFilter]);
+  }, [students, searchText, statusFilter, classFilter]);
 
   const bulkPreview = useMemo(
     () => parseBulkStudentLines(bulkText, bulkDefaultClass),
@@ -327,8 +444,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
       expiresAtMs,
       maxDevices: first.maxDevices,
       appUrl: studyUrlInput.trim() || getDefaultStudyUrl(),
+      supportContactUrl: siteConfig.supportContactUrl,
+      supportContactLabel: siteConfig.supportContactLabel,
     });
-  }, [emailConfirmModal, studyUrlInput]);
+  }, [
+    emailConfirmModal,
+    studyUrlInput,
+    siteConfig.supportContactUrl,
+    siteConfig.supportContactLabel,
+  ]);
 
   const handleConnectGmail = async () => {
     setConnectingGmail(true);
@@ -368,6 +492,43 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
     } finally {
       setSavingGate(false);
     }
+  };
+
+  const handleToggleSelfRequest = async () => {
+    setSavingSelfRequest(true);
+    try {
+      const next = !siteConfig.allowSelfRequestAccess;
+      await saveSiteConfig({ allowSelfRequestAccess: next });
+      showToast(
+        'success',
+        next
+          ? 'Đã bật cho phép học sinh tự gửi yêu cầu vào lớp trực tiếp trong ứng dụng.'
+          : 'Đã tắt tự gửi yêu cầu trong app: học sinh mới sẽ đăng ký tập trung qua Google Form.'
+      );
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Không thể cập nhật chế độ đăng ký học sinh.'
+      );
+    } finally {
+      setSavingSelfRequest(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (filteredStudents.length === 0) {
+      showToast('error', 'Không có học sinh nào trong bộ lọc hiện tại để xuất CSV.');
+      return;
+    }
+    const today = toDateInputValue(Date.now());
+    const classPart =
+      classFilter !== 'ALL' ? `_${classFilter.replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
+    const filename = `Danh_Sach_Hoc_Sinh_TA4${classPart}_${today}.csv`;
+    exportStudentsToCsv(filteredStudents, filename);
+    showToast(
+      'success',
+      `Đã xuất ${filteredStudents.length} học sinh ra file CSV (mở trực tiếp bằng Excel).`
+    );
   };
 
   const handleSetDefaultMaxDevices = async (nextLimit: 1 | 2) => {
@@ -820,6 +981,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
             </span>
 
             <span className="inline-flex items-center gap-1.5">
+              <span>Đăng ký mới:</span>
+              <strong className="text-slate-800">
+                {siteConfig.allowSelfRequestAccess ? 'Google Form + Tự gửi' : 'Chỉ Google Form'}
+              </strong>
+            </span>
+
+            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
+              ·
+            </span>
+
+            <span className="inline-flex items-center gap-1.5">
               {gmailConnected ? (
                 <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               ) : (
@@ -874,11 +1046,11 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
           </div>
         </div>
 
-        {/* Expandable 3-Column Class Settings Drawer */}
+        {/* Expandable 2x2 Class Settings Drawer */}
         {settingsExpanded && (
-          <div className="border-t border-slate-200/80 bg-slate-50/60 p-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="border-t border-slate-200/80 bg-slate-50/60 p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Setting 1: Access Gate */}
-            <div className="space-y-3 flex flex-col justify-between">
+            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
               <div className="space-y-1">
                 <h3 className="text-sm font-display font-extrabold text-slate-900">
                   Khóa cổng lớp học
@@ -907,8 +1079,38 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
               </button>
             </div>
 
-            {/* Setting 2: Default Device Limit */}
-            <div className="space-y-3 flex flex-col justify-between lg:border-l lg:border-slate-200/80 lg:pl-5">
+            {/* Setting 2: Self-Request Access Toggle */}
+            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1">
+                <h3 className="text-sm font-display font-extrabold text-slate-900">
+                  Kênh đăng ký học sinh mới
+                </h3>
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  {siteConfig.allowSelfRequestAccess
+                    ? 'Đang mở cả Google Form và form tự gửi yêu cầu trong app (dễ phát sinh spam mục Chờ duyệt).'
+                    : 'Khuyên dùng: chỉ nhận đăng ký qua Google Form chính thức, chặn người lạ gửi spam Chờ duyệt.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingSelfRequest}
+                onClick={() => void handleToggleSelfRequest()}
+                className={`min-h-[38px] px-4 py-1.5 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap border ${
+                  siteConfig.allowSelfRequestAccess
+                    ? 'bg-white border-amber-400 text-amber-900 hover:bg-amber-50'
+                    : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                {savingSelfRequest
+                  ? 'Đang lưu...'
+                  : siteConfig.allowSelfRequestAccess
+                  ? 'Tắt tự gửi trong app (Chỉ Google Form)'
+                  : 'Mở thêm form tự gửi trong app'}
+              </button>
+            </div>
+
+            {/* Setting 3: Default Device Limit */}
+            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
               <div className="space-y-1">
                 <h3 className="text-sm font-display font-extrabold text-slate-900">
                   Giới hạn thiết bị mặc định
@@ -940,8 +1142,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
               </div>
             </div>
 
-            {/* Setting 3: Gmail Direct Approval Email */}
-            <div className="space-y-3 flex flex-col justify-between lg:border-l lg:border-slate-200/80 lg:pl-5">
+            {/* Setting 4: Gmail Direct Approval Email */}
+            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
               <div className="space-y-1">
                 <h3 className="text-sm font-display font-extrabold text-slate-900">
                   Gửi Email duyệt qua Gmail Admin
@@ -972,9 +1174,25 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
         )}
       </div>
 
+      {/* Capacity Warning Banner when roster approaches 1,000-record query limit */}
+      {students.length >= Math.floor(MAX_ADMIN_STUDENTS_QUERY * 0.9) && (
+        <div
+          role="status"
+          className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3.5 text-xs sm:text-sm font-semibold text-amber-950 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+          <p className="leading-relaxed">
+            Danh sách hiện có <strong className="tabular-nums">{students.length}</strong> /{' '}
+            <strong className="tabular-nums">{MAX_ADMIN_STUDENTS_QUERY}</strong> tài khoản tối đa
+            trên một lượt tải. Admin nên xuất file CSV lưu trữ rồi dọn bớt các tài khoản đã hết hạn
+            khóa cũ để trang quản trị luôn mượt mà.
+          </p>
+        </div>
+      )}
+
       {/* Unified Student List Card (Clickable Status Strip + Clean 2-Zone Toolbar + Table) */}
       <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
-        {/* Row 1: Unified Clickable Status Filter Tabs (Replaces duplicate KPI cards) */}
+        {/* Row 1: Unified Clickable Status Filter Tabs */}
         <div className="px-4 sm:px-5 pt-3.5 pb-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -982,6 +1200,12 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                 { id: 'ALL', label: 'Tất cả', count: stats.total, tone: 'slate' },
                 { id: 'ACTIVE', label: 'Đang học', count: stats.active, tone: 'emerald' },
                 { id: 'PENDING', label: 'Chờ duyệt', count: stats.pending, tone: 'amber' },
+                {
+                  id: 'EXPIRING_SOON',
+                  label: 'Sắp hết hạn (≤30 ngày)',
+                  count: stats.expiringSoon,
+                  tone: 'amber',
+                },
                 { id: 'EXPIRED', label: 'Hết hạn 1 năm', count: stats.expired, tone: 'rose' },
                 { id: 'SUSPENDED', label: 'Tạm khóa', count: stats.suspended, tone: 'slate' },
               ] as const
@@ -1024,17 +1248,35 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
           </div>
         </div>
 
-        {/* Row 2: Clean 2-Zone Search & Primary Actions Bar */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Tìm tên học sinh, Email Google, lớp, thiết bị..."
-              className="w-full min-h-[40px] pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7]"
-            />
+        {/* Row 2: Clean 2-Zone Search + Class Filter & Primary Actions Bar */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Tìm tên học sinh, Email Google, lớp, thiết bị..."
+                className="w-full min-h-[40px] pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7]"
+              />
+            </div>
+
+            {classOptions.length > 0 && (
+              <select
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                aria-label="Lọc theo lớp học"
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-[#0284C7] cursor-pointer"
+              >
+                <option value="ALL">Tất cả lớp ({students.length})</option>
+                {classOptions.map((cls) => (
+                  <option key={cls.name} value={cls.name}>
+                    Lớp {cls.name} ({cls.count})
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1047,6 +1289,16 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
               className="min-h-[40px] w-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${studentsLoading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredStudents.length === 0}
+              title="Xuất danh sách học sinh theo bộ lọc hiện tại ra file CSV mở bằng Excel"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
+            >
+              <Download className="w-4 h-4 text-[#0284C7]" />
+              <span>Xuất CSV</span>
             </button>
             <button
               type="button"

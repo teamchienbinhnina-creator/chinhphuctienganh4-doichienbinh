@@ -603,28 +603,30 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
 
                 {/* Admin & Google Account Section */}
                 <div className="pt-1.5 mt-1.5 border-t border-slate-100 space-y-1">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleSelectNav({ page: 'admin' })}
-                    className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                      activePage === 'admin'
-                        ? 'bg-amber-50 text-amber-950'
-                        : 'hover:bg-slate-50 text-slate-800'
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-[#0F1E3F] text-[#FCD34D] flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-extrabold leading-tight truncate">
-                        Quản trị Hệ thống
+                  {(!user || isAdmin) && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectNav({ page: 'admin' })}
+                      className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        activePage === 'admin'
+                          ? 'bg-amber-50 text-amber-950'
+                          : 'hover:bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-[#0F1E3F] text-[#FCD34D] flex items-center justify-center shrink-0">
+                        <ShieldCheck className="w-4 h-4" />
                       </div>
-                      <div className="text-xs font-medium text-slate-600 truncate">
-                        {isAdmin ? 'Ngân hàng đề, Ẩn/Hiện & Học sinh' : 'Dành cho Admin'}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-extrabold leading-tight truncate">
+                          Quản trị Hệ thống
+                        </div>
+                        <div className="text-xs font-medium text-slate-600 truncate">
+                          {isAdmin ? 'Ngân hàng đề, Ẩn/Hiện & Học sinh' : 'Dành cho Admin'}
+                        </div>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+                  )}
 
                   {user ? (
                     <>

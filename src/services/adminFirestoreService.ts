@@ -18,6 +18,7 @@ import {
   ALL_FEATURE_IDS,
   ALL_UNIT_IDS,
   DEFAULT_SITE_CONFIG,
+  sanitizeSupportContactUrl,
   type AdminQuestionRecord,
   type ParsedImportQuestion,
   type SiteConfigData,
@@ -45,6 +46,8 @@ import { markLoginHeartbeatWritten } from './studentCacheService';
 import { addOneYearFromMs } from './gmailApprovalService';
 
 export const PUBLISHED_BUNDLE_CHUNK_SIZE = 120;
+export const MAX_ADMIN_STUDENTS_QUERY = 1000;
+export const MAX_ADMIN_QUESTIONS_QUERY = 1000;
 export const SINGLE_SESSION_LEASE_MS = 10 * 60 * 1000; // 10 min active lease window
 export const SESSION_RENEW_INTERVAL_MS = 4 * 60 * 1000; // Renew lease at most once every 4 min
 
@@ -131,11 +134,17 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
     hiddenBossIds,
     requireStudentLogin:
       typeof raw.requireStudentLogin === 'boolean' ? raw.requireStudentLogin : true,
+    allowSelfRequestAccess:
+      typeof raw.allowSelfRequestAccess === 'boolean' ? raw.allowSelfRequestAccess : false,
     defaultMaxDevices,
     contentVersion,
     bundleChunkCount,
     announcementEnabled: Boolean(raw.announcementEnabled),
     announcementText: trunc(typeof raw.announcementText === 'string' ? raw.announcementText : '', 400),
+    supportContactLabel:
+      trunc(typeof raw.supportContactLabel === 'string' ? raw.supportContactLabel : '', 80) ||
+      DEFAULT_SITE_CONFIG.supportContactLabel,
+    supportContactUrl: sanitizeSupportContactUrl(raw.supportContactUrl),
   };
 }
 
@@ -164,11 +173,15 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
     hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds)).slice(0, 20),
     hiddenBossIds: Array.from(new Set(nextConfig.hiddenBossIds)).slice(0, 20),
     requireStudentLogin: Boolean(nextConfig.requireStudentLogin),
+    allowSelfRequestAccess: Boolean(nextConfig.allowSelfRequestAccess),
     defaultMaxDevices: nextConfig.defaultMaxDevices === 1 ? 1 : 2,
     contentVersion: Math.max(0, Math.min(1_000_000_000, Math.floor(nextConfig.contentVersion || 0))),
     bundleChunkCount: Math.max(0, Math.min(20, Math.floor(nextConfig.bundleChunkCount || 0))),
     announcementEnabled: Boolean(nextConfig.announcementEnabled),
     announcementText: trunc(nextConfig.announcementText, 400),
+    supportContactLabel:
+      trunc(nextConfig.supportContactLabel, 80) || DEFAULT_SITE_CONFIG.supportContactLabel,
+    supportContactUrl: sanitizeSupportContactUrl(nextConfig.supportContactUrl),
     updatedAt: serverTimestamp(),
     updatedByUid: sanitizeFirestoreId(uid, 'admin'),
   };
@@ -666,7 +679,7 @@ export function isStudentAccountExpired(student: StudentAccount): boolean {
 export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
   const path = 'students';
   try {
-    const snap = await getDocs(query(collection(db, path), limit(300)));
+    const snap = await getDocs(query(collection(db, path), limit(MAX_ADMIN_STUDENTS_QUERY)));
     const list: StudentAccount[] = [];
     snap.forEach((docSnap) => {
       const parsed = parseStudentDoc(docSnap.data() as Record<string, unknown>);

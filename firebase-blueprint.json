@@ -68,6 +68,10 @@
           "type": "boolean",
           "description": "When true, students must sign in with an approved Google account to study."
         },
+        "allowSelfRequestAccess": {
+          "type": "boolean",
+          "description": "When true, unauthenticated/unenrolled students may submit an in-app PENDING access request; when false, registration routes strictly through the official Google Form."
+        },
         "defaultMaxDevices": {
           "type": "integer",
           "enum": [1, 2],
@@ -87,6 +91,17 @@
         "announcementText": {
           "type": "string",
           "maxLength": 400
+        },
+        "supportContactLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Button label for Admin support link shown on lock screens and approval emails."
+        },
+        "supportContactUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^(|(https?://|tel:|mailto:)[^\\s]+)$",
+          "description": "Safe Admin support URL (Zalo, Facebook Messenger, phone tel:, or mailto:)."
         },
         "updatedAt": {
           "type": "string",

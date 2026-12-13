@@ -1484,7 +1484,7 @@ const MultipleBlanksBlock: React.FC<{
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-sm text-amber-900">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
-            <span className="font-extrabold">Lưu ý nguồn (NEEDS_REVIEW): </span>
+            <span className="font-extrabold">Lưu ý đề gốc (Tự đối chiếu): </span>
             Đề gốc không kèm tranh cố định khẳng định/phủ định. Hệ thống kiểm tra đúng số ít (is / isn&apos;t) hoặc số nhiều (are / aren&apos;t) và cặp tương phản, không ghi vào lỗi sai chuẩn.
           </div>
         </div>
@@ -1748,7 +1748,7 @@ const ImageNumberingBlock: React.FC<{
       <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-sm text-amber-950">
         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div>
-          <span className="font-extrabold">Ghi chú nguồn (NEEDS_REVIEW): </span>
+          <span className="font-extrabold">Ghi chú đề gốc (Tự đối chiếu): </span>
           Đề gốc in trùng nhãn <span className="font-bold">3. Basketball</span> và <span className="font-bold">15. Basketball</span> trong khi tranh hàng 3 cột 4 vẽ bóng chuyền (Volleyball). Khi chấm bài, hệ thống chấp nhận cả số 3 và 15 cho 2 tranh này.
         </div>
       </div>

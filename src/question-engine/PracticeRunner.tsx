@@ -108,8 +108,17 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   });
 
   const [showSummary, setShowSummary] = useState(false);
+  const [showWrongReview, setShowWrongReview] = useState(false);
   const [mobilePassageOpen, setMobilePassageOpen] = useState(true);
   const [petMood, setPetMood] = useState<PetMood>('idle');
+
+  // Stop active English speech whenever question changes, summary opens, or student exits
+  useEffect(() => {
+    soundService.stopSpeaking();
+    return () => {
+      soundService.stopSpeaking();
+    };
+  }, [session.currentIndex, showSummary]);
 
   // Persist session changes to IndexedDB so reload preserves order, optionOrder, and drafts
   useEffect(() => {
@@ -296,6 +305,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       updatedAt: Date.now(),
     });
     setShowSummary(false);
+    setShowWrongReview(false);
     setPetMood('idle');
   };
 
@@ -396,6 +406,57 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               ? 'Tất cả câu làm sai đã được tự động lưu vào Sổ tay câu sai để em ôn lại bất cứ lúc nào!'
               : 'Xuất sắc! Em đã vượt qua toàn bộ câu hỏi một cách hoàn hảo!'}
         </p>
+
+        {!isReviewOnlySession && wrongQuestions.length > 0 && (
+          <div className="text-left rounded-2xl border border-amber-200 bg-amber-50/70 overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={showWrongReview}
+              onClick={() => {
+                soundService.playClick();
+                setShowWrongReview((prev) => !prev);
+              }}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-sm sm:text-base font-extrabold text-amber-950 hover:bg-amber-100/60 cursor-pointer transition-colors"
+            >
+              <span>Xem nhanh {wrongQuestions.length} câu cần ôn lại ngay</span>
+              {showWrongReview ? (
+                <ChevronUp className="w-4 h-4 shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+            {showWrongReview && (
+              <div className="divide-y divide-amber-200/80 border-t border-amber-200/80 bg-white max-h-80 overflow-y-auto">
+                {wrongQuestions.map((wq, idx) => {
+                  const res = session.checkedResults[wq.id];
+                  return (
+                    <div key={wq.id} className="p-3.5 space-y-1 text-sm">
+                      <div className="font-bold text-slate-900">
+                        <span className="text-rose-600 mr-1.5">#{idx + 1}</span>
+                        {wq.questionText || wq.instruction}
+                      </div>
+                      {res && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs sm:text-sm font-semibold">
+                          <span className="text-rose-700">
+                            Em chọn: <strong>{res.studentDisplay}</strong>
+                          </span>
+                          <span className="text-emerald-700">
+                            Đáp án đúng: <strong>{res.correctDisplay}</strong>
+                          </span>
+                        </div>
+                      )}
+                      {wq.explanationVi && (
+                        <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                          {wq.explanationVi}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           {!isReviewOnlySession && wrongIds.length > 0 && onStartMistakesOnly && (

@@ -1,15 +1,21 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   BookOpenCheck,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Database,
+  Download,
+  FileText,
   Info,
   Play,
+  Printer,
   Sparkles,
   Table2,
+  X,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
 import { OFFICIAL_PARTS, SOURCE_ANOMALIES } from '../data/parts';
@@ -30,6 +36,12 @@ import {
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { formatDateVi } from '../services/gmailApprovalService';
+import {
+  exportLearningReportToDocx,
+  exportLearningReportToPrintableHtml,
+  type LearningReportExportData,
+} from '../services/learningReportExport';
 import { soundService } from '../services/soundService';
 
 interface LearningReportPageProps {
@@ -37,8 +49,11 @@ interface LearningReportPageProps {
 }
 
 export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNavigate }) => {
-  const { progress, storageEngine } = useGame();
-  const { overlayVersion } = useAdmin();
+  const { progress } = useGame();
+  const { isAdmin, user, currentStudent, overlayVersion } = useAdmin();
+  const [adminAuditOpen, setAdminAuditOpen] = useState(false);
+  const [exportingDocx, setExportingDocx] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const liveApprovedOfficial = useMemo(() => {
     void overlayVersion;
@@ -186,26 +201,200 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     });
   }, [progress.partProgress, overlayVersion]);
 
+  const studentDisplayName =
+    currentStudent?.fullName || user?.displayName || 'Học sinh Đội Chiến binh';
+  const studentClassName = currentStudent?.className || 'Lớp 4';
+  const reportDateVi = formatDateVi(Date.now());
+
+  const isEmbeddedIframe = useMemo(() => {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const buildExportData = (): LearningReportExportData => ({
+    studentName: studentDisplayName,
+    className: studentClassName,
+    email: user?.email || undefined,
+    reportDateVi,
+    officialAttempts: officialAttempts.length,
+    officialCorrect,
+    officialWrong,
+    officialAccuracy,
+    completedPartsCount,
+    totalGradedParts: 23,
+    bestCombo: progress.bestCombo,
+    xp: progress.xp,
+    extendedAttempts: extendedAttempts.length,
+    extendedCorrect,
+    extendedAccuracy,
+    extendedMasteredCount,
+    extendedTotalInBank: liveApprovedExtended.length,
+    extendedByDifficulty: extendedByDifficulty.map((d) => ({
+      level: d.lvl,
+      label: d.lvl === 1 ? 'Cơ bản' : d.lvl === 2 ? 'Vận dụng' : 'Nâng cao',
+      mastered: d.mastered,
+      totalInBank: d.totalInBank,
+    })),
+    labAttempts: interactiveLabStats.attempts,
+    labAccuracy: interactiveLabStats.accuracy,
+    speakingDone: interactiveLabStats.speakingDone,
+    flashcardUnits: interactiveLabStats.flashcardUnits,
+    unitRows: unitAnalytics.map((u) => ({
+      unitNumber: u.unit.number,
+      title: u.unit.title,
+      attempts: u.attempts,
+      correct: u.correct,
+      accuracy: u.accuracy,
+    })),
+    suggestedUnitNumbers: suggestedUnits.map((s) => s.unit.number),
+    partRows: OFFICIAL_PARTS.map((p) => {
+      const prog = progress.partProgress[p.partNumber];
+      const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
+      const statusLabel = isReviewPart
+        ? 'Tự đối chiếu'
+        : prog?.status === 'COMPLETED'
+          ? 'Hoàn thành'
+          : prog && prog.answeredIds.length > 0
+            ? 'Đang làm'
+            : 'Chưa làm';
+      const bestScoreLabel = isReviewPart
+        ? 'Đối chiếu'
+        : prog?.attemptsCount
+          ? `${prog.bestScorePercent}%`
+          : '—';
+      return {
+        partNumber: p.partNumber,
+        title: p.title,
+        isReviewPart,
+        statusLabel,
+        bestScoreLabel,
+      };
+    }),
+  });
+
+  const showNotice = (msg: string) => {
+    setExportNotice(msg);
+    window.setTimeout(() => {
+      setExportNotice((prev) => (prev === msg ? null : prev));
+    }, 6500);
+  };
+
+  const handleDownloadWordReport = async () => {
+    soundService.playClick();
+    setExportingDocx(true);
+    try {
+      const filename = await exportLearningReportToDocx(buildExportData());
+      showNotice(`Đã tải báo cáo Word (${filename})! Mở bằng Word hoặc Google Docs để xem & in.`);
+    } catch {
+      showNotice('Không thể tạo file Word lúc này. Bạn hãy thử bấm "Tải bản in / PDF".');
+    } finally {
+      setExportingDocx(false);
+    }
+  };
+
+  const handleDownloadPrintablePdfHtml = () => {
+    soundService.playClick();
+    if (!isEmbeddedIframe && typeof window !== 'undefined' && typeof window.print === 'function') {
+      window.print();
+      return;
+    }
+    const filename = exportLearningReportToPrintableHtml(buildExportData());
+    showNotice(
+      `Đã tải bản in chuẩn A4 (${filename})! Mở file vừa tải rồi bấm nút "In / Lưu thành PDF" ở đầu trang.`
+    );
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-8">
-      <div className="space-y-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hub' });
-          }}
-          className="text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              onNavigate({ page: 'hub' });
+            }}
+            className="no-print text-sm font-bold text-[#0284C7] hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Quay lại Trang chủ
+          </button>
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
+            Báo Cáo Học Tập Tiếng Anh 4
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 font-semibold">
+            Theo dõi kết quả Đề cương HK1, Ngân hàng Mở rộng SGK và lộ trình ôn 10 Unit cho phụ huynh &amp; học sinh.
+          </p>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+          <button
+            type="button"
+            disabled={exportingDocx}
+            onClick={() => void handleDownloadWordReport()}
+            className="btn-3d btn-3d-sky px-4 py-2.5 text-sm font-extrabold whitespace-nowrap disabled:opacity-60"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>{exportingDocx ? 'Đang tạo file Word...' : 'Tải báo cáo Word (.docx)'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadPrintablePdfHtml}
+            className="btn-3d btn-3d-surface px-4 py-2.5 text-sm font-extrabold whitespace-nowrap"
+          >
+            {isEmbeddedIframe ? (
+              <Download className="w-4 h-4 text-[#0284C7] shrink-0" />
+            ) : (
+              <Printer className="w-4 h-4 text-[#0284C7] shrink-0" />
+            )}
+            <span>{isEmbeddedIframe ? 'Tải bản In / PDF' : 'In / Lưu PDF báo cáo'}</span>
+          </button>
+        </div>
+      </div>
+
+      {exportNotice && (
+        <div
+          role="status"
+          className="no-print rounded-2xl bg-emerald-50 border border-emerald-300 px-4 py-3 text-sm font-bold text-emerald-950 flex items-center justify-between gap-3"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Quay lại Thế giới
-        </button>
-        <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-          Báo Cáo Học Tập & Thống Kê 25 Phần
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 font-semibold">
-          Tách biệt hoàn toàn số liệu Đề cương chính thức và Ngân hàng Mở rộng SGK. Điểm số học tập độc lập với điểm thưởng XP.
-        </p>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span>{exportNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-800 cursor-pointer shrink-0"
+            aria-label="Đóng thông báo"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Compact Student Identity Strip (Visible on screen & crisp in printed PDF) */}
+      <div className="quest-card px-5 py-4 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-slate-700">
+          <span>
+            Học sinh: <strong className="text-slate-900">{studentDisplayName}</strong>
+          </span>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span>
+            Lớp: <strong className="text-slate-900">{studentClassName}</strong>
+          </span>
+          {user?.email && (
+            <>
+              <span aria-hidden="true" className="text-slate-300 hidden sm:inline">·</span>
+              <span className="text-slate-500">{user.email}</span>
+            </>
+          )}
+        </div>
+        <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
+          Ngày lập báo cáo: <strong className="text-slate-800">{reportDateVi}</strong>
+        </div>
       </div>
 
       {/* SECTION A: OFFICIAL REVIEW STATS */}
@@ -216,7 +405,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             1. Kết quả Đề cương chính thức (25 Phần)
           </h2>
           <span className="text-xs font-bold text-slate-500">
-            Lưu cục bộ an toàn bằng {storageEngine} (không thu thập thông tin cá nhân)
+            Tiến độ được tự động lưu trên máy và đồng bộ theo tài khoản
           </span>
         </div>
 
@@ -236,7 +425,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {officialAttempts.length > 0 ? `${officialAccuracy}%` : '—'}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-1">
-              {officialAttempts.length < 5 ? 'Cần luyện thêm mẫu để đánh giá' : 'Tính theo câu APPROVED đã kiểm tra'}
+              {officialAttempts.length < 5 ? 'Cần luyện thêm vài câu để đánh giá rõ hơn' : 'Tính trên các câu đề cương chuẩn'}
             </div>
           </div>
           <div className="quest-card p-5">
@@ -245,7 +434,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {completedPartsCount} / 23
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
-              25/25 Part đã nhập ({liveApprovedOfficial.length} câu APPROVED)
+              Đầy đủ 25/25 phần ({liveApprovedOfficial.length} câu chấm điểm)
             </div>
           </div>
           <div className="quest-card p-5">
@@ -254,7 +443,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {progress.bestCombo}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-1">
-              XP hiện tại: {progress.xp} (không dùng để suy đoán điểm thi)
+              Điểm thưởng XP: {progress.xp} (tách riêng với kết quả học tập)
             </div>
           </div>
         </div>
@@ -364,14 +553,14 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           </div>
         </div>
 
-        {/* Phase 4 Interactive Learning Summary Strip */}
+        {/* Interactive Learning Summary Strip */}
         <div className="pt-3 border-t border-purple-200/70 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="text-xs font-extrabold text-[#7C3AED]">
-              MÔ PHỎNG TƯƠNG TÁC (10 INTERACTIVE LABS · PHASE 4)
+              THỰC HÀNH TƯƠNG TÁC (10 BÀI MÔ PHỎNG)
             </div>
             <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
-              Nhiệm vụ mô phỏng: {interactiveLabStats.attempts} lượt (
+              Nhiệm vụ thực hành: {interactiveLabStats.attempts} lượt (
               {interactiveLabStats.accuracy !== null ? `${interactiveLabStats.accuracy}% đúng` : 'chưa làm'}) ·
               Luyện nói: {interactiveLabStats.speakingDone}/10 Unit · Flashcards đạt chuẩn:{' '}
               {interactiveLabStats.flashcardUnits}/10 Unit
@@ -383,10 +572,10 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               soundService.playClick();
               onNavigate({ page: 'interactive-lab' });
             }}
-            className="btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
+            className="no-print btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5" />
-            Mở 10 Mô phỏng tương tác
+            Mở 10 bài thực hành
           </button>
         </div>
       </section>
@@ -431,12 +620,29 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           </div>
 
           {suggestedUnits.length > 0 && (
-            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-semibold text-sky-950 flex items-start gap-2">
-              <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5" />
-              <span>
-                <strong>Gợi ý ôn thêm:</strong> Bạn có thể mở lại Sổ tay Từ vựng & Ngữ pháp cho{' '}
-                {suggestedUnits.map((s) => `Unit ${s.unit.number}`).join(', ')} để củng cố thêm nhé!
-              </span>
+            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sm font-semibold text-sky-950 space-y-2.5">
+              <div className="flex items-start gap-2">
+                <Info className="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Gợi ý ôn tập ưu tiên:</strong> Phụ huynh có thể cho con ôn thêm Từ vựng &amp; Ngữ pháp ở{' '}
+                  {suggestedUnits.map((s) => `Unit ${s.unit.number}`).join(', ')} để nâng điểm lên trên 80% nhé.
+                </span>
+              </div>
+              <div className="no-print flex flex-wrap gap-2 pl-7">
+                {suggestedUnits.slice(0, 4).map((s) => (
+                  <button
+                    key={s.unit.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      onNavigate({ page: 'vocab-grammar', unitId: s.unit.id });
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 border border-sky-300 text-xs font-extrabold text-[#0369A1] cursor-pointer transition-colors"
+                  >
+                    Ôn Unit {s.unit.number} ({s.accuracy}%)
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -444,7 +650,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         <div className="lg:col-span-6 quest-card p-6 space-y-4">
           <h3 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
             <ClipboardList className="w-5 h-5 text-[#0284C7]" />
-            Bản đồ nhanh 25 Part
+            Bản đồ tiến độ 25 Phần Đề cương
           </h3>
           <div className="grid grid-cols-5 gap-2">
             {OFFICIAL_PARTS.map((p) => {
@@ -469,152 +675,172 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                 >
                   <div className="font-display font-extrabold text-sm">P{p.partNumber}</div>
                   <div className="text-xs font-bold tabular-nums">
-                    {isReviewPart ? 'Review' : `${prog?.bestScorePercent || 0}%`}
+                    {isReviewPart ? 'Đối chiếu' : `${prog?.bestScorePercent || 0}%`}
                   </div>
                 </button>
               );
             })}
           </div>
           <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-600 pt-1">
-            <span>Xanh lá: Hoàn thành</span>
+            <span>Xanh lá: Đã hoàn thành</span>
             <span>·</span>
-            <span>Tím: Đang làm</span>
+            <span>Tím: Đang làm dở</span>
             <span>·</span>
-            <span>Xanh dương: Sẵn sàng APPROVED</span>
+            <span>Xanh dương: Sẵn sàng luyện</span>
             <span>·</span>
-            <span>Vàng: Tự đối chiếu NEEDS_REVIEW</span>
+            <span>Vàng: Phần tự đối chiếu</span>
           </div>
         </div>
       </section>
 
-      {/* SECTION D: FULL 25-PART VERIFICATION TABLE */}
-      <section className="quest-card p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
-              <Table2 className="w-6 h-6 text-[#0284C7]" />
-              3. Bảng kiểm đối chiếu đầy đủ 25 Part (officialQuestions.json)
-            </h2>
-            <p className="text-sm font-semibold text-slate-600">
-              Đối chiếu từng Part với tài liệu gốc De-cuong-Tieng-Anh-4-HK1-Loigiai.pdf (Trang 3–18).
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border-2 border-slate-200">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-slate-100 text-slate-700 font-extrabold">
-              <tr>
-                <th className="px-3 py-2.5">Part</th>
-                <th className="px-3 py-2.5">Trang</th>
-                <th className="px-3 py-2.5">Dạng bài (Renderer)</th>
-                <th className="px-3 py-2.5 text-center">Bản ghi</th>
-                <th className="px-3 py-2.5 text-center">Mẫu</th>
-                <th className="px-3 py-2.5 text-center">APPROVED</th>
-                <th className="px-3 py-2.5 text-center">NEEDS_REVIEW</th>
-                <th className="px-3 py-2.5 text-right">Điểm cao nhất</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white font-semibold">
-              {partAuditRows.map(({ part, totalRecords, approvedCount, exampleCount, reviewCount, prog }) => (
-                <tr key={part.partNumber} className="hover:bg-sky-50/50">
-                  <td className="px-3 py-2 font-display font-extrabold text-slate-900 whitespace-nowrap">
-                    Part {part.partNumber}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{part.sourcePage}</td>
-                  <td className="px-3 py-2 text-slate-800">
-                    <span className="font-bold">{part.primaryQuestionType}</span>
-                    {part.partNumber === 12 && <span className="text-xs text-slate-500"> (5 cặp nối)</span>}
-                    {part.partNumber === 22 && <span className="text-xs text-amber-700"> (16 tranh)</span>}
-                  </td>
-                  <td className="px-3 py-2 text-center tabular-nums">{totalRecords}</td>
-                  <td className="px-3 py-2 text-center tabular-nums text-slate-500">{exampleCount}</td>
-                  <td className="px-3 py-2 text-center tabular-nums text-emerald-700 font-extrabold">
-                    {approvedCount}
-                  </td>
-                  <td className="px-3 py-2 text-center tabular-nums text-amber-700 font-extrabold">
-                    {reviewCount}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-slate-700">
-                    {part.importPhase === 'PHASE_2_NEEDS_REVIEW'
-                      ? 'Tự đối chiếu'
-                      : prog?.attemptsCount
-                        ? `${prog.bestScorePercent}%`
-                        : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="bg-sky-50 font-extrabold text-slate-900 border-t-2 border-slate-200">
-              <tr>
-                <td colSpan={3} className="px-3 py-2.5">
-                  TỔNG CỘNG 25 PART (170 mục PDF gốc tính đủ 5 cặp P12 & 16 tranh P22)
-                </td>
-                <td className="px-3 py-2.5 text-center tabular-nums">
-                  {liveApprovedOfficial.length + liveReviewOfficial.length + OFFICIAL_EXAMPLES.length}
-                </td>
-                <td className="px-3 py-2.5 text-center tabular-nums">{OFFICIAL_EXAMPLES.length}</td>
-                <td className="px-3 py-2.5 text-center tabular-nums text-emerald-700">
-                  {liveApprovedOfficial.length}
-                </td>
-                <td className="px-3 py-2.5 text-center tabular-nums text-amber-700">
-                  {liveReviewOfficial.length}
-                </td>
-                <td className="px-3 py-2.5 text-right text-[#0284C7]">100% đối chiếu</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
-
-      {/* SECTION E: SOURCE AUDIT REPORT */}
-      <section className="quest-card p-6 space-y-4">
-        <div>
-          <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
-            <Database className="w-6 h-6 text-amber-500" />
-            4. Báo cáo kiểm duyệt học liệu & Lỗi nguồn (Source Audit)
-          </h2>
-          <p className="text-sm font-semibold text-slate-600">
-            Hệ thống không tự ý sửa lỗi âm thầm trong đề cương chính thức. Mọi bất thường đều được ghi nhận minh bạch tại đây.
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {SOURCE_ANOMALIES.map((item) => (
-            <div
-              key={item.id}
-              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
-                  {item.severity === 'RESOLVED_MULTI_ACCEPT' || item.severity === 'SOURCE_LOADED_VERIFIED' ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
-                  )}
-                  <span>
-                    {item.partNumber > 0 ? `Part ${item.partNumber} – ${item.questionNumber}` : item.questionNumber}:{' '}
-                    {item.titleVi}
-                  </span>
+      {/* ADMIN-ONLY COLLAPSIBLE CURRICULUM VERIFICATION & SOURCE AUDIT */}
+      {isAdmin && (
+        <section className="no-print quest-card overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={adminAuditOpen}
+            onClick={() => {
+              soundService.playClick();
+              setAdminAuditOpen((prev) => !prev);
+            }}
+            className="w-full px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <div className="flex items-center gap-2.5">
+              <Table2 className="w-5 h-5 text-[#0284C7] shrink-0" />
+              <div>
+                <div className="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                  Bảng đối chiếu học liệu gốc &amp; Kiểm duyệt đề cương (Dành riêng cho Admin)
                 </div>
-                <span className="text-xs font-extrabold text-slate-500">
-                  {item.severity === 'RESOLVED_MULTI_ACCEPT'
-                    ? 'ĐÃ XỬ LÝ (CHẤP NHẬN NHIỀU ĐÁP ÁN)'
-                    : item.severity === 'SOURCE_LOADED_VERIFIED'
-                      ? 'ĐÃ NẠP & KIỂM DUYỆT PHASE 3'
-                      : item.severity === 'PENDING_SOURCE_FILE'
-                        ? 'CHƯA TẢI ĐƯỢC TỆP NGUỒN'
-                        : 'NEEDS_REVIEW — CHỜ ADMIN DUYỆT'}
-                </span>
+                <div className="text-xs font-semibold text-slate-500">
+                  Ẩn hoàn toàn với học sinh và phụ huynh · Bấm để mở bảng kiểm 25 phần và ghi chú đề gốc
+                </div>
               </div>
-              <div className="text-xs font-mono text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200">
-                rawSource: {item.rawSource}
-              </div>
-              <p className="text-sm font-semibold text-slate-700">{item.proposedActionVi}</p>
             </div>
-          ))}
-        </div>
-      </section>
+            {adminAuditOpen ? (
+              <ChevronUp className="w-5 h-5 text-slate-500 shrink-0" />
+            ) : (
+              <ChevronDown className="w-5 h-5 text-slate-500 shrink-0" />
+            )}
+          </button>
+
+          {adminAuditOpen && (
+            <div className="px-6 pb-6 pt-2 border-t border-slate-200 space-y-6">
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-slate-600">
+                  Đối chiếu từng phần với tài liệu đề cương học kỳ 1 (Trang 3–18).
+                </p>
+
+                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="bg-slate-100 text-slate-700 font-extrabold">
+                      <tr>
+                        <th className="px-3 py-2.5">Phần</th>
+                        <th className="px-3 py-2.5">Trang</th>
+                        <th className="px-3 py-2.5">Dạng bài</th>
+                        <th className="px-3 py-2.5 text-center">Tổng câu</th>
+                        <th className="px-3 py-2.5 text-center">Ví dụ mẫu</th>
+                        <th className="px-3 py-2.5 text-center">Chấm điểm</th>
+                        <th className="px-3 py-2.5 text-center">Tự đối chiếu</th>
+                        <th className="px-3 py-2.5 text-right">Điểm cao nhất</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white font-semibold">
+                      {partAuditRows.map(({ part, totalRecords, approvedCount, exampleCount, reviewCount, prog }) => (
+                        <tr key={part.partNumber} className="hover:bg-sky-50/50">
+                          <td className="px-3 py-2 font-display font-extrabold text-slate-900 whitespace-nowrap">
+                            Part {part.partNumber}
+                          </td>
+                          <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{part.sourcePage}</td>
+                          <td className="px-3 py-2 text-slate-800">
+                            <span className="font-bold">{part.primaryQuestionType}</span>
+                            {part.partNumber === 12 && <span className="text-xs text-slate-500"> (5 cặp nối)</span>}
+                            {part.partNumber === 22 && <span className="text-xs text-amber-700"> (16 tranh)</span>}
+                          </td>
+                          <td className="px-3 py-2 text-center tabular-nums">{totalRecords}</td>
+                          <td className="px-3 py-2 text-center tabular-nums text-slate-500">{exampleCount}</td>
+                          <td className="px-3 py-2 text-center tabular-nums text-emerald-700 font-extrabold">
+                            {approvedCount}
+                          </td>
+                          <td className="px-3 py-2 text-center tabular-nums text-amber-700 font-extrabold">
+                            {reviewCount}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                            {part.importPhase === 'PHASE_2_NEEDS_REVIEW'
+                              ? 'Tự đối chiếu'
+                              : prog?.attemptsCount
+                                ? `${prog.bestScorePercent}%`
+                                : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-sky-50 font-extrabold text-slate-900 border-t border-slate-200">
+                      <tr>
+                        <td colSpan={3} className="px-3 py-2.5">
+                          TỔNG CỘNG 25 PHẦN ĐỀ CƯƠNG HK1
+                        </td>
+                        <td className="px-3 py-2.5 text-center tabular-nums">
+                          {liveApprovedOfficial.length + liveReviewOfficial.length + OFFICIAL_EXAMPLES.length}
+                        </td>
+                        <td className="px-3 py-2.5 text-center tabular-nums">{OFFICIAL_EXAMPLES.length}</td>
+                        <td className="px-3 py-2.5 text-center tabular-nums text-emerald-700">
+                          {liveApprovedOfficial.length}
+                        </td>
+                        <td className="px-3 py-2.5 text-center tabular-nums text-amber-700">
+                          {liveReviewOfficial.length}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-[#0284C7]">100% đối chiếu</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-base font-display font-extrabold text-slate-900 flex items-center gap-2">
+                  <Database className="w-5 h-5 text-amber-500" />
+                  Ghi chú kiểm duyệt học liệu gốc
+                </h3>
+                <div className="space-y-2.5">
+                  {SOURCE_ANOMALIES.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-display font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                          {item.severity === 'RESOLVED_MULTI_ACCEPT' || item.severity === 'SOURCE_LOADED_VERIFIED' ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                          )}
+                          <span>
+                            {item.partNumber > 0 ? `Part ${item.partNumber} – ${item.questionNumber}` : item.questionNumber}:{' '}
+                            {item.titleVi}
+                          </span>
+                        </div>
+                        <span className="text-xs font-extrabold text-slate-500">
+                          {item.severity === 'RESOLVED_MULTI_ACCEPT'
+                            ? 'Đã xử lý chấp nhận nhiều đáp án'
+                            : item.severity === 'SOURCE_LOADED_VERIFIED'
+                              ? 'Đã nạp & kiểm duyệt'
+                              : item.severity === 'PENDING_SOURCE_FILE'
+                                ? 'Chưa có tệp nguồn'
+                                : 'Tự đối chiếu'}
+                        </span>
+                      </div>
+                      <div className="text-xs font-mono text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                        Đề gốc: {item.rawSource}
+                      </div>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-700">{item.proposedActionVi}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

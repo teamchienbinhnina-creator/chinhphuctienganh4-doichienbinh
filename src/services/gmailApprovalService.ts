@@ -1,4 +1,5 @@
 import { clearCachedGmailAccessToken } from './firebase';
+import { sanitizeSupportContactUrl } from '../types/admin';
 
 export interface ApprovalEmailInput {
   fullName: string;
@@ -8,6 +9,8 @@ export interface ApprovalEmailInput {
   expiresAtMs: number;
   maxDevices: 1 | 2;
   appUrl?: string;
+  supportContactUrl?: string;
+  supportContactLabel?: string;
 }
 
 export interface ApprovalEmailDraft {
@@ -81,6 +84,10 @@ export function buildApprovalEmailDraft(input: ApprovalEmailInput): ApprovalEmai
   const registeredDateVi = formatDateVi(input.registeredAtMs);
   const expiresDateVi = formatDateVi(input.expiresAtMs);
   const appUrl = (input.appUrl || getDefaultStudyUrl()).trim();
+  const safeSupportUrl = sanitizeSupportContactUrl(input.supportContactUrl || '');
+  const safeSupportLabel =
+    (input.supportContactLabel || 'Nhắn Admin Đội Chiến binh').trim() ||
+    'Nhắn Admin Đội Chiến binh';
 
   const deviceDetailNote =
     maxDevices === 2
@@ -89,7 +96,7 @@ export function buildApprovalEmailDraft(input: ApprovalEmailInput): ApprovalEmai
 
   const subject = `[Đội chiến binh] Chúc mừng! Tài khoản học Tiếng Anh 4 - của em ${safeName} đã được duyệt`;
 
-  const plainText = [
+  const plainTextLines = [
     `Chào Quý Phụ huynh và em ${safeName},`,
     '',
     'Tài khoản học tập trên hệ thống Tiếng Anh Lớp 4 – Global Success của em đã được Admin Đội chiến binh duyệt thành công và sẵn sàng vào học ngay hôm nay!',
@@ -111,17 +118,36 @@ export function buildApprovalEmailDraft(input: ApprovalEmailInput): ApprovalEmai
     '3. Bắt đầu ôn luyện và tham gia các Trò chơi và Đấu trường Boss!',
     '',
     `Lưu ý nhỏ: Để đảm bảo quyền lợi học tập, mỗi tài khoản chỉ sử dụng trên tối đa ${maxDevices} thiết bị cố định (học 1 máy tại một thời điểm) và vui lòng không chia sẻ tài khoản cho người khác. Nếu gia đình thay đổi điện thoại hoặc máy tính mới, hãy nhắn tin cho Admin Đội Chiến binh để được hỗ trợ gỡ thiết bị cũ.`,
+  ];
+
+  if (safeSupportUrl) {
+    plainTextLines.push('', `Kênh hỗ trợ (${safeSupportLabel}): ${safeSupportUrl}`);
+  }
+
+  plainTextLines.push(
     '',
     'Chúc em học thật vui, chăm ngoan và đạt điểm 10 môn Tiếng Anh!',
     '',
     'Trân trọng,',
-    'Admin Đội Chiến binh',
-  ].join('\n');
+    'Admin Đội Chiến binh'
+  );
+
+  const plainText = plainTextLines.join('\n');
 
   const hName = escapeHtml(safeName);
   const hClass = escapeHtml(safeClass);
   const hEmail = escapeHtml(safeEmail);
   const hUrl = escapeHtml(appUrl);
+  const hSupportUrl = safeSupportUrl ? escapeHtml(safeSupportUrl) : '';
+  const hSupportLabel = escapeHtml(safeSupportLabel);
+
+  const supportHtmlBlock = hSupportUrl
+    ? `
+        <p style="margin:0 0 16px;font-size:13.5px;color:#0f172a;background-color:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 14px;">
+          <strong>Kênh hỗ trợ Admin:</strong>
+          <a href="${hSupportUrl}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-weight:bold;text-decoration:underline;margin-left:4px;">${hSupportLabel}</a>
+        </p>`
+    : '';
 
   const htmlBody = `<!DOCTYPE html>
 <html lang="vi">
@@ -199,7 +225,7 @@ export function buildApprovalEmailDraft(input: ApprovalEmailInput): ApprovalEmai
 
         <p style="margin:0 0 16px;font-size:13.5px;color:#475569;background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;">
           <strong>Lưu ý nhỏ:</strong> Để đảm bảo quyền lợi học tập, mỗi tài khoản chỉ sử dụng trên tối đa <strong>${maxDevices} thiết bị</strong> cố định (học 1 máy tại một thời điểm) và vui lòng không chia sẻ tài khoản cho người khác. Nếu gia đình thay đổi điện thoại hoặc máy tính mới, hãy nhắn tin cho Admin Đội Chiến binh để được hỗ trợ gỡ thiết bị cũ.
-        </p>
+        </p>${supportHtmlBlock}
 
         <p style="margin:0 0 16px;">Chúc em học thật vui, chăm ngoan và đạt điểm 10 môn Tiếng Anh!</p>
         <p style="margin:0;">
