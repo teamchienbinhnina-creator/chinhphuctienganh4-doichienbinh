@@ -15,12 +15,48 @@ import type {
 } from '../types/curriculum';
 import { db, emailToStudentKey, sanitizeFirestoreId } from './firebase';
 import {
+  calcEnterpriseReadUnits,
+  calcEnterpriseWriteUnits,
+  estimatePayloadBytes,
+  trackQuotaUsage,
+} from './quotaTrackerService';
+import {
   CURRENT_SCHEMA_VERSION,
   hasMeaningfulProgress,
   migrateProgressData,
 } from './storageService';
 
 const knownExistingProgressDocs = new Set<string>();
+const lastKnownDocBytes = new Map<string, number>();
+
+/**
+ * Keeps permanent milestone event IDs (buy, level-up, unit-complete, part-complete, ach-claim, sim, boss)
+ * plus the most recent 350 per-question/combo events so cloud docs stay ~6-12 KiB instead of 100+ KiB,
+ * slashing Firestore Enterprise 1-KiB Write Units by ~90%!
+ */
+function compactAwardedEventIdsForCloud(arr: unknown): string[] {
+  const all = cleanStringList(arr, 2500, 128);
+  if (all.length <= 450) return all;
+
+  const permanent: string[] = [];
+  const transient: string[] = [];
+  for (const id of all) {
+    if (
+      id.startsWith('level-up:') ||
+      id.startsWith('unit-complete:') ||
+      id.startsWith('part-complete:') ||
+      id.startsWith('ach-claim:') ||
+      id.startsWith('buy:') ||
+      id.startsWith('sim-') ||
+      id.startsWith('boss-')
+    ) {
+      permanent.push(id);
+    } else {
+      transient.push(id);
+    }
+  }
+  return [...permanent.slice(-300), ...transient.slice(-350)];
+}
 
 function trunc(val: unknown, maxLen: number): string {
   return String(val ?? '').trim().slice(0, maxLen);
@@ -80,15 +116,15 @@ function serializeMistakesList(
       }
       return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
     })
-    .slice(0, 400)
+    .slice(0, 80)
     .map((m) => {
       const rec: Record<string, unknown> = {
         questionId: trunc(m.questionId, 120),
         partNumber: clampInt(m.partNumber, 0, 999, 0),
         unitId: trunc(m.unitId || 'unit-1', 32),
         questionType: trunc(m.questionType || 'MultipleChoice', 40),
-        lastStudentAnswer: trunc(m.lastStudentAnswer, 240),
-        correctAnswerDisplay: trunc(m.correctAnswerDisplay, 240),
+        lastStudentAnswer: trunc(m.lastStudentAnswer, 180),
+        correctAnswerDisplay: trunc(m.correctAnswerDisplay, 180),
         mistakeCount: clampInt(m.mistakeCount, 1, 1000, 1),
         lastPracticedAt: clampInt(m.lastPracticedAt, 0, 9_999_999_999_999, Date.now()),
         resolved: Boolean(m.resolved),
@@ -105,7 +141,7 @@ function serializeAttemptsHistoryList(
 ): Array<Record<string, unknown>> {
   return (Array.isArray(attemptsHistory) ? attemptsHistory : [])
     .filter((a) => a && typeof a.questionId === 'string')
-    .slice(0, 120)
+    .slice(0, 30)
     .map((a) => ({
       questionId: trunc(a.questionId, 120),
       sourceType: a.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
@@ -113,8 +149,8 @@ function serializeAttemptsHistoryList(
       unitId: trunc(a.unitId || 'unit-1', 32),
       questionType: trunc(a.questionType || 'MultipleChoice', 40),
       isCorrect: Boolean(a.isCorrect),
-      studentAnswerDisplay: trunc(a.studentAnswerDisplay, 240),
-      correctAnswerDisplay: trunc(a.correctAnswerDisplay, 240),
+      studentAnswerDisplay: trunc(a.studentAnswerDisplay, 180),
+      correctAnswerDisplay: trunc(a.correctAnswerDisplay, 180),
       attemptedAt: clampInt(a.attemptedAt, 0, 9_999_999_999_999, Date.now()),
     }));
 }
@@ -269,7 +305,7 @@ function buildCloudProgressFields(
     unlockedAchievementIds: cleanStringList(progress.unlockedAchievementIds, 150, 64),
     claimedAchievementIds: cleanStringList(progress.claimedAchievementIds, 150, 64),
     completedUnitIds: cleanStringList(progress.completedUnitIds, 30, 32),
-    awardedEventIds: cleanStringList(progress.awardedEventIds, 2500, 128),
+    awardedEventIds: compactAwardedEventIdsForCloud(progress.awardedEventIds),
     partProgress: serializePartProgressList(progress.partProgress),
     mistakes: serializeMistakesList(progress.mistakes),
     attemptsHistory: serializeAttemptsHistoryList(progress.attemptsHistory),
@@ -301,10 +337,18 @@ export async function fetchStudentCloudProgress(
     const snap = await getDoc(doc(db, 'studentProgress', studentKey));
     if (!snap.exists()) {
       knownExistingProgressDocs.delete(studentKey);
+      lastKnownDocBytes.delete(studentKey);
+      trackQuotaUsage({ readUnits: 1, category: 'studentProgress' });
       return { ok: true, data: null };
     }
     knownExistingProgressDocs.add(studentKey);
     const raw = snap.data() as Record<string, unknown>;
+    const bytes = estimatePayloadBytes(raw, 2048);
+    lastKnownDocBytes.set(studentKey, bytes);
+    trackQuotaUsage({
+      readUnits: calcEnterpriseReadUnits(bytes),
+      category: 'studentProgress',
+    });
     const parsed = parseCloudProgressDoc(raw);
     return {
       ok: true,
@@ -318,7 +362,7 @@ export async function fetchStudentCloudProgress(
 }
 
 /**
- * Free-Tier Optimization: Writes 1 compact native-map document per sync batch.
+ * Free-Tier Optimization: Writes 1 compact native-map document per sync batch (~6-12 KiB).
  */
 export async function saveStudentCloudProgress(
   email: string,
@@ -330,15 +374,27 @@ export async function saveStudentCloudProgress(
   const studentKey = emailToStudentKey(normalized);
   const docRef = doc(db, 'studentProgress', studentKey);
   const mutableFields = buildCloudProgressFields(progress, uid);
+  const newBytes = estimatePayloadBytes(mutableFields, 2048);
+  const prevBytes = lastKnownDocBytes.get(studentKey) ?? newBytes;
+  const billedWriteUnits = calcEnterpriseWriteUnits(Math.max(prevBytes, newBytes));
 
   try {
     if (knownExistingProgressDocs.has(studentKey)) {
       await updateDoc(docRef, mutableFields);
+      lastKnownDocBytes.set(studentKey, newBytes);
+      trackQuotaUsage({ writeUnits: billedWriteUnits, category: 'studentProgress' });
     } else {
       const existingSnap = await getDoc(docRef);
       if (existingSnap.exists()) {
+        const oldBytes = estimatePayloadBytes(existingSnap.data(), 2048);
         knownExistingProgressDocs.add(studentKey);
         await updateDoc(docRef, mutableFields);
+        lastKnownDocBytes.set(studentKey, newBytes);
+        trackQuotaUsage({
+          readUnits: calcEnterpriseReadUnits(oldBytes),
+          writeUnits: calcEnterpriseWriteUnits(Math.max(oldBytes, newBytes)),
+          category: 'studentProgress',
+        });
       } else {
         await setDoc(docRef, {
           studentKey,
@@ -347,6 +403,12 @@ export async function saveStudentCloudProgress(
           createdAt: serverTimestamp(),
         });
         knownExistingProgressDocs.add(studentKey);
+        lastKnownDocBytes.set(studentKey, newBytes);
+        trackQuotaUsage({
+          readUnits: 1,
+          writeUnits: calcEnterpriseWriteUnits(newBytes),
+          category: 'studentProgress',
+        });
       }
     }
     return { ok: true, syncedAtMs: Date.now() };

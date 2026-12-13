@@ -37,6 +37,7 @@ import {
 import {
   batchDeleteAdminQuestionsFromFirestore,
   batchImportQuestionsToFirestore,
+  batchSetAdminQuestionsHiddenInFirestore,
   batchUpsertStudentsByAdmin,
   checkAndRefreshStudentSession,
   checkIsAdminUser,
@@ -62,6 +63,7 @@ import {
   verifyAndBindStudentDevice,
   writeSiteConfig,
 } from '../services/adminFirestoreService';
+import { trackQuotaUsage } from '../services/quotaTrackerService';
 import {
   addOneYearFromMs,
   buildApprovalEmailDraft,
@@ -289,6 +291,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const unsub = onSnapshot(
         doc(db, 'siteConfig', 'global'),
         (snap) => {
+          trackQuotaUsage({ realtimeUnits: 1, category: 'adminOps' });
           const parsed = snap.exists()
             ? parseSiteConfigSnapshot(snap.data() as Record<string, unknown>)
             : DEFAULT_SITE_CONFIG;
@@ -378,6 +381,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const unsub = onSnapshot(
         q,
         (snap) => {
+          const changedCount = Math.max(1, snap.docChanges().length);
+          trackQuotaUsage({ realtimeUnits: changedCount, category: 'adminOps' });
           const list: AdminQuestionRecord[] = [];
           snap.forEach((docSnap) => {
             const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
@@ -571,8 +576,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
 
     const now = Date.now();
-    // Free-Tier throttle: at most 1 lightweight read per 25 seconds on route/focus activity
-    if (now - lastSessionCheckAtRef.current < 25_000) return;
+    // Free-Tier throttle: at most 1 lightweight point read per 90 seconds on route/focus activity
+    if (now - lastSessionCheckAtRef.current < 90_000) return;
     lastSessionCheckAtRef.current = now;
 
     try {
@@ -589,7 +594,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Free-Tier Single-Session Guard:
   // - Zero onSnapshot listeners!
-  // - Checks once when returning to the tab (throttled >= 25s) and every 2.5 minutes ONLY while tab is visible.
+  // - Checks once when returning to the tab (throttled >= 90s) and every 5 minutes ONLY while tab is visible.
   useEffect(() => {
     if (isAdmin || !user?.email || !user.emailVerified) return;
     if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
@@ -604,7 +609,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (document.visibilityState === 'visible') {
         void verifySessionOnActivity();
       }
-    }, 150_000); // 2.5 minutes (<= 24 reads/hour/active student -> <5% Free Tier even for 100 students)
+    }, 300_000); // 5 minutes (<= 12 reads/hour/active student -> supports 500+ daily students on Free Tier)
 
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -890,8 +895,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const matchingDocs = adminQuestionsRef.current.filter(
         (q) => idSet.has(q.id) && q.isHidden !== hidden
       );
-      for (const docItem of matchingDocs) {
-        await saveAdminQuestionToFirestore(docItem, docItem.origin, hidden);
+      if (matchingDocs.length > 0) {
+        await batchSetAdminQuestionsHiddenInFirestore(
+          matchingDocs.map((d) => d.id),
+          hidden
+        );
       }
       const nextList = adminQuestionsRef.current.map((q) =>
         idSet.has(q.id) ? { ...q, isHidden: hidden } : q
@@ -913,6 +921,15 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [republishBundleWithList]
   );
 
+  // Free-Tier Admin Optimization: update React roster state in-place after mutations (0 full-collection re-reads!)
+  const upsertLocalStudentList = useCallback((updatedItems: StudentAccount[]) => {
+    setStudents((prev) => {
+      const map = new Map(prev.map((s) => [s.studentKey, s]));
+      updatedItems.forEach((item) => map.set(item.studentKey, item));
+      return Array.from(map.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+    });
+  }, []);
+
   const saveStudent = useCallback(
     async (input: {
       email: string;
@@ -933,10 +950,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...input,
         maxDevices: input.maxDevices ?? siteConfigRef.current.defaultMaxDevices,
       });
-      await refreshStudents();
+      upsertLocalStudentList([saved]);
       return saved;
     },
-    [refreshStudents]
+    [upsertLocalStudentList]
   );
 
   const batchImportStudents = useCallback(
@@ -948,11 +965,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         byKey
       );
       if (savedAccounts.length > 0) {
-        await refreshStudents();
+        upsertLocalStudentList(savedAccounts);
       }
       return savedAccounts;
     },
-    [students, refreshStudents]
+    [students, upsertLocalStudentList]
   );
 
   const sendStudentApprovalEmail = useCallback(
@@ -991,52 +1008,83 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       await markStudentApprovalEmailSent(student.studentKey);
-      await refreshStudents();
+      const now = Date.now();
+      upsertLocalStudentList([
+        { ...student, approvalEmailSentAtMs: now, updatedAtMs: now },
+      ]);
     },
-    [connectAdminGmail, refreshStudents]
+    [connectAdminGmail, upsertLocalStudentList]
   );
 
   const extendStudentOneYear = useCallback(
     async (student: StudentAccount) => {
       const updated = await extendStudentExpiryByOneYear(student);
-      await refreshStudents();
+      upsertLocalStudentList([updated]);
       return updated;
     },
-    [refreshStudents]
+    [upsertLocalStudentList]
   );
 
   const removeStudentDevice = useCallback(
     async (student: StudentAccount, deviceId: string) => {
       const nextDevices = student.devices.filter((d) => d.deviceId !== deviceId);
       await updateStudentDevicesByAdmin(student.studentKey, nextDevices);
-      await refreshStudents();
+      upsertLocalStudentList([
+        {
+          ...student,
+          devices: nextDevices,
+          activeDeviceId: '',
+          activeSessionId: '',
+          activeDeviceLabel: '',
+          updatedAtMs: Date.now(),
+        },
+      ]);
     },
-    [refreshStudents]
+    [upsertLocalStudentList]
   );
 
   const resetStudentDevices = useCallback(
     async (student: StudentAccount) => {
       await updateStudentDevicesByAdmin(student.studentKey, []);
-      await refreshStudents();
+      upsertLocalStudentList([
+        {
+          ...student,
+          devices: [],
+          activeDeviceId: '',
+          activeSessionId: '',
+          activeDeviceLabel: '',
+          updatedAtMs: Date.now(),
+        },
+      ]);
     },
-    [refreshStudents]
+    [upsertLocalStudentList]
   );
 
   const setStudentMaxDevices = useCallback(
     async (student: StudentAccount, maxDevices: 1 | 2) => {
       const trimmedDevices = student.devices.slice(0, maxDevices);
       await updateStudentDevicesByAdmin(student.studentKey, trimmedDevices, maxDevices);
-      await refreshStudents();
+      upsertLocalStudentList([
+        {
+          ...student,
+          maxDevices,
+          devices: trimmedDevices,
+          activeDeviceId: '',
+          activeSessionId: '',
+          activeDeviceLabel: '',
+          updatedAtMs: Date.now(),
+        },
+      ]);
     },
-    [refreshStudents]
+    [upsertLocalStudentList]
   );
 
   const removeStudent = useCallback(
     async (studentKey: string, studentUid?: string) => {
       await deleteStudentByAdmin(studentKey, studentUid);
-      await refreshStudents();
+      setStudents((prev) => prev.filter((s) => s.studentKey !== studentKey));
     },
-    [refreshStudents]
+    []
   );
 
   const requestAccess = useCallback(async (fullName: string, className: string) => {

@@ -22,7 +22,7 @@ interface CachedHeartbeat {
   writtenAtMs: number;
 }
 
-export const SITE_CONFIG_TTL_MS = 3 * 60 * 1000; // 3 minutes session cache (0 reads on quick F5)
+export const SITE_CONFIG_TTL_MS = 15 * 60 * 1000; // 15 minutes session cache (0 reads on quick reloads/navigation)
 export const LOGIN_HEARTBEAT_INTERVAL_MS = 12 * 60 * 60 * 1000; // Write lastLoginAt at most once per 12h
 
 export function readCachedSiteConfig(maxAgeMs = SITE_CONFIG_TTL_MS): SiteConfigData | null {

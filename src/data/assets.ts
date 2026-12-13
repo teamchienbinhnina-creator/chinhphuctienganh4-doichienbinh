@@ -48,12 +48,15 @@ import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dra
 import bossArenaGrammarGiantImg from '../assets/images/boss_arena_grammar_giant_1796797249056.jpg';
 import bossArenaReadingWizardImg from '../assets/images/boss_arena_reading_wizard_1796797247958.jpg';
 import bossArenaFinalBossImg from '../assets/images/boss_arena_final_boss_1796797248733.jpg';
+import studioFloatingIslandImg from '../assets/images/studio_floating_island.jpg';
+import studioHeroWarriorImg from '../assets/images/studio_hero_warrior.jpg';
+import studioSkyTrackImg from '../assets/images/studio_sky_track.jpg';
 import type { BossId } from '../types/curriculum';
 
 export const STUDIO_BACKDROPS = {
-  floatingIsland: '/assets/aistudio/image_4dda1329.png',
-  heroWarrior: '/assets/aistudio/image_05c15982.png',
-  skyTrack: '/assets/aistudio/image_24842b74.png',
+  floatingIsland: studioFloatingIslandImg,
+  heroWarrior: studioHeroWarriorImg,
+  skyTrack: studioSkyTrackImg,
 } as const;
 
 export const EQUIPMENT_ITEM_IMAGES: Partial<Record<string, string>> = {

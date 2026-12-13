@@ -1,6 +1,3 @@
-import mammoth from 'mammoth';
-import * as pdfjsLib from 'pdfjs-dist';
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import type {
   DifficultyLevel,
   GradingPolicy,
@@ -11,11 +8,7 @@ import type {
 } from '../types/curriculum';
 import type { ParsedImportQuestion } from '../types/admin';
 
-// Configure PDF.js worker using Vite-resolvable local module URL (works offline & in iframe)
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+let pdfWorkerConfigured = false;
 
 // ==================== FILE EXTRACTION (.docx, .pdf, .txt, .json) ====================
 
@@ -35,12 +28,22 @@ export async function extractTextFromFile(file: File): Promise<{
   }
 
   if (lower.endsWith('.docx')) {
+    const mammothMod = await import('mammoth');
+    const mammoth = mammothMod.default || mammothMod;
     const arrayBuffer = await file.arrayBuffer();
     const res = await mammoth.extractRawText({ arrayBuffer });
     return { text: res.value || '', kind: 'docx' };
   }
 
   if (lower.endsWith('.pdf')) {
+    const pdfjsLib = await import('pdfjs-dist');
+    if (!pdfWorkerConfigured) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url
+      ).toString();
+      pdfWorkerConfigured = true;
+    }
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
     const pdf = await loadingTask.promise;
@@ -549,7 +552,8 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 export async function exportWordTemplateDocx(): Promise<void> {
-  const children: Paragraph[] = [
+  const { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const children: InstanceType<typeof Paragraph>[] = [
     new Paragraph({
       text: 'MẪU NHẬP NGÂN HÀNG CÂU HỎI – TIẾNG ANH LỚP 4 (GLOBAL SUCCESS HK1)',
       heading: HeadingLevel.HEADING_1,
@@ -640,7 +644,8 @@ export async function exportQuestionsToDocx(
   questions: QuestionItem[],
   filename = 'Ngan_Hang_Cau_Hoi_Tieng_Anh_4.docx'
 ): Promise<void> {
-  const children: Paragraph[] = [
+  const { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } = await import('docx');
+  const children: InstanceType<typeof Paragraph>[] = [
     new Paragraph({
       text: `NGÂN HÀNG CÂU HỎI TIẾNG ANH LỚP 4 (${questions.length} CÂU)`,
       heading: HeadingLevel.HEADING_1,

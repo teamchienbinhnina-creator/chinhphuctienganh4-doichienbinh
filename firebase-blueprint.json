@@ -601,6 +601,68 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "DailyQuotaStat": {
+      "title": "DailyQuotaStat",
+      "description": "Aggregated daily Firestore Enterprise Free-Tier usage telemetry bucketed by Pacific date (YYYY-MM-DD).",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+        },
+        "readUnits": {
+          "type": "integer"
+        },
+        "writeUnits": {
+          "type": "integer"
+        },
+        "realtimeUnits": {
+          "type": "integer"
+        },
+        "studentAuthReads": {
+          "type": "integer"
+        },
+        "studentSessionOps": {
+          "type": "integer"
+        },
+        "studentProgressOps": {
+          "type": "integer"
+        },
+        "bundleReads": {
+          "type": "integer"
+        },
+        "adminOps": {
+          "type": "integer"
+        },
+        "syncFlushCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "dateKey",
+        "readUnits",
+        "writeUnits",
+        "realtimeUnits",
+        "studentAuthReads",
+        "studentSessionOps",
+        "studentProgressOps",
+        "bundleReads",
+        "adminOps",
+        "syncFlushCount",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -627,6 +689,10 @@
     "/studentProgress/{studentKey}": {
       "schema": { "$ref": "#/entities/StudentProgress" },
       "description": "Per-student cloud-synced learning progress isolated by studentKey."
+    },
+    "/quotaStats/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyQuotaStat" },
+      "description": "Daily aggregated Firestore Enterprise usage counters for Admin quota monitoring."
     }
   }
 }

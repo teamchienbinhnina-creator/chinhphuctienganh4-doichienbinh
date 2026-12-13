@@ -44,12 +44,18 @@ import {
 } from './deviceIdentity';
 import { markLoginHeartbeatWritten } from './studentCacheService';
 import { addOneYearFromMs } from './gmailApprovalService';
+import {
+  calcEnterpriseReadUnits,
+  calcEnterpriseWriteUnits,
+  estimatePayloadBytes,
+  trackQuotaUsage,
+} from './quotaTrackerService';
 
 export const PUBLISHED_BUNDLE_CHUNK_SIZE = 120;
 export const MAX_ADMIN_STUDENTS_QUERY = 1000;
 export const MAX_ADMIN_QUESTIONS_QUERY = 1000;
-export const SINGLE_SESSION_LEASE_MS = 10 * 60 * 1000; // 10 min active lease window
-export const SESSION_RENEW_INTERVAL_MS = 4 * 60 * 1000; // Renew lease at most once every 4 min
+export const SINGLE_SESSION_LEASE_MS = 15 * 60 * 1000; // 15 min active lease window
+export const SESSION_RENEW_INTERVAL_MS = 10 * 60 * 1000; // Renew lease at most once every 10 min (60% fewer writes)
 
 function trunc(val: string | undefined | null, maxLen: number): string {
   return String(val ?? '').trim().slice(0, maxLen);
@@ -152,6 +158,10 @@ export async function fetchSiteConfigOnce(): Promise<SiteConfigData> {
   const path = 'siteConfig/global';
   try {
     const snap = await getDoc(doc(db, 'siteConfig', 'global'));
+    trackQuotaUsage({
+      readUnits: snap.exists() ? calcEnterpriseReadUnits(estimatePayloadBytes(snap.data(), 1024)) : 1,
+      category: 'studentAuth',
+    });
     if (!snap.exists()) return DEFAULT_SITE_CONFIG;
     return parseSiteConfigSnapshot(snap.data() as Record<string, unknown>);
   } catch (error) {
@@ -188,6 +198,10 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
 
   try {
     await setDoc(doc(db, 'siteConfig', 'global'), payload);
+    trackQuotaUsage({
+      writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(payload, 1024)),
+      category: 'adminOps',
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -337,6 +351,12 @@ export async function publishQuestionBundleToFirestore(
   try {
     if (chunks.length > 0 || prevCount > 0) {
       await batch.commit();
+      const totalWriteUnits =
+        chunks.reduce(
+          (sum, c) => sum + calcEnterpriseWriteUnits(estimatePayloadBytes(c, 4096)),
+          0
+        ) + Math.max(0, prevCount - chunks.length);
+      trackQuotaUsage({ writeUnits: totalWriteUnits, category: 'adminOps' });
     }
     return chunks.length;
   } catch (error) {
@@ -357,9 +377,14 @@ export async function fetchPublishedQuestionBundles(
       )
     );
     const merged: AdminQuestionRecord[] = [];
+    let readUnits = 0;
     for (const snap of snaps) {
-      if (!snap.exists()) continue;
+      if (!snap.exists()) {
+        readUnits += 1;
+        continue;
+      }
       const data = snap.data() as Record<string, unknown>;
+      readUnits += calcEnterpriseReadUnits(estimatePayloadBytes(data, 4096));
       const rawList = Array.isArray(data.questions) ? data.questions : [];
       for (const item of rawList) {
         if (item && typeof item === 'object') {
@@ -368,6 +393,7 @@ export async function fetchPublishedQuestionBundles(
         }
       }
     }
+    trackQuotaUsage({ readUnits: Math.max(1, readUnits), category: 'bundleSync' });
     return { ok: true, items: merged };
   } catch (error) {
     console.warn('Could not load published question bundles:', error);
@@ -387,6 +413,7 @@ export async function fetchLegacyVisibleAdminQuestionsOnce(): Promise<{
       const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
       if (parsed) list.push(parsed);
     });
+    trackQuotaUsage({ readUnits: Math.max(1, snap.size), category: 'bundleSync' });
     return { ok: true, items: list };
   } catch (error) {
     console.warn('Could not load legacy visible adminQuestions:', error);
@@ -506,6 +533,11 @@ export async function saveAdminQuestionToFirestore(
       delete updatePayload.id;
       delete updatePayload.origin;
       await updateDoc(docRef, updatePayload);
+      trackQuotaUsage({
+        readUnits: 1,
+        writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(updatePayload, 1024)),
+        category: 'adminOps',
+      });
     } else {
       const createPayload = buildQuestionFirestorePayload(
         { ...item, id: safeId },
@@ -515,10 +547,47 @@ export async function saveAdminQuestionToFirestore(
         true
       );
       await setDoc(docRef, createPayload);
+      trackQuotaUsage({
+        readUnits: 1,
+        writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(createPayload, 1024)),
+        category: 'adminOps',
+      });
     }
     return safeId;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function batchSetAdminQuestionsHiddenInFirestore(
+  questionIds: string[],
+  isHidden: boolean
+): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị.');
+  const uniqueIds = Array.from(
+    new Set(questionIds.map((id) => sanitizeFirestoreId(id)).filter(Boolean))
+  );
+  if (uniqueIds.length === 0) return;
+
+  const safeUid = sanitizeFirestoreId(uid, 'admin');
+  const chunkSize = 40;
+  for (let start = 0; start < uniqueIds.length; start += chunkSize) {
+    const chunk = uniqueIds.slice(start, start + chunkSize);
+    const batch = writeBatch(db);
+    chunk.forEach((safeId) => {
+      batch.update(doc(db, 'adminQuestions', safeId), {
+        isHidden: Boolean(isHidden),
+        updatedAt: serverTimestamp(),
+        updatedByUid: safeUid,
+      });
+    });
+    try {
+      await batch.commit();
+      trackQuotaUsage({ writeUnits: chunk.length * 2, category: 'adminOps' });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, 'adminQuestions');
+    }
   }
 }
 
@@ -584,6 +653,7 @@ export async function batchImportQuestionsToFirestore(
 
     try {
       await batch.commit();
+      trackQuotaUsage({ writeUnits: chunk.length * 2, category: 'adminOps' });
       createdRecords.push(...chunkRecords);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'adminQuestions');
@@ -598,6 +668,7 @@ export async function deleteAdminQuestionFromFirestore(questionId: string): Prom
   const path = `adminQuestions/${safeId}`;
   try {
     await deleteDoc(doc(db, 'adminQuestions', safeId));
+    trackQuotaUsage({ writeUnits: 1, category: 'adminOps' });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -618,6 +689,7 @@ export async function batchDeleteAdminQuestionsFromFirestore(questionIds: string
     });
     try {
       await batch.commit();
+      trackQuotaUsage({ writeUnits: chunk.length, category: 'adminOps' });
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, 'adminQuestions');
     }
@@ -685,6 +757,7 @@ export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
       const parsed = parseStudentDoc(docSnap.data() as Record<string, unknown>);
       if (parsed) list.push(parsed);
     });
+    trackQuotaUsage({ readUnits: Math.max(1, snap.size), category: 'adminOps' });
     return list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -702,6 +775,7 @@ export async function fetchMyStudentRecord(email: string): Promise<StudentAccoun
   const path = `students/${studentKey}`;
   try {
     const snap = await getDoc(doc(db, 'students', studentKey));
+    trackQuotaUsage({ readUnits: 1, category: 'studentSession' });
     if (!snap.exists()) return null;
     return parseStudentDoc(snap.data() as Record<string, unknown>);
   } catch (error) {
@@ -807,6 +881,7 @@ export async function verifyAndBindStudentDevice(
         lastLoginAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      trackQuotaUsage({ writeUnits: 2, category: 'studentSession' });
       markLoginHeartbeatWritten(student.email, currentDeviceId);
       return {
         allowed: true,
@@ -849,6 +924,7 @@ export async function verifyAndBindStudentDevice(
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    trackQuotaUsage({ writeUnits: 2, category: 'studentSession' });
     markLoginHeartbeatWritten(student.email, currentDeviceId);
     return {
       allowed: true,
@@ -926,6 +1002,7 @@ export async function checkAndRefreshStudentSession(
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    trackQuotaUsage({ writeUnits: 2, category: 'studentSession' });
     return {
       student: {
         ...fresh,
@@ -1063,6 +1140,7 @@ export async function upsertStudentByAdmin(input: {
       }
     }
 
+    trackQuotaUsage({ readUnits: 1, writeUnits: 2, category: 'adminOps' });
     return {
       studentKey,
       email: normalizedEmail,
@@ -1095,6 +1173,7 @@ export async function markStudentApprovalEmailSent(studentKey: string): Promise<
       approvalEmailSentAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    trackQuotaUsage({ writeUnits: 2, category: 'adminOps' });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1114,6 +1193,7 @@ export async function extendStudentExpiryByOneYear(
       expiresAt: Timestamp.fromMillis(nextExpiresAtMs),
       updatedAt: serverTimestamp(),
     });
+    trackQuotaUsage({ writeUnits: 2, category: 'adminOps' });
     return {
       ...student,
       status: 'ACTIVE',
@@ -1145,6 +1225,7 @@ export async function updateStudentDevicesByAdmin(
   }
   try {
     await updateDoc(doc(db, 'students', safeKey), patch);
+    trackQuotaUsage({ writeUnits: 2, category: 'adminOps' });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1246,6 +1327,7 @@ export async function batchUpsertStudentsByAdmin(
     });
     try {
       await batch.commit();
+      trackQuotaUsage({ writeUnits: chunk.length * 2, category: 'adminOps' });
       savedAccounts.push(...chunkAccounts);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'students');
@@ -1261,11 +1343,14 @@ export async function deleteStudentByAdmin(studentKey: string, studentUid?: stri
   const path = `students/${safeKey}`;
   try {
     await deleteDoc(doc(db, 'students', safeKey));
+    trackQuotaUsage({ writeUnits: 1, category: 'adminOps' });
     if (studentUid && /^[a-zA-Z0-9_\-]+$/.test(studentUid) && studentUid !== adminUid) {
       const adminRef = doc(db, 'admins', studentUid);
       const adminSnap = await getDoc(adminRef);
+      trackQuotaUsage({ readUnits: 1, category: 'adminOps' });
       if (adminSnap.exists()) {
         await deleteDoc(adminRef);
+        trackQuotaUsage({ writeUnits: 1, category: 'adminOps' });
       }
     }
   } catch (error) {
@@ -1303,6 +1388,7 @@ export async function submitStudentAccessRequest(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    trackQuotaUsage({ writeUnits: 2, category: 'studentAuth' });
     return {
       studentKey,
       email: normalizedEmail,
@@ -1327,6 +1413,7 @@ export async function checkIsAdminUser(uid: string): Promise<boolean> {
   const path = `admins/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
+    trackQuotaUsage({ readUnits: 1, category: 'studentAuth' });
     return snap.exists();
   } catch {
     return false;

@@ -31,6 +31,7 @@ import { AdminQuestionBankTab } from '../components/admin/AdminQuestionBankTab';
 import { AdminGamesBossTab } from '../components/admin/AdminGamesBossTab';
 import { AdminFeaturesTab } from '../components/admin/AdminFeaturesTab';
 import { AdminStudentsTab } from '../components/admin/AdminStudentsTab';
+import { AdminQuotaMonitorCard } from '../components/admin/AdminQuotaMonitorCard';
 import loginHeroArt from '../assets/images/hero_floating_islands_1796705507633.jpg';
 
 interface AdminPageProps {
@@ -659,47 +660,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             </button>
           </div>
 
-          {/* Quiet System Cache Utility Footer Strip */}
-          <div className="rounded-2xl bg-white border border-slate-200/90 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-              <span className="font-bold text-slate-900">Tối ưu hạn mức Cloud đang bật</span>
-              <span aria-hidden="true" className="mx-2 text-slate-300">
-                ·
-              </span>
-              <span className="tabular-nums">
-                Phiên bản dữ liệu v{siteConfig.contentVersion} ({siteConfig.bundleChunkCount} gói
-                nén)
-              </span>
-              {cacheMessage && (
-                <span className="block sm:inline sm:ml-2 font-bold text-emerald-700">
-                  — {cacheMessage}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={publishingCache}
-              onClick={async () => {
-                setPublishingCache(true);
-                setCacheMessage(null);
-                try {
-                  const count = await publishQuestionCacheNow();
-                  setCacheMessage(`Đã đồng bộ ${count} câu hỏi tùy chỉnh.`);
-                } catch (err) {
-                  setCacheMessage(
-                    err instanceof Error ? err.message : 'Không thể đồng bộ gói dữ liệu lúc này.'
-                  );
-                } finally {
-                  setPublishingCache(false);
-                }
-              }}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${publishingCache ? 'animate-spin' : ''}`} />
-              <span>{publishingCache ? 'Đang đồng bộ...' : 'Đồng bộ gói dữ liệu'}</span>
-            </button>
-          </div>
+          {/* Daily Firestore Free-Tier Quota Monitor & Cache Utility */}
+          <AdminQuotaMonitorCard
+            contentVersion={siteConfig.contentVersion}
+            bundleChunkCount={siteConfig.bundleChunkCount}
+            activeStudentCount={studentStats.active}
+            publishingCache={publishingCache}
+            cacheMessage={cacheMessage}
+            onPublishCache={async () => {
+              setPublishingCache(true);
+              setCacheMessage(null);
+              try {
+                const count = await publishQuestionCacheNow();
+                setCacheMessage(`Đã đồng bộ ${count} câu hỏi tùy chỉnh.`);
+              } catch (err) {
+                setCacheMessage(
+                  err instanceof Error ? err.message : 'Không thể đồng bộ gói dữ liệu lúc này.'
+                );
+              } finally {
+                setPublishingCache(false);
+              }
+            }}
+          />
         </div>
       )}
 

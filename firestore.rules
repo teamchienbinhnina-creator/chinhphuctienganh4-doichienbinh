@@ -841,5 +841,119 @@ service cloud.firestore {
         );
       allow delete: if isVerifiedUser() && isValidId(studentKey) && isAdmin();
     }
+
+    // ==================== DAILY QUOTA TELEMETRY VALIDATION ====================
+    function isValidQuotaDateKey(dateKey) {
+      return isValidId(dateKey) &&
+        dateKey.size() == 10 &&
+        dateKey.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isBoundedQuotaCounter(val) {
+      return val is int && val >= 0 && val <= 100000000;
+    }
+
+    function isValidDailyQuotaStat(data, dateKey) {
+      return data.keys().hasAll([
+          'dateKey',
+          'readUnits',
+          'writeUnits',
+          'realtimeUnits',
+          'studentAuthReads',
+          'studentSessionOps',
+          'studentProgressOps',
+          'bundleReads',
+          'adminOps',
+          'syncFlushCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'dateKey',
+          'readUnits',
+          'writeUnits',
+          'realtimeUnits',
+          'studentAuthReads',
+          'studentSessionOps',
+          'studentProgressOps',
+          'bundleReads',
+          'adminOps',
+          'syncFlushCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.dateKey == dateKey &&
+        isValidQuotaDateKey(data.dateKey) &&
+        isBoundedQuotaCounter(data.readUnits) &&
+        isBoundedQuotaCounter(data.writeUnits) &&
+        isBoundedQuotaCounter(data.realtimeUnits) &&
+        isBoundedQuotaCounter(data.studentAuthReads) &&
+        isBoundedQuotaCounter(data.studentSessionOps) &&
+        isBoundedQuotaCounter(data.studentProgressOps) &&
+        isBoundedQuotaCounter(data.bundleReads) &&
+        isBoundedQuotaCounter(data.adminOps) &&
+        isBoundedQuotaCounter(data.syncFlushCount) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isBoundedQuotaDelta(inc, ex) {
+      return inc.readUnits >= ex.readUnits && inc.readUnits - ex.readUnits <= 5000 &&
+        inc.writeUnits >= ex.writeUnits && inc.writeUnits - ex.writeUnits <= 5000 &&
+        inc.realtimeUnits >= ex.realtimeUnits && inc.realtimeUnits - ex.realtimeUnits <= 5000 &&
+        inc.studentAuthReads >= ex.studentAuthReads && inc.studentAuthReads - ex.studentAuthReads <= 5000 &&
+        inc.studentSessionOps >= ex.studentSessionOps && inc.studentSessionOps - ex.studentSessionOps <= 5000 &&
+        inc.studentProgressOps >= ex.studentProgressOps && inc.studentProgressOps - ex.studentProgressOps <= 5000 &&
+        inc.bundleReads >= ex.bundleReads && inc.bundleReads - ex.bundleReads <= 5000 &&
+        inc.adminOps >= ex.adminOps && inc.adminOps - ex.adminOps <= 5000 &&
+        inc.syncFlushCount >= ex.syncFlushCount && inc.syncFlushCount - ex.syncFlushCount <= 5;
+    }
+
+    // 7. Daily Quota Usage Telemetry (Admin-only read, monotonic bounded increments for verified learners)
+    match /quotaStats/{dateKey} {
+      allow get: if isValidQuotaDateKey(dateKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidQuotaDateKey(dateKey) &&
+        isValidDailyQuotaStat(incoming(), dateKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().readUnits <= 5000 &&
+        incoming().writeUnits <= 5000 &&
+        incoming().realtimeUnits <= 5000 &&
+        incoming().studentAuthReads <= 5000 &&
+        incoming().studentSessionOps <= 5000 &&
+        incoming().studentProgressOps <= 5000 &&
+        incoming().bundleReads <= 5000 &&
+        incoming().adminOps <= 5000 &&
+        incoming().syncFlushCount >= 1 &&
+        incoming().syncFlushCount <= 5 && (
+          isAdmin() || isApprovedStudent() || isOpenAccessMode()
+        );
+      allow update: if isVerifiedUser() &&
+        isValidQuotaDateKey(dateKey) &&
+        isValidDailyQuotaStat(incoming(), dateKey) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'readUnits',
+          'writeUnits',
+          'realtimeUnits',
+          'studentAuthReads',
+          'studentSessionOps',
+          'studentProgressOps',
+          'bundleReads',
+          'adminOps',
+          'syncFlushCount',
+          'updatedAt'
+        ]) && (
+          isAdmin() || (
+            isBoundedQuotaDelta(incoming(), existing()) &&
+            (isApprovedStudent() || isOpenAccessMode())
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isAdmin();
+    }
   }
 }

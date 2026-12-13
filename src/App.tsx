@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -44,22 +44,65 @@ import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { Footer } from './components/Footer';
 import { StudentAccessGate } from './components/StudentAccessGate';
 import { AdventureHubPage } from './pages/AdventureHubPage';
-import { OfficialReviewPage } from './pages/OfficialReviewPage';
-import { ExtendedPracticePage } from './pages/ExtendedPracticePage';
-import { InteractiveLabPage } from './pages/InteractiveLabPage';
-import { MiniGamesPage } from './pages/MiniGamesPage';
-import { BossBattlePage } from './pages/BossBattlePage';
-import { AdventureMapPage } from './pages/AdventureMapPage';
-import { SkillTrainingPage } from './pages/SkillTrainingPage';
-import { VocabGrammarPage } from './pages/VocabGrammarPage';
-import { MistakeNotebookPage } from './pages/MistakeNotebookPage';
-import { LearningReportPage } from './pages/LearningReportPage';
-import { HallOfFamePage } from './pages/HallOfFamePage';
-import { AvatarPetPage } from './pages/AvatarPetPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { AdminPage } from './pages/AdminPage';
-import { PracticeRunner } from './question-engine/PracticeRunner';
 import { soundService } from './services/soundService';
+
+// Code-split secondary student modules & Admin panel so initial download stays ultra-fast on 4G/mobile
+const OfficialReviewPage = lazy(() =>
+  import('./pages/OfficialReviewPage').then((m) => ({ default: m.OfficialReviewPage }))
+);
+const ExtendedPracticePage = lazy(() =>
+  import('./pages/ExtendedPracticePage').then((m) => ({ default: m.ExtendedPracticePage }))
+);
+const InteractiveLabPage = lazy(() =>
+  import('./pages/InteractiveLabPage').then((m) => ({ default: m.InteractiveLabPage }))
+);
+const MiniGamesPage = lazy(() =>
+  import('./pages/MiniGamesPage').then((m) => ({ default: m.MiniGamesPage }))
+);
+const BossBattlePage = lazy(() =>
+  import('./pages/BossBattlePage').then((m) => ({ default: m.BossBattlePage }))
+);
+const AdventureMapPage = lazy(() =>
+  import('./pages/AdventureMapPage').then((m) => ({ default: m.AdventureMapPage }))
+);
+const SkillTrainingPage = lazy(() =>
+  import('./pages/SkillTrainingPage').then((m) => ({ default: m.SkillTrainingPage }))
+);
+const VocabGrammarPage = lazy(() =>
+  import('./pages/VocabGrammarPage').then((m) => ({ default: m.VocabGrammarPage }))
+);
+const MistakeNotebookPage = lazy(() =>
+  import('./pages/MistakeNotebookPage').then((m) => ({ default: m.MistakeNotebookPage }))
+);
+const LearningReportPage = lazy(() =>
+  import('./pages/LearningReportPage').then((m) => ({ default: m.LearningReportPage }))
+);
+const HallOfFamePage = lazy(() =>
+  import('./pages/HallOfFamePage').then((m) => ({ default: m.HallOfFamePage }))
+);
+const AvatarPetPage = lazy(() =>
+  import('./pages/AvatarPetPage').then((m) => ({ default: m.AvatarPetPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const PracticeRunner = lazy(() =>
+  import('./question-engine/PracticeRunner').then((m) => ({ default: m.PracticeRunner }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="max-w-4xl mx-auto py-14 flex items-center justify-center">
+    <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs px-7 py-5 text-center space-y-1.5">
+      <div className="text-base font-display font-extrabold text-[#0284C7]">
+        Đang mở nội dung học tập...
+      </div>
+      <p className="text-xs font-semibold text-slate-500">Vui lòng đợi trong giây lát nhé</p>
+    </div>
+  </div>
+);
 
 const AppShell: React.FC = () => {
   const { isReady, progress } = useGame();
@@ -349,7 +392,7 @@ const AppShell: React.FC = () => {
             </div>
           </div>
         ) : (
-          <>
+          <Suspense fallback={<RouteLoadingFallback />}>
             {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
             {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
             {route.page === 'extended-practice' && (
@@ -428,7 +471,7 @@ const AppShell: React.FC = () => {
                 }
               />
             )}
-          </>
+          </Suspense>
         )}
       </main>
 

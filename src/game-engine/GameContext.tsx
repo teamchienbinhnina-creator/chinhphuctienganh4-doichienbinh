@@ -134,8 +134,42 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-const CLOUD_SYNC_BATCH_DELAY_MS = 18_000;
-const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 1_500;
+const CLOUD_SYNC_BATCH_DELAY_MS = 120_000; // 2 minutes (local IndexedDB still saves instantly; slashes Cloud Write Units ~85%)
+const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 4_000; // 4s coalescing window so part completion + bonus write once
+
+function getCloudSyncSignature(p: PlayerProgressData): string {
+  const partCount = Object.keys(p.partProgress || {}).length;
+  const mistakeCount = Object.keys(p.mistakes || {}).length;
+  const attemptsCount = Array.isArray(p.attemptsHistory) ? p.attemptsHistory.length : 0;
+  return [
+    p.xp,
+    p.level,
+    p.gold,
+    p.gems,
+    p.streak,
+    p.bestCombo,
+    p.dailyStreakDays,
+    p.avatarId,
+    p.avatarColor,
+    p.petId,
+    p.petAccessoryId,
+    p.avatarLoadout?.outfitId,
+    p.avatarLoadout?.hatId,
+    p.avatarLoadout?.glassesId,
+    p.avatarLoadout?.accessoryId,
+    p.ownedItemIds.length,
+    p.unlockedAchievementIds.length,
+    p.claimedAchievementIds.length,
+    p.completedUnitIds.length,
+    p.awardedEventIds.length,
+    partCount,
+    mistakeCount,
+    attemptsCount,
+    p.dailyQuest?.dateKey,
+    p.dailyQuest?.answeredToday,
+    p.dailyQuest?.claimedIds?.length ?? 0,
+  ].join('|');
+}
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, authReady, accessGateState } = useAdmin();
@@ -180,6 +214,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const dirtyForCloudRef = useRef(false);
   const syncTimerRef = useRef<number | null>(null);
   const syncInFlightRef = useRef(false);
+  const lastCloudSignatureRef = useRef<string>('');
 
   useEffect(() => {
     soundService.updateSettings(settings);
@@ -202,12 +237,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!force && !dirtyForCloudRef.current) return true;
     if (syncInFlightRef.current) return false;
 
+    const snapshot = progressRef.current;
+    const sig = getCloudSyncSignature(snapshot);
+    if (!force && sig === lastCloudSignatureRef.current) {
+      dirtyForCloudRef.current = false;
+      return true;
+    }
+
     syncInFlightRef.current = true;
     setCloudSyncState('syncing');
-    const snapshot = progressRef.current;
     try {
       const res = await saveStudentCloudProgress(email, uid, snapshot);
       if (res.ok) {
+        lastCloudSignatureRef.current = sig;
         // Only clear dirty flag if no newer local mutation happened during upload
         if (progressRef.current.updatedAt === snapshot.updatedAt) {
           dirtyForCloudRef.current = false;
@@ -302,6 +344,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const pushRes = await saveStudentCloudProgress(signedInEmail, signedInUid, resolved);
         if (!active) return;
         if (pushRes.ok) {
+          lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
           setLastCloudSyncedAtMs(pushRes.syncedAtMs ?? Date.now());
           setCloudSyncState('synced');
         } else {
@@ -309,6 +352,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setCloudSyncState('offline');
         }
       } else {
+        lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
         setLastCloudSyncedAtMs(cloudRes.cloudUpdatedAtMs ?? Date.now());
         setCloudSyncState('synced');
       }

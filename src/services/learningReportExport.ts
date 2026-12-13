@@ -1,18 +1,3 @@
-import {
-  AlignmentType,
-  BorderStyle,
-  Document,
-  HeadingLevel,
-  Packer,
-  Paragraph,
-  ShadingType,
-  Table,
-  TableCell,
-  TableRow,
-  TextRun,
-  WidthType,
-} from 'docx';
-
 export interface UnitReportRow {
   unitNumber: number;
   title: string;
@@ -104,33 +89,52 @@ function getUnitRemarkVi(attempts: number, accuracy: number | null): string {
   return 'Cần củng cố từ vựng & ngữ pháp';
 }
 
-function makeTableCell(
-  text: string,
-  options?: { bold?: boolean; shaded?: boolean; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; widthPct?: number }
-): TableCell {
-  return new TableCell({
-    width: options?.widthPct ? { size: options.widthPct, type: WidthType.PERCENTAGE } : undefined,
-    shading: options?.shaded
-      ? { type: ShadingType.CLEAR, fill: 'EFF6FF', color: 'auto' }
-      : undefined,
-    margins: { top: 80, bottom: 80, left: 110, right: 110 },
-    children: [
-      new Paragraph({
-        alignment: options?.align ?? AlignmentType.LEFT,
-        children: [
-          new TextRun({
-            text,
-            bold: Boolean(options?.bold),
-            size: 20,
-            font: 'Arial',
-          }),
-        ],
-      }),
-    ],
-  });
-}
-
 export async function exportLearningReportToDocx(data: LearningReportExportData): Promise<string> {
+  const {
+    AlignmentType,
+    BorderStyle,
+    Document,
+    HeadingLevel,
+    Packer,
+    Paragraph,
+    ShadingType,
+    Table,
+    TableCell,
+    TableRow,
+    TextRun,
+    WidthType,
+  } = await import('docx');
+
+  const makeTableCell = (
+    text: string,
+    options?: {
+      bold?: boolean;
+      shaded?: boolean;
+      align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+      widthPct?: number;
+    }
+  ) =>
+    new TableCell({
+      width: options?.widthPct ? { size: options.widthPct, type: WidthType.PERCENTAGE } : undefined,
+      shading: options?.shaded
+        ? { type: ShadingType.CLEAR, fill: 'EFF6FF', color: 'auto' }
+        : undefined,
+      margins: { top: 80, bottom: 80, left: 110, right: 110 },
+      children: [
+        new Paragraph({
+          alignment: options?.align ?? AlignmentType.LEFT,
+          children: [
+            new TextRun({
+              text,
+              bold: Boolean(options?.bold),
+              size: 20,
+              font: 'Arial',
+            }),
+          ],
+        }),
+      ],
+    });
+
   const dateSlug = data.reportDateVi.replace(/\//g, '-');
   const nameSlug = sanitizeFileSlug(data.studentName);
   const filename = `Bao_Cao_Hoc_Tap_TA4_${nameSlug}_${dateSlug}.docx`;
