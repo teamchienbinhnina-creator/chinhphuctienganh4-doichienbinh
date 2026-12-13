@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -54,6 +55,8 @@ import {
   getDefaultStudyUrl,
 } from '../../services/gmailApprovalService';
 import { StudentAccessGate, type GatePreviewMode } from '../StudentAccessGate';
+import { AdminStudentProgressModal } from './AdminStudentProgressModal';
+import type { AdminStudentProgressResult } from '../../services/studentProgressService';
 
 const UNIT_SHORT_LABELS: Record<string, string> = {
   'unit-1': 'Unit 1',
@@ -319,6 +322,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [gatePreviewTab, setGatePreviewTab] = useState<GatePreviewMode | null>(null);
   const [settingsExpanded, setSettingsExpanded] = useState(false);
+  const [progressModalStudent, setProgressModalStudent] = useState<StudentAccount | null>(null);
+  const progressCacheRef = useRef<Map<string, AdminStudentProgressResult>>(new Map());
 
   useEffect(() => {
     if (initialStatusFilter) {
@@ -1363,7 +1368,14 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                     <tr key={stu.studentKey} className="hover:bg-slate-50/80 align-top">
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-extrabold text-slate-900">{stu.fullName}</span>
+                          <button
+                            type="button"
+                            onClick={() => setProgressModalStudent(stu)}
+                            className="font-extrabold text-slate-900 hover:text-sky-700 hover:underline text-left cursor-pointer"
+                            title={`Xem tiến độ học tập của ${stu.fullName}`}
+                          >
+                            {stu.fullName}
+                          </button>
                           {stu.role === 'ADMIN' && (
                             <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 text-xs font-extrabold inline-flex items-center gap-1">
                               <Shield className="w-3 h-3" />
@@ -1575,6 +1587,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
 
                       <td className="py-3.5 px-3">
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => setProgressModalStudent(stu)}
+                            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                            title="Xem chi tiết tiến độ học tập của học sinh"
+                          >
+                            <BarChart3 className="w-3.5 h-3.5" />
+                            Tiến độ
+                          </button>
                           {stu.status !== 'ACTIVE' ? (
                             <button
                               type="button"
@@ -2425,6 +2446,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
             </div>
           </div>
         </div>
+      )}
+
+      {/* On-Demand Student Learning Progress Modal */}
+      {progressModalStudent && (
+        <AdminStudentProgressModal
+          student={progressModalStudent}
+          studentsList={filteredStudents}
+          cache={progressCacheRef.current}
+          onSelectStudent={setProgressModalStudent}
+          onClose={() => setProgressModalStudent(null)}
+        />
       )}
     </div>
   );

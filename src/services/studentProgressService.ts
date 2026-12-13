@@ -361,6 +361,98 @@ export async function fetchStudentCloudProgress(
   }
 }
 
+export interface AdminStudentProgressResult {
+  ok: boolean;
+  found: boolean;
+  data: PlayerProgressData | null;
+  cloudUpdatedAtMs?: number;
+  fetchedAtMs: number;
+  estimatedBytes?: number;
+  errorMessage?: string;
+}
+
+/**
+ * Admin on-demand point-read of a single student's cloud progress document (/studentProgress/{studentKey}).
+ * Strictly 1 getDoc per explicit click (never collection-wide listeners), tracked under 'adminOps',
+ * and isolated from the logged-in user's own write-sync byte caches.
+ */
+export async function fetchStudentProgressForAdmin(
+  studentKeyOrEmail: string
+): Promise<AdminStudentProgressResult> {
+  const rawInput = studentKeyOrEmail.trim();
+  const fetchedAtMs = Date.now();
+  if (!rawInput) {
+    return {
+      ok: false,
+      found: false,
+      data: null,
+      fetchedAtMs,
+      errorMessage: 'Thiếu mã định danh học sinh.',
+    };
+  }
+
+  const studentKey = rawInput.includes('@')
+    ? emailToStudentKey(rawInput.toLowerCase())
+    : sanitizeFirestoreId(rawInput, '');
+
+  if (!studentKey) {
+    return {
+      ok: false,
+      found: false,
+      data: null,
+      fetchedAtMs,
+      errorMessage: 'Mã học sinh không hợp lệ.',
+    };
+  }
+
+  try {
+    const snap = await getDoc(doc(db, 'studentProgress', studentKey));
+    if (!snap.exists()) {
+      trackQuotaUsage({ readUnits: 1, category: 'adminOps' });
+      return {
+        ok: true,
+        found: false,
+        data: null,
+        fetchedAtMs: Date.now(),
+      };
+    }
+
+    const raw = snap.data() as Record<string, unknown>;
+    const bytes = estimatePayloadBytes(raw, 2048);
+    trackQuotaUsage({
+      readUnits: calcEnterpriseReadUnits(bytes),
+      category: 'adminOps',
+    });
+
+    const parsed = parseCloudProgressDoc(raw);
+    return {
+      ok: true,
+      found: true,
+      data: parsed,
+      cloudUpdatedAtMs: parsed.updatedAt,
+      fetchedAtMs: Date.now(),
+      estimatedBytes: bytes,
+    };
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    const errorMessage =
+      code === 'permission-denied'
+        ? 'Không đủ quyền Admin để đọc dữ liệu tiến độ trên Cloud.'
+        : 'Không thể kết nối máy chủ Cloud để tải tiến độ học sinh. Vui lòng thử lại.';
+    console.warn('Could not fetch student progress for admin:', err);
+    return {
+      ok: false,
+      found: false,
+      data: null,
+      fetchedAtMs: Date.now(),
+      errorMessage,
+    };
+  }
+}
+
 /**
  * Free-Tier Optimization: Writes 1 compact native-map document per sync batch (~6-12 KiB).
  */
