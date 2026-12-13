@@ -356,6 +356,38 @@
         "lastLoginAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account access expiration timestamp (1 year from registration date by default)."
+        },
+        "approvalEmailSentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the automatic approval notification email was sent via Gmail."
+        },
+        "activeSessionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Current single active study session identifier (enforces 1 device at a time)."
+        },
+        "activeDeviceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Bound device ID currently holding the active study session."
+        },
+        "activeDeviceLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Human-readable label of the device currently holding the active study session."
+        },
+        "activeSessionAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest active study session claim or lease refresh."
         }
       },
       "required": [
@@ -401,6 +433,159 @@
         }
       },
       "required": ["chunkIndex", "contentVersion", "questions", "updatedAt", "updatedByUid"]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Cloud-synced per-student learning progress (XP, level, part progress, mistakes, gamification) isolated by studentKey.",
+      "type": "object",
+      "properties": {
+        "studentKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "gold": {
+          "type": "integer"
+        },
+        "gems": {
+          "type": "integer"
+        },
+        "streak": {
+          "type": "integer"
+        },
+        "bestCombo": {
+          "type": "integer"
+        },
+        "dailyStreakDays": {
+          "type": "integer"
+        },
+        "lastActiveDateKey": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "avatarLoadout": {
+          "type": "object"
+        },
+        "petId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "petAccessoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "ownedItemIds": {
+          "type": "array",
+          "description": "Owned gamification item IDs (max 200)."
+        },
+        "unlockedAchievementIds": {
+          "type": "array",
+          "description": "Unlocked achievement IDs (max 150)."
+        },
+        "claimedAchievementIds": {
+          "type": "array",
+          "description": "Claimed achievement IDs (max 150)."
+        },
+        "completedUnitIds": {
+          "type": "array",
+          "description": "Completed unit IDs (max 30)."
+        },
+        "awardedEventIds": {
+          "type": "array",
+          "description": "Deduplicated awarded event IDs (max 2500)."
+        },
+        "partProgress": {
+          "type": "array",
+          "description": "List of completed/in-progress part progress entries (max 60)."
+        },
+        "mistakes": {
+          "type": "array",
+          "description": "List of recent/unresolved mistake records (max 400)."
+        },
+        "attemptsHistory": {
+          "type": "array",
+          "description": "Recent question attempt history capped for Free-Tier efficiency (max 120)."
+        },
+        "dailyQuest": {
+          "type": "object"
+        },
+        "clientUpdatedAtMs": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentKey",
+        "email",
+        "uid",
+        "schemaVersion",
+        "xp",
+        "level",
+        "gold",
+        "gems",
+        "streak",
+        "bestCombo",
+        "dailyStreakDays",
+        "lastActiveDateKey",
+        "avatarId",
+        "avatarColor",
+        "avatarLoadout",
+        "petId",
+        "petAccessoryId",
+        "ownedItemIds",
+        "unlockedAchievementIds",
+        "claimedAchievementIds",
+        "completedUnitIds",
+        "awardedEventIds",
+        "partProgress",
+        "mistakes",
+        "attemptsHistory",
+        "dailyQuest",
+        "clientUpdatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -423,6 +608,10 @@
     "/students/{studentKey}": {
       "schema": { "$ref": "#/entities/StudentAccount" },
       "description": "Student roster, enrollment requests, device bindings, and per-student access permissions."
+    },
+    "/studentProgress/{studentKey}": {
+      "schema": { "$ref": "#/entities/StudentProgress" },
+      "description": "Per-student cloud-synced learning progress isolated by studentKey."
     }
   }
 }

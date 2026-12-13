@@ -13,6 +13,35 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send'];
+export const gmailAdminProvider = new GoogleAuthProvider();
+GMAIL_SCOPES.forEach((scope) => gmailAdminProvider.addScope(scope));
+gmailAdminProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Strict in-memory OAuth access token cache (never stored in localStorage/sessionStorage)
+let cachedGmailAccessToken: string | null = null;
+let cachedGmailTokenExpiresAt = 0;
+
+export function setCachedGmailAccessToken(token: string | null, ttlMs = 50 * 60 * 1000): void {
+  cachedGmailAccessToken = token;
+  cachedGmailTokenExpiresAt = token ? Date.now() + ttlMs : 0;
+}
+
+export function getCachedGmailAccessToken(): string | null {
+  if (!cachedGmailAccessToken) return null;
+  if (Date.now() >= cachedGmailTokenExpiresAt) {
+    cachedGmailAccessToken = null;
+    cachedGmailTokenExpiresAt = 0;
+    return null;
+  }
+  return cachedGmailAccessToken;
+}
+
+export function clearCachedGmailAccessToken(): void {
+  cachedGmailAccessToken = null;
+  cachedGmailTokenExpiresAt = 0;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

@@ -1,16 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  CalendarClock,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Eye,
   Laptop,
   Lock,
   LockOpen,
+  Mail,
+  MailCheck,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   Shield,
   ShieldAlert,
   Sliders,
@@ -33,6 +41,17 @@ import {
   type StudentStatus,
 } from '../../types/admin';
 import { useAdmin } from '../../game-engine/AdminContext';
+import {
+  getEffectiveStudentExpiresAtMs,
+  isStudentAccountExpired,
+} from '../../services/adminFirestoreService';
+import {
+  addOneYearFromMs,
+  buildApprovalEmailDraft,
+  formatDateVi,
+  getDefaultStudyUrl,
+} from '../../services/gmailApprovalService';
+import { StudentAccessGate, type GatePreviewMode } from '../StudentAccessGate';
 
 const UNIT_SHORT_LABELS: Record<string, string> = {
   'unit-1': 'Unit 1',
@@ -48,15 +67,39 @@ const UNIT_SHORT_LABELS: Record<string, string> = {
   review: 'Ôn tập HK1',
 };
 
+const GoogleGIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+    />
+  </svg>
+);
+
 interface StudentFormState {
   isEdit: boolean;
   email: string;
   fullName: string;
   className: string;
   status: StudentStatus;
+  previousStatus?: StudentStatus;
   role: StudentRole;
   maxDevices: 1 | 2;
   devices: StudentDevice[];
+  createdAtMs?: number;
+  expiresAtDate: string;
   useCustomPermissions: boolean;
   allowedFeatures: SiteFeatureId[];
   allowedUnitIds: string[];
@@ -64,7 +107,37 @@ interface StudentFormState {
   existingUid?: string;
 }
 
+interface EmailConfirmModalState {
+  mode: 'APPROVE_AND_SEND' | 'SEND_ONLY';
+  students: StudentAccount[];
+  contextNote?: string;
+}
+
+function toDateInputValue(ms: number): string {
+  const d = new Date(ms);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function fromDateInputValueEndOfDay(value: string): number | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const d = new Date(year, month, day, 23, 59, 59, 999);
+  const ms = d.getTime();
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
+function getRemainingDays(expiresAtMs: number): number {
+  return Math.ceil((expiresAtMs - Date.now()) / (24 * 60 * 60 * 1000));
+}
+
 function createEmptyStudentForm(defaultMaxDevices: 1 | 2): StudentFormState {
+  const now = Date.now();
   return {
     isEdit: false,
     email: '',
@@ -74,6 +147,8 @@ function createEmptyStudentForm(defaultMaxDevices: 1 | 2): StudentFormState {
     role: 'STUDENT',
     maxDevices: defaultMaxDevices,
     devices: [],
+    createdAtMs: now,
+    expiresAtDate: toDateInputValue(addOneYearFromMs(now)),
     useCustomPermissions: false,
     allowedFeatures: [...ALL_FEATURE_IDS],
     allowedUnitIds: [...ALL_UNIT_IDS],
@@ -123,8 +198,15 @@ function parseBulkStudentLines(
   return parsed;
 }
 
-export const AdminStudentsTab: React.FC = () => {
+interface AdminStudentsTabProps {
+  initialStatusFilter?: 'ALL' | StudentStatus | 'EXPIRED';
+}
+
+export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatusFilter }) => {
   const {
+    user,
+    gmailConnected,
+    connectAdminGmail,
     siteConfig,
     students,
     studentsLoading,
@@ -132,6 +214,8 @@ export const AdminStudentsTab: React.FC = () => {
     refreshStudents,
     saveStudent,
     batchImportStudents,
+    sendStudentApprovalEmail,
+    extendStudentOneYear,
     removeStudentDevice,
     resetStudentDevices,
     setStudentMaxDevices,
@@ -139,7 +223,9 @@ export const AdminStudentsTab: React.FC = () => {
   } = useAdmin();
 
   const [searchText, setSearchText] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus | 'EXPIRED'>(
+    initialStatusFilter ?? 'ALL'
+  );
   const [formState, setFormState] = useState<StudentFormState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<StudentAccount | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -147,31 +233,70 @@ export const AdminStudentsTab: React.FC = () => {
   const [bulkDefaultClass, setBulkDefaultClass] = useState('4A1');
   const [savingGate, setSavingGate] = useState(false);
   const [savingDefaultDevices, setSavingDefaultDevices] = useState(false);
+  const [connectingGmail, setConnectingGmail] = useState(false);
   const [deviceActionKey, setDeviceActionKey] = useState<string | null>(null);
+  const [extendingKey, setExtendingKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [gatePreviewTab, setGatePreviewTab] = useState<GatePreviewMode | null>(null);
+  const [settingsExpanded, setSettingsExpanded] = useState(false);
+
+  useEffect(() => {
+    if (initialStatusFilter) {
+      setStatusFilter(initialStatusFilter);
+    }
+  }, [initialStatusFilter]);
+
+  // Explicit Email Confirmation Modal state
+  const [emailConfirmModal, setEmailConfirmModal] = useState<EmailConfirmModalState | null>(null);
+  const [studyUrlInput, setStudyUrlInput] = useState<string>(() => getDefaultStudyUrl());
+  const [showEmailPreview, setShowEmailPreview] = useState(true);
+  const [sendingEmailState, setSendingEmailState] = useState<{
+    inProgress: boolean;
+    sent: number;
+    total: number;
+    error: string | null;
+  }>({ inProgress: false, sent: 0, total: 0, error: null });
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     window.setTimeout(() => {
       setFeedback((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    }, 5500);
+  };
+
+  const openEmailConfirmationModal = (next: EmailConfirmModalState) => {
+    setSendingEmailState({ inProgress: false, sent: 0, total: next.students.length, error: null });
+    setShowEmailPreview(next.students.length === 1);
+    setStudyUrlInput((prev) => prev || getDefaultStudyUrl());
+    setEmailConfirmModal(next);
   };
 
   const stats = useMemo(() => {
-    const active = students.filter((s) => s.status === 'ACTIVE').length;
+    const expired = students.filter(
+      (s) => s.status === 'ACTIVE' && isStudentAccountExpired(s)
+    ).length;
+    const active = students.filter(
+      (s) => s.status === 'ACTIVE' && !isStudentAccountExpired(s)
+    ).length;
     const pending = students.filter((s) => s.status === 'PENDING').length;
     const suspended = students.filter((s) => s.status === 'SUSPENDED').length;
     const fullDevices = students.filter(
       (s) => s.status === 'ACTIVE' && s.devices.length >= s.maxDevices
     ).length;
-    return { total: students.length, active, pending, suspended, fullDevices };
+    return { total: students.length, active, pending, suspended, expired, fullDevices };
   }, [students]);
 
   const filteredStudents = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return students.filter((s) => {
-      if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
+      if (statusFilter === 'EXPIRED') {
+        if (!(s.status === 'ACTIVE' && isStudentAccountExpired(s))) return false;
+      } else if (statusFilter === 'ACTIVE') {
+        if (s.status !== 'ACTIVE' || isStudentAccountExpired(s)) return false;
+      } else if (statusFilter !== 'ALL' && s.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         s.fullName.toLowerCase().includes(q) ||
@@ -188,6 +313,45 @@ export const AdminStudentsTab: React.FC = () => {
     [bulkText, bulkDefaultClass]
   );
 
+  const previewDraft = useMemo(() => {
+    if (!emailConfirmModal || emailConfirmModal.students.length === 0) return null;
+    const first = emailConfirmModal.students[0];
+    const registeredAtMs = first.createdAtMs ?? Date.now();
+    const expiresAtMs =
+      getEffectiveStudentExpiresAtMs(first) ?? addOneYearFromMs(registeredAtMs);
+    return buildApprovalEmailDraft({
+      fullName: first.fullName,
+      className: first.className,
+      email: first.email,
+      registeredAtMs,
+      expiresAtMs,
+      maxDevices: first.maxDevices,
+      appUrl: studyUrlInput.trim() || getDefaultStudyUrl(),
+    });
+  }, [emailConfirmModal, studyUrlInput]);
+
+  const handleConnectGmail = async () => {
+    setConnectingGmail(true);
+    try {
+      const token = await connectAdminGmail();
+      if (token) {
+        showToast(
+          'success',
+          'Đã kết nối Gmail thành công! Admin có thể gửi email duyệt tài khoản cho học sinh.'
+        );
+      } else {
+        showToast(
+          'error',
+          'Chưa hoàn tất kết nối Gmail. Vui lòng cho phép cửa sổ đăng nhập Google và cấp quyền gửi thư.'
+        );
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Không thể kết nối Gmail.');
+    } finally {
+      setConnectingGmail(false);
+    }
+  };
+
   const handleToggleRequireLogin = async () => {
     setSavingGate(true);
     try {
@@ -196,7 +360,7 @@ export const AdminStudentsTab: React.FC = () => {
       showToast(
         'success',
         next
-          ? 'Đã BẬT cổng bảo mật (A1): chỉ học sinh đã đăng ký & được duyệt mới vào học.'
+          ? 'Đã bật khóa cổng lớp học: chỉ học sinh đã đăng ký và được duyệt mới vào học.'
           : 'Đã TẮT cổng đăng nhập: mọi học sinh đều vào học tự do.'
       );
     } catch (err) {
@@ -222,32 +386,174 @@ export const AdminStudentsTab: React.FC = () => {
     }
   };
 
-  const handleQuickStatus = async (student: StudentAccount, nextStatus: StudentStatus) => {
+  const approveStudentRecord = async (student: StudentAccount): Promise<StudentAccount> => {
+    const baseMs = student.createdAtMs ?? Date.now();
+    const existingExpiry = getEffectiveStudentExpiresAtMs(student);
+    const nextExpiresAtMs =
+      existingExpiry && existingExpiry > Date.now() ? existingExpiry : addOneYearFromMs(baseMs);
+
+    return saveStudent({
+      email: student.email,
+      fullName: student.fullName,
+      className: student.className,
+      status: 'ACTIVE',
+      role: student.role,
+      maxDevices: student.maxDevices,
+      devices: student.devices,
+      expiresAtMs: nextExpiresAtMs,
+      useCustomPermissions: student.useCustomPermissions,
+      allowedFeatures: student.allowedFeatures,
+      allowedUnitIds: student.allowedUnitIds,
+      note: student.note,
+      existingUid: student.uid,
+    });
+  };
+
+  const handleQuickSuspend = async (student: StudentAccount) => {
     try {
       await saveStudent({
         email: student.email,
         fullName: student.fullName,
         className: student.className,
-        status: nextStatus,
+        status: 'SUSPENDED',
         role: student.role,
         maxDevices: student.maxDevices,
         devices: student.devices,
+        expiresAtMs: getEffectiveStudentExpiresAtMs(student),
         useCustomPermissions: student.useCustomPermissions,
         allowedFeatures: student.allowedFeatures,
         allowedUnitIds: student.allowedUnitIds,
         note: student.note,
         existingUid: student.uid,
       });
-      showToast(
-        'success',
-        nextStatus === 'ACTIVE'
-          ? `Đã duyệt học sinh ${student.fullName} vào học.`
-          : nextStatus === 'SUSPENDED'
-          ? `Đã tạm khóa quyền truy cập của ${student.fullName}.`
-          : `Đã chuyển ${student.fullName} về trạng thái Chờ duyệt.`
-      );
+      showToast('success', `Đã tạm khóa quyền truy cập của ${student.fullName}.`);
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Không thể cập nhật trạng thái học sinh.');
+    }
+  };
+
+  const handleExtendOneYear = async (student: StudentAccount) => {
+    setExtendingKey(student.studentKey);
+    try {
+      const updated = await extendStudentOneYear(student);
+      const nextDateVi = formatDateVi(
+        getEffectiveStudentExpiresAtMs(updated) ?? addOneYearFromMs(Date.now())
+      );
+      showToast(
+        'success',
+        `Đã gia hạn thêm 1 năm cho ${student.fullName} (đến hết ngày ${nextDateVi}).`
+      );
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Không thể gia hạn tài khoản.');
+    } finally {
+      setExtendingKey(null);
+    }
+  };
+
+  const handleConfirmApproveOnly = async () => {
+    if (!emailConfirmModal || emailConfirmModal.mode !== 'APPROVE_AND_SEND') return;
+    const target = emailConfirmModal.students[0];
+    if (!target) return;
+
+    setSendingEmailState({ inProgress: true, sent: 0, total: 1, error: null });
+    try {
+      const saved = await approveStudentRecord(target);
+      const expVi = formatDateVi(
+        getEffectiveStudentExpiresAtMs(saved) ?? addOneYearFromMs(saved.createdAtMs ?? Date.now())
+      );
+      setEmailConfirmModal(null);
+      showToast(
+        'success',
+        `Đã duyệt học sinh ${saved.fullName} (hạn dùng đến hết ngày ${expVi}, chưa gửi email).`
+      );
+    } catch (err) {
+      setSendingEmailState({
+        inProgress: false,
+        sent: 0,
+        total: 1,
+        error: err instanceof Error ? err.message : 'Không thể duyệt tài khoản học sinh.',
+      });
+    }
+  };
+
+  const handleConfirmSendEmails = async () => {
+    if (!emailConfirmModal || emailConfirmModal.students.length === 0) return;
+
+    const cleanUrl = studyUrlInput.trim() || getDefaultStudyUrl();
+    const list = emailConfirmModal.students;
+    setSendingEmailState({ inProgress: true, sent: 0, total: list.length, error: null });
+
+    let succeeded = 0;
+    const failedNames: string[] = [];
+
+    try {
+      // Ensure Gmail is connected once up front before looping
+      if (!gmailConnected) {
+        const token = await connectAdminGmail();
+        if (!token) {
+          setSendingEmailState({
+            inProgress: false,
+            sent: 0,
+            total: list.length,
+            error:
+              'Chưa kết nối được Gmail. Admin vui lòng cho phép cửa sổ popup Google và cấp quyền gửi email.',
+          });
+          return;
+        }
+      }
+
+      for (const item of list) {
+        try {
+          const targetStudent =
+            emailConfirmModal.mode === 'APPROVE_AND_SEND'
+              ? await approveStudentRecord(item)
+              : item;
+          await sendStudentApprovalEmail(targetStudent, cleanUrl);
+          succeeded += 1;
+          setSendingEmailState({
+            inProgress: true,
+            sent: succeeded,
+            total: list.length,
+            error: null,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Lỗi gửi thư';
+          failedNames.push(`${item.fullName} (${msg})`);
+          // Stop batch immediately if Gmail auth token expired/revoked
+          if (msg.includes('kết nối Gmail')) {
+            break;
+          }
+        }
+      }
+
+      if (failedNames.length === 0) {
+        setEmailConfirmModal(null);
+        showToast(
+          'success',
+          list.length === 1
+            ? emailConfirmModal.mode === 'APPROVE_AND_SEND'
+              ? `Đã duyệt và gửi email thông báo thành công cho em ${list[0].fullName} (${list[0].email})!`
+              : `Đã gửi email thông báo tài khoản thành công cho em ${list[0].fullName} (${list[0].email})!`
+            : `Đã gửi email thông báo thành công cho ${succeeded}/${list.length} học sinh!`
+        );
+      } else {
+        setSendingEmailState({
+          inProgress: false,
+          sent: succeeded,
+          total: list.length,
+          error:
+            succeeded > 0
+              ? `Đã gửi ${succeeded}/${list.length} học sinh. Không gửi được: ${failedNames.slice(0, 3).join('; ')}.`
+              : failedNames[0],
+        });
+      }
+    } catch (err) {
+      setSendingEmailState({
+        inProgress: false,
+        sent: succeeded,
+        total: list.length,
+        error: err instanceof Error ? err.message : 'Không thể gửi email qua Gmail.',
+      });
     }
   };
 
@@ -295,15 +601,20 @@ export const AdminStudentsTab: React.FC = () => {
   };
 
   const openEditModal = (student: StudentAccount) => {
+    const regMs = student.createdAtMs ?? Date.now();
+    const expMs = getEffectiveStudentExpiresAtMs(student) ?? addOneYearFromMs(regMs);
     setFormState({
       isEdit: true,
       email: student.email,
       fullName: student.fullName,
       className: student.className,
       status: student.status,
+      previousStatus: student.status,
       role: student.role,
       maxDevices: student.maxDevices,
       devices: [...student.devices],
+      createdAtMs: regMs,
+      expiresAtDate: toDateInputValue(expMs),
       useCustomPermissions: student.useCustomPermissions,
       allowedFeatures:
         student.allowedFeatures.length > 0 ? [...student.allowedFeatures] : [...ALL_FEATURE_IDS],
@@ -328,9 +639,13 @@ export const AdminStudentsTab: React.FC = () => {
       return;
     }
 
+    const parsedExpiresMs =
+      fromDateInputValueEndOfDay(formState.expiresAtDate) ??
+      addOneYearFromMs(formState.createdAtMs ?? Date.now());
+
     setSubmitting(true);
     try {
-      await saveStudent({
+      const saved = await saveStudent({
         email: emailClean,
         fullName: nameClean,
         className: formState.className.trim() || 'Lớp 4',
@@ -338,6 +653,7 @@ export const AdminStudentsTab: React.FC = () => {
         role: formState.role,
         maxDevices: formState.maxDevices,
         devices: formState.devices.slice(0, formState.maxDevices),
+        expiresAtMs: parsedExpiresMs,
         useCustomPermissions: formState.useCustomPermissions,
         allowedFeatures: formState.useCustomPermissions
           ? formState.allowedFeatures
@@ -348,13 +664,27 @@ export const AdminStudentsTab: React.FC = () => {
         note: formState.note.trim(),
         existingUid: formState.existingUid,
       });
+
+      const shouldOfferEmail =
+        saved.status === 'ACTIVE' &&
+        (!formState.isEdit || formState.previousStatus !== 'ACTIVE');
+
       showToast(
         'success',
         formState.isEdit
           ? `Đã cập nhật hồ sơ học sinh ${nameClean}.`
-          : `Đã thêm học sinh ${nameClean} vào danh sách cấp quyền.`
+          : `Đã thêm học sinh ${nameClean} (thời hạn 1 năm) vào danh sách cấp quyền.`
       );
       setFormState(null);
+
+      if (shouldOfferEmail) {
+        openEmailConfirmationModal({
+          mode: 'SEND_ONLY',
+          students: [saved],
+          contextNote:
+            'Tài khoản đã được duyệt và cấp hạn sử dụng 1 năm. Admin kiểm tra lại nội dung và bấm xác nhận để gửi email thông báo qua Gmail.',
+        });
+      }
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Không thể lưu thông tin học sinh.');
     } finally {
@@ -369,10 +699,21 @@ export const AdminStudentsTab: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      const count = await batchImportStudents(bulkPreview);
-      showToast('success', `Đã thêm và cấp quyền học ngay cho ${count} học sinh.`);
+      const savedStudents = await batchImportStudents(bulkPreview);
+      showToast(
+        'success',
+        `Đã thêm và cấp quyền học ngay (thời hạn 1 năm) cho ${savedStudents.length} học sinh.`
+      );
       setBulkText('');
       setBulkOpen(false);
+
+      if (savedStudents.length > 0) {
+        openEmailConfirmationModal({
+          mode: 'SEND_ONLY',
+          students: savedStudents,
+          contextNote: `Đã lưu & duyệt thành công ${savedStudents.length} học sinh (thời hạn 1 năm). Admin có thể xác nhận gửi email thông báo hàng loạt ngay qua Gmail của mình.`,
+        });
+      }
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Không thể nhập danh sách lớp.');
     } finally {
@@ -442,173 +783,258 @@ export const AdminStudentsTab: React.FC = () => {
         </div>
       )}
 
-      {/* A1 Access Gate + B1 Default Device Limit Control */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div
-          className={`xl:col-span-2 rounded-2xl border-2 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-            siteConfig.requireStudentLogin
-              ? 'bg-amber-50/90 border-amber-300'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-          <div className="flex items-start gap-4">
-            <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                siteConfig.requireStudentLogin
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-emerald-100 text-emerald-700'
+      {/* Compact Collapsible Class Security, Device Limit & Gmail Bar */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-medium text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              {siteConfig.requireStudentLogin ? (
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+              ) : (
+                <LockOpen className="w-4 h-4 text-emerald-600 shrink-0" />
+              )}
+              <span>Cổng lớp học:</span>
+              <strong
+                className={
+                  siteConfig.requireStudentLogin ? 'text-amber-800' : 'text-emerald-700'
+                }
+              >
+                {siteConfig.requireStudentLogin ? 'Đang khóa (Chỉ HS duyệt)' : 'Đang mở tự do'}
+              </strong>
+            </span>
+
+            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
+              ·
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Smartphone className="w-4 h-4 text-[#0284C7] shrink-0" />
+              <span>
+                Tối đa <strong className="text-slate-900">{siteConfig.defaultMaxDevices} máy</strong>{' '}
+                (1 máy/thời điểm)
+              </span>
+            </span>
+
+            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
+              ·
+            </span>
+
+            <span className="inline-flex items-center gap-1.5">
+              {gmailConnected ? (
+                <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+              )}
+              <span>Gmail duyệt:</span>
+              <strong className={gmailConnected ? 'text-emerald-700' : 'text-slate-700'}>
+                {gmailConnected ? 'Đã kết nối' : 'Chưa kết nối'}
+              </strong>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!gmailConnected && (
+              <button
+                type="button"
+                disabled={connectingGmail}
+                onClick={() => void handleConnectGmail()}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <GoogleGIcon className="w-3.5 h-3.5" />
+                <span>{connectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setGatePreviewTab('DEVICE_LIMIT_EXCEEDED')}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              title="Xem trước các màn hình đăng nhập và khóa thiết bị phía học sinh"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>Xem màn hình HS</span>
+            </button>
+            <button
+              type="button"
+              aria-expanded={settingsExpanded}
+              onClick={() => setSettingsExpanded((prev) => !prev)}
+              className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                settingsExpanded
+                  ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white'
+                  : 'bg-slate-50 hover:bg-slate-100 border-slate-300 text-slate-800'
               }`}
             >
-              {siteConfig.requireStudentLogin ? (
-                <Lock className="w-6 h-6" />
+              <Sliders className="w-3.5 h-3.5" />
+              <span>Cài đặt lớp</span>
+              {settingsExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5" />
               ) : (
-                <LockOpen className="w-6 h-6" />
+                <ChevronDown className="w-3.5 h-3.5" />
               )}
-            </div>
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-lg font-display font-extrabold text-slate-900">
-                  Cổng Bảo Mật Học Sinh (A1)
+            </button>
+          </div>
+        </div>
+
+        {/* Expandable 3-Column Class Settings Drawer */}
+        {settingsExpanded && (
+          <div className="border-t border-slate-200/80 bg-slate-50/60 p-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Setting 1: Access Gate */}
+            <div className="space-y-3 flex flex-col justify-between">
+              <div className="space-y-1">
+                <h3 className="text-sm font-display font-extrabold text-slate-900">
+                  Khóa cổng lớp học
                 </h3>
-                <span
-                  className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${
-                    siteConfig.requireStudentLogin
-                      ? 'bg-amber-200 text-amber-950'
-                      : 'bg-emerald-100 text-emerald-900'
-                  }`}
-                >
-                  {siteConfig.requireStudentLogin ? 'ĐANG KHÓA · CHỈ HS DUYỆT' : 'ĐANG MỞ TỰ DO'}
-                </span>
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  {siteConfig.requireStudentLogin
+                    ? 'Chỉ học sinh có Email Google Đang học & còn hạn 1 năm mới vào lớp được.'
+                    : 'Đang mở tự do. Nên bật khóa cổng để bảo mật lớp và tiết kiệm hạn mức Cloud.'}
+                </p>
               </div>
-              <p className="text-sm font-medium text-slate-700 leading-relaxed">
-                {siteConfig.requireStudentLogin
-                  ? 'Chỉ học sinh có Email Google trong danh sách Đang học mới truy cập được bài học và dữ liệu Cloud. Người chưa đăng ký bị chặn ngay từ màn hình vào.'
-                  : 'Đang mở tự do không yêu cầu đăng nhập. Khuyên bật khóa cổng để bảo mật lớp học và tiết kiệm tối đa lượt đọc gói Free.'}
-              </p>
+              <button
+                type="button"
+                disabled={savingGate}
+                onClick={() => void handleToggleRequireLogin()}
+                className={`min-h-[38px] px-4 py-1.5 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap ${
+                  siteConfig.requireStudentLogin
+                    ? 'bg-white border border-amber-400 text-amber-900 hover:bg-amber-50'
+                    : 'bg-[#0F1E3F] text-white hover:bg-[#1E3A8A]'
+                }`}
+              >
+                {savingGate
+                  ? 'Đang lưu...'
+                  : siteConfig.requireStudentLogin
+                  ? 'Tắt khóa cổng'
+                  : 'Bật khóa cổng'}
+              </button>
+            </div>
+
+            {/* Setting 2: Default Device Limit */}
+            <div className="space-y-3 flex flex-col justify-between lg:border-l lg:border-slate-200/80 lg:pl-5">
+              <div className="space-y-1">
+                <h3 className="text-sm font-display font-extrabold text-slate-900">
+                  Giới hạn thiết bị mặc định
+                </h3>
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  Áp dụng cho học sinh mới thêm (có thể đổi riêng 1 hoặc 2 máy cho từng em ở bảng
+                  dưới). Luôn khóa học 1 máy tại một thời điểm.
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2">
+                {([1, 2] as const).map((limitVal) => {
+                  const active = siteConfig.defaultMaxDevices === limitVal;
+                  return (
+                    <button
+                      key={limitVal}
+                      type="button"
+                      disabled={savingDefaultDevices}
+                      onClick={() => void handleSetDefaultMaxDevices(limitVal)}
+                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors border whitespace-nowrap ${
+                        active
+                          ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      Tối đa {limitVal} máy
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Setting 3: Gmail Direct Approval Email */}
+            <div className="space-y-3 flex flex-col justify-between lg:border-l lg:border-slate-200/80 lg:pl-5">
+              <div className="space-y-1">
+                <h3 className="text-sm font-display font-extrabold text-slate-900">
+                  Gửi Email duyệt qua Gmail Admin
+                </h3>
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  {gmailConnected
+                    ? `Đã kết nối${user?.email ? ` (${user.email})` : ''}. Luôn mở xem trước mẫu [Đội chiến binh] để Admin xác nhận trước khi gửi.`
+                    : 'Kết nối Gmail để tự động gửi thư thông báo duyệt & hạn dùng 1 năm cho học sinh.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={connectingGmail}
+                onClick={() => void handleConnectGmail()}
+                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center gap-2 self-start cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <GoogleGIcon className="w-4 h-4" />
+                <span>
+                  {connectingGmail
+                    ? 'Đang kết nối Gmail...'
+                    : gmailConnected
+                    ? 'Làm mới kết nối Gmail'
+                    : 'Kết nối Gmail (Google)'}
+                </span>
+              </button>
             </div>
           </div>
+        )}
+      </div>
 
-          <button
-            type="button"
-            disabled={savingGate}
-            onClick={() => void handleToggleRequireLogin()}
-            className={`min-h-[44px] px-4 py-2 rounded-xl font-extrabold text-sm whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
-              siteConfig.requireStudentLogin
-                ? 'bg-white border-2 border-amber-500 text-amber-950 hover:bg-amber-100'
-                : 'bg-[#0F1E3F] text-white hover:bg-[#1E3A8A]'
-            }`}
-          >
-            {savingGate
-              ? 'Đang lưu...'
-              : siteConfig.requireStudentLogin
-              ? 'Tắt khóa cổng'
-              : 'Bật khóa cổng'}
-          </button>
-        </div>
-
-        {/* B1 Global Default Device Limit */}
-        <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-5 space-y-3 flex flex-col justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sky-950">
-              <Smartphone className="w-5 h-5 text-sky-700 shrink-0" />
-              <h3 className="text-base font-display font-extrabold">
-                Khóa Thiết Bị Mặc Định (B1)
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-slate-700 leading-relaxed">
-              Số máy tối đa áp dụng cho học sinh mới thêm (có thể chỉnh riêng 1 hoặc 2 máy cho từng
-              em ở bảng dưới).
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {([1, 2] as const).map((limitVal) => {
-              const active = siteConfig.defaultMaxDevices === limitVal;
+      {/* Unified Student List Card (Clickable Status Strip + Clean 2-Zone Toolbar + Table) */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
+        {/* Row 1: Unified Clickable Status Filter Tabs (Replaces duplicate KPI cards) */}
+        <div className="px-4 sm:px-5 pt-3.5 pb-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: 'Tất cả', count: stats.total, tone: 'slate' },
+                { id: 'ACTIVE', label: 'Đang học', count: stats.active, tone: 'emerald' },
+                { id: 'PENDING', label: 'Chờ duyệt', count: stats.pending, tone: 'amber' },
+                { id: 'EXPIRED', label: 'Hết hạn 1 năm', count: stats.expired, tone: 'rose' },
+                { id: 'SUSPENDED', label: 'Tạm khóa', count: stats.suspended, tone: 'slate' },
+              ] as const
+            ).map((tab) => {
+              const active = statusFilter === tab.id;
               return (
-                <button
-                  key={limitVal}
-                  type="button"
-                  disabled={savingDefaultDevices}
-                  onClick={() => void handleSetDefaultMaxDevices(limitVal)}
-                  className={`min-h-[42px] px-3 py-2 rounded-xl text-sm font-extrabold cursor-pointer transition-colors border-2 ${
-                    active
-                      ? 'bg-[#0F1E3F] border-[#0F1E3F] text-[#FCD34D] shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-sky-400'
-                  }`}
-                >
-                  Tối đa {limitVal} máy
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Summary KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <div className="text-xs font-bold text-slate-600">Tổng học sinh đã lưu</div>
-          <div className="text-2xl font-display font-extrabold text-slate-900 mt-1 tabular-nums">
-            {stats.total}
-          </div>
-        </div>
-        <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4">
-          <div className="text-xs font-bold text-emerald-800">Đang được cấp quyền</div>
-          <div className="text-2xl font-display font-extrabold text-emerald-900 mt-1 tabular-nums">
-            {stats.active}
-          </div>
-        </div>
-        <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
-          <div className="text-xs font-bold text-amber-900">Chờ thầy/cô duyệt</div>
-          <div className="text-2xl font-display font-extrabold text-amber-950 mt-1 tabular-nums">
-            {stats.pending}
-          </div>
-        </div>
-        <div className="rounded-2xl bg-sky-50/80 border border-sky-200 p-4">
-          <div className="text-xs font-bold text-sky-900">Đã gắn đủ giới hạn máy</div>
-          <div className="text-2xl font-display font-extrabold text-sky-950 mt-1 tabular-nums">
-            {stats.fullDevices}
-          </div>
-        </div>
-      </div>
-
-      {/* Toolbar & Table */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1">
-            <div className="relative flex-1 min-w-[230px]">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Tìm theo tên học sinh, Email Google, lớp, tên thiết bị..."
-                className="w-full min-h-[42px] pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {(
-                [
-                  { id: 'ALL', label: `Tất cả (${stats.total})` },
-                  { id: 'ACTIVE', label: `Đang học (${stats.active})` },
-                  { id: 'PENDING', label: `Chờ duyệt (${stats.pending})` },
-                  { id: 'SUSPENDED', label: `Tạm khóa (${stats.suspended})` },
-                ] as const
-              ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
-                    statusFilter === tab.id
-                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums ${
+                    active
+                      ? 'bg-[#0F1E3F] text-white shadow-xs'
+                      : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/70'
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`font-extrabold ${
+                      active
+                        ? 'text-[#FCD34D]'
+                        : tab.tone === 'amber' && tab.count > 0
+                        ? 'text-amber-700'
+                        : tab.tone === 'rose' && tab.count > 0
+                        ? 'text-rose-700'
+                        : tab.tone === 'emerald'
+                        ? 'text-emerald-700'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    ({tab.count})
+                  </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+
+          <div className="text-xs font-medium text-slate-500 tabular-nums whitespace-nowrap">
+            Đủ giới hạn máy: <strong className="text-slate-800">{stats.fullDevices}</strong>
+          </div>
+        </div>
+
+        {/* Row 2: Clean 2-Zone Search & Primary Actions Bar */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Tìm tên học sinh, Email Google, lớp, thiết bị..."
+              className="w-full min-h-[40px] pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7]"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -616,56 +1042,59 @@ export const AdminStudentsTab: React.FC = () => {
               type="button"
               onClick={() => void refreshStudents()}
               disabled={studentsLoading}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+              title="Làm mới danh sách học sinh"
+              aria-label="Làm mới danh sách học sinh"
+              className="min-h-[40px] w-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${studentsLoading ? 'animate-spin' : ''}`} />
-              Làm mới
             </button>
             <button
               type="button"
               onClick={() => setBulkOpen(true)}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 text-sm font-extrabold flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
-              <Upload className="w-4 h-4" />
-              Nhập nhanh lớp
+              <Upload className="w-4 h-4 text-[#059669]" />
+              <span>Nhập nhanh lớp</span>
             </button>
             <button
               type="button"
               onClick={() => setFormState(createEmptyStudentForm(siteConfig.defaultMaxDevices))}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap transition-colors"
             >
               <UserPlus className="w-4 h-4" />
-              Thêm &amp; Cấp quyền HS
+              <span>Thêm học sinh</span>
             </button>
           </div>
         </div>
 
-        {/* Students List */}
+        {/* Students Table */}
+        <div className="p-4 sm:p-5">
         {studentsLoading && students.length === 0 ? (
-          <div className="py-12 text-center text-sm font-bold text-slate-600">
+          <div className="py-12 text-center text-sm font-semibold text-slate-500">
             Đang tải danh sách học sinh...
           </div>
         ) : filteredStudents.length === 0 ? (
-          <div className="py-12 text-center space-y-2 border-2 border-dashed border-slate-200 rounded-2xl">
-            <Users className="w-10 h-10 text-slate-400 mx-auto" />
-            <div className="text-base font-extrabold text-slate-800">
+          <div className="py-12 text-center space-y-2 border border-dashed border-slate-200 rounded-xl">
+            <Users className="w-9 h-9 text-slate-300 mx-auto" />
+            <div className="text-sm sm:text-base font-bold text-slate-800">
               {students.length === 0
                 ? 'Chưa có học sinh nào trong danh sách'
                 : 'Không tìm thấy học sinh phù hợp bộ lọc'}
             </div>
-            <p className="text-sm font-medium text-slate-600 max-w-md mx-auto">
-              Thầy/cô có thể bấm &quot;Nhập nhanh lớp&quot; để dán danh sách Email của cả lớp hoặc
-              &quot;Thêm &amp; Cấp quyền HS&quot; cho từng em.
+            <p className="text-xs sm:text-sm font-medium text-slate-500 max-w-md mx-auto">
+              Admin có thể bấm &quot;Nhập nhanh lớp&quot; để dán danh sách Email của cả lớp hoặc
+              &quot;Thêm học sinh&quot; cho từng em.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b-2 border-slate-200 text-xs font-extrabold text-slate-600 uppercase">
+                <tr className="border-b border-slate-200 text-xs font-bold text-slate-500">
                   <th className="py-3 px-3">Học sinh &amp; Email Google</th>
                   <th className="py-3 px-3">Lớp / Trạng thái</th>
-                  <th className="py-3 px-3">Thiết bị đã gắn (B1)</th>
+                  <th className="py-3 px-3">Thời hạn (1 năm) &amp; Email</th>
+                  <th className="py-3 px-3">Thiết bị đã gắn</th>
                   <th className="py-3 px-3">Phạm vi quyền học</th>
                   <th className="py-3 px-3 text-right">Thao tác</th>
                 </tr>
@@ -673,6 +1102,11 @@ export const AdminStudentsTab: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-sm">
                 {filteredStudents.map((stu) => {
                   const isFull = stu.devices.length >= stu.maxDevices;
+                  const regMs = stu.createdAtMs ?? Date.now();
+                  const expMs = getEffectiveStudentExpiresAtMs(stu) ?? addOneYearFromMs(regMs);
+                  const expired = stu.status === 'ACTIVE' && isStudentAccountExpired(stu);
+                  const remainingDays = getRemainingDays(expMs);
+
                   return (
                     <tr key={stu.studentKey} className="hover:bg-slate-50/80 align-top">
                       <td className="py-3.5 px-3">
@@ -685,7 +1119,9 @@ export const AdminStudentsTab: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <div className="text-xs font-semibold text-slate-600 mt-0.5">{stu.email}</div>
+                        <div className="text-xs font-semibold text-slate-600 mt-0.5">
+                          {stu.email}
+                        </div>
                         <div className="text-xs font-medium text-slate-500 mt-0.5">
                           Đăng nhập gần nhất: {formatDateTime(stu.lastLoginAtMs)}
                         </div>
@@ -698,10 +1134,16 @@ export const AdminStudentsTab: React.FC = () => {
 
                       <td className="py-3.5 px-3 whitespace-nowrap space-y-1.5">
                         <div className="font-extrabold text-slate-800">{stu.className || '—'}</div>
-                        {stu.status === 'ACTIVE' && (
+                        {stu.status === 'ACTIVE' && !expired && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-extrabold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Đang học
+                          </span>
+                        )}
+                        {stu.status === 'ACTIVE' && expired && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 text-xs font-extrabold">
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            Hết hạn 1 năm
                           </span>
                         )}
                         {stu.status === 'PENDING' && (
@@ -718,8 +1160,67 @@ export const AdminStudentsTab: React.FC = () => {
                         )}
                       </td>
 
+                      {/* 1-Year Expiration & Email Status Column */}
+                      <td className="py-3.5 px-3 min-w-[205px]">
+                        <div className="space-y-1.5">
+                          <div className="text-xs font-semibold text-slate-600">
+                            Ngày ĐK: <span className="font-bold text-slate-800">{formatDateVi(regMs)}</span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                            <CalendarClock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            <span>
+                              Hết hạn:{' '}
+                              <span
+                                className={`font-extrabold ${
+                                  expired ? 'text-rose-700' : 'text-slate-900'
+                                }`}
+                              >
+                                {formatDateVi(expMs)}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {expired ? (
+                              <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 text-xs font-extrabold">
+                                Đã hết hạn
+                              </span>
+                            ) : remainingDays <= 30 ? (
+                              <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950 text-xs font-extrabold tabular-nums">
+                                Còn {Math.max(1, remainingDays)} ngày
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold tabular-nums">
+                                Còn {remainingDays} ngày
+                              </span>
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={extendingKey === stu.studentKey}
+                              onClick={() => void handleExtendOneYear(stu)}
+                              className="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                              title="Gia hạn thêm 1 năm sử dụng"
+                            >
+                              {extendingKey === stu.studentKey ? '...' : '+1 năm'}
+                            </button>
+                          </div>
+
+                          {stu.approvalEmailSentAtMs ? (
+                            <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                              <MailCheck className="w-3.5 h-3.5 shrink-0" />
+                              Đã gửi mail ({formatDateVi(stu.approvalEmailSentAtMs)})
+                            </div>
+                          ) : (
+                            <div className="text-xs font-medium text-slate-400">
+                              Chưa gửi email duyệt
+                            </div>
+                          )}
+                        </div>
+                      </td>
+
                       {/* B1 Device Management Column */}
-                      <td className="py-3.5 px-3 min-w-[230px]">
+                      <td className="py-3.5 px-3 min-w-[220px]">
                         <div className="space-y-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
@@ -825,22 +1326,52 @@ export const AdminStudentsTab: React.FC = () => {
                           {stu.status !== 'ACTIVE' ? (
                             <button
                               type="button"
-                              onClick={() => void handleQuickStatus(stu, 'ACTIVE')}
+                              onClick={() =>
+                                openEmailConfirmationModal({
+                                  mode: 'APPROVE_AND_SEND',
+                                  students: [stu],
+                                  contextNote:
+                                    'Xác nhận duyệt tài khoản (thời hạn 1 năm) và gửi email thông báo tự động qua Gmail của Admin Đội Chiến binh.',
+                                })
+                              }
                               className="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                              title="Duyệt cho học sinh vào học"
+                              title="Duyệt tài khoản & gửi email thông báo"
                             >
                               <UserCheck className="w-3.5 h-3.5" />
                               Duyệt
                             </button>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => void handleQuickStatus(stu, 'SUSPENDED')}
-                              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer"
-                              title="Tạm khóa quyền truy cập"
-                            >
-                              Khóa
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openEmailConfirmationModal({
+                                    mode: 'SEND_ONLY',
+                                    students: [stu],
+                                    contextNote: stu.approvalEmailSentAtMs
+                                      ? `Email duyệt trước đó đã gửi ngày ${formatDateVi(stu.approvalEmailSentAtMs)}. Admin có thể gửi lại thông báo kèm hạn dùng mới nhất.`
+                                      : 'Gửi email thông báo tài khoản đã được duyệt và thời hạn sử dụng 1 năm cho phụ huynh & học sinh.',
+                                  })
+                                }
+                                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                                title={
+                                  stu.approvalEmailSentAtMs
+                                    ? 'Gửi lại email thông báo tài khoản'
+                                    : 'Gửi email thông báo tài khoản đã duyệt'
+                                }
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                {stu.approvalEmailSentAtMs ? 'Gửi lại' : 'Gửi mail'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleQuickSuspend(stu)}
+                                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer"
+                                title="Tạm khóa quyền truy cập"
+                              >
+                                Khóa
+                              </button>
+                            </>
                           )}
                           <button
                             type="button"
@@ -868,7 +1399,211 @@ export const AdminStudentsTab: React.FC = () => {
             </table>
           </div>
         )}
+        </div>
       </div>
+
+      {/* Explicit Approval & Gmail Send Confirmation Modal */}
+      {emailConfirmModal && previewDraft && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-slate-200 shadow-2xl overflow-hidden my-6">
+            <div className="bg-[#0F1E3F] text-white px-6 py-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Mail className="w-5 h-5 text-[#FCD34D]" />
+                <h4 className="text-lg font-display font-extrabold">
+                  {emailConfirmModal.mode === 'APPROVE_AND_SEND'
+                    ? 'Xác Nhận Duyệt & Gửi Email Thông Báo'
+                    : emailConfirmModal.students.length === 1
+                    ? 'Xác Nhận Gửi Email Thông Báo Duyệt'
+                    : `Xác Nhận Gửi Email Hàng Loạt (${emailConfirmModal.students.length} học sinh)`}
+                </h4>
+              </div>
+              <button
+                type="button"
+                disabled={sendingEmailState.inProgress}
+                onClick={() => setEmailConfirmModal(null)}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer disabled:opacity-40"
+                aria-label="Đóng cửa sổ"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              {emailConfirmModal.contextNote && (
+                <p className="text-sm font-semibold text-slate-700 leading-relaxed">
+                  {emailConfirmModal.contextNote}
+                </p>
+              )}
+
+              {/* Recipient & Account Summary */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase text-slate-500">
+                    Người nhận ({emailConfirmModal.students.length} học sinh)
+                  </span>
+                  <span className="text-xs font-extrabold text-emerald-700">
+                    Gửi từ Gmail: {user?.email || 'Tài khoản Google của bạn'}
+                  </span>
+                </div>
+
+                {emailConfirmModal.students.length === 1 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                    <div>
+                      <span className="font-bold text-slate-600">Học sinh: </span>
+                      <span className="font-extrabold text-slate-900">
+                        {emailConfirmModal.students[0].fullName} (Lớp{' '}
+                        {emailConfirmModal.students[0].className || 'Lớp 4'})
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-bold text-slate-600">Email nhận: </span>
+                      <span className="font-extrabold text-sky-800">
+                        {emailConfirmModal.students[0].email}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-bold text-slate-600">Ngày đăng ký: </span>
+                      <span className="font-bold text-slate-900">
+                        {previewDraft.registeredDateVi}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-bold text-slate-600">Thời hạn (1 năm): </span>
+                      <span className="font-extrabold text-amber-800">
+                        Đến hết ngày {previewDraft.expiresDateVi}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="max-h-32 overflow-y-auto divide-y divide-slate-200 bg-white rounded-xl border border-slate-200 px-3">
+                    {emailConfirmModal.students.map((stu) => (
+                      <div
+                        key={stu.studentKey}
+                        className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-extrabold text-slate-900 truncate">
+                          {stu.fullName} ({stu.className})
+                        </span>
+                        <span className="font-semibold text-sky-800 truncate">{stu.email}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Study Link Verification */}
+              <div>
+                <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1">
+                  Đường dẫn lớp học gắn trong nút &quot;VÀO LỚP HỌC TIẾNG ANH 4 NGAY&quot;
+                </label>
+                <input
+                  type="url"
+                  value={studyUrlInput}
+                  disabled={sendingEmailState.inProgress}
+                  onChange={(e) => setStudyUrlInput(e.target.value)}
+                  className="w-full min-h-[40px] px-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              {/* Exact Subject + Collapsible Body Preview */}
+              <div className="rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 overflow-hidden">
+                <div className="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold uppercase text-indigo-700">
+                      Tiêu đề email {emailConfirmModal.students.length > 1 ? '(mẫu HS #1)' : ''}
+                    </div>
+                    <div className="text-sm font-extrabold text-slate-900 mt-0.5 break-words">
+                      {previewDraft.subject}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailPreview((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-extrabold text-indigo-900 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {showEmailPreview ? (
+                      <>
+                        Ẩn mẫu <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        Xem nội dung <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {showEmailPreview && (
+                  <pre className="p-4 text-xs sm:text-sm font-sans text-slate-800 whitespace-pre-wrap leading-relaxed bg-white max-h-60 overflow-y-auto">
+                    {previewDraft.plainText}
+                  </pre>
+                )}
+              </div>
+
+              {!gmailConnected && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-bold text-amber-950 flex items-start gap-2">
+                  <GoogleGIcon className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>
+                    Khi bấm nút Xác nhận gửi email bên dưới, Google sẽ mở cửa sổ nhỏ để Admin cấp
+                    quyền gửi thư trực tiếp bằng Gmail của mình trong phiên này.
+                  </span>
+                </div>
+              )}
+
+              {sendingEmailState.inProgress && (
+                <div className="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-sm font-extrabold text-sky-900">
+                  Đang xử lý &amp; gửi email qua Gmail ({sendingEmailState.sent}/
+                  {sendingEmailState.total})... Vui lòng không đóng cửa sổ.
+                </div>
+              )}
+
+              {sendingEmailState.error && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-bold text-rose-900">
+                  {sendingEmailState.error}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={sendingEmailState.inProgress}
+                onClick={() => setEmailConfirmModal(null)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                {emailConfirmModal.mode === 'SEND_ONLY' ? 'Để sau' : 'Hủy'}
+              </button>
+
+              {emailConfirmModal.mode === 'APPROVE_AND_SEND' && (
+                <button
+                  type="button"
+                  disabled={sendingEmailState.inProgress}
+                  onClick={() => void handleConfirmApproveOnly()}
+                  className="min-h-[42px] px-4 py-2 rounded-xl border-2 border-emerald-600 bg-white hover:bg-emerald-50 text-emerald-900 text-sm font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  Chỉ duyệt (không gửi email)
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={sendingEmailState.inProgress}
+                onClick={() => void handleConfirmSendEmails()}
+                className="min-h-[42px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-60"
+              >
+                <Send className="w-4 h-4" />
+                {sendingEmailState.inProgress
+                  ? 'Đang gửi...'
+                  : emailConfirmModal.mode === 'APPROVE_AND_SEND'
+                  ? 'Xác nhận Duyệt & Gửi Email'
+                  : emailConfirmModal.students.length === 1
+                  ? 'Xác nhận Gửi Email qua Gmail'
+                  : `Xác nhận Gửi ${emailConfirmModal.students.length} Email qua Gmail`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bulk Import Class Roster Modal */}
       {bulkOpen && (
@@ -896,8 +1631,9 @@ export const AdminStudentsTab: React.FC = () => {
                 Dán mỗi học sinh 1 dòng theo dạng{' '}
                 <span className="font-extrabold text-slate-900">Email, Họ và tên, Lớp</span> (hoặc
                 chỉ cần dán danh sách Email Google). Toàn bộ học sinh nhập vào sẽ được duyệt ngay
-                (trạng thái <span className="font-extrabold text-emerald-700">Đang học</span>, giới
-                hạn mặc định <span className="font-extrabold">{siteConfig.defaultMaxDevices} máy</span>).
+                (trạng thái <span className="font-extrabold text-emerald-700">Đang học</span>, thời
+                hạn <span className="font-extrabold text-amber-800">1 năm</span>, giới hạn mặc định{' '}
+                <span className="font-extrabold">{siteConfig.defaultMaxDevices} máy</span>).
               </p>
 
               <div className="flex items-center gap-3">
@@ -928,7 +1664,7 @@ export const AdminStudentsTab: React.FC = () => {
                   <span className="text-emerald-700 font-extrabold">{bulkPreview.length} học sinh</span>
                 </span>
                 <span className="text-xs font-semibold text-slate-500">
-                  Ghi theo lô (tiết kiệm tối đa quota)
+                  Ghi theo lô · Tự cấp hạn 1 năm
                 </span>
               </div>
             </div>
@@ -1043,7 +1779,7 @@ export const AdminStudentsTab: React.FC = () => {
 
                 <div>
                   <label className="block text-sm font-extrabold text-slate-800 mb-1.5">
-                    Giới hạn số thiết bị (B1)
+                    Giới hạn số thiết bị
                   </label>
                   <select
                     value={formState.maxDevices}
@@ -1062,6 +1798,41 @@ export const AdminStudentsTab: React.FC = () => {
                   </select>
                 </div>
 
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-extrabold text-slate-800 mb-1.5">
+                    Ngày hết hạn tài khoản (mặc định 1 năm kể từ ngày đăng ký)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="date"
+                      value={formState.expiresAtDate}
+                      onChange={(e) =>
+                        setFormState({ ...formState, expiresAtDate: e.target.value })
+                      }
+                      className="flex-1 min-w-[200px] min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curMs =
+                          fromDateInputValueEndOfDay(formState.expiresAtDate) ?? Date.now();
+                        const base = Math.max(curMs, Date.now());
+                        setFormState({
+                          ...formState,
+                          expiresAtDate: toDateInputValue(addOneYearFromMs(base)),
+                        });
+                      }}
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-extrabold cursor-pointer"
+                    >
+                      + Thêm 1 năm
+                    </button>
+                  </div>
+                  <p className="text-xs font-medium text-slate-500 mt-1">
+                    Ngày đăng ký: {formatDateVi(formState.createdAtMs ?? Date.now())} · Tài khoản có
+                    hiệu lực đến hết ngày đã chọn.
+                  </p>
+                </div>
+
                 <div>
                   <label className="block text-sm font-extrabold text-slate-800 mb-1.5">
                     Vai trò
@@ -1074,7 +1845,7 @@ export const AdminStudentsTab: React.FC = () => {
                     className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
                   >
                     <option value="STUDENT">Học sinh</option>
-                    <option value="ADMIN">Giáo viên / Quản trị viên</option>
+                    <option value="ADMIN">Admin Đội Chiến binh</option>
                   </select>
                   {formState.role === 'ADMIN' && !formState.existingUid && (
                     <p className="text-xs font-semibold text-amber-800 mt-1">
@@ -1086,7 +1857,7 @@ export const AdminStudentsTab: React.FC = () => {
 
                 <div>
                   <label className="block text-sm font-extrabold text-slate-800 mb-1.5">
-                    Ghi chú của giáo viên
+                    Ghi chú của Admin
                   </label>
                   <input
                     type="text"
@@ -1142,7 +1913,9 @@ export const AdminStudentsTab: React.FC = () => {
                             onClick={() =>
                               setFormState({
                                 ...formState,
-                                devices: formState.devices.filter((d) => d.deviceId !== dev.deviceId),
+                                devices: formState.devices.filter(
+                                  (d) => d.deviceId !== dev.deviceId
+                                ),
                               })
                             }
                             className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer shrink-0"
@@ -1301,6 +2074,70 @@ export const AdminStudentsTab: React.FC = () => {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Student Gate Screen Live Preview Modal */}
+      {gatePreviewTab && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="w-full max-w-6xl bg-slate-100 rounded-3xl border border-slate-200 shadow-2xl overflow-hidden my-6">
+            <div className="bg-[#0F1E3F] text-white px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Eye className="w-5 h-5 text-[#FCD34D]" />
+                <h4 className="text-base sm:text-lg font-display font-extrabold">
+                  Xem Trước Màn Hình Hiển Thị Phía Học Sinh
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGatePreviewTab(null)}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer"
+                aria-label="Đóng xem trước"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-white border-b border-slate-200 px-5 py-3 flex flex-wrap items-center gap-2">
+              {(
+                [
+                  {
+                    id: 'DEVICE_LIMIT_EXCEEDED',
+                    label: 'Quá 2 thiết bị (Đang bật)',
+                  },
+                  {
+                    id: 'CONCURRENT_SESSION',
+                    label: 'Hơn 1 máy cùng thời điểm (Đang bật)',
+                  },
+                  {
+                    id: 'LOGIN_REQUIRED',
+                    label: 'Màn hình Đăng nhập',
+                  },
+                  {
+                    id: 'EXPIRED',
+                    label: 'Hết hạn 1 năm',
+                  },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setGatePreviewTab(item.id)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                    gatePreviewTab === item.id
+                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-4 sm:p-7 max-h-[82vh] overflow-y-auto">
+              <StudentAccessGate previewState={gatePreviewTab} />
+            </div>
+          </div>
         </div>
       )}
 

@@ -39,12 +39,19 @@ service cloud.firestore {
       return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function isStudentActiveAndUnexpired(stu) {
+      return stu.status == 'ACTIVE' &&
+        (!('expiresAt' in stu) || stu.expiresAt > request.time);
+    }
+
     function isApprovedStudent() {
       return isVerifiedUser() &&
         request.auth.token.email is string &&
         request.auth.token.email.size() <= 100 &&
         exists(/databases/$(database)/documents/students/$(emailToKey(request.auth.token.email))) &&
-        get(/databases/$(database)/documents/students/$(emailToKey(request.auth.token.email))).data.status == 'ACTIVE';
+        isStudentActiveAndUnexpired(
+          get(/databases/$(database)/documents/students/$(emailToKey(request.auth.token.email))).data
+        );
     }
 
     function isOpenAccessMode() {
@@ -116,6 +123,21 @@ service cloud.firestore {
         effectiveDevices(inc).size() <= effectiveDevices(ex).size() + 1 &&
         (effectiveDevices(ex).size() < 1 || effectiveDevices(inc)[0].deviceId == effectiveDevices(ex)[0].deviceId) &&
         (effectiveDevices(ex).size() < 2 || effectiveDevices(inc)[1].deviceId == effectiveDevices(ex)[1].deviceId);
+    }
+
+    function isBoundActiveDevice(data) {
+      return !('activeDeviceId' in data) ||
+        data.activeDeviceId == '' ||
+        (effectiveDevices(data).size() >= 1 && effectiveDevices(data)[0].deviceId == data.activeDeviceId) ||
+        (effectiveDevices(data).size() >= 2 && effectiveDevices(data)[1].deviceId == data.activeDeviceId);
+    }
+
+    function isValidOptionalId(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string &&
+        data[key].size() <= maxLen &&
+        (data[key].size() == 0 || data[key].matches('^[a-zA-Z0-9_\\-]+$'))
+      );
     }
 
     // ==================== ENTITY VALIDATION BLUEPRINTS ====================
@@ -326,7 +348,13 @@ service cloud.firestore {
           'note',
           'createdAt',
           'updatedAt',
-          'lastLoginAt'
+          'lastLoginAt',
+          'expiresAt',
+          'approvalEmailSentAt',
+          'activeSessionId',
+          'activeDeviceId',
+          'activeDeviceLabel',
+          'activeSessionAt'
         ]) &&
         isValidId(data.studentKey) &&
         data.studentKey == keyPath &&
@@ -345,7 +373,13 @@ service cloud.firestore {
         data.note is string && data.note.size() <= 400 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
-        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp) &&
+        (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+        (!('approvalEmailSentAt' in data) || data.approvalEmailSentAt is timestamp) &&
+        isValidOptionalId(data, 'activeSessionId', 64) &&
+        isValidOptionalId(data, 'activeDeviceId', 64) &&
+        isOptionalString(data, 'activeDeviceLabel', 80) &&
+        (!('activeSessionAt' in data) || data.activeSessionAt is timestamp);
     }
 
     // ==================== COLLECTION RULES ====================
@@ -513,6 +547,12 @@ service cloud.firestore {
             incoming().role == 'STUDENT' &&
             effectiveMaxDevices(incoming()) == 2 &&
             effectiveDevices(incoming()).size() == 0 &&
+            !('expiresAt' in incoming()) &&
+            !('approvalEmailSentAt' in incoming()) &&
+            !('activeSessionId' in incoming()) &&
+            !('activeDeviceId' in incoming()) &&
+            !('activeDeviceLabel' in incoming()) &&
+            !('activeSessionAt' in incoming()) &&
             incoming().useCustomPermissions == false &&
             incoming().allowedFeatures.size() == 0 &&
             incoming().allowedUnitIds.size() == 0
@@ -539,17 +579,237 @@ service cloud.firestore {
               'allowedUnitIds',
               'note',
               'updatedAt',
-              'lastLoginAt'
+              'lastLoginAt',
+              'expiresAt',
+              'approvalEmailSentAt',
+              'activeSessionId',
+              'activeDeviceId',
+              'activeDeviceLabel',
+              'activeSessionAt'
             ]) &&
             isAdmin()
           ) || (
-            existing().status == 'ACTIVE' &&
+            isStudentActiveAndUnexpired(existing()) &&
             existing().email == request.auth.token.email.lower() &&
             incoming().email == existing().email &&
             incoming().uid == request.auth.uid &&
             incoming().lastLoginAt == request.time &&
             isValidStudentDeviceTransition(incoming(), existing()) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'devices', 'lastLoginAt', 'updatedAt'])
+            isBoundActiveDevice(incoming()) &&
+            (!('activeSessionAt' in incoming()) || incoming().activeSessionAt == request.time) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid',
+              'devices',
+              'lastLoginAt',
+              'updatedAt',
+              'activeSessionId',
+              'activeDeviceId',
+              'activeDeviceLabel',
+              'activeSessionAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(studentKey) && isAdmin();
+    }
+
+    // ==================== STUDENT PROGRESS VALIDATION ====================
+    function isValidAvatarLoadout(loadout) {
+      return loadout is map &&
+        loadout.keys().hasAll(['outfitId', 'hatId', 'glassesId', 'accessoryId']) &&
+        loadout.keys().hasOnly(['outfitId', 'hatId', 'glassesId', 'accessoryId']) &&
+        loadout.outfitId is string && loadout.outfitId.size() <= 64 &&
+        loadout.hatId is string && loadout.hatId.size() <= 64 &&
+        loadout.glassesId is string && loadout.glassesId.size() <= 64 &&
+        loadout.accessoryId is string && loadout.accessoryId.size() <= 64;
+    }
+
+    function isValidDailyQuest(dq) {
+      return dq is map &&
+        dq.keys().hasAll([
+          'dateKey',
+          'answeredToday',
+          'correctToday',
+          'simulationsToday',
+          'mistakesFixedToday',
+          'claimedIds'
+        ]) &&
+        dq.keys().hasOnly([
+          'dateKey',
+          'answeredToday',
+          'correctToday',
+          'simulationsToday',
+          'mistakesFixedToday',
+          'claimedIds'
+        ]) &&
+        dq.dateKey is string && dq.dateKey.size() <= 20 &&
+        dq.answeredToday is int && dq.answeredToday >= 0 && dq.answeredToday <= 100000 &&
+        dq.correctToday is int && dq.correctToday >= 0 && dq.correctToday <= 100000 &&
+        dq.simulationsToday is int && dq.simulationsToday >= 0 && dq.simulationsToday <= 10000 &&
+        dq.mistakesFixedToday is int && dq.mistakesFixedToday >= 0 && dq.mistakesFixedToday <= 100000 &&
+        isBoundedStringList(dq.claimedIds, 20);
+    }
+
+    function isValidStudentProgress(data, studentKey) {
+      return data.keys().hasAll([
+          'studentKey',
+          'email',
+          'uid',
+          'schemaVersion',
+          'xp',
+          'level',
+          'gold',
+          'gems',
+          'streak',
+          'bestCombo',
+          'dailyStreakDays',
+          'lastActiveDateKey',
+          'avatarId',
+          'avatarColor',
+          'avatarLoadout',
+          'petId',
+          'petAccessoryId',
+          'ownedItemIds',
+          'unlockedAchievementIds',
+          'claimedAchievementIds',
+          'completedUnitIds',
+          'awardedEventIds',
+          'partProgress',
+          'mistakes',
+          'attemptsHistory',
+          'dailyQuest',
+          'clientUpdatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentKey',
+          'email',
+          'uid',
+          'schemaVersion',
+          'xp',
+          'level',
+          'gold',
+          'gems',
+          'streak',
+          'bestCombo',
+          'dailyStreakDays',
+          'lastActiveDateKey',
+          'avatarId',
+          'avatarColor',
+          'avatarLoadout',
+          'petId',
+          'petAccessoryId',
+          'ownedItemIds',
+          'unlockedAchievementIds',
+          'claimedAchievementIds',
+          'completedUnitIds',
+          'awardedEventIds',
+          'partProgress',
+          'mistakes',
+          'attemptsHistory',
+          'dailyQuest',
+          'clientUpdatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.studentKey == studentKey &&
+        isValidId(data.studentKey) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidId(data.uid) &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.level is int && data.level >= 1 && data.level <= 200 &&
+        data.gold is int && data.gold >= 0 && data.gold <= 10000000 &&
+        data.gems is int && data.gems >= 0 && data.gems <= 1000000 &&
+        data.streak is int && data.streak >= 0 && data.streak <= 100000 &&
+        data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 100000 &&
+        data.dailyStreakDays is int && data.dailyStreakDays >= 1 && data.dailyStreakDays <= 10000 &&
+        data.lastActiveDateKey is string && data.lastActiveDateKey.size() <= 20 &&
+        data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+        data.avatarColor is string && data.avatarColor.size() >= 1 && data.avatarColor.size() <= 32 &&
+        isValidAvatarLoadout(data.avatarLoadout) &&
+        data.petId is string && data.petId.size() >= 1 && data.petId.size() <= 40 &&
+        data.petAccessoryId is string && data.petAccessoryId.size() >= 1 && data.petAccessoryId.size() <= 64 &&
+        isBoundedStringList(data.ownedItemIds, 200) &&
+        isBoundedStringList(data.unlockedAchievementIds, 150) &&
+        isBoundedStringList(data.claimedAchievementIds, 150) &&
+        isBoundedStringList(data.completedUnitIds, 30) &&
+        isBoundedStringList(data.awardedEventIds, 2500) &&
+        data.partProgress is list && data.partProgress.size() <= 60 &&
+          (data.partProgress.size() == 0 || data.partProgress[0] is map) &&
+        data.mistakes is list && data.mistakes.size() <= 400 &&
+          (data.mistakes.size() == 0 || data.mistakes[0] is map) &&
+        data.attemptsHistory is list && data.attemptsHistory.size() <= 120 &&
+          (data.attemptsHistory.size() == 0 || data.attemptsHistory[0] is map) &&
+        isValidDailyQuest(data.dailyQuest) &&
+        data.clientUpdatedAtMs is int && data.clientUpdatedAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 6. Per-Student Cloud Learning Progress (Strict Owner & Admin Isolation)
+    match /studentProgress/{studentKey} {
+      allow get: if isValidId(studentKey) && (
+        (isVerifiedUser() && request.auth.token.email is string && studentKey == emailToKey(request.auth.token.email)) ||
+        isAdmin()
+      );
+      allow list: if (
+        isVerifiedUser() && resource.data.email == request.auth.token.email.lower()
+      ) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(studentKey) &&
+        isValidStudentProgress(incoming(), studentKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            request.auth.token.email is string &&
+            studentKey == emailToKey(request.auth.token.email) &&
+            incoming().email == request.auth.token.email.lower() &&
+            incoming().uid == request.auth.uid &&
+            (isApprovedStudent() || isOpenAccessMode())
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(studentKey) &&
+        isValidStudentProgress(incoming(), studentKey) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().studentKey == existing().studentKey &&
+        incoming().email == existing().email &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'uid',
+          'schemaVersion',
+          'xp',
+          'level',
+          'gold',
+          'gems',
+          'streak',
+          'bestCombo',
+          'dailyStreakDays',
+          'lastActiveDateKey',
+          'avatarId',
+          'avatarColor',
+          'avatarLoadout',
+          'petId',
+          'petAccessoryId',
+          'ownedItemIds',
+          'unlockedAchievementIds',
+          'claimedAchievementIds',
+          'completedUnitIds',
+          'awardedEventIds',
+          'partProgress',
+          'mistakes',
+          'attemptsHistory',
+          'dailyQuest',
+          'clientUpdatedAtMs',
+          'updatedAt'
+        ]) && (
+          isAdmin() || (
+            request.auth.token.email is string &&
+            studentKey == emailToKey(request.auth.token.email) &&
+            existing().email == request.auth.token.email.lower() &&
+            incoming().uid == request.auth.uid &&
+            (isApprovedStudent() || isOpenAccessMode())
           )
         );
       allow delete: if isVerifiedUser() && isValidId(studentKey) && isAdmin();

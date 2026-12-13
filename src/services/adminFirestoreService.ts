@@ -8,6 +8,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -34,10 +35,18 @@ import {
   OperationType,
   sanitizeFirestoreId,
 } from './firebase';
-import { getCurrentDeviceId, getCurrentDeviceLabel } from './deviceIdentity';
-import { markLoginHeartbeatWritten, shouldSkipLoginHeartbeat } from './studentCacheService';
+import {
+  getCurrentDeviceId,
+  getCurrentDeviceLabel,
+  getCurrentSessionId,
+  rotateCurrentSessionId,
+} from './deviceIdentity';
+import { markLoginHeartbeatWritten } from './studentCacheService';
+import { addOneYearFromMs } from './gmailApprovalService';
 
 export const PUBLISHED_BUNDLE_CHUNK_SIZE = 120;
+export const SINGLE_SESSION_LEASE_MS = 10 * 60 * 1000; // 10 min active lease window
+export const SESSION_RENEW_INTERVAL_MS = 4 * 60 * 1000; // Renew lease at most once every 4 min
 
 function trunc(val: string | undefined | null, maxLen: number): string {
   return String(val ?? '').trim().slice(0, maxLen);
@@ -324,9 +333,9 @@ export async function publishQuestionBundleToFirestore(
 
 export async function fetchPublishedQuestionBundles(
   chunkCount: number
-): Promise<AdminQuestionRecord[]> {
+): Promise<{ ok: boolean; items: AdminQuestionRecord[] }> {
   const safeCount = Math.max(0, Math.min(20, Math.floor(chunkCount || 0)));
-  if (safeCount === 0) return [];
+  if (safeCount === 0) return { ok: true, items: [] };
 
   try {
     const snaps = await Promise.all(
@@ -346,14 +355,17 @@ export async function fetchPublishedQuestionBundles(
         }
       }
     }
-    return merged;
+    return { ok: true, items: merged };
   } catch (error) {
     console.warn('Could not load published question bundles:', error);
-    return [];
+    return { ok: false, items: [] };
   }
 }
 
-export async function fetchLegacyVisibleAdminQuestionsOnce(): Promise<AdminQuestionRecord[]> {
+export async function fetchLegacyVisibleAdminQuestionsOnce(): Promise<{
+  ok: boolean;
+  items: AdminQuestionRecord[];
+}> {
   try {
     const q = query(collection(db, 'adminQuestions'), where('isHidden', '==', false), limit(300));
     const snap = await getDocs(q);
@@ -362,10 +374,10 @@ export async function fetchLegacyVisibleAdminQuestionsOnce(): Promise<AdminQuest
       const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
       if (parsed) list.push(parsed);
     });
-    return list;
+    return { ok: true, items: list };
   } catch (error) {
     console.warn('Could not load legacy visible adminQuestions:', error);
-    return [];
+    return { ok: false, items: [] };
   }
 }
 
@@ -627,7 +639,28 @@ export function parseStudentDoc(raw: Record<string, unknown>): StudentAccount | 
     createdAtMs: toMillis(raw.createdAt),
     updatedAtMs: toMillis(raw.updatedAt),
     lastLoginAtMs: toMillis(raw.lastLoginAt),
+    expiresAtMs: toMillis(raw.expiresAt),
+    approvalEmailSentAtMs: toMillis(raw.approvalEmailSentAt),
+    activeSessionId: typeof raw.activeSessionId === 'string' ? raw.activeSessionId : undefined,
+    activeDeviceId: typeof raw.activeDeviceId === 'string' ? raw.activeDeviceId : undefined,
+    activeDeviceLabel: typeof raw.activeDeviceLabel === 'string' ? raw.activeDeviceLabel : undefined,
+    activeSessionAtMs: toMillis(raw.activeSessionAt),
   };
+}
+
+export function getEffectiveStudentExpiresAtMs(student: StudentAccount): number | undefined {
+  if (typeof student.expiresAtMs === 'number' && student.expiresAtMs > 0) {
+    return student.expiresAtMs;
+  }
+  if (typeof student.createdAtMs === 'number' && student.createdAtMs > 0) {
+    return addOneYearFromMs(student.createdAtMs);
+  }
+  return undefined;
+}
+
+export function isStudentAccountExpired(student: StudentAccount): boolean {
+  const exp = getEffectiveStudentExpiresAtMs(student);
+  return typeof exp === 'number' && Date.now() > exp;
 }
 
 export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
@@ -663,43 +696,79 @@ export async function fetchMyStudentRecord(email: string): Promise<StudentAccoun
   }
 }
 
-/**
- * B1 Hard Device Lock (1-2 devices) + Throttled Daily Heartbeat:
- * - Already bound device -> 0 writes if logged within last 12h; else 1 write.
- * - New device under limit -> binds device in 1 write.
- * - New device over limit -> returns allowed: false with 0 writes.
- */
-export async function verifyAndBindStudentDevice(
-  student: StudentAccount
-): Promise<{
+export function isOtherDeviceHoldingActiveSession(
+  student: StudentAccount,
+  currentDeviceId: string
+): boolean {
+  if (!student.activeDeviceId || student.activeDeviceId === currentDeviceId) {
+    return false;
+  }
+  const activeAt = student.activeSessionAtMs ?? student.lastLoginAtMs ?? 0;
+  if (activeAt <= 0) return false;
+  return Date.now() - activeAt < SINGLE_SESSION_LEASE_MS;
+}
+
+export type StudentDeviceVerifyResult = {
   allowed: boolean;
+  reason?: 'DEVICE_LIMIT' | 'CONCURRENT_SESSION' | 'INACTIVE';
   updatedStudent: StudentAccount;
   currentDeviceId: string;
-}> {
+};
+
+/**
+ * B1 Hard Device Lock (1-2 devices) + Free-Tier Single Active Session (1 device at a time):
+ * - Enforces max 1-2 bound devices (0 writes if 3rd device blocked).
+ * - Enforces 1 active device at a time via a 10-minute server-timestamp lease (0 writes when blocked).
+ * - Supports explicit 1-click session takeover (`forceTakeover: true`) in 1 atomic write.
+ * - Throttles lease renewal writes to at most once every 4 minutes.
+ */
+export async function verifyAndBindStudentDevice(
+  student: StudentAccount,
+  options?: { forceTakeover?: boolean }
+): Promise<StudentDeviceVerifyResult> {
   const currentDeviceId = getCurrentDeviceId();
   const currentLabel = getCurrentDeviceLabel();
   const user = auth.currentUser;
 
-  if (!user || !user.emailVerified || student.status !== 'ACTIVE') {
-    return { allowed: false, updatedStudent: student, currentDeviceId };
+  if (!user || !user.emailVerified || student.status !== 'ACTIVE' || isStudentAccountExpired(student)) {
+    return { allowed: false, reason: 'INACTIVE', updatedStudent: student, currentDeviceId };
   }
 
   const maxAllowed = student.maxDevices === 1 ? 1 : 2;
   const existingIdx = student.devices.findIndex((d) => d.deviceId === currentDeviceId);
   const now = Date.now();
 
-  // Case 1: Device already bound -> check if heartbeat write can be skipped (Free-Tier Optimization)
-  if (existingIdx !== -1) {
-    // Edge case: Admin lowered maxDevices from 2 to 1 while 2 devices were bound -> keep only first 1
-    if (existingIdx >= maxAllowed) {
-      return { allowed: false, updatedStudent: student, currentDeviceId };
-    }
+  // Hard B1 Device Limit Check (0 writes when blocked)
+  if (existingIdx !== -1 && existingIdx >= maxAllowed) {
+    return { allowed: false, reason: 'DEVICE_LIMIT', updatedStudent: student, currentDeviceId };
+  }
+  if (existingIdx === -1 && student.devices.length >= maxAllowed) {
+    return { allowed: false, reason: 'DEVICE_LIMIT', updatedStudent: student, currentDeviceId };
+  }
 
+  // Single Active Session Check (1 device at a time; 0 writes when blocked)
+  if (!options?.forceTakeover && isOtherDeviceHoldingActiveSession(student, currentDeviceId)) {
+    return {
+      allowed: false,
+      reason: 'CONCURRENT_SESSION',
+      updatedStudent: student,
+      currentDeviceId,
+    };
+  }
+
+  const sessionId = options?.forceTakeover ? rotateCurrentSessionId() : getCurrentSessionId();
+
+  // Case 1: Device already bound -> skip write if this device already owns a fresh lease (< 4 min)
+  if (existingIdx !== -1) {
     const uidAlreadySynced = student.uid === user.uid;
-    if (
-      uidAlreadySynced &&
-      shouldSkipLoginHeartbeat(student.email, currentDeviceId, student.lastLoginAtMs)
-    ) {
+    const ownsFreshLease =
+      !options?.forceTakeover &&
+      student.activeDeviceId === currentDeviceId &&
+      Boolean(student.activeSessionId) &&
+      typeof student.activeSessionAtMs === 'number' &&
+      now - student.activeSessionAtMs < SESSION_RENEW_INTERVAL_MS;
+
+    if (uidAlreadySynced && ownsFreshLease) {
       return { allowed: true, updatedStudent: student, currentDeviceId };
     }
 
@@ -718,6 +787,10 @@ export async function verifyAndBindStudentDevice(
       await updateDoc(doc(db, 'students', student.studentKey), {
         uid: user.uid,
         devices: nextDevices,
+        activeSessionId: sessionId,
+        activeDeviceId: currentDeviceId,
+        activeDeviceLabel: currentLabel,
+        activeSessionAt: serverTimestamp(),
         lastLoginAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -728,23 +801,22 @@ export async function verifyAndBindStudentDevice(
           ...student,
           uid: user.uid,
           devices: nextDevices,
+          activeSessionId: sessionId,
+          activeDeviceId: currentDeviceId,
+          activeDeviceLabel: currentLabel,
+          activeSessionAtMs: now,
           lastLoginAtMs: now,
           updatedAtMs: now,
         },
         currentDeviceId,
       };
     } catch (error) {
-      console.warn('Could not refresh bound device heartbeat:', error);
+      console.warn('Could not claim/refresh student session:', error);
       return { allowed: true, updatedStudent: student, currentDeviceId };
     }
   }
 
-  // Case 2: New device exceeds limit -> hard block with 0 Firestore writes
-  if (student.devices.length >= maxAllowed) {
-    return { allowed: false, updatedStudent: student, currentDeviceId };
-  }
-
-  // Case 3: New device within limit -> append device in 1 atomic write (enforced by Firestore Rules)
+  // Case 2: New device within limit -> bind device + claim active session in 1 atomic write
   const newDevice: StudentDevice = {
     deviceId: currentDeviceId,
     label: currentLabel,
@@ -757,6 +829,10 @@ export async function verifyAndBindStudentDevice(
     await updateDoc(doc(db, 'students', student.studentKey), {
       uid: user.uid,
       devices: nextDevices,
+      activeSessionId: sessionId,
+      activeDeviceId: currentDeviceId,
+      activeDeviceLabel: currentLabel,
+      activeSessionAt: serverTimestamp(),
       lastLoginAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -767,6 +843,10 @@ export async function verifyAndBindStudentDevice(
         ...student,
         uid: user.uid,
         devices: nextDevices,
+        activeSessionId: sessionId,
+        activeDeviceId: currentDeviceId,
+        activeDeviceLabel: currentLabel,
+        activeSessionAtMs: now,
         lastLoginAtMs: now,
         updatedAtMs: now,
       },
@@ -774,6 +854,81 @@ export async function verifyAndBindStudentDevice(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+/**
+ * Lightweight Free-Tier Session Guard (1 point read, 0 writes unless lease >= 4 min old):
+ * Detects if another device took over the session OR if Admin removed this device / suspended account.
+ */
+export async function checkAndRefreshStudentSession(
+  email: string
+): Promise<{
+  student: StudentAccount | null;
+  deviceBlocked: boolean;
+  sessionBlocked: boolean;
+}> {
+  const currentDeviceId = getCurrentDeviceId();
+  const currentLabel = getCurrentDeviceLabel();
+  const user = auth.currentUser;
+  const fresh = await fetchMyStudentRecord(email);
+
+  if (!fresh || !user || !user.emailVerified) {
+    return { student: fresh, deviceBlocked: false, sessionBlocked: false };
+  }
+  if (fresh.status !== 'ACTIVE' || isStudentAccountExpired(fresh)) {
+    return { student: fresh, deviceBlocked: false, sessionBlocked: false };
+  }
+
+  const maxAllowed = fresh.maxDevices === 1 ? 1 : 2;
+  const existingIdx = fresh.devices.findIndex((d) => d.deviceId === currentDeviceId);
+  if (existingIdx === -1 || existingIdx >= maxAllowed) {
+    return { student: fresh, deviceBlocked: true, sessionBlocked: false };
+  }
+
+  // If another device now owns activeDeviceId, immediately lock this device out
+  if (fresh.activeDeviceId && fresh.activeDeviceId !== currentDeviceId) {
+    return { student: fresh, deviceBlocked: false, sessionBlocked: true };
+  }
+
+  // Still the active device -> renew lease only if >= 4 minutes since last write
+  const now = Date.now();
+  const needsLeaseRenew =
+    fresh.activeDeviceId !== currentDeviceId ||
+    !fresh.activeSessionAtMs ||
+    now - fresh.activeSessionAtMs >= SESSION_RENEW_INTERVAL_MS;
+
+  if (!needsLeaseRenew) {
+    return { student: fresh, deviceBlocked: false, sessionBlocked: false };
+  }
+
+  const sessionId = fresh.activeSessionId || getCurrentSessionId();
+  try {
+    await updateDoc(doc(db, 'students', fresh.studentKey), {
+      uid: user.uid,
+      activeSessionId: sessionId,
+      activeDeviceId: currentDeviceId,
+      activeDeviceLabel: currentLabel,
+      activeSessionAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      student: {
+        ...fresh,
+        activeSessionId: sessionId,
+        activeDeviceId: currentDeviceId,
+        activeDeviceLabel: currentLabel,
+        activeSessionAtMs: now,
+        lastLoginAtMs: now,
+        updatedAtMs: now,
+      },
+      deviceBlocked: false,
+      sessionBlocked: false,
+    };
+  } catch (err) {
+    console.warn('Could not renew session lease:', err);
+    return { student: fresh, deviceBlocked: false, sessionBlocked: false };
   }
 }
 
@@ -785,6 +940,7 @@ export async function upsertStudentByAdmin(input: {
   role: StudentRole;
   maxDevices?: 1 | 2;
   devices?: StudentDevice[];
+  expiresAtMs?: number;
   useCustomPermissions: boolean;
   allowedFeatures: SiteFeatureId[];
   allowedUnitIds: string[];
@@ -812,12 +968,27 @@ export async function upsertStudentByAdmin(input: {
     const prevUid = existingRaw ? String(existingRaw.uid || '') : '';
     const finalUid = (input.existingUid ?? prevUid).slice(0, 128);
     const prevMaxDevices: 1 | 2 = existingRaw?.maxDevices === 1 ? 1 : 2;
-    const finalMaxDevices: 1 | 2 = input.maxDevices === 1 ? 1 : input.maxDevices === 2 ? 2 : prevMaxDevices;
+    const finalMaxDevices: 1 | 2 =
+      input.maxDevices === 1 ? 1 : input.maxDevices === 2 ? 2 : prevMaxDevices;
     const prevDevices = existingRaw ? cleanDeviceList(existingRaw.devices, 2) : [];
     const finalDevices =
       input.devices !== undefined
         ? cleanDeviceList(input.devices, finalMaxDevices)
         : prevDevices.slice(0, finalMaxDevices);
+
+    const prevCreatedAtMs = existingRaw ? toMillis(existingRaw.createdAt) : undefined;
+    const prevExpiresAtMs = existingRaw ? toMillis(existingRaw.expiresAt) : undefined;
+    const prevApprovalEmailSentAtMs = existingRaw
+      ? toMillis(existingRaw.approvalEmailSentAt)
+      : undefined;
+
+    const now = Date.now();
+    const effectiveRegisteredMs = prevCreatedAtMs ?? now;
+    // Every account gets 1 full year from its registration date unless custom expiresAtMs is provided
+    const finalExpiresAtMs =
+      typeof input.expiresAtMs === 'number' && input.expiresAtMs > 0
+        ? input.expiresAtMs
+        : prevExpiresAtMs ?? addOneYearFromMs(effectiveRegisteredMs);
 
     if (snap.exists()) {
       await updateDoc(docRef, {
@@ -829,6 +1000,7 @@ export async function upsertStudentByAdmin(input: {
         uid: finalUid,
         maxDevices: finalMaxDevices,
         devices: finalDevices,
+        expiresAt: Timestamp.fromMillis(finalExpiresAtMs),
         useCustomPermissions: Boolean(input.useCustomPermissions),
         allowedFeatures: cleanAllowedFeatures,
         allowedUnitIds: cleanAllowedUnits,
@@ -846,6 +1018,7 @@ export async function upsertStudentByAdmin(input: {
         uid: finalUid,
         maxDevices: finalMaxDevices,
         devices: finalDevices,
+        expiresAt: Timestamp.fromMillis(finalExpiresAtMs),
         useCustomPermissions: Boolean(input.useCustomPermissions),
         allowedFeatures: cleanAllowedFeatures,
         allowedUnitIds: cleanAllowedUnits,
@@ -891,10 +1064,51 @@ export async function upsertStudentByAdmin(input: {
       allowedFeatures: cleanAllowedFeatures,
       allowedUnitIds: cleanAllowedUnits,
       note: trunc(input.note, 400),
-      updatedAtMs: Date.now(),
+      createdAtMs: effectiveRegisteredMs,
+      updatedAtMs: now,
+      expiresAtMs: finalExpiresAtMs,
+      approvalEmailSentAtMs: prevApprovalEmailSentAtMs,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function markStudentApprovalEmailSent(studentKey: string): Promise<void> {
+  const safeKey = sanitizeFirestoreId(studentKey);
+  const path = `students/${safeKey}`;
+  try {
+    await updateDoc(doc(db, 'students', safeKey), {
+      approvalEmailSentAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function extendStudentExpiryByOneYear(
+  student: StudentAccount
+): Promise<StudentAccount> {
+  const safeKey = sanitizeFirestoreId(student.studentKey);
+  const path = `students/${safeKey}`;
+  const currentExp = getEffectiveStudentExpiresAtMs(student) ?? Date.now();
+  const baseMs = Math.max(Date.now(), currentExp);
+  const nextExpiresAtMs = addOneYearFromMs(baseMs);
+  try {
+    await updateDoc(doc(db, 'students', safeKey), {
+      status: 'ACTIVE',
+      expiresAt: Timestamp.fromMillis(nextExpiresAtMs),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      ...student,
+      status: 'ACTIVE',
+      expiresAtMs: nextExpiresAtMs,
+      updatedAtMs: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -908,6 +1122,9 @@ export async function updateStudentDevicesByAdmin(
   const cleanDevs = cleanDeviceList(nextDevices, nextMaxDevices ?? 2);
   const patch: Record<string, unknown> = {
     devices: cleanDevs,
+    activeDeviceId: '',
+    activeSessionId: '',
+    activeDeviceLabel: '',
     updatedAt: serverTimestamp(),
   };
   if (nextMaxDevices === 1 || nextMaxDevices === 2) {
@@ -924,7 +1141,7 @@ export async function batchUpsertStudentsByAdmin(
   rows: Array<{ email: string; fullName: string; className: string }>,
   defaultMaxDevices: 1 | 2,
   existingByKey: Map<string, StudentAccount>
-): Promise<number> {
+): Promise<StudentAccount[]> {
   const adminUid = auth.currentUser?.uid;
   if (!adminUid) throw new Error('Cần đăng nhập Quản trị viên.');
 
@@ -936,7 +1153,7 @@ export async function batchUpsertStudentsByAdmin(
     }))
     .filter((r) => r.email.includes('@'));
 
-  if (cleaned.length === 0) return 0;
+  if (cleaned.length === 0) return [];
 
   const uniqueByKey = new Map<string, { email: string; fullName: string; className: string }>();
   cleaned.forEach((r) => {
@@ -945,22 +1162,37 @@ export async function batchUpsertStudentsByAdmin(
 
   const entries = Array.from(uniqueByKey.entries());
   const chunkSize = 40;
-  let saved = 0;
+  const savedAccounts: StudentAccount[] = [];
+  const now = Date.now();
+  const defaultExpiresMs = addOneYearFromMs(now);
 
   for (let start = 0; start < entries.length; start += chunkSize) {
     const chunk = entries.slice(start, start + chunkSize);
     const batch = writeBatch(db);
+    const chunkAccounts: StudentAccount[] = [];
+
     chunk.forEach(([studentKey, row]) => {
       const ref = doc(db, 'students', studentKey);
       const prev = existingByKey.get(studentKey);
       if (prev) {
+        const expMs = prev.expiresAtMs ?? addOneYearFromMs(prev.createdAtMs ?? now);
         batch.update(ref, {
           fullName: row.fullName,
           className: row.className,
           status: 'ACTIVE',
+          expiresAt: Timestamp.fromMillis(expMs),
           updatedAt: serverTimestamp(),
         });
+        chunkAccounts.push({
+          ...prev,
+          fullName: row.fullName,
+          className: row.className,
+          status: 'ACTIVE',
+          expiresAtMs: expMs,
+          updatedAtMs: now,
+        });
       } else {
+        const maxDev: 1 | 2 = defaultMaxDevices === 1 ? 1 : 2;
         batch.set(ref, {
           studentKey,
           email: row.email,
@@ -969,8 +1201,9 @@ export async function batchUpsertStudentsByAdmin(
           status: 'ACTIVE',
           role: 'STUDENT',
           uid: '',
-          maxDevices: defaultMaxDevices === 1 ? 1 : 2,
+          maxDevices: maxDev,
           devices: [],
+          expiresAt: Timestamp.fromMillis(defaultExpiresMs),
           useCustomPermissions: false,
           allowedFeatures: [...ALL_FEATURE_IDS],
           allowedUnitIds: [...ALL_UNIT_IDS],
@@ -978,17 +1211,35 @@ export async function batchUpsertStudentsByAdmin(
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        chunkAccounts.push({
+          studentKey,
+          email: row.email,
+          fullName: row.fullName,
+          className: row.className,
+          status: 'ACTIVE',
+          role: 'STUDENT',
+          uid: '',
+          maxDevices: maxDev,
+          devices: [],
+          useCustomPermissions: false,
+          allowedFeatures: [...ALL_FEATURE_IDS],
+          allowedUnitIds: [...ALL_UNIT_IDS],
+          note: '',
+          createdAtMs: now,
+          updatedAtMs: now,
+          expiresAtMs: defaultExpiresMs,
+        });
       }
     });
     try {
       await batch.commit();
-      saved += chunk.length;
+      savedAccounts.push(...chunkAccounts);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'students');
     }
   }
 
-  return saved;
+  return savedAccounts;
 }
 
 export async function deleteStudentByAdmin(studentKey: string, studentUid?: string): Promise<void> {

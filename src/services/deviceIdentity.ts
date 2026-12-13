@@ -70,6 +70,58 @@ export function getCurrentDeviceId(): string {
   return fresh;
 }
 
+const SESSION_ID_KEY = 'eq4_active_session_id_v1';
+let memorySessionId: string | null = null;
+
+function generateSessionId(): string {
+  try {
+    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+      const bytes = new Uint8Array(10);
+      window.crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `ses_${hex}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  const rand = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  return `ses_${rand}`.replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 48);
+}
+
+export function getCurrentSessionId(): string {
+  if (memorySessionId && isValidDeviceId(memorySessionId)) {
+    return memorySessionId;
+  }
+  try {
+    const stored = window.sessionStorage.getItem(SESSION_ID_KEY);
+    if (isValidDeviceId(stored)) {
+      memorySessionId = stored;
+      return stored;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  const fresh = generateSessionId();
+  memorySessionId = fresh;
+  try {
+    window.sessionStorage.setItem(SESSION_ID_KEY, fresh);
+  } catch {
+    // Ignore storage errors
+  }
+  return fresh;
+}
+
+export function rotateCurrentSessionId(): string {
+  const fresh = generateSessionId();
+  memorySessionId = fresh;
+  try {
+    window.sessionStorage.setItem(SESSION_ID_KEY, fresh);
+  } catch {
+    // Ignore storage errors
+  }
+  return fresh;
+}
+
 export function getCurrentDeviceLabel(): string {
   if (typeof navigator === 'undefined') return 'Thiết bị học tập';
   const ua = navigator.userAgent || '';

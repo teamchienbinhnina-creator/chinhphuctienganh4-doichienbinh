@@ -744,7 +744,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
       {visibleBosses.length === 0 ? (
         <div className="quest-card p-8 text-center space-y-2">
           <p className="text-lg font-display font-extrabold text-slate-900">
-            Đấu Trường Boss đang tạm đóng theo lịch học của Giáo viên
+            Đấu Trường Boss đang tạm đóng theo lịch học của Admin Đội Chiến binh
           </p>
           <p className="text-sm font-semibold text-slate-600">
             Em hãy tiếp tục ôn tập ở các phần bài học nhé!

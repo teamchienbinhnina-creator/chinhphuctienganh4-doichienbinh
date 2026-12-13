@@ -1,5 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, query } from 'firebase/firestore';
 import type { QuestionItem } from '../types/curriculum';
 import {
@@ -16,24 +24,33 @@ import {
 import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
+  clearCachedGmailAccessToken,
   db,
+  getCachedGmailAccessToken,
+  gmailAdminProvider,
   googleProvider,
   handleFirestoreError,
   OperationType,
+  setCachedGmailAccessToken,
   testFirestoreConnection,
 } from '../services/firebase';
 import {
   batchDeleteAdminQuestionsFromFirestore,
   batchImportQuestionsToFirestore,
   batchUpsertStudentsByAdmin,
+  checkAndRefreshStudentSession,
   checkIsAdminUser,
   deleteAdminQuestionFromFirestore,
   deleteStudentByAdmin,
+  extendStudentExpiryByOneYear,
   fetchAllStudentsForAdmin,
   fetchLegacyVisibleAdminQuestionsOnce,
   fetchMyStudentRecord,
   fetchPublishedQuestionBundles,
   fetchSiteConfigOnce,
+  getEffectiveStudentExpiresAtMs,
+  isStudentAccountExpired,
+  markStudentApprovalEmailSent,
   parseAdminQuestionDoc,
   parseSiteConfigSnapshot,
   publishQuestionBundleToFirestore,
@@ -44,6 +61,11 @@ import {
   verifyAndBindStudentDevice,
   writeSiteConfig,
 } from '../services/adminFirestoreService';
+import {
+  addOneYearFromMs,
+  buildApprovalEmailDraft,
+  sendApprovalEmailViaGmail,
+} from '../services/gmailApprovalService';
 import { getCurrentDeviceId, getCurrentDeviceLabel } from '../services/deviceIdentity';
 import {
   clearCachedQuestionBundle,
@@ -60,16 +82,20 @@ export type StudentAccessGateState =
   | 'ADMIN'
   | 'APPROVED'
   | 'LOGIN_REQUIRED'
+  | 'NETWORK_ERROR'
   | 'PENDING_APPROVAL'
   | 'NOT_ENROLLED'
   | 'SUSPENDED'
-  | 'DEVICE_LIMIT_EXCEEDED';
+  | 'EXPIRED'
+  | 'DEVICE_LIMIT_EXCEEDED'
+  | 'CONCURRENT_SESSION';
 
 interface AdminContextValue {
   user: User | null;
   authReady: boolean;
   configLoaded: boolean;
   isAdmin: boolean;
+  gmailConnected: boolean;
   siteConfig: SiteConfigData;
   adminQuestions: AdminQuestionRecord[];
   overlayVersion: number;
@@ -79,11 +105,16 @@ interface AdminContextValue {
   students: StudentAccount[];
   studentsLoading: boolean;
   accessGateState: StudentAccessGateState;
+  studentLoadError: string | null;
   authError: string | null;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<boolean>;
+  signInWithGoogleRedirect: () => Promise<void>;
+  connectAdminGmail: () => Promise<string | null>;
   signOutUser: () => Promise<void>;
   recheckStudentAccess: () => Promise<void>;
+  takeOverStudentSession: () => Promise<void>;
+  verifySessionOnActivity: () => Promise<void>;
   isFeatureVisible: (featureId: SiteFeatureId) => boolean;
   isUnitVisible: (unitId: string) => boolean;
   isMiniGameVisible: (gameId: string) => boolean;
@@ -115,6 +146,7 @@ interface AdminContextValue {
     role: StudentRole;
     maxDevices?: 1 | 2;
     devices?: StudentDevice[];
+    expiresAtMs?: number;
     useCustomPermissions: boolean;
     allowedFeatures: SiteFeatureId[];
     allowedUnitIds: string[];
@@ -123,7 +155,9 @@ interface AdminContextValue {
   }) => Promise<StudentAccount>;
   batchImportStudents: (
     rows: Array<{ email: string; fullName: string; className: string }>
-  ) => Promise<number>;
+  ) => Promise<StudentAccount[]>;
+  sendStudentApprovalEmail: (student: StudentAccount, appUrl?: string) => Promise<void>;
+  extendStudentOneYear: (student: StudentAccount) => Promise<StudentAccount>;
   removeStudentDevice: (student: StudentAccount, deviceId: string) => Promise<void>;
   resetStudentDevices: (student: StudentAccount) => Promise<void>;
   setStudentMaxDevices: (student: StudentAccount, maxDevices: 1 | 2) => Promise<void>;
@@ -138,11 +172,14 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authReady, setAuthReady] = useState(false);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [gmailConnected, setGmailConnected] = useState(() => Boolean(getCachedGmailAccessToken()));
   const [siteConfig, setSiteConfig] = useState<SiteConfigData>(DEFAULT_SITE_CONFIG);
   const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRecord[]>([]);
   const [overlayVersion, setOverlayVersion] = useState(0);
   const [currentStudent, setCurrentStudent] = useState<StudentAccount | null>(null);
   const [deviceBlocked, setDeviceBlocked] = useState(false);
+  const [sessionBlocked, setSessionBlocked] = useState(false);
+  const [studentLoadError, setStudentLoadError] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentAccount[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -157,29 +194,51 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   adminQuestionsRef.current = adminQuestions;
 
   const autoBundleMigratedRef = useRef(false);
+  const lastSessionCheckAtRef = useRef(0);
 
-  const loadStudentAndVerifyDevice = useCallback(async (emailLower: string) => {
-    try {
-      const myRec = await fetchMyStudentRecord(emailLower);
-      if (!myRec) {
-        setCurrentStudent(null);
-        setDeviceBlocked(false);
-        return;
-      }
+  const loadStudentAndVerifyDevice = useCallback(
+    async (emailLower: string, options?: { forceTakeover?: boolean }) => {
+      setStudentLoadError(null);
+      try {
+        const myRec = await fetchMyStudentRecord(emailLower);
+        if (!myRec) {
+          setCurrentStudent(null);
+          setDeviceBlocked(false);
+          setSessionBlocked(false);
+          return;
+        }
 
-      if (myRec.status === 'ACTIVE') {
-        const result = await verifyAndBindStudentDevice(myRec);
-        setCurrentStudent(result.updatedStudent);
-        setDeviceBlocked(!result.allowed);
-      } else {
-        setCurrentStudent(myRec);
-        setDeviceBlocked(false);
+        if (myRec.status === 'ACTIVE' && !isStudentAccountExpired(myRec)) {
+          const result = await verifyAndBindStudentDevice(myRec, options);
+          setCurrentStudent(result.updatedStudent);
+          setDeviceBlocked(!result.allowed && result.reason === 'DEVICE_LIMIT');
+          setSessionBlocked(!result.allowed && result.reason === 'CONCURRENT_SESSION');
+          lastSessionCheckAtRef.current = Date.now();
+        } else {
+          setCurrentStudent(myRec);
+          setDeviceBlocked(false);
+          setSessionBlocked(false);
+        }
+      } catch (err) {
+        console.warn('Could not load/verify student record (network/transient):', err);
+        setStudentLoadError(
+          'Không thể kết nối máy chủ để xác thực tài khoản lớp học. Vui lòng kiểm tra Wi-Fi / 4G rồi bấm "Thử kết nối lại".'
+        );
       }
-    } catch (err) {
-      console.warn('Could not load/verify student record:', err);
-      setCurrentStudent(null);
-      setDeviceBlocked(false);
-    }
+    },
+    []
+  );
+
+  // Resolve any pending Google redirect login result on mount
+  useEffect(() => {
+    void getRedirectResult(auth).catch((err) => {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg && !msg.includes('popup-closed-by-user')) {
+        setAuthError(
+          'Đăng nhập chuyển hướng chưa hoàn tất. Vui lòng thử bấm nút "Đăng nhập bằng Google để vào học".'
+        );
+      }
+    });
   }, []);
 
   // Auth listener & role/device resolution
@@ -187,9 +246,13 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser || !nextUser.emailVerified || !nextUser.email) {
+        clearCachedGmailAccessToken();
+        setGmailConnected(false);
         setIsAdmin(false);
         setCurrentStudent(null);
         setDeviceBlocked(false);
+        setSessionBlocked(false);
+        setStudentLoadError(null);
         setStudents([]);
         setAuthReady(true);
         return;
@@ -203,6 +266,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (dbAdminMatch) {
         setCurrentStudent(null);
         setDeviceBlocked(false);
+        setSessionBlocked(false);
+        setStudentLoadError(null);
         void testFirestoreConnection();
       } else {
         await loadStudentAndVerifyDevice(emailLower);
@@ -264,16 +329,31 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (isAdmin) return 'ADMIN';
     if (!siteConfig.requireStudentLogin) {
       if (currentStudent?.status === 'SUSPENDED') return 'SUSPENDED';
+      if (currentStudent?.status === 'ACTIVE' && isStudentAccountExpired(currentStudent)) {
+        return 'EXPIRED';
+      }
       if (currentStudent?.status === 'ACTIVE' && deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
+      if (currentStudent?.status === 'ACTIVE' && sessionBlocked) return 'CONCURRENT_SESSION';
       return 'OPEN';
     }
     if (!user) return 'LOGIN_REQUIRED';
+    if (studentLoadError) return 'NETWORK_ERROR';
     if (!currentStudent) return 'NOT_ENROLLED';
     if (currentStudent.status === 'PENDING') return 'PENDING_APPROVAL';
     if (currentStudent.status === 'SUSPENDED') return 'SUSPENDED';
+    if (isStudentAccountExpired(currentStudent)) return 'EXPIRED';
     if (deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
+    if (sessionBlocked) return 'CONCURRENT_SESSION';
     return 'APPROVED';
-  }, [isAdmin, siteConfig.requireStudentLogin, user, currentStudent, deviceBlocked]);
+  }, [
+    isAdmin,
+    siteConfig.requireStudentLogin,
+    user,
+    studentLoadError,
+    currentStudent,
+    deviceBlocked,
+    sessionBlocked,
+  ]);
 
   const canLoadQuestions =
     authReady &&
@@ -352,16 +432,19 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     void (async () => {
-      let loaded: AdminQuestionRecord[] = [];
+      let result: { ok: boolean; items: AdminQuestionRecord[] } = { ok: true, items: [] };
       if (expectedChunks > 0) {
-        loaded = await fetchPublishedQuestionBundles(expectedChunks);
+        result = await fetchPublishedQuestionBundles(expectedChunks);
       } else if (expectedVersion === 0) {
         // Legacy fallback before first bundle publish
-        loaded = await fetchLegacyVisibleAdminQuestionsOnce();
+        result = await fetchLegacyVisibleAdminQuestionsOnce();
       }
       if (!cancelled) {
-        writeCachedQuestionBundle(expectedVersion, expectedChunks, loaded);
-        setAdminQuestions(loaded);
+        // CRITICAL: Never cache empty results if the network request failed!
+        if (result.ok) {
+          writeCachedQuestionBundle(expectedVersion, expectedChunks, result.items);
+          setAdminQuestions(result.items);
+        }
       }
     })();
 
@@ -405,16 +488,58 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không thể đăng nhập Google.';
       if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(
-          'Đăng nhập Google không thành công. Vui lòng thử lại hoặc cho phép cửa sổ popup.'
-        );
+        if (msg.includes('disallowed_useragent') || msg.includes('web-storage-unsupported')) {
+          setAuthError(
+            'Trình duyệt bên trong ứng dụng (Zalo / Facebook) không hỗ trợ đăng nhập Google. Vui lòng bấm dấu 3 chấm (⋯) góc trên và chọn "Mở bằng Safari / Chrome".'
+          );
+        } else {
+          setAuthError(
+            'Đăng nhập Google không thành công. Vui lòng thử lại hoặc mở đường dẫn lớp học bằng trình duyệt Chrome / Safari.'
+          );
+        }
       }
       return false;
     }
   }, []);
 
+  const signInWithGoogleRedirect = useCallback(async (): Promise<void> => {
+    setAuthError(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch {
+      setAuthError(
+        'Trình duyệt hiện tại không hỗ trợ đăng nhập chuyển hướng trong khung xem. Vui lòng bấm nút "Đăng nhập bằng Google để vào học" hoặc mở trang bằng trình duyệt Chrome/Safari.'
+      );
+    }
+  }, []);
+
+  const connectAdminGmail = useCallback(async (): Promise<string | null> => {
+    setAuthError(null);
+    try {
+      const result = await signInWithPopup(auth, gmailAdminProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      const token = credential?.accessToken ?? null;
+      if (!token) {
+        throw new Error('Không nhận được quyền gửi email từ Google.');
+      }
+      setCachedGmailAccessToken(token);
+      setGmailConnected(true);
+      return token;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Không thể kết nối Gmail.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(
+          'Kết nối Gmail chưa thành công. Vui lòng cho phép cửa sổ popup và cấp quyền gửi email.'
+        );
+      }
+      return null;
+    }
+  }, []);
+
   const signOutUser = useCallback(async () => {
     setAuthError(null);
+    clearCachedGmailAccessToken();
+    setGmailConnected(false);
     clearCachedSiteConfig();
     await signOut(auth);
   }, []);
@@ -431,6 +556,63 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await loadStudentAndVerifyDevice(activeUser.email.toLowerCase());
     }
   }, [isAdmin, loadStudentAndVerifyDevice]);
+
+  const takeOverStudentSession = useCallback(async () => {
+    const activeUser = auth.currentUser;
+    if (activeUser && activeUser.email && activeUser.emailVerified && !isAdmin) {
+      await loadStudentAndVerifyDevice(activeUser.email.toLowerCase(), { forceTakeover: true });
+    }
+  }, [isAdmin, loadStudentAndVerifyDevice]);
+
+  const verifySessionOnActivity = useCallback(async () => {
+    const activeUser = auth.currentUser;
+    if (isAdmin || !activeUser?.email || !activeUser.emailVerified) return;
+    if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
+
+    const now = Date.now();
+    // Free-Tier throttle: at most 1 lightweight read per 25 seconds on route/focus activity
+    if (now - lastSessionCheckAtRef.current < 25_000) return;
+    lastSessionCheckAtRef.current = now;
+
+    try {
+      const check = await checkAndRefreshStudentSession(activeUser.email.toLowerCase());
+      if (check.student) {
+        setCurrentStudent(check.student);
+      }
+      setDeviceBlocked(check.deviceBlocked);
+      setSessionBlocked(check.sessionBlocked);
+    } catch (err) {
+      console.warn('Background session verification skipped:', err);
+    }
+  }, [isAdmin, accessGateState, currentStudent]);
+
+  // Free-Tier Single-Session Guard:
+  // - Zero onSnapshot listeners!
+  // - Checks once when returning to the tab (throttled >= 25s) and every 2.5 minutes ONLY while tab is visible.
+  useEffect(() => {
+    if (isAdmin || !user?.email || !user.emailVerified) return;
+    if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void verifySessionOnActivity();
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void verifySessionOnActivity();
+      }
+    }, 150_000); // 2.5 minutes (<= 24 reads/hour/active student -> <5% Free Tier even for 100 students)
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [isAdmin, user, accessGateState, currentStudent, verifySessionOnActivity]);
 
   const isFeatureVisible = useCallback(
     (featureId: SiteFeatureId): boolean => {
@@ -739,6 +921,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       role: StudentRole;
       maxDevices?: 1 | 2;
       devices?: StudentDevice[];
+      expiresAtMs?: number;
       useCustomPermissions: boolean;
       allowedFeatures: SiteFeatureId[];
       allowedUnitIds: string[];
@@ -758,17 +941,65 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const batchImportStudents = useCallback(
     async (rows: Array<{ email: string; fullName: string; className: string }>) => {
       const byKey = new Map(students.map((s) => [s.studentKey, s]));
-      const count = await batchUpsertStudentsByAdmin(
+      const savedAccounts = await batchUpsertStudentsByAdmin(
         rows,
         siteConfigRef.current.defaultMaxDevices,
         byKey
       );
-      if (count > 0) {
+      if (savedAccounts.length > 0) {
         await refreshStudents();
       }
-      return count;
+      return savedAccounts;
     },
     [students, refreshStudents]
+  );
+
+  const sendStudentApprovalEmail = useCallback(
+    async (student: StudentAccount, appUrl?: string) => {
+      let token = getCachedGmailAccessToken();
+      if (!token) {
+        token = await connectAdminGmail();
+      }
+      if (!token) {
+        throw new Error('Admin cần kết nối Gmail để gửi email thông báo cho học sinh.');
+      }
+
+      const registeredAtMs = student.createdAtMs ?? Date.now();
+      const expiresAtMs =
+        getEffectiveStudentExpiresAtMs(student) ?? addOneYearFromMs(registeredAtMs);
+
+      const draft = buildApprovalEmailDraft({
+        fullName: student.fullName,
+        className: student.className,
+        email: student.email,
+        registeredAtMs,
+        expiresAtMs,
+        maxDevices: student.maxDevices,
+        appUrl,
+      });
+
+      try {
+        await sendApprovalEmailViaGmail(draft, token);
+      } catch (err) {
+        if (!getCachedGmailAccessToken()) {
+          setGmailConnected(false);
+        }
+        throw err;
+      }
+
+      await markStudentApprovalEmailSent(student.studentKey);
+      await refreshStudents();
+    },
+    [connectAdminGmail, refreshStudents]
+  );
+
+  const extendStudentOneYear = useCallback(
+    async (student: StudentAccount) => {
+      const updated = await extendStudentExpiryByOneYear(student);
+      await refreshStudents();
+      return updated;
+    },
+    [refreshStudents]
   );
 
   const removeStudentDevice = useCallback(
@@ -817,6 +1048,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       authReady,
       configLoaded,
       isAdmin,
+      gmailConnected,
       siteConfig,
       adminQuestions,
       overlayVersion,
@@ -826,11 +1058,16 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       students,
       studentsLoading,
       accessGateState,
+      studentLoadError,
       authError,
       clearAuthError: () => setAuthError(null),
       signInWithGoogle,
+      signInWithGoogleRedirect,
+      connectAdminGmail,
       signOutUser,
       recheckStudentAccess,
+      takeOverStudentSession,
+      verifySessionOnActivity,
       isFeatureVisible,
       isUnitVisible,
       isMiniGameVisible,
@@ -852,6 +1089,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshStudents,
       saveStudent,
       batchImportStudents,
+      sendStudentApprovalEmail,
+      extendStudentOneYear,
       removeStudentDevice,
       resetStudentDevices,
       setStudentMaxDevices,
@@ -863,6 +1102,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       authReady,
       configLoaded,
       isAdmin,
+      gmailConnected,
       siteConfig,
       adminQuestions,
       overlayVersion,
@@ -872,10 +1112,15 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       students,
       studentsLoading,
       accessGateState,
+      studentLoadError,
       authError,
       signInWithGoogle,
+      signInWithGoogleRedirect,
+      connectAdminGmail,
       signOutUser,
       recheckStudentAccess,
+      takeOverStudentSession,
+      verifySessionOnActivity,
       isFeatureVisible,
       isUnitVisible,
       isMiniGameVisible,
@@ -897,6 +1142,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshStudents,
       saveStudent,
       batchImportStudents,
+      sendStudentApprovalEmail,
+      extendStudentOneYear,
       removeStudentDevice,
       resetStudentDevices,
       setStudentMaxDevices,

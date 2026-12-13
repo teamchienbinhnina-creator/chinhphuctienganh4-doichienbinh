@@ -559,7 +559,7 @@ export async function exportWordTemplateDocx(): Promise<void> {
     new Paragraph({
       children: [
         new TextRun({
-          text: 'HƯỚNG DẪN NHANH CHO GIÁO VIÊN:',
+          text: 'HƯỚNG DẪN NHANH CHO ADMIN:',
           bold: true,
         }),
       ],

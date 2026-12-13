@@ -3,7 +3,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Download,
+  RefreshCw,
   Trash2,
   Upload,
   Volume2,
@@ -21,10 +24,28 @@ interface SettingsPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
+function formatSyncTime(ms: number | null): string {
+  if (!ms) return 'Chưa có bản đồng bộ gần đây';
+  try {
+    return new Intl.DateTimeFormat('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+    }).format(new Date(ms));
+  } catch {
+    return 'Vừa xong';
+  }
+}
+
 export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
   const {
     progress,
     settings,
+    cloudSyncState,
+    lastCloudSyncedAtMs,
+    activeSyncEmail,
+    syncNowToCloud,
     updateSettings,
     importFullProgress,
     resetAllProgress,
@@ -33,6 +54,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [manualSyncing, setManualSyncing] = useState(false);
+
+  const handleManualCloudSync = async () => {
+    soundService.playClick();
+    setManualSyncing(true);
+    try {
+      const ok = await syncNowToCloud();
+      setStatusMsg(
+        ok
+          ? {
+              type: 'ok',
+              text: 'Đã đồng bộ tiến độ học tập lên tài khoản Google thành công! Máy thứ 2 sẽ nhận đủ XP và bài đã làm.',
+            }
+          : {
+              type: 'err',
+              text: 'Chưa thể đồng bộ đám mây lúc này. Dữ liệu vẫn được lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.',
+            }
+      );
+    } finally {
+      setManualSyncing(false);
+    }
+  };
 
   const handleExport = () => {
     soundService.playClick();
@@ -88,7 +131,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           Cài Đặt & Bảo Vệ Mắt
         </h1>
         <p className="text-base text-slate-600 font-semibold">
-          Điều chỉnh cỡ chữ, chế độ dịu mắt, âm thanh và sao lưu tiến độ học tập ngay trên thiết bị (không cần đăng nhập).
+          Điều chỉnh cỡ chữ, chế độ dịu mắt, âm thanh và quản lý đồng bộ tiến độ học tập theo tài khoản Google của em.
         </p>
       </div>
 
@@ -266,16 +309,57 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Export / Import / Reset Progress */}
+      {/* Cloud Sync & Export / Import / Reset Progress */}
       <section className="quest-card p-6 space-y-5">
         <div>
           <h2 className="text-xl font-display font-extrabold text-slate-900">
-            Sao lưu & Khôi phục tiến độ (JSON)
+            Đồng bộ tiến độ & Sao lưu dữ liệu
           </h2>
           <p className="text-sm font-semibold text-slate-600 mt-0.5">
-            Chuyển tiến độ học tập (XP, Level, Vàng, Ngọc, 25 Part, Huy hiệu, Túi đồ, Nhân vật & Pet) giữa các thiết bị bằng file JSON. Hỗ trợ tự động nâng cấp dữ liệu từ Schema v1 lên v{CURRENT_SCHEMA_VERSION} mà không mất tiến độ cũ.
+            Tiến độ học tập (XP, Level, Vàng, Ngọc, 25 Part, Sổ lỗi sai, Huy hiệu, Nhân vật & Pet) được tách riêng theo từng tài khoản Google và tự động đồng bộ giữa các thiết bị đã đăng ký.
           </p>
         </div>
+
+        {activeSyncEmail && (
+          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white border border-sky-200 flex items-center justify-center shrink-0">
+                {cloudSyncState === 'offline' ? (
+                  <CloudOff className="w-5 h-5 text-amber-600" />
+                ) : (
+                  <Cloud className="w-5 h-5 text-[#0284C7]" />
+                )}
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-extrabold text-slate-900 truncate">
+                  Tài khoản đồng bộ: {activeSyncEmail}
+                </div>
+                <div className="text-xs font-semibold text-slate-600">
+                  {cloudSyncState === 'syncing' || manualSyncing
+                    ? 'Đang lưu tiến độ lên đám mây...'
+                    : cloudSyncState === 'offline'
+                      ? 'Mạng tạm gián đoạn — đã lưu trên máy và sẽ tự đồng bộ khi có mạng.'
+                      : `Đã đồng bộ tự động · Cập nhật gần nhất: ${formatSyncTime(lastCloudSyncedAtMs)}`}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={manualSyncing || cloudSyncState === 'syncing'}
+              onClick={() => void handleManualCloudSync()}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-4 h-4 shrink-0 ${manualSyncing || cloudSyncState === 'syncing' ? 'animate-spin' : ''}`}
+              />
+              <span>{manualSyncing ? 'Đang đồng bộ...' : 'Đồng bộ ngay'}</span>
+            </button>
+          </div>
+        )}
+
+        <p className="text-xs font-semibold text-slate-500">
+          Tùy chọn sao lưu ngoại tuyến: em vẫn có thể xuất hoặc khôi phục tệp dự phòng JSON (tự động hỗ trợ dữ liệu Schema v1 → v{CURRENT_SCHEMA_VERSION}).
+        </p>
 
         {statusMsg && (
           <div

@@ -184,6 +184,12 @@ export interface StudentAccount {
   createdAtMs?: number;
   updatedAtMs?: number;
   lastLoginAtMs?: number;
+  expiresAtMs?: number;
+  approvalEmailSentAtMs?: number;
+  activeSessionId?: string;
+  activeDeviceId?: string;
+  activeDeviceLabel?: string;
+  activeSessionAtMs?: number;
 }
 
 export interface ParsedImportQuestion {

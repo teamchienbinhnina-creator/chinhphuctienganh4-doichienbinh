@@ -518,10 +518,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
               type="button"
               onClick={() => handleSelectNav({ page: 'admin' })}
               className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-slate-100 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Khu vực dành cho Giáo viên / Quản trị viên"
+              title="Khu vực dành cho Admin Đội Chiến binh"
             >
               <ShieldCheck className="w-4 h-4 text-[#FCD34D]" />
-              <span>Giáo viên</span>
+              <span>Admin</span>
             </button>
           ) : (
           /* Player Avatar & Profile Dropdown (Nhân vật, Vinh danh, Báo cáo, Cài đặt) */
@@ -621,7 +621,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                         Quản trị Hệ thống
                       </div>
                       <div className="text-xs font-medium text-slate-600 truncate">
-                        {isAdmin ? 'Ngân hàng đề, Ẩn/Hiện & Học sinh' : 'Dành cho Giáo viên'}
+                        {isAdmin ? 'Ngân hàng đề, Ẩn/Hiện & Học sinh' : 'Dành cho Admin'}
                       </div>
                     </div>
                   </button>
@@ -646,7 +646,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                               Cập nhật bài mới
                             </div>
                             <div className="text-xs font-medium text-slate-600 truncate">
-                              Đồng bộ câu hỏi thầy/cô vừa thêm
+                              Đồng bộ câu hỏi Admin vừa thêm
                             </div>
                           </div>
                         </button>
@@ -692,7 +692,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                           Đăng nhập Google
                         </div>
                         <div className="text-xs font-medium text-slate-600 truncate">
-                          Giáo viên &amp; Học sinh lớp học
+                          Admin &amp; Học sinh lớp học
                         </div>
                       </div>
                     </button>

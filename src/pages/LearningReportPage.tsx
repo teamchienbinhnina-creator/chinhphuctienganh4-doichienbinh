@@ -604,7 +604,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                       ? 'ĐÃ NẠP & KIỂM DUYỆT PHASE 3'
                       : item.severity === 'PENDING_SOURCE_FILE'
                         ? 'CHƯA TẢI ĐƯỢC TỆP NGUỒN'
-                        : 'NEEDS_REVIEW — CHỜ GIÁO VIÊN DUYỆT'}
+                        : 'NEEDS_REVIEW — CHỜ ADMIN DUYỆT'}
                 </span>
               </div>
               <div className="text-xs font-mono text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200">

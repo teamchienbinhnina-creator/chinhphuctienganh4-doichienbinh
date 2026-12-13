@@ -10,11 +10,40 @@ import {
 
 export const CURRENT_SCHEMA_VERSION = 2;
 const SETTINGS_KEY = 'english_quest_4_settings_v1';
-const FALLBACK_PROGRESS_KEY = 'english_quest_4_progress_fallback_v1';
+const LEGACY_FALLBACK_PROGRESS_KEY = 'english_quest_4_progress_fallback_v1';
+const SCOPED_FALLBACK_PREFIX = 'english_quest_4_progress_v2:';
+const LEGACY_CLAIMED_BY_KEY = 'english_quest_4_legacy_claimed_by_v1';
 const IDB_NAME = 'english_quest_4_db';
 const IDB_VERSION = 1;
 const STORE_NAME = 'player_state';
-const RECORD_KEY = 'main_profile';
+const LEGACY_RECORD_KEY = 'main_profile';
+
+export function normalizeProfileKey(profileKey?: string | null): string {
+  const cleaned = (profileKey || '').trim().toLowerCase().replace(/[^a-z0-9_\-]/g, '_');
+  return cleaned || 'guest';
+}
+
+function getScopedIdbKey(profileKey?: string | null): string {
+  return `profile:${normalizeProfileKey(profileKey)}`;
+}
+
+function getScopedFallbackKey(profileKey?: string | null): string {
+  return `${SCOPED_FALLBACK_PREFIX}${normalizeProfileKey(profileKey)}`;
+}
+
+export function hasMeaningfulProgress(data: PlayerProgressData | null | undefined): boolean {
+  if (!data) return false;
+  return (
+    data.xp > 0 ||
+    data.level > 1 ||
+    data.attemptsHistory.length > 0 ||
+    Object.keys(data.partProgress || {}).length > 0 ||
+    Object.keys(data.mistakes || {}).length > 0 ||
+    data.completedUnitIds.length > 0 ||
+    data.unlockedAchievementIds.length > 0 ||
+    data.awardedEventIds.length > 0
+  );
+}
 
 export function getTodayKey(): string {
   const now = new Date();
@@ -146,6 +175,16 @@ function openDatabase(): Promise<IDBDatabase | null> {
     } catch {
       resolve(null);
     }
+  });
+}
+
+async function readIdbRecord(db: IDBDatabase, key: string): Promise<unknown> {
+  return new Promise<unknown>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
 }
 
@@ -286,24 +325,23 @@ export function migrateProgressData(raw: unknown): PlayerProgressData {
   return migrateProgressDataWithReport(raw).data;
 }
 
-export async function loadProgressFromStorage(): Promise<{
+export async function loadProgressFromStorage(profileKey?: string | null): Promise<{
   data: PlayerProgressData;
   storageEngine: 'IndexedDB' | 'LocalStorage';
 }> {
+  const normalizedKey = normalizeProfileKey(profileKey);
+  const scopedIdbKey = getScopedIdbKey(normalizedKey);
+  const scopedFallbackKey = getScopedFallbackKey(normalizedKey);
   const db = await openDatabase();
+
+  // 1. Try account-scoped IndexedDB record first
   if (db) {
     try {
-      const value = await new Promise<unknown>((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.get(RECORD_KEY);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+      const value = await readIdbRecord(db, scopedIdbKey);
       if (value) {
         const { data, migrated } = migrateProgressDataWithReport(value);
         if (migrated) {
-          void saveProgressToStorage(data);
+          void saveProgressToStorage(data, normalizedKey);
         }
         return { data, storageEngine: 'IndexedDB' };
       }
@@ -312,12 +350,13 @@ export async function loadProgressFromStorage(): Promise<{
     }
   }
 
+  // 2. Try account-scoped localStorage fallback
   try {
-    const fallback = localStorage.getItem(FALLBACK_PROGRESS_KEY);
+    const fallback = localStorage.getItem(scopedFallbackKey);
     if (fallback) {
       const { data, migrated } = migrateProgressDataWithReport(JSON.parse(fallback));
       if (migrated) {
-        void saveProgressToStorage(data);
+        void saveProgressToStorage(data, normalizedKey);
       }
       return {
         data,
@@ -325,7 +364,45 @@ export async function loadProgressFromStorage(): Promise<{
       };
     }
   } catch {
-    // Return default
+    // Continue to safe one-time legacy check
+  }
+
+  // 3. Safe one-time legacy migration (so existing single learner keeps old progress,
+  //    while a second sibling logging in later NEVER inherits the first sibling's legacy record)
+  try {
+    const alreadyClaimedBy = localStorage.getItem(LEGACY_CLAIMED_BY_KEY);
+    const canClaimLegacy =
+      normalizedKey !== 'guest' && (!alreadyClaimedBy || alreadyClaimedBy === normalizedKey);
+
+    if (canClaimLegacy) {
+      let legacyRaw: unknown = null;
+      if (db) {
+        try {
+          legacyRaw = await readIdbRecord(db, LEGACY_RECORD_KEY);
+        } catch {
+          legacyRaw = null;
+        }
+      }
+      if (!legacyRaw) {
+        const legacyStr = localStorage.getItem(LEGACY_FALLBACK_PROGRESS_KEY);
+        if (legacyStr) {
+          legacyRaw = JSON.parse(legacyStr);
+        }
+      }
+      if (legacyRaw) {
+        const { data } = migrateProgressDataWithReport(legacyRaw);
+        if (hasMeaningfulProgress(data)) {
+          localStorage.setItem(LEGACY_CLAIMED_BY_KEY, normalizedKey);
+          void saveProgressToStorage(data, normalizedKey);
+          return {
+            data,
+            storageEngine: db ? 'IndexedDB' : 'LocalStorage',
+          };
+        }
+      }
+    }
+  } catch {
+    // Ignore legacy migration errors
   }
 
   return {
@@ -334,15 +411,22 @@ export async function loadProgressFromStorage(): Promise<{
   };
 }
 
-export async function saveProgressToStorage(data: PlayerProgressData): Promise<void> {
+export async function saveProgressToStorage(
+  data: PlayerProgressData,
+  profileKey?: string | null
+): Promise<void> {
+  const normalizedKey = normalizeProfileKey(profileKey);
+  const scopedIdbKey = getScopedIdbKey(normalizedKey);
+  const scopedFallbackKey = getScopedFallbackKey(normalizedKey);
+
   const payload: PlayerProgressData = {
     ...data,
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    updatedAt: Date.now(),
+    updatedAt: typeof data.updatedAt === 'number' && data.updatedAt > 0 ? data.updatedAt : Date.now(),
   };
 
   try {
-    localStorage.setItem(FALLBACK_PROGRESS_KEY, JSON.stringify(payload));
+    localStorage.setItem(scopedFallbackKey, JSON.stringify(payload));
   } catch {
     // Ignore localStorage fallback failure
   }
@@ -353,7 +437,7 @@ export async function saveProgressToStorage(data: PlayerProgressData): Promise<v
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        store.put(payload, RECORD_KEY);
+        store.put(payload, scopedIdbKey);
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       } catch {

@@ -51,13 +51,22 @@ import { soundService } from './services/soundService';
 
 const AppShell: React.FC = () => {
   const { isReady, progress } = useGame();
-  const { isAdmin, authReady, configLoaded, siteConfig, accessGateState, isFeatureVisible } = useAdmin();
+  const {
+    isAdmin,
+    authReady,
+    configLoaded,
+    siteConfig,
+    accessGateState,
+    isFeatureVisible,
+    verifySessionOnActivity,
+  } = useAdmin();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved
   ).length;
 
   const navigate = (next: AppRoute) => {
+    void verifySessionOnActivity();
     if (isRouteControllableFeature(next.page) && !isFeatureVisible(next.page)) {
       setRoute({ page: 'hub' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -85,10 +94,13 @@ const AppShell: React.FC = () => {
   const isBlockedByGate =
     route.page !== 'admin' &&
     (accessGateState === 'LOGIN_REQUIRED' ||
+      accessGateState === 'NETWORK_ERROR' ||
       accessGateState === 'NOT_ENROLLED' ||
       accessGateState === 'PENDING_APPROVAL' ||
       accessGateState === 'SUSPENDED' ||
-      accessGateState === 'DEVICE_LIMIT_EXCEEDED');
+      accessGateState === 'EXPIRED' ||
+      accessGateState === 'DEVICE_LIMIT_EXCEEDED' ||
+      accessGateState === 'CONCURRENT_SESSION');
 
   const isCurrentRouteHidden =
     !isAdmin &&
@@ -228,9 +240,15 @@ const AppShell: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 px-4 sm:px-6 py-7 sm:py-9">
+      <main
+        className={`flex-1 px-4 sm:px-6 ${
+          isBlockedByGate
+            ? 'py-8 sm:py-12 flex items-center justify-center'
+            : 'py-7 sm:py-9'
+        }`}
+      >
         {isBlockedByGate ? (
-          <StudentAccessGate />
+          <StudentAccessGate onOpenAdmin={() => navigate({ page: 'admin' })} />
         ) : isCurrentRouteHidden ? (
           <div className="max-w-lg mx-auto py-12">
             <div className="quest-card p-8 text-center space-y-4">
@@ -238,10 +256,10 @@ const AppShell: React.FC = () => {
                 <EyeOff className="w-7 h-7" />
               </div>
               <h2 className="text-xl font-display font-extrabold text-slate-900">
-                Khu vực này hiện đang được giáo viên tạm ẩn
+                Khu vực này hiện đang được Admin tạm ẩn
               </h2>
               <p className="text-sm font-medium text-slate-600">
-                Em hãy quay lại Trang chủ để học các phần thầy/cô đang mở nhé.
+                Em hãy quay lại Trang chủ để học các phần Admin Đội Chiến binh đang mở nhé.
               </p>
               <button
                 type="button"

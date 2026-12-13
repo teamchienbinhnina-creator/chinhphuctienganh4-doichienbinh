@@ -10,13 +10,19 @@ import type {
 } from '../types/curriculum';
 import {
   createDefaultProgress,
-  DEFAULT_SETTINGS,
   getTodayKey,
   loadProgressFromStorage,
   loadSettings,
   saveProgressToStorage,
   saveSettings,
 } from '../services/storageService';
+import {
+  fetchStudentCloudProgress,
+  reconcileLocalAndCloudProgress,
+  saveStudentCloudProgress,
+} from '../services/studentProgressService';
+import { emailToStudentKey } from '../services/firebase';
+import { useAdmin } from './AdminContext';
 import { soundService } from '../services/soundService';
 import { getApprovedQuestionsByPart } from '../data/officialQuestions';
 import { getMockExamQuestions } from '../data/mockExams';
@@ -81,11 +87,17 @@ export function getLevelInfo(xp: number): {
   };
 }
 
+export type CloudSyncState = 'guest' | 'idle' | 'syncing' | 'synced' | 'offline';
+
 interface GameContextValue {
   progress: PlayerProgressData;
   settings: AppSettings;
   storageEngine: 'IndexedDB' | 'LocalStorage';
   isReady: boolean;
+  cloudSyncState: CloudSyncState;
+  lastCloudSyncedAtMs: number | null;
+  activeSyncEmail: string | null;
+  syncNowToCloud: () => Promise<boolean>;
   xpToasts: XpToastItem[];
   levelUpInfo: LevelUpInfo | null;
   dismissLevelUp: () => void;
@@ -122,18 +134,52 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
+const CLOUD_SYNC_BATCH_DELAY_MS = 18_000;
+const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 1_500;
+
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, authReady, accessGateState } = useAdmin();
   const [progress, setProgress] = useState<PlayerProgressData>(() => createDefaultProgress());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [storageEngine, setStorageEngine] = useState<'IndexedDB' | 'LocalStorage'>('IndexedDB');
   const [isReady, setIsReady] = useState(false);
+  const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>('guest');
+  const [lastCloudSyncedAtMs, setLastCloudSyncedAtMs] = useState<number | null>(null);
   const [xpToasts, setXpToasts] = useState<XpToastItem[]>([]);
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
   const [badgeQueue, setBadgeQueue] = useState<AchievementDef[]>([]);
 
-  // Ref for synchronous anti-duplicate checks without stale closures
+  const signedInEmail = user?.email && user.emailVerified ? user.email.toLowerCase() : null;
+  const signedInUid = user?.email && user.emailVerified ? user.uid : null;
+  const activeProfileKey = useMemo(
+    () => (signedInEmail ? emailToStudentKey(signedInEmail) : 'guest'),
+    [signedInEmail]
+  );
+  const canSyncCloud = Boolean(
+    authReady &&
+      signedInEmail &&
+      signedInUid &&
+      (accessGateState === 'APPROVED' || accessGateState === 'ADMIN' || accessGateState === 'OPEN')
+  );
+
+  // Refs for synchronous anti-duplicate checks and Free-Tier debounced cloud flushes
   const progressRef = useRef<PlayerProgressData>(progress);
   progressRef.current = progress;
+  const activeProfileKeyRef = useRef<string>(activeProfileKey);
+  activeProfileKeyRef.current = activeProfileKey;
+  const cloudAuthRef = useRef<{ email: string | null; uid: string | null; enabled: boolean }>({
+    email: signedInEmail,
+    uid: signedInUid,
+    enabled: canSyncCloud,
+  });
+  cloudAuthRef.current = {
+    email: signedInEmail,
+    uid: signedInUid,
+    enabled: canSyncCloud,
+  };
+  const dirtyForCloudRef = useRef(false);
+  const syncTimerRef = useRef<number | null>(null);
+  const syncInFlightRef = useRef(false);
 
   useEffect(() => {
     soundService.updateSettings(settings);
@@ -145,19 +191,166 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     root.classList.add(`font-scale-${scale}`);
   }, [settings]);
 
+  const flushCloudProgress = useCallback(async (force = false): Promise<boolean> => {
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+
+    const { email, uid, enabled } = cloudAuthRef.current;
+    if (!enabled || !email || !uid) return false;
+    if (!force && !dirtyForCloudRef.current) return true;
+    if (syncInFlightRef.current) return false;
+
+    syncInFlightRef.current = true;
+    setCloudSyncState('syncing');
+    const snapshot = progressRef.current;
+    try {
+      const res = await saveStudentCloudProgress(email, uid, snapshot);
+      if (res.ok) {
+        // Only clear dirty flag if no newer local mutation happened during upload
+        if (progressRef.current.updatedAt === snapshot.updatedAt) {
+          dirtyForCloudRef.current = false;
+        }
+        setLastCloudSyncedAtMs(res.syncedAtMs ?? Date.now());
+        setCloudSyncState('synced');
+        return true;
+      }
+      setCloudSyncState('offline');
+      return false;
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, []);
+
+  const scheduleCloudSync = useCallback(
+    (mode: 'immediate' | 'batched' | 'local-only') => {
+      if (mode === 'local-only') return;
+      if (!cloudAuthRef.current.enabled) return;
+
+      dirtyForCloudRef.current = true;
+      const delay = mode === 'immediate' ? CLOUD_SYNC_IMMEDIATE_DELAY_MS : CLOUD_SYNC_BATCH_DELAY_MS;
+
+      if (syncTimerRef.current !== null) {
+        if (mode === 'batched') {
+          // Keep existing scheduled timer (could already be a faster immediate flush)
+          return;
+        }
+        window.clearTimeout(syncTimerRef.current);
+      }
+
+      syncTimerRef.current = window.setTimeout(() => {
+        syncTimerRef.current = null;
+        void flushCloudProgress(false);
+      }, delay);
+    },
+    [flushCloudProgress]
+  );
+
+  // Load account-scoped local progress & reconcile with Firestore cloud progress on login/account switch
   useEffect(() => {
+    if (!authReady) return;
     let active = true;
-    loadProgressFromStorage().then(({ data, storageEngine: engine }) => {
+
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    dirtyForCloudRef.current = false;
+    setIsReady(false);
+    setLastCloudSyncedAtMs(null);
+
+    void (async () => {
+      const { data: localData, storageEngine: engine } = await loadProgressFromStorage(
+        activeProfileKey
+      );
       if (!active) return;
-      progressRef.current = data;
-      setProgress(data);
+
+      progressRef.current = localData;
+      setProgress(localData);
       setStorageEngine(engine);
+
+      if (!canSyncCloud || !signedInEmail || !signedInUid) {
+        setCloudSyncState(signedInEmail ? 'idle' : 'guest');
+        setIsReady(true);
+        return;
+      }
+
+      setCloudSyncState('syncing');
+      const cloudRes = await fetchStudentCloudProgress(signedInEmail);
+      if (!active) return;
+
+      if (!cloudRes.ok) {
+        setCloudSyncState('offline');
+        setIsReady(true);
+        return;
+      }
+
+      const { resolved, shouldPushToCloud, usedCloud } = reconcileLocalAndCloudProgress(
+        localData,
+        cloudRes.data
+      );
+
+      progressRef.current = resolved;
+      setProgress(resolved);
+
+      if (usedCloud) {
+        void saveProgressToStorage(resolved, activeProfileKey);
+      }
+
+      if (shouldPushToCloud) {
+        const pushRes = await saveStudentCloudProgress(signedInEmail, signedInUid, resolved);
+        if (!active) return;
+        if (pushRes.ok) {
+          setLastCloudSyncedAtMs(pushRes.syncedAtMs ?? Date.now());
+          setCloudSyncState('synced');
+        } else {
+          dirtyForCloudRef.current = true;
+          setCloudSyncState('offline');
+        }
+      } else {
+        setLastCloudSyncedAtMs(cloudRes.cloudUpdatedAtMs ?? Date.now());
+        setCloudSyncState('synced');
+      }
+
       setIsReady(true);
-    });
+    })();
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [authReady, activeProfileKey, canSyncCloud, signedInEmail, signedInUid]);
+
+  // Flush any pending local progress to Firestore when student switches away from tab / closes browser
+  useEffect(() => {
+    if (!canSyncCloud) return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && dirtyForCloudRef.current) {
+        void flushCloudProgress(false);
+      }
+    };
+    const handlePageHide = () => {
+      if (dirtyForCloudRef.current) {
+        void flushCloudProgress(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+    };
+  }, [canSyncCloud, flushCloudProgress]);
+
+  const syncNowToCloud = useCallback(async (): Promise<boolean> => {
+    return flushCloudProgress(true);
+  }, [flushCloudProgress]);
 
   const pushXpToast = useCallback((amount: number, label: string, gold?: number, gems?: number) => {
     if (amount <= 0 && !gold && !gems) return;
@@ -170,10 +363,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /**
    * Applies a pure state transition, checks for Level Up & newly unlocked Achievements,
-   * and persists atomically to IndexedDB + localStorage fallback.
+   * persists atomically to account-scoped IndexedDB/localStorage, and schedules Free-Tier cloud sync.
    */
   const commitProgress = useCallback(
-    (updater: (prev: PlayerProgressData) => PlayerProgressData) => {
+    (
+      updater: (prev: PlayerProgressData) => PlayerProgressData,
+      syncMode: 'immediate' | 'batched' | 'local-only' = 'batched'
+    ) => {
       const prev = progressRef.current;
       let next = updater(prev);
       if (next === prev) return;
@@ -181,7 +377,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Evaluate Level Up bonus (deduplicated per level!)
       const oldLvl = getLevelInfo(prev.xp).level;
       const newLvlInfo = getLevelInfo(next.xp);
-      next = { ...next, level: newLvlInfo.level };
+      next = { ...next, level: newLvlInfo.level, updatedAt: Date.now() };
 
       if (newLvlInfo.level > oldLvl) {
         let totalBonusGold = 0;
@@ -230,9 +426,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       progressRef.current = next;
       setProgress(next);
-      void saveProgressToStorage(next);
+      void saveProgressToStorage(next, activeProfileKeyRef.current);
+      scheduleCloudSync(syncMode);
     },
-    []
+    [scheduleCloudSync]
   );
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
@@ -388,7 +585,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           },
           awardedEventIds: nextEvents,
         };
-      });
+      }, 'immediate');
 
       soundService.playComplete();
       return { ok: true };
@@ -426,7 +623,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ? { ...dq, simulationsToday: dq.simulationsToday + 1 }
             : dq,
         };
-      });
+      }, 'immediate');
 
       pushXpToast(xp, label, gold, gems);
       return true;
@@ -678,7 +875,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             [partNumber]: nextPart,
           },
         };
-      });
+      }, 'immediate');
 
       awardBonusOnce(
         `part-complete:${partNumber}`,
@@ -699,7 +896,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...prev.activeSessions,
           [session.sessionKey]: { ...session, updatedAt: Date.now() },
         },
-      }));
+      }), 'local-only');
     },
     [commitProgress]
   );
@@ -711,7 +908,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const nextSessions = { ...prev.activeSessions };
         delete nextSessions[sessionKey];
         return { ...prev, activeSessions: nextSessions };
-      });
+      }, 'local-only');
     },
     [commitProgress]
   );
@@ -754,7 +951,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             claimedIds: [...dq.claimedIds, questId],
           },
         };
-      });
+      }, 'immediate');
 
       soundService.playComplete();
       pushXpToast(xp, 'Hoàn thành Nhiệm Vụ Ngày!', gold, gems);
@@ -793,7 +990,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           claimedAchievementIds: [...curr.claimedAchievementIds, achievementId],
           awardedEventIds: [...curr.awardedEventIds, claimEventId],
         };
-      });
+      }, 'immediate');
 
       soundService.playComplete();
       pushXpToast(ach.xp, `Huy hiệu: ${ach.titleVi}`, ach.gold, ach.gems);
@@ -804,9 +1001,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const importFullProgress = useCallback(
     (imported: PlayerProgressData, importedSettings?: Partial<AppSettings>) => {
-      progressRef.current = imported;
-      setProgress(imported);
-      void saveProgressToStorage(imported);
+      const stamped: PlayerProgressData = { ...imported, updatedAt: Date.now() };
+      progressRef.current = stamped;
+      setProgress(stamped);
+      void saveProgressToStorage(stamped, activeProfileKeyRef.current);
+      scheduleCloudSync('immediate');
       if (importedSettings) {
         setSettings((prev) => {
           const merged = { ...prev, ...importedSettings };
@@ -816,7 +1015,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
       }
     },
-    []
+    [scheduleCloudSync]
   );
 
   const resetAllProgress = useCallback(() => {
@@ -825,8 +1024,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProgress(fresh);
     setBadgeQueue([]);
     setLevelUpInfo(null);
-    void saveProgressToStorage(fresh);
-  }, []);
+    void saveProgressToStorage(fresh, activeProfileKeyRef.current);
+    scheduleCloudSync('immediate');
+  }, [scheduleCloudSync]);
 
   const dismissUnlockedBadge = useCallback(() => {
     setBadgeQueue((prev) => prev.slice(1));
@@ -840,6 +1040,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       settings,
       storageEngine,
       isReady,
+      cloudSyncState,
+      lastCloudSyncedAtMs,
+      activeSyncEmail: canSyncCloud ? signedInEmail : null,
+      syncNowToCloud,
       xpToasts,
       levelUpInfo,
       dismissLevelUp: () => setLevelUpInfo(null),
@@ -863,21 +1067,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }),
     [
       awardBonusOnce,
+      canSyncCloud,
       claimAchievement,
       claimDailyQuest,
       clearActiveSession,
+      cloudSyncState,
       dismissUnlockedBadge,
       equipInventoryItem,
       finalizePartAttempt,
       importFullProgress,
       isReady,
+      lastCloudSyncedAtMs,
       levelUpInfo,
       progress,
       recordQuestionResult,
       resetAllProgress,
       saveActiveSession,
       settings,
+      signedInEmail,
       storageEngine,
+      syncNowToCloud,
       unequipAllEquipment,
       unequipInventoryCategory,
       unlockInventoryItem,

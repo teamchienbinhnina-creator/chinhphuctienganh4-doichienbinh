@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
   Download,
   Edit3,
   Eye,
@@ -10,9 +11,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileUp,
-  Layers,
   Plus,
-  RefreshCw,
   RotateCcw,
   Save,
   Search,
@@ -53,6 +52,19 @@ const EDITABLE_QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
   { id: 'Translation', label: 'Dịch / Viết câu' },
   { id: 'ReadingComprehension', label: 'Đọc hiểu trắc nghiệm' },
 ];
+
+const QUESTION_TYPE_SHORT_VI: Record<string, string> = {
+  MultipleChoice: 'Trắc nghiệm',
+  TrueFalse: 'Đúng / Sai',
+  FillBlank: 'Điền từ',
+  WordReorder: 'Sắp xếp câu',
+  LetterReorder: 'Ghép chữ',
+  Translation: 'Dịch / Viết câu',
+  ReadingComprehension: 'Đọc hiểu',
+  Matching: 'Nối cặp',
+  Listening: 'Nghe hiểu',
+  Phonetics: 'Phát âm',
+};
 
 function createEmptyQuestion(defaultUnitId = 'unit-1'): QuestionItem {
   return {
@@ -147,6 +159,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   const [importParsed, setImportParsed] = useState<ParsedImportQuestion[]>([]);
   const [importError, setImportError] = useState<string | null>(null);
   const [importSaving, setImportSaving] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [confirmAction, setConfirmAction] = useState<{
@@ -543,22 +556,116 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         </div>
       )}
 
-      {/* Compact Stats + Primary Action Toolbar */}
-      <div className="quest-card p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-display font-extrabold text-slate-900">
-              Quản Lý Ngân Hàng Câu Hỏi ({stats.total} câu đang hoạt động)
+      {/* Compact Flat Toolbar Card */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4">
+        {/* Row 1: Heading + Primary Actions (with compact Mẫu & Xuất file dropdown) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
+              Ngân Hàng Câu Hỏi
             </h2>
-            <p className="text-sm font-semibold text-slate-600 mt-0.5 tabular-nums">
-              Tự thêm / nhập file: <strong className="text-[#0369A1]">{stats.custom}</strong> · Đã chỉnh sửa:{' '}
-              <strong className="text-purple-700">{stats.edited}</strong> · Đang ẩn:{' '}
-              <strong className="text-amber-700">{stats.hidden}</strong> · Thùng rác (đã xóa):{' '}
-              <strong className="text-rose-700">{stats.deleted}</strong>
+            <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5 tabular-nums">
+              <strong className="text-slate-800">{stats.total}</strong> hoạt động
+              <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+              <strong className="text-[#0369A1]">{stats.custom}</strong> tự thêm
+              <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+              <strong className="text-amber-700">{stats.hidden}</strong> đang ẩn
+              <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+              Tự động đồng bộ toàn website
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Compact Templates & Export Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((prev) => !prev)}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                <span>Mẫu &amp; Xuất file</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                    exportMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {exportMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-20"
+                    onClick={() => setExportMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void exportWordTemplateDocx().then(() =>
+                          showToast(
+                            'ok',
+                            'Đã tải file mẫu Word (.docx). Admin mở bằng Word để soạn thêm câu hỏi!'
+                          )
+                        );
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-[#0284C7] shrink-0" />
+                      <span>Tải mẫu Word (.docx)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportTextTemplate();
+                        showToast('ok', 'Đã tải file mẫu văn bản (.txt).');
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <FileText className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Tải mẫu Text (.txt)</span>
+                    </button>
+                    <hr className="my-1 border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void exportQuestionsToDocx(
+                          filtered.map((e) => e.question),
+                          `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.docx`
+                        ).then(() =>
+                          showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file Word (.docx).`)
+                        );
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span>Xuất bộ lọc (.docx)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportQuestionsToJson(
+                          filtered.map((e) => e.question),
+                          `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.json`
+                        );
+                        showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file JSON.`);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>Xuất bộ lọc (.json)</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -566,12 +673,14 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 setImportOpen(true);
                 setImportError(null);
               }}
-              className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
             >
-              <FileUp className="w-4 h-4" />
-              {unitFilter === 'all'
-                ? 'Nhập file Word / PDF'
-                : `Nhập Word / PDF (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')})`}
+              <FileUp className="w-4 h-4 shrink-0" />
+              <span>
+                {unitFilter === 'all'
+                  ? 'Nhập Word / PDF'
+                  : `Nhập Word/PDF (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
+              </span>
             </button>
 
             <button
@@ -584,63 +693,21 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   isNew: true,
                 })
               }
-              className="btn-3d btn-3d-green px-4 py-2 text-sm whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
             >
-              <Plus className="w-4 h-4" />
-              {unitFilter === 'all'
-                ? 'Thêm câu hỏi'
-                : `Thêm câu (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')})`}
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>
+                {unitFilter === 'all'
+                  ? 'Thêm câu hỏi'
+                  : `Thêm câu (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Live Auto-Sync Confirmation Strip */}
-        <div className="rounded-xl bg-emerald-50/90 border border-emerald-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-2">
-          <RefreshCw className="w-4 h-4 text-emerald-700 shrink-0" />
-          <span>
-            Đồng bộ tự động 100% toàn website: Mọi câu hỏi thêm, sửa, ẩn hoặc xóa sẽ tự cập nhật ngay
-            cho Đề cương 25 Phần, 5 Mã đề, Luyện đề Mở rộng, Bản đồ 10 Unit, 8 Trò chơi, 6 Đấu trường
-            Boss, 10 Mô phỏng &amp; Báo cáo học tập.
-          </span>
-        </div>
-
-        {/* 10-UNIT + REVIEW HORIZONTAL TAB BAR */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-[#0284C7]" />
-              Quản lý nhanh theo từng Unit (10 Unit + Review):
-            </span>
-            {unitFilter !== 'all' && (
-              <button
-                type="button"
-                onClick={async () => {
-                  setBusyMsg('Đang cập nhật trạng thái Unit...');
-                  try {
-                    await toggleUnitHidden(unitFilter);
-                    showToast(
-                      'ok',
-                      isSelectedUnitHidden
-                        ? `Đã hiện lại ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} cho học sinh.`
-                        : `Đã ẩn ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} khỏi giao diện học sinh.`
-                    );
-                  } finally {
-                    setBusyMsg(null);
-                  }
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer ${
-                  isSelectedUnitHidden
-                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'
-                    : 'bg-amber-100 hover:bg-amber-200 text-amber-950'
-                }`}
-              >
-                {isSelectedUnitHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                {isSelectedUnitHidden ? 'Đang ẩn Unit này · Bấm để hiện' : 'Ẩn Unit này khỏi HS'}
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
+        {/* Row 2: 10-Unit + Review Compact Selector */}
+        <div className="border-y border-slate-100 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -648,10 +715,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 setPage(1);
                 setSelectedIds(new Set());
               }}
-              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-colors cursor-pointer tabular-nums ${
+              className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
                 unitFilter === 'all'
-                  ? 'bg-[#0F1E3F] text-[#FCD34D] border-[#0F1E3F] shadow-sm'
-                  : 'bg-white text-slate-800 border-slate-200 hover:border-sky-400'
+                  ? 'bg-[#0F1E3F] text-white border-[#0F1E3F]'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               Tất cả ({unitCounts.all?.active ?? 0})
@@ -671,23 +738,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     setPage(1);
                     setSelectedIds(new Set());
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 tabular-nums ${
+                  className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
                     active
-                      ? 'bg-[#0284C7] text-white border-[#0369A1] shadow-sm'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7]'
                       : uHidden
-                        ? 'bg-rose-50 text-rose-800 border-rose-200 hover:border-rose-400'
-                        : 'bg-white text-slate-800 border-slate-200 hover:border-sky-400'
+                        ? 'bg-rose-50/70 text-rose-700 border-rose-200 hover:border-rose-300'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <span>Unit {u.number}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md text-xs font-extrabold ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {cnt}
-                  </span>
-                  {uHidden && <EyeOff className="w-3.5 h-3.5 shrink-0" />}
+                  <span>U{u.number}</span>
+                  <span className={active ? 'text-sky-100' : 'text-slate-400'}>({cnt})</span>
+                  {uHidden && <EyeOff className="w-3 h-3 shrink-0" />}
                 </button>
               );
             })}
@@ -699,100 +760,71 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 setPage(1);
                 setSelectedIds(new Set());
               }}
-              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 tabular-nums ${
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
                 unitFilter === 'review'
-                  ? 'bg-purple-700 text-white border-purple-800 shadow-sm'
-                  : 'bg-white text-slate-800 border-slate-200 hover:border-purple-400'
+                  ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
               <span>Review</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-xs font-extrabold ${
-                  unitFilter === 'review' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {unitCounts.review?.active ?? 0}
+              <span className={unitFilter === 'review' ? 'text-sky-100' : 'text-slate-400'}>
+                ({unitCounts.review?.active ?? 0})
               </span>
             </button>
           </div>
 
-          {activeUnitMeta && (
-            <div className="rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 flex flex-wrap items-center justify-between gap-2">
+          {unitFilter !== 'all' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
               <span>
-                Đang xem <strong className="text-[#0369A1]">Unit {activeUnitMeta.number}: {activeUnitMeta.title}</strong>{' '}
-                — {unitCounts[activeUnitMeta.id]?.active ?? 0} câu ({unitCounts[activeUnitMeta.id]?.custom ?? 0} tự thêm,{' '}
-                {unitCounts[activeUnitMeta.id]?.hidden ?? 0} đang ẩn)
+                {activeUnitMeta ? (
+                  <>
+                    <strong className="text-slate-900">
+                      Unit {activeUnitMeta.number}: {activeUnitMeta.title}
+                    </strong>{' '}
+                    · {unitCounts[activeUnitMeta.id]?.active ?? 0} câu (
+                    {unitCounts[activeUnitMeta.id]?.custom ?? 0} tự thêm,{' '}
+                    {unitCounts[activeUnitMeta.id]?.hidden ?? 0} đang ẩn)
+                  </>
+                ) : (
+                  <strong className="text-slate-900">
+                    Ôn tập tổng hợp HK1 (Review) · {unitCounts.review?.active ?? 0} câu
+                  </strong>
+                )}
               </span>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setBusyMsg('Đang cập nhật trạng thái Unit...');
+                  try {
+                    await toggleUnitHidden(unitFilter);
+                    showToast(
+                      'ok',
+                      isSelectedUnitHidden
+                        ? `Đã hiện lại ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} cho học sinh.`
+                        : `Đã ẩn ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} khỏi giao diện học sinh.`
+                    );
+                  } finally {
+                    setBusyMsg(null);
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer border transition-colors whitespace-nowrap ${
+                  isSelectedUnitHidden
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {isSelectedUnitHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                <span>{isSelectedUnitHidden ? 'Hiện lại Unit này' : 'Ẩn Unit khỏi HS'}</span>
+              </button>
             </div>
           )}
         </div>
 
-        {/* Template & Export Strip */}
-        <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-bold text-slate-800">
-            Xuất file Template mẫu để soạn câu hỏi trên Word / PDF hoặc sao lưu bộ lọc hiện tại:
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                void exportWordTemplateDocx().then(() =>
-                  showToast('ok', 'Đã tải file mẫu Word (.docx). Giáo viên mở bằng Word để soạn thêm câu hỏi!')
-                );
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white border border-sky-300 hover:bg-sky-100 text-[#0369A1] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              Tải mẫu Word (.docx)
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                exportTextTemplate();
-                showToast('ok', 'Đã tải file mẫu văn bản (.txt).');
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <FileText className="w-4 h-4" />
-              Mẫu Text (.txt)
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                void exportQuestionsToDocx(
-                  filtered.map((e) => e.question),
-                  `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.docx`
-                ).then(() => showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file Word (.docx).`));
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white border border-purple-300 hover:bg-purple-50 text-purple-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Xuất bộ lọc (.docx)
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                exportQuestionsToJson(
-                  filtered.map((e) => e.question),
-                  `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.json`
-                );
-                showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file JSON.`);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              Xuất JSON
-            </button>
-          </div>
-        </div>
-
-        {/* Search & Multi-Filter Controls */}
+        {/* Row 3: Search + Filters + Trash (No duplicate Trash in dropdown) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -801,19 +833,19 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 setPage(1);
               }}
               placeholder="Tìm theo nội dung câu hỏi, ngữ pháp, ID..."
-              className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#0284C7] focus:outline-none"
+              className="w-full min-h-[40px] pl-10 pr-3 py-2 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none"
             />
           </div>
 
           <select
-            value={originFilter}
+            value={originFilter === 'DELETED' ? 'all' : originFilter}
             onChange={(e) => {
               setOriginFilter(e.target.value as typeof originFilter);
               setPage(1);
               setSelectedIds(new Set());
             }}
             aria-label="Lọc theo nguồn câu hỏi"
-            className="md:col-span-3 px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 focus:border-[#0284C7] focus:outline-none"
+            className="md:col-span-3 min-h-[40px] px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-800 focus:border-[#0284C7] focus:outline-none"
           >
             <option value="all">Tất cả nguồn ({stats.total})</option>
             <option value="CUSTOM">Câu tự thêm / nhập file ({stats.custom})</option>
@@ -821,7 +853,6 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
             <option value="HIDDEN">Câu đang ẩn ({stats.hidden})</option>
             <option value="OFFICIAL">Ngân hàng Đề cương HK1</option>
             <option value="EXTENDED">Ngân hàng Mở rộng SGK</option>
-            <option value="DELETED">Thùng rác · Đã xóa ({stats.deleted})</option>
           </select>
 
           <select
@@ -831,7 +862,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               setPage(1);
             }}
             aria-label="Lọc theo dạng câu hỏi"
-            className="md:col-span-2 px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 focus:border-[#0284C7] focus:outline-none"
+            className="md:col-span-2 min-h-[40px] px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-800 focus:border-[#0284C7] focus:outline-none"
           >
             <option value="all">Mọi dạng bài</option>
             {EDITABLE_QUESTION_TYPES.map((t) => (
@@ -848,36 +879,38 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               setPage(1);
               setSelectedIds(new Set());
             }}
-            className={`md:col-span-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors tabular-nums ${
+            className={`md:col-span-2 min-h-[40px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors tabular-nums whitespace-nowrap ${
               originFilter === 'DELETED'
-                ? 'bg-rose-700 text-white border-rose-800'
-                : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
             }`}
           >
-            <Trash2 className="w-4 h-4" />
-            Thùng rác ({stats.deleted})
+            <Trash2 className="w-4 h-4 shrink-0" />
+            <span>Thùng rác ({stats.deleted})</span>
           </button>
         </div>
 
-        {/* Multi-select Bulk Actions Bar */}
+        {/* Row 4: Compact Bulk Selection Bar */}
         {originFilter !== 'DELETED' && pagedItems.length > 0 && (
-          <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={toggleSelectCurrentPage}
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-800 hover:text-[#0369A1] cursor-pointer"
+                className="inline-flex items-center gap-1.5 font-bold text-slate-700 hover:text-[#0369A1] cursor-pointer"
               >
                 {allPageSelected ? (
                   <CheckSquare className="w-4 h-4 text-[#0284C7]" />
                 ) : (
-                  <Square className="w-4 h-4 text-slate-500" />
+                  <Square className="w-4 h-4 text-slate-400" />
                 )}
-                {allPageSelected ? 'Bỏ chọn trang này' : `Chọn cả ${pagedItems.length} câu trang này`}
+                <span>
+                  {allPageSelected ? 'Bỏ chọn trang này' : `Chọn ${pagedItems.length} câu trang này`}
+                </span>
               </button>
               {selectedIds.size > 0 && (
-                <span className="text-xs sm:text-sm font-extrabold text-[#0369A1] tabular-nums">
-                  Đang chọn {selectedIds.size} câu
+                <span className="font-bold text-[#0369A1] tabular-nums">
+                  · Đang chọn {selectedIds.size} câu
                 </span>
               )}
             </div>
@@ -887,21 +920,21 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleBulkHide(true)}
-                  className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <EyeOff className="w-3.5 h-3.5" />
-                  Ẩn đã chọn
+                  <span>Ẩn đã chọn</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleBulkHide(false)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-950 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  Hiện đã chọn
+                  <span>Hiện đã chọn</span>
                 </button>
                 {confirmBulkDelete ? (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => void handleBulkDelete()}
@@ -912,7 +945,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmBulkDelete(false)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
                     >
                       Hủy
                     </button>
@@ -924,7 +957,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Xóa đã chọn ({selectedIds.size})
+                    <span>Xóa ({selectedIds.size})</span>
                   </button>
                 )}
               </div>
@@ -933,16 +966,16 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         )}
 
         {busyMsg && (
-          <div className="text-sm font-bold text-[#0369A1] bg-sky-50 border border-sky-200 rounded-xl px-4 py-2">
+          <div className="text-xs sm:text-sm font-semibold text-[#0369A1] bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2">
             {busyMsg}
           </div>
         )}
       </div>
 
-      {/* Question Table / Card List */}
-      <div className="space-y-2.5">
+      {/* Clean Unified Question List Container */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-200/80">
         {pagedItems.length === 0 ? (
-          <div className="quest-card p-8 text-center text-base font-bold text-slate-600">
+          <div className="p-10 text-center text-sm font-semibold text-slate-500">
             {originFilter === 'DELETED'
               ? 'Thùng rác đang trống — chưa có câu hỏi gốc nào bị xóa.'
               : 'Không tìm thấy câu hỏi nào phù hợp bộ lọc hiện tại.'}
@@ -951,17 +984,20 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
           pagedItems.map((entry) => {
             const q = entry.question;
             const isChecked = selectedIds.has(q.id);
+            const unitLabel =
+              q.unitId === 'review' ? 'Review' : q.unitId.replace('unit-', 'Unit ');
+            const typeLabelVi = QUESTION_TYPE_SHORT_VI[q.questionType] ?? q.questionType;
             return (
               <div
                 key={q.id}
-                className={`rounded-2xl border-2 p-4 transition-colors ${
+                className={`p-4 transition-colors ${
                   entry.isDeleted
-                    ? 'bg-rose-50/60 border-rose-200'
+                    ? 'bg-rose-50/40'
                     : isChecked
-                      ? 'bg-sky-50/50 border-[#0284C7]'
+                      ? 'bg-sky-50/50'
                       : entry.isHidden
-                        ? 'bg-slate-100/90 border-slate-300 opacity-85'
-                        : 'bg-white border-slate-200/90 hover:border-sky-300'
+                        ? 'bg-slate-50/80'
+                        : 'hover:bg-slate-50/60'
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
@@ -976,48 +1012,57 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                       />
                     )}
                     <div className="space-y-1.5 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">
-                          {q.unitId === 'review' ? 'Review' : q.unitId.toUpperCase()}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-sky-50 text-[#0369A1]">
-                          {q.questionType}
-                        </span>
+                      {/* Unboxed clean metadata line (No noisy pill salad) */}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-slate-500">
+                        <span className="font-extrabold text-slate-900">{unitLabel}</span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="font-bold text-[#0369A1]">{typeLabelVi}</span>
                         {q.originalPart > 0 && (
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800">
-                            {q.originalPart >= 101 ? `Mã đề ${q.originalPart}` : `Part ${q.originalPart}`}
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span>
+                              {q.originalPart >= 101
+                                ? `Mã đề ${q.originalPart}`
+                                : `Part ${q.originalPart}`}
+                            </span>
+                          </>
                         )}
-                        <span className="text-slate-600">{entry.bankLabelVi}</span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span>{entry.bankLabelVi}</span>
                         {entry.origin === 'CUSTOM' && (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900">
-                            Tự thêm
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-bold text-emerald-700">Tự thêm</span>
+                          </>
                         )}
                         {entry.origin === 'BUILTIN_OVERRIDE' && (
-                          <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-900">
-                            Đã chỉnh sửa
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-bold text-purple-700">Đã sửa</span>
+                          </>
                         )}
                         {entry.isDeleted && (
-                          <span className="px-2 py-0.5 rounded-md bg-rose-200 text-rose-950">
-                            Đã xóa khỏi hệ thống
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-bold text-rose-700">Trong thùng rác</span>
+                          </>
                         )}
                         {!entry.isDeleted && entry.isHidden && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-950">
-                            Đang ẩn với học sinh
-                          </span>
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-bold text-amber-700">Đang ẩn với HS</span>
+                          </>
                         )}
-                        <span className="font-mono text-slate-500">#{q.id}</span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="font-mono text-slate-400">#{q.id}</span>
                       </div>
 
-                      <div className="text-base font-bold text-slate-900 leading-snug">
+                      <div className="text-[15px] font-bold text-slate-900 leading-snug">
                         {q.questionText}
                       </div>
 
                       {q.options && q.options.length > 0 && (
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-slate-700">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-slate-600">
                           {q.options.map((o, idx) => {
                             const isCorrect = q.correctOptionIds?.includes(o.id);
                             return (
@@ -1025,7 +1070,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                                 key={o.id}
                                 className={
                                   isCorrect
-                                    ? 'text-emerald-800 font-extrabold underline decoration-emerald-400'
+                                    ? 'text-emerald-700 font-bold underline decoration-emerald-400 underline-offset-2'
                                     : ''
                                 }
                               >
@@ -1036,28 +1081,26 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                         </div>
                       )}
 
-                      <div className="text-sm font-semibold text-emerald-800">
-                        Đáp án đúng: <span className="font-extrabold">{getAnswerPreview(q)}</span>
+                      <div className="text-xs sm:text-sm font-medium text-slate-600">
+                        Đáp án:{' '}
+                        <span className="font-bold text-emerald-700">{getAnswerPreview(q)}</span>
+                        {q.explanationVi && (
+                          <span className="text-slate-500"> — {q.explanationVi}</span>
+                        )}
                       </div>
-
-                      {q.explanationVi && (
-                        <div className="text-xs font-medium text-slate-600 leading-relaxed">
-                          Giải thích: {q.explanationVi}
-                        </div>
-                      )}
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {/* Clean Flat Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {entry.isDeleted ? (
                       <button
                         type="button"
                         onClick={() => void handleRestoreFromTrash(entry)}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        Khôi phục câu hỏi
+                        <span>Khôi phục</span>
                       </button>
                     ) : (
                       <>
@@ -1071,30 +1114,30 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                               isNew: false,
                             })
                           }
-                          className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="min-h-[34px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          Sửa
+                          <Edit3 className="w-3.5 h-3.5 text-[#0284C7]" />
+                          <span>Sửa</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => void handleToggleHide(entry)}
-                          className={`px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                          className={`min-h-[34px] px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                             entry.isHidden
-                              ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900'
-                              : 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           {entry.isHidden ? (
                             <>
                               <Eye className="w-3.5 h-3.5" />
-                              Hiện lại
+                              <span>Hiện lại</span>
                             </>
                           ) : (
                             <>
-                              <EyeOff className="w-3.5 h-3.5" />
-                              Ẩn câu
+                              <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Ẩn</span>
                             </>
                           )}
                         </button>
@@ -1105,14 +1148,14 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void handleResetBuiltin(entry)}
-                                className="px-3 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                                className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                               >
                                 Về bản gốc
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmAction(null)}
-                                className="px-2.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                                className="min-h-[34px] px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold cursor-pointer"
                               >
                                 Hủy
                               </button>
@@ -1121,10 +1164,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmAction({ id: q.id, mode: 'reset' })}
-                              className="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                              className="min-h-[34px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-purple-50 text-purple-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              Về gốc
+                              <span>Về gốc</span>
                             </button>
                           ))}
 
@@ -1133,14 +1176,14 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleDeleteQuestion(entry)}
-                              className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                              className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
                             >
                               Xác nhận xóa
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmAction(null)}
-                              className="px-2.5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                              className="min-h-[34px] px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold cursor-pointer"
                             >
                               Hủy
                             </button>
@@ -1149,10 +1192,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmAction({ id: q.id, mode: 'delete' })}
-                            className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            className="min-h-[34px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            Xóa
+                            <span>Xóa</span>
                           </button>
                         )}
                       </>

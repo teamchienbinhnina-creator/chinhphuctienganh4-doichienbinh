@@ -226,7 +226,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
       {visibleGames.length === 0 ? (
         <div className="quest-card p-8 text-center space-y-2">
           <p className="text-lg font-display font-extrabold text-slate-900">
-            Kho trò chơi đang tạm đóng theo lịch học của Giáo viên
+            Kho trò chơi đang tạm đóng theo lịch học của Admin Đội Chiến binh
           </p>
           <p className="text-sm font-semibold text-slate-600">
             Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!

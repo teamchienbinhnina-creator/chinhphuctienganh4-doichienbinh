@@ -34,6 +34,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
     saveSiteConfig,
   } = useAdmin();
 
+  const [subTab, setSubTab] = useState<'games' | 'bosses'>('games');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -139,8 +140,8 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
       showToast(
         'ok',
         wasHidden
-          ? `Đã mở lại toàn bộ khu vực "${label}" trên thanh điều hướng.`
-          : `Đã ẩn toàn bộ khu vực "${label}" khỏi học sinh.`
+          ? `Đã mở lại khu vực "${label}" trên thanh điều hướng.`
+          : `Đã ẩn khu vực "${label}" khỏi học sinh.`
       );
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Không thể cập nhật khu vực.');
@@ -150,20 +151,20 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {toast && (
         <div
-          className={`p-3.5 rounded-2xl border-2 text-sm font-bold flex items-center justify-between gap-3 ${
+          className={`px-4 py-3 rounded-xl border text-sm font-semibold flex items-center justify-between gap-3 ${
             toast.type === 'ok'
-              ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
-              : 'bg-rose-50 border-rose-400 text-rose-950'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
           <div className="flex items-center gap-2">
             {toast.type === 'ok' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <span>{toast.text}</span>
           </div>
@@ -178,314 +179,300 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
         </div>
       )}
 
-      {/* Auto-sync overview strip */}
-      <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="text-sm sm:text-base font-display font-extrabold text-slate-900">
-            Đồng bộ tự động từ Ngân hàng câu hỏi ({livePoolSummary.totalShared} câu đang hoạt động)
-          </div>
-          <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
-            Cả 8 Trò chơi và 6 Đấu trường Boss đều lấy câu hỏi trực tiếp từ Ngân hàng hệ thống. Khi
-            giáo viên thêm, sửa, ẩn hoặc xóa câu hỏi ở bất kỳ Unit nào, nguồn câu hỏi của Game &amp;
-            Boss tự động cập nhật ngay lập tức.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onOpenUnitQuestions('all')}
-          className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm shrink-0 whitespace-nowrap"
-        >
-          <Database className="w-4 h-4" />
-          Mở Ngân hàng câu hỏi
-        </button>
-      </div>
-
-      {/* SECTION 1: 8 MINI-GAMES MANAGEMENT */}
-      <section className="quest-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
-          <div className="space-y-0.5">
-            <h2 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
-              <Gamepad2 className="w-5 h-5 text-[#0284C7]" />
-              1. Quản Trị Kho 8 Trò Chơi Ôn Tập ({activeGamesCount}/{MINI_GAMES_CATALOG.length} đang mở)
-            </h2>
-            <p className="text-sm font-semibold text-slate-600">
-              Bật / tắt riêng từng trò chơi hoặc tắt nhanh cả khu vực Kho Trò Chơi trong tuần thi.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Main Unified Container with Clean Sub-Tabs */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
+        {/* Top Sub-Tab + Question Bank Link Header */}
+        <div className="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 gap-1 self-start">
             <button
               type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleToggleWholeModule('mini-games', 'Kho 8 Trò Chơi')}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer border-2 transition-colors ${
-                gamesModuleHidden
-                  ? 'bg-rose-100 border-rose-300 text-rose-900 hover:bg-rose-200'
-                  : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+              onClick={() => setSubTab('games')}
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap tabular-nums ${
+                subTab === 'games'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {gamesModuleHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              {gamesModuleHidden ? 'Khu vực Game: Đang ẩn toàn bộ' : 'Khu vực Game: Đang mở'}
+              <Gamepad2 className="w-4 h-4 text-[#0284C7] shrink-0" />
+              <span>
+                8 Trò chơi ({activeGamesCount}/{MINI_GAMES_CATALOG.length} mở)
+              </span>
             </button>
             <button
               type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleBulkGames(false)}
-              className="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold cursor-pointer"
+              onClick={() => setSubTab('bosses')}
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap tabular-nums ${
+                subTab === 'bosses'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
-              Bật cả 8
+              <Swords className="w-4 h-4 text-purple-600 shrink-0" />
+              <span>
+                6 Đấu trường Boss ({activeBossesCount}/{BOSSES_CATALOG.length} mở)
+              </span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <span className="font-medium text-slate-500 tabular-nums">
+              Nguồn đồng bộ: <strong className="text-slate-800">{livePoolSummary.totalShared}</strong> câu
+            </span>
             <button
               type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleBulkGames(true)}
-              className="px-3 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-800 text-xs font-extrabold cursor-pointer"
+              onClick={() => onOpenUnitQuestions('all')}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              Ẩn cả 8
+              <Database className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>Sửa ngân hàng câu hỏi</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {MINI_GAMES_CATALOG.map((game) => {
-            const isHidden = siteConfig.hiddenMiniGameIds.includes(game.id);
-            const poolCount = livePoolSummary.gameCounts[game.id] ?? 0;
-            const poolUnitLabel =
-              game.engineType === 'memory-cards'
-                ? `${poolCount} từ vựng`
-                : game.engineType === 'word-puzzle'
-                  ? `${poolCount} từ ghép chữ`
-                  : `${poolCount} câu sẵn sàng`;
+        {/* SUB-TAB 1: 8 MINI-GAMES */}
+        {subTab === 'games' && (
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs sm:text-sm font-medium text-slate-600">
+                Ẩn hoặc mở từng trò chơi riêng lẻ, hoặc ẩn tạm toàn bộ khu vực Kho Trò Chơi trong tuần thi.
+              </p>
 
-            return (
-              <div
-                key={game.id}
-                className={`rounded-2xl border-2 overflow-hidden flex flex-col justify-between transition-colors ${
-                  isHidden
-                    ? 'bg-slate-100/90 border-rose-200 opacity-85'
-                    : 'bg-white border-slate-200 hover:border-sky-300'
-                }`}
-              >
-                <div>
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-900">
-                    <MiniGameIconArt gameId={game.id} fill />
-                    <div className="absolute top-2 right-2">
-                      <span
-                        className={`px-2 py-0.5 rounded-lg text-xs font-extrabold shadow-sm ${
-                          isHidden
-                            ? 'bg-rose-700 text-white'
-                            : 'bg-emerald-700 text-white'
-                        }`}
-                      >
-                        {isHidden ? 'Đang ẩn' : 'Đang mở'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-3.5 space-y-1.5">
-                    <h3 className="font-display text-base font-extrabold text-slate-900 leading-snug">
-                      {game.titleVi}
-                    </h3>
-                    <p className="text-xs font-semibold text-slate-600 leading-snug line-clamp-2">
-                      {game.taglineVi}
-                    </p>
-                    <div className="pt-1 flex items-center justify-between text-xs font-bold text-[#0369A1] tabular-nums">
-                      <span>{poolUnitLabel}</span>
-                      <span className="text-slate-500">
-                        {game.engineType === 'memory-cards'
-                          ? '6–10 cặp'
-                          : `${game.defaultRounds} vòng/trận`}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleToggleWholeModule('mini-games', 'Kho 8 Trò Chơi')}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition-colors whitespace-nowrap ${
+                    gamesModuleHidden
+                      ? 'bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  {gamesModuleHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{gamesModuleHidden ? 'Khu vực đang ẩn với HS' : 'Khu vực đang mở'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkGames(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Mở hết 8
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkGames(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Ẩn hết 8
+                </button>
+              </div>
+            </div>
 
-                <div className="p-3 pt-2 border-t border-slate-100 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busyId === `game:${game.id}`}
-                    onClick={() => void handleToggleGame(game.id, game.titleVi)}
-                    className={`flex-1 px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {MINI_GAMES_CATALOG.map((game) => {
+                const isHidden = siteConfig.hiddenMiniGameIds.includes(game.id);
+                const poolCount = livePoolSummary.gameCounts[game.id] ?? 0;
+                const poolUnitLabel =
+                  game.engineType === 'memory-cards'
+                    ? `${poolCount} từ vựng`
+                    : game.engineType === 'word-puzzle'
+                      ? `${poolCount} từ ghép chữ`
+                      : `${poolCount} câu sẵn sàng`;
+
+                return (
+                  <div
+                    key={game.id}
+                    className={`rounded-xl border overflow-hidden flex flex-col justify-between transition-colors ${
                       isHidden
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        : 'bg-amber-100 hover:bg-amber-200 text-amber-950'
+                        ? 'bg-slate-50 border-slate-200 opacity-80'
+                        : 'bg-white border-slate-200 hover:border-sky-300'
                     }`}
                   >
-                    {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    {isHidden ? 'Bật lại' : 'Ẩn game'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenUnitQuestions('all')}
-                    className="px-2.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-xs font-extrabold cursor-pointer whitespace-nowrap"
-                    title="Chỉnh sửa câu hỏi nguồn"
-                  >
-                    Câu hỏi
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* SECTION 2: 6 BOSS ARENAS MANAGEMENT */}
-      <section className="quest-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
-          <div className="space-y-0.5">
-            <h2 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
-              <Swords className="w-5 h-5 text-purple-700" />
-              2. Quản Trị 6 Đấu Trường Boss ({activeBossesCount}/{BOSSES_CATALOG.length} đang mở)
-            </h2>
-            <p className="text-sm font-semibold text-slate-600">
-              Kiểm soát hiển thị từng Boss theo tiến độ học của lớp và mở nhanh ngân hàng câu hỏi theo
-              Unit trọng tâm của mỗi Boss.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleToggleWholeModule('boss-battle', 'Đấu Trường 6 Boss')}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer border-2 transition-colors ${
-                bossModuleHidden
-                  ? 'bg-rose-100 border-rose-300 text-rose-900 hover:bg-rose-200'
-                  : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-              }`}
-            >
-              {bossModuleHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              {bossModuleHidden ? 'Đấu Trường Boss: Đang ẩn toàn bộ' : 'Đấu Trường Boss: Đang mở'}
-            </button>
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleBulkBosses(false)}
-              className="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold cursor-pointer"
-            >
-              Bật cả 6
-            </button>
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleBulkBosses(true)}
-              className="px-3 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-800 text-xs font-extrabold cursor-pointer"
-            >
-              Ẩn cả 6
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {BOSSES_CATALOG.map((boss, idx) => {
-            const isHidden = siteConfig.hiddenBossIds.includes(boss.id);
-            const recUnits = UNITS_DATA.filter((u) => boss.recommendedUnits.includes(u.id));
-            const previewCount = livePoolSummary.bossCounts[boss.id] ?? boss.questionCount;
-
-            return (
-              <div
-                key={boss.id}
-                className={`rounded-2xl border-2 p-4 flex flex-col justify-between gap-3.5 transition-colors ${
-                  isHidden
-                    ? 'bg-slate-100/90 border-rose-200 opacity-85'
-                    : 'bg-white border-slate-200 hover:border-purple-300'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <BossSprite bossId={boss.id} state="idle" size={56} animated={false} />
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-slate-500">
-                          {boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`} ·{' '}
-                          {boss.arenaNameVi}
+                    <div>
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-900">
+                        <MiniGameIconArt gameId={game.id} fill />
+                      </div>
+                      <div className="p-3.5 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug truncate">
+                            {game.titleVi}
+                          </h3>
+                          <span
+                            className={`text-xs font-bold shrink-0 ${
+                              isHidden ? 'text-rose-700' : 'text-emerald-700'
+                            }`}
+                          >
+                            {isHidden ? 'Đang ẩn' : 'Đang mở'}
+                          </span>
                         </div>
-                        <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
-                          {boss.nameVi}
-                        </h3>
-                        <div
-                          className="text-xs font-bold truncate"
-                          style={{ color: boss.accentColor }}
-                        >
-                          {boss.titleVi}
+                        <p className="text-xs font-medium text-slate-500 leading-snug line-clamp-2">
+                          {game.taglineVi}
+                        </p>
+                        <div className="pt-1 text-xs font-semibold text-slate-600 tabular-nums">
+                          <span className="text-[#0369A1]">{poolUnitLabel}</span>
+                          <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+                          <span>
+                            {game.engineType === 'memory-cards'
+                              ? '6–10 cặp'
+                              : `${game.defaultRounds} vòng/trận`}
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    <span
-                      className={`px-2 py-0.5 rounded-lg text-xs font-extrabold shrink-0 ${
-                        isHidden
-                          ? 'bg-rose-100 text-rose-900'
-                          : 'bg-emerald-100 text-emerald-900'
-                      }`}
-                    >
-                      {isHidden ? 'Đang ẩn' : 'Đang mở'}
-                    </span>
-                  </div>
-
-                  <p className="text-xs font-semibold text-slate-600 leading-relaxed">
-                    {boss.skillsVi}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-slate-700 tabular-nums">
-                    <span className="px-2 py-1 rounded-lg bg-slate-100">HP: {boss.hp}</span>
-                    <span className="px-2 py-1 rounded-lg bg-purple-50 text-purple-900">
-                      {previewCount}/{boss.questionCount} câu/trận
-                    </span>
-                    <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-900">
-                      +{boss.rewardXp} XP
-                    </span>
-                  </div>
-
-                  {/* Quick Unit jump buttons for this Boss */}
-                  <div className="space-y-1">
-                    <div className="text-xs font-bold text-slate-500">
-                      Quản lý câu hỏi theo Unit trọng tâm:
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {recUnits.length >= UNITS_DATA.length ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenUnitQuestions('all')}
-                          className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-xs font-extrabold cursor-pointer"
-                        >
-                          Toàn bộ Unit 1–10 →
-                        </button>
-                      ) : (
-                        recUnits.map((u) => (
-                          <button
-                            key={u.id}
-                            type="button"
-                            onClick={() => onOpenUnitQuestions(u.id)}
-                            className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-xs font-extrabold cursor-pointer tabular-nums"
-                          >
-                            Unit {u.number} →
-                          </button>
-                        ))
-                      )}
+                    <div className="px-3.5 py-2.5 border-t border-slate-100 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busyId === `game:${game.id}`}
+                        onClick={() => void handleToggleGame(game.id, game.titleVi)}
+                        className={`flex-1 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          isHidden
+                            ? 'bg-[#059669] hover:bg-[#047857] text-white'
+                            : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'
+                        }`}
+                      >
+                        {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-slate-500" />}
+                        <span>{isHidden ? 'Bật lại' : 'Ẩn game'}</span>
+                      </button>
                     </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-                <div className="pt-2.5 border-t border-slate-100 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busyId === `boss:${boss.id}`}
-                    onClick={() => void handleToggleBoss(boss.id, boss.nameVi)}
-                    className={`flex-1 px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+        {/* SUB-TAB 2: 6 BOSS ARENAS */}
+        {subTab === 'bosses' && (
+          <div className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs sm:text-sm font-medium text-slate-600">
+                Kiểm soát hiển thị từng Boss theo tiến độ học và mở nhanh ngân hàng câu hỏi theo Unit trọng tâm.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleToggleWholeModule('boss-battle', 'Đấu Trường 6 Boss')}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition-colors whitespace-nowrap ${
+                    bossModuleHidden
+                      ? 'bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  {bossModuleHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{bossModuleHidden ? 'Khu vực đang ẩn với HS' : 'Khu vực đang mở'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkBosses(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Mở hết 6
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkBosses(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Ẩn hết 6
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {BOSSES_CATALOG.map((boss, idx) => {
+                const isHidden = siteConfig.hiddenBossIds.includes(boss.id);
+                const recUnits = UNITS_DATA.filter((u) => boss.recommendedUnits.includes(u.id));
+                const previewCount = livePoolSummary.bossCounts[boss.id] ?? boss.questionCount;
+
+                return (
+                  <div
+                    key={boss.id}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                       isHidden
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        : 'bg-amber-100 hover:bg-amber-200 text-amber-950'
+                        ? 'bg-slate-50 border-slate-200 opacity-80'
+                        : 'bg-white border-slate-200 hover:border-sky-300'
                     }`}
                   >
-                    {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    {isHidden ? 'Bật lại Boss' : 'Ẩn Boss này'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <BossSprite bossId={boss.id} state="idle" size={50} animated={false} />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-500">
+                              {boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`} ·{' '}
+                              {boss.arenaNameVi}
+                            </div>
+                            <h3 className="font-display text-base font-extrabold text-slate-900 truncate">
+                              {boss.nameVi}
+                            </h3>
+                          </div>
+                        </div>
+                        <span
+                          className={`text-xs font-bold shrink-0 ${
+                            isHidden ? 'text-rose-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          {isHidden ? 'Đang ẩn' : 'Đang mở'}
+                        </span>
+                      </div>
+
+                      <div className="text-xs font-medium text-slate-600 tabular-nums">
+                        HP {boss.hp} · {previewCount}/{boss.questionCount} câu/trận · +{boss.rewardXp} XP
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {recUnits.length >= UNITS_DATA.length ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenUnitQuestions('all')}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer"
+                          >
+                            Câu hỏi Unit 1–10 →
+                          </button>
+                        ) : (
+                          recUnits.map((u) => (
+                            <button
+                              key={u.id}
+                              type="button"
+                              onClick={() => onOpenUnitQuestions(u.id)}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer tabular-nums"
+                            >
+                              Unit {u.number} →
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-slate-100">
+                      <button
+                        type="button"
+                        disabled={busyId === `boss:${boss.id}`}
+                        onClick={() => void handleToggleBoss(boss.id, boss.nameVi)}
+                        className={`w-full min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                          isHidden
+                            ? 'bg-[#059669] hover:bg-[#047857] text-white'
+                            : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'
+                        }`}
+                      >
+                        {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-slate-500" />}
+                        <span>{isHidden ? 'Bật lại Boss' : 'Ẩn Boss này'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
