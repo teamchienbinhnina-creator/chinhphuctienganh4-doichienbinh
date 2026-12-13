@@ -1,25 +1,115 @@
 import type { PassageItem, QuestionItem } from '../types/curriculum';
-import { getOfficialQuestionById, OFFICIAL_PASSAGES } from './officialQuestions';
-import { EXTENDED_PASSAGES, getExtendedQuestionById } from './extendedQuestions';
+import { APPROVED_OFFICIAL_QUESTIONS, getOfficialQuestionById, OFFICIAL_PASSAGES, OFFICIAL_QUESTIONS } from './officialQuestions';
+import { APPROVED_EXTENDED_QUESTIONS, EXTENDED_PASSAGES, EXTENDED_QUESTIONS, getExtendedQuestionById } from './extendedQuestions';
 import { getSimulationQuestionById } from './simulationQuestions';
-import { getMockExamQuestionById, MOCK_EXAM_PASSAGES } from './mockExams';
-import { getOutlineSupplementQuestionById } from './outlineSupplementQuestions';
+import { getMockExamQuestionById, MOCK_EXAM_PASSAGES, MOCK_EXAM_QUESTIONS } from './mockExams';
+import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from './outlineSupplementQuestions';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 /**
- * Unified read-only lookup across Official Outline, Mock Exams (101-105), Extended Practice, Outline Supplements, and Interactive Simulation challenges.
- * Official and Extended JSON files remain 100% separated; each returned item preserves its immutable sourceType.
+ * Unified lookup across Official Outline, Mock Exams (101-105), Extended Practice,
+ * Outline Supplements, Interactive Simulation challenges, AND live Admin-created / edited questions.
  */
 export function getAnyQuestionById(id: string): QuestionItem | undefined {
-  return (
+  const base =
     getOfficialQuestionById(id) ||
     getMockExamQuestionById(id) ||
     getExtendedQuestionById(id) ||
     getOutlineSupplementQuestionById(id) ||
-    getSimulationQuestionById(id)
-  );
+    getSimulationQuestionById(id);
+  return questionOverlayStore.resolveQuestion(base, id);
 }
 
 export function getAnyPassageById(passageId: string): PassageItem | undefined {
   return OFFICIAL_PASSAGES[passageId] || MOCK_EXAM_PASSAGES[passageId] || EXTENDED_PASSAGES[passageId];
 }
 
+/**
+ * Live visible Official questions (filters hidden items, applies Admin edits, appends Admin-added official questions).
+ */
+export function getLiveOfficialQuestions(unitId?: string): QuestionItem[] {
+  const base = unitId
+    ? APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.unitId === unitId)
+    : APPROVED_OFFICIAL_QUESTIONS;
+  return questionOverlayStore.applyOverlayToList(base, {
+    appendCustomSource: 'OFFICIAL_OUTLINE',
+    unitFilter: unitId,
+  });
+}
+
+/**
+ * Live visible Extended questions (filters hidden items, applies Admin edits, appends Admin-added extended questions).
+ */
+export function getLiveExtendedQuestions(unitId?: string): QuestionItem[] {
+  const base = unitId
+    ? APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === unitId)
+    : APPROVED_EXTENDED_QUESTIONS;
+  return questionOverlayStore.applyOverlayToList(base, {
+    appendCustomSource: 'EXTENDED_PRACTICE',
+    unitFilter: unitId,
+  });
+}
+
+export function getLiveQuestionsByPart(partNumber: number): QuestionItem[] {
+  const base = APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber);
+  return questionOverlayStore.applyOverlayToList(base, {
+    appendCustomSource: 'OFFICIAL_OUTLINE',
+    partFilter: partNumber,
+  });
+}
+
+/**
+ * Complete catalog of EVERY question in the website (built-in + custom + overrides) for the Admin Console.
+ */
+export interface AdminCatalogEntry {
+  question: QuestionItem;
+  origin: 'BUILTIN' | 'BUILTIN_OVERRIDE' | 'CUSTOM';
+  bankLabelVi: string;
+  isHidden: boolean;
+  isDeleted: boolean;
+}
+
+export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
+  const entries: AdminCatalogEntry[] = [];
+  const seen = new Set<string>();
+  const hiddenSet = questionOverlayStore.getHiddenIds();
+  const deletedSet = questionOverlayStore.getDeletedIds();
+
+  const pushBuiltIns = (list: QuestionItem[], bankLabelVi: string) => {
+    for (const q of list) {
+      if (q.isExample || seen.has(q.id)) continue;
+      seen.add(q.id);
+      const override = questionOverlayStore.getOverride(q.id);
+      entries.push({
+        question: override ? { ...q, ...override } : q,
+        origin: override ? 'BUILTIN_OVERRIDE' : 'BUILTIN',
+        bankLabelVi,
+        isHidden: hiddenSet.has(q.id) || Boolean(override?.isHidden),
+        isDeleted: deletedSet.has(q.id),
+      });
+    }
+  };
+
+  // Custom questions first so Admin sees newly imported / added questions right at the top
+  for (const rec of questionOverlayStore.getAllAdminRecords()) {
+    if (rec.origin !== 'CUSTOM' || seen.has(rec.id)) continue;
+    seen.add(rec.id);
+    entries.push({
+      question: rec,
+      origin: 'CUSTOM',
+      bankLabelVi:
+        rec.sourceType === 'OFFICIAL_OUTLINE'
+          ? 'Tự thêm · Đề cương'
+          : 'Tự thêm · Mở rộng',
+      isHidden: hiddenSet.has(rec.id) || Boolean(rec.isHidden),
+      isDeleted: deletedSet.has(rec.id),
+    });
+  }
+
+  pushBuiltIns(OFFICIAL_QUESTIONS, 'Đề cương HK1 (25 phần)');
+  pushBuiltIns(MOCK_EXAM_QUESTIONS, '5 Mã đề thi thử HK1');
+  pushBuiltIns(EXTENDED_QUESTIONS, 'Ngân hàng Mở rộng SGK');
+  pushBuiltIns(OUTLINE_SUPPLEMENT_QUESTIONS, 'Bổ trợ Đề cương');
+
+  return entries;
+}

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Clock, RotateCcw, Volume2, XCircle } from 'lucide-react';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { ClockSVG } from '../question-engine/ClockSVG';
 import { containsDigitOrNumericTime, gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 const HOUR_WORDS: Record<number, string> = {
@@ -46,16 +47,18 @@ function formatEnglishTime(hour: number, minute: number): string {
 
 export const TimeWorkshopSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [mode, setMode] = useState<'challenge' | 'sandbox'>('challenge');
 
   // Pull verified ClockSetting & ClockReading questions from Extended Bank
-  const clockQuestions = useMemo(
-    () =>
-      APPROVED_EXTENDED_QUESTIONS.filter(
-        (q) => q.questionType === 'ClockSetting' || q.questionType === 'ClockReading'
-      ),
-    []
-  );
+  const clockQuestions = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter(
+      (q) =>
+        isUnitVisible(q.unitId) &&
+        (q.questionType === 'ClockSetting' || q.questionType === 'ClockReading')
+    );
+  }, [overlayVersion, isUnitVisible]);
 
   const [index, setIndex] = useState(0);
   const currentQ = clockQuestions[index];

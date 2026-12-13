@@ -1,0 +1,917 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { collection, doc, limit, onSnapshot, query } from 'firebase/firestore';
+import type { QuestionItem } from '../types/curriculum';
+import {
+  DEFAULT_SITE_CONFIG,
+  type AdminQuestionRecord,
+  type ParsedImportQuestion,
+  type SiteConfigData,
+  type SiteFeatureId,
+  type StudentAccount,
+  type StudentDevice,
+  type StudentRole,
+  type StudentStatus,
+} from '../types/admin';
+import {
+  auth,
+  BOOTSTRAP_ADMIN_EMAIL,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  testFirestoreConnection,
+} from '../services/firebase';
+import {
+  batchDeleteAdminQuestionsFromFirestore,
+  batchImportQuestionsToFirestore,
+  batchUpsertStudentsByAdmin,
+  checkIsAdminUser,
+  deleteAdminQuestionFromFirestore,
+  deleteStudentByAdmin,
+  fetchAllStudentsForAdmin,
+  fetchLegacyVisibleAdminQuestionsOnce,
+  fetchMyStudentRecord,
+  fetchPublishedQuestionBundles,
+  fetchSiteConfigOnce,
+  parseAdminQuestionDoc,
+  parseSiteConfigSnapshot,
+  publishQuestionBundleToFirestore,
+  saveAdminQuestionToFirestore,
+  submitStudentAccessRequest,
+  updateStudentDevicesByAdmin,
+  upsertStudentByAdmin,
+  verifyAndBindStudentDevice,
+  writeSiteConfig,
+} from '../services/adminFirestoreService';
+import { getCurrentDeviceId, getCurrentDeviceLabel } from '../services/deviceIdentity';
+import {
+  clearCachedQuestionBundle,
+  clearCachedSiteConfig,
+  readCachedQuestionBundle,
+  readCachedSiteConfig,
+  writeCachedQuestionBundle,
+  writeCachedSiteConfig,
+} from '../services/studentCacheService';
+import { questionOverlayStore } from '../services/questionOverlayStore';
+
+export type StudentAccessGateState =
+  | 'OPEN'
+  | 'ADMIN'
+  | 'APPROVED'
+  | 'LOGIN_REQUIRED'
+  | 'PENDING_APPROVAL'
+  | 'NOT_ENROLLED'
+  | 'SUSPENDED'
+  | 'DEVICE_LIMIT_EXCEEDED';
+
+interface AdminContextValue {
+  user: User | null;
+  authReady: boolean;
+  configLoaded: boolean;
+  isAdmin: boolean;
+  siteConfig: SiteConfigData;
+  adminQuestions: AdminQuestionRecord[];
+  overlayVersion: number;
+  currentStudent: StudentAccount | null;
+  currentDeviceId: string;
+  currentDeviceLabel: string;
+  students: StudentAccount[];
+  studentsLoading: boolean;
+  accessGateState: StudentAccessGateState;
+  authError: string | null;
+  clearAuthError: () => void;
+  signInWithGoogle: () => Promise<boolean>;
+  signOutUser: () => Promise<void>;
+  recheckStudentAccess: () => Promise<void>;
+  isFeatureVisible: (featureId: SiteFeatureId) => boolean;
+  isUnitVisible: (unitId: string) => boolean;
+  isMiniGameVisible: (gameId: string) => boolean;
+  isBossVisible: (bossId: string) => boolean;
+  saveSiteConfig: (patch: Partial<SiteConfigData>) => Promise<void>;
+  publishQuestionCacheNow: () => Promise<number>;
+  toggleFeatureHidden: (featureId: SiteFeatureId) => Promise<void>;
+  toggleUnitHidden: (unitId: string) => Promise<void>;
+  toggleMiniGameHidden: (gameId: string) => Promise<void>;
+  toggleBossHidden: (bossId: string) => Promise<void>;
+  saveQuestion: (
+    item: QuestionItem,
+    origin: 'CUSTOM' | 'BUILTIN_OVERRIDE',
+    isHidden?: boolean
+  ) => Promise<string>;
+  toggleQuestionHidden: (questionId: string, baseItem?: QuestionItem) => Promise<void>;
+  deleteOrResetQuestion: (questionId: string, isCustom: boolean) => Promise<void>;
+  deleteQuestion: (questionId: string, isCustom: boolean) => Promise<void>;
+  restoreDeletedQuestion: (questionId: string) => Promise<void>;
+  bulkDeleteQuestions: (items: Array<{ id: string; isCustom: boolean }>) => Promise<void>;
+  bulkSetQuestionsHidden: (ids: string[], hidden: boolean) => Promise<void>;
+  importQuestionsBatch: (items: ParsedImportQuestion[], sourceFileName: string) => Promise<number>;
+  refreshStudents: () => Promise<void>;
+  saveStudent: (input: {
+    email: string;
+    fullName: string;
+    className: string;
+    status: StudentStatus;
+    role: StudentRole;
+    maxDevices?: 1 | 2;
+    devices?: StudentDevice[];
+    useCustomPermissions: boolean;
+    allowedFeatures: SiteFeatureId[];
+    allowedUnitIds: string[];
+    note: string;
+    existingUid?: string;
+  }) => Promise<StudentAccount>;
+  batchImportStudents: (
+    rows: Array<{ email: string; fullName: string; className: string }>
+  ) => Promise<number>;
+  removeStudentDevice: (student: StudentAccount, deviceId: string) => Promise<void>;
+  resetStudentDevices: (student: StudentAccount) => Promise<void>;
+  setStudentMaxDevices: (student: StudentAccount, maxDevices: 1 | 2) => Promise<void>;
+  removeStudent: (studentKey: string, studentUid?: string) => Promise<void>;
+  requestAccess: (fullName: string, className: string) => Promise<void>;
+}
+
+const AdminContext = createContext<AdminContextValue | null>(null);
+
+export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(DEFAULT_SITE_CONFIG);
+  const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRecord[]>([]);
+  const [overlayVersion, setOverlayVersion] = useState(0);
+  const [currentStudent, setCurrentStudent] = useState<StudentAccount | null>(null);
+  const [deviceBlocked, setDeviceBlocked] = useState(false);
+  const [students, setStudents] = useState<StudentAccount[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const currentDeviceId = useMemo(() => getCurrentDeviceId(), []);
+  const currentDeviceLabel = useMemo(() => getCurrentDeviceLabel(), []);
+
+  const siteConfigRef = useRef(siteConfig);
+  siteConfigRef.current = siteConfig;
+
+  const adminQuestionsRef = useRef(adminQuestions);
+  adminQuestionsRef.current = adminQuestions;
+
+  const autoBundleMigratedRef = useRef(false);
+
+  const loadStudentAndVerifyDevice = useCallback(async (emailLower: string) => {
+    try {
+      const myRec = await fetchMyStudentRecord(emailLower);
+      if (!myRec) {
+        setCurrentStudent(null);
+        setDeviceBlocked(false);
+        return;
+      }
+
+      if (myRec.status === 'ACTIVE') {
+        const result = await verifyAndBindStudentDevice(myRec);
+        setCurrentStudent(result.updatedStudent);
+        setDeviceBlocked(!result.allowed);
+      } else {
+        setCurrentStudent(myRec);
+        setDeviceBlocked(false);
+      }
+    } catch (err) {
+      console.warn('Could not load/verify student record:', err);
+      setCurrentStudent(null);
+      setDeviceBlocked(false);
+    }
+  }, []);
+
+  // Auth listener & role/device resolution
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (!nextUser || !nextUser.emailVerified || !nextUser.email) {
+        setIsAdmin(false);
+        setCurrentStudent(null);
+        setDeviceBlocked(false);
+        setStudents([]);
+        setAuthReady(true);
+        return;
+      }
+
+      const emailLower = nextUser.email.toLowerCase();
+      const bootstrapMatch = emailLower === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+      const dbAdminMatch = bootstrapMatch ? true : await checkIsAdminUser(nextUser.uid);
+      setIsAdmin(dbAdminMatch);
+
+      if (dbAdminMatch) {
+        setCurrentStudent(null);
+        setDeviceBlocked(false);
+        void testFirestoreConnection();
+      } else {
+        await loadStudentAndVerifyDevice(emailLower);
+      }
+
+      setAuthReady(true);
+    });
+    return unsub;
+  }, [loadStudentAndVerifyDevice]);
+
+  // Free-Tier Optimization #2:
+  // - Admin uses realtime onSnapshot on siteConfig/global while editing.
+  // - Students/guests perform 1 single getDoc (with 3-min sessionStorage cache) — ZERO listeners!
+  useEffect(() => {
+    if (!authReady) return;
+
+    if (isAdmin) {
+      const unsub = onSnapshot(
+        doc(db, 'siteConfig', 'global'),
+        (snap) => {
+          const parsed = snap.exists()
+            ? parseSiteConfigSnapshot(snap.data() as Record<string, unknown>)
+            : DEFAULT_SITE_CONFIG;
+          setSiteConfig(parsed);
+          writeCachedSiteConfig(parsed);
+          setConfigLoaded(true);
+        },
+        (error) => {
+          console.warn('siteConfig snapshot error:', error);
+          setConfigLoaded(true);
+        }
+      );
+      return unsub;
+    }
+
+    let cancelled = false;
+    const cached = readCachedSiteConfig();
+    if (cached) {
+      setSiteConfig(cached);
+      setConfigLoaded(true);
+      return;
+    }
+
+    void (async () => {
+      const fresh = await fetchSiteConfigOnce();
+      if (!cancelled) {
+        setSiteConfig(fresh);
+        writeCachedSiteConfig(fresh);
+        setConfigLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isAdmin]);
+
+  const accessGateState = useMemo<StudentAccessGateState>(() => {
+    if (isAdmin) return 'ADMIN';
+    if (!siteConfig.requireStudentLogin) {
+      if (currentStudent?.status === 'SUSPENDED') return 'SUSPENDED';
+      if (currentStudent?.status === 'ACTIVE' && deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
+      return 'OPEN';
+    }
+    if (!user) return 'LOGIN_REQUIRED';
+    if (!currentStudent) return 'NOT_ENROLLED';
+    if (currentStudent.status === 'PENDING') return 'PENDING_APPROVAL';
+    if (currentStudent.status === 'SUSPENDED') return 'SUSPENDED';
+    if (deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
+    return 'APPROVED';
+  }, [isAdmin, siteConfig.requireStudentLogin, user, currentStudent, deviceBlocked]);
+
+  const canLoadQuestions =
+    authReady &&
+    configLoaded &&
+    (accessGateState === 'ADMIN' || accessGateState === 'APPROVED' || accessGateState === 'OPEN');
+
+  // Free-Tier Optimization #1 & #2:
+  // - Admin: realtime onSnapshot on /adminQuestions (live editor) + automatic 1-time bundle migration.
+  // - Approved Student: 0 reads if localStorage cache matches contentVersion; otherwise 1-doc bundle read!
+  // - Unauthenticated / Pending / Suspended / Device-Blocked: 0 reads!
+  useEffect(() => {
+    if (!canLoadQuestions) {
+      if (!isAdmin) {
+        setAdminQuestions([]);
+      }
+      return;
+    }
+
+    if (isAdmin) {
+      const q = query(collection(db, 'adminQuestions'), limit(500));
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          const list: AdminQuestionRecord[] = [];
+          snap.forEach((docSnap) => {
+            const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
+            if (parsed) list.push(parsed);
+          });
+          setAdminQuestions(list);
+
+          // Auto-publish bundle once if teacher already had questions prior to cache upgrade
+          if (
+            !autoBundleMigratedRef.current &&
+            siteConfigRef.current.contentVersion === 0 &&
+            list.length > 0
+          ) {
+            autoBundleMigratedRef.current = true;
+            const deletedSet = new Set(siteConfigRef.current.deletedQuestionIds);
+            const hiddenSet = new Set(siteConfigRef.current.hiddenQuestionIds);
+            const visible = list.filter(
+              (item) => !item.isHidden && !deletedSet.has(item.id) && !hiddenSet.has(item.id)
+            );
+            void (async () => {
+              try {
+                const nextVersion = 1;
+                const chunkCount = await publishQuestionBundleToFirestore(visible, nextVersion, 0);
+                const nextCfg: SiteConfigData = {
+                  ...siteConfigRef.current,
+                  contentVersion: nextVersion,
+                  bundleChunkCount: chunkCount,
+                };
+                await writeSiteConfig(nextCfg);
+                setSiteConfig(nextCfg);
+              } catch (err) {
+                console.warn('Auto-publish initial bundle skipped:', err);
+              }
+            })();
+          }
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.LIST, 'adminQuestions');
+        }
+      );
+      return unsub;
+    }
+
+    // Student / Open mode: Version-checked localStorage cache -> 0 reads on cache hit!
+    let cancelled = false;
+    const expectedVersion = siteConfig.contentVersion;
+    const expectedChunks = siteConfig.bundleChunkCount;
+
+    const cachedBundle = readCachedQuestionBundle(expectedVersion, expectedChunks);
+    if (cachedBundle !== null) {
+      setAdminQuestions(cachedBundle);
+      return;
+    }
+
+    void (async () => {
+      let loaded: AdminQuestionRecord[] = [];
+      if (expectedChunks > 0) {
+        loaded = await fetchPublishedQuestionBundles(expectedChunks);
+      } else if (expectedVersion === 0) {
+        // Legacy fallback before first bundle publish
+        loaded = await fetchLegacyVisibleAdminQuestionsOnce();
+      }
+      if (!cancelled) {
+        writeCachedQuestionBundle(expectedVersion, expectedChunks, loaded);
+        setAdminQuestions(loaded);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoadQuestions, isAdmin, siteConfig.contentVersion, siteConfig.bundleChunkCount]);
+
+  // Sync Firestore overrides, hidden IDs, and deleted IDs into QuestionOverlayStore
+  useEffect(() => {
+    questionOverlayStore.sync(
+      adminQuestions,
+      siteConfig.hiddenQuestionIds,
+      siteConfig.deletedQuestionIds
+    );
+    setOverlayVersion(questionOverlayStore.getVersion());
+  }, [adminQuestions, siteConfig.hiddenQuestionIds, siteConfig.deletedQuestionIds]);
+
+  const refreshStudents = useCallback(async () => {
+    if (!isAdmin) return;
+    setStudentsLoading(true);
+    try {
+      const list = await fetchAllStudentsForAdmin();
+      setStudents(list);
+    } finally {
+      setStudentsLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (authReady && isAdmin) {
+      void refreshStudents();
+    }
+  }, [authReady, isAdmin, refreshStudents]);
+
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Không thể đăng nhập Google.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(
+          'Đăng nhập Google không thành công. Vui lòng thử lại hoặc cho phép cửa sổ popup.'
+        );
+      }
+      return false;
+    }
+  }, []);
+
+  const signOutUser = useCallback(async () => {
+    setAuthError(null);
+    clearCachedSiteConfig();
+    await signOut(auth);
+  }, []);
+
+  const recheckStudentAccess = useCallback(async () => {
+    clearCachedSiteConfig();
+    const freshCfg = await fetchSiteConfigOnce();
+    setSiteConfig(freshCfg);
+    writeCachedSiteConfig(freshCfg);
+    setConfigLoaded(true);
+
+    const activeUser = auth.currentUser;
+    if (activeUser && activeUser.email && activeUser.emailVerified && !isAdmin) {
+      await loadStudentAndVerifyDevice(activeUser.email.toLowerCase());
+    }
+  }, [isAdmin, loadStudentAndVerifyDevice]);
+
+  const isFeatureVisible = useCallback(
+    (featureId: SiteFeatureId): boolean => {
+      if (isAdmin) return true;
+      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
+        return currentStudent.allowedFeatures.includes(featureId);
+      }
+      return !siteConfig.hiddenFeatures.includes(featureId);
+    },
+    [isAdmin, currentStudent, siteConfig.hiddenFeatures]
+  );
+
+  const isUnitVisible = useCallback(
+    (unitId: string): boolean => {
+      if (isAdmin) return true;
+      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
+        return currentStudent.allowedUnitIds.includes(unitId);
+      }
+      return !siteConfig.hiddenUnitIds.includes(unitId);
+    },
+    [isAdmin, currentStudent, siteConfig.hiddenUnitIds]
+  );
+
+  const isMiniGameVisible = useCallback(
+    (gameId: string): boolean => {
+      if (isAdmin) return true;
+      return !siteConfig.hiddenMiniGameIds.includes(gameId);
+    },
+    [isAdmin, siteConfig.hiddenMiniGameIds]
+  );
+
+  const isBossVisible = useCallback(
+    (bossId: string): boolean => {
+      if (isAdmin) return true;
+      return !siteConfig.hiddenBossIds.includes(bossId);
+    },
+    [isAdmin, siteConfig.hiddenBossIds]
+  );
+
+  const saveSiteConfig = useCallback(async (patch: Partial<SiteConfigData>) => {
+    const next: SiteConfigData = { ...siteConfigRef.current, ...patch };
+    await writeSiteConfig(next);
+    setSiteConfig(next);
+    writeCachedSiteConfig(next);
+  }, []);
+
+  const republishBundleWithList = useCallback(
+    async (nextQuestions: AdminQuestionRecord[], extraConfigPatch?: Partial<SiteConfigData>) => {
+      const nextCfgBase: SiteConfigData = {
+        ...siteConfigRef.current,
+        ...(extraConfigPatch || {}),
+      };
+      const hiddenSet = new Set(nextCfgBase.hiddenQuestionIds);
+      const deletedSet = new Set(nextCfgBase.deletedQuestionIds);
+      const visible = nextQuestions.filter(
+        (q) => !q.isHidden && !hiddenSet.has(q.id) && !deletedSet.has(q.id)
+      );
+      const nextVersion = Math.max(1, (nextCfgBase.contentVersion || 0) + 1);
+      const chunkCount = await publishQuestionBundleToFirestore(
+        visible,
+        nextVersion,
+        nextCfgBase.bundleChunkCount || 0
+      );
+      clearCachedQuestionBundle();
+      await saveSiteConfig({
+        ...(extraConfigPatch || {}),
+        contentVersion: nextVersion,
+        bundleChunkCount: chunkCount,
+      });
+      return visible.length;
+    },
+    [saveSiteConfig]
+  );
+
+  const publishQuestionCacheNow = useCallback(async (): Promise<number> => {
+    return republishBundleWithList(adminQuestionsRef.current);
+  }, [republishBundleWithList]);
+
+  const toggleFeatureHidden = useCallback(
+    async (featureId: SiteFeatureId) => {
+      const current = siteConfigRef.current.hiddenFeatures;
+      const nextHidden = current.includes(featureId)
+        ? current.filter((id) => id !== featureId)
+        : [...current, featureId];
+      await saveSiteConfig({ hiddenFeatures: nextHidden });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleUnitHidden = useCallback(
+    async (unitId: string) => {
+      const current = siteConfigRef.current.hiddenUnitIds;
+      const nextHidden = current.includes(unitId)
+        ? current.filter((id) => id !== unitId)
+        : [...current, unitId];
+      await saveSiteConfig({ hiddenUnitIds: nextHidden });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleMiniGameHidden = useCallback(
+    async (gameId: string) => {
+      const current = siteConfigRef.current.hiddenMiniGameIds;
+      const nextHidden = current.includes(gameId)
+        ? current.filter((id) => id !== gameId)
+        : [...current, gameId];
+      await saveSiteConfig({ hiddenMiniGameIds: nextHidden });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleBossHidden = useCallback(
+    async (bossId: string) => {
+      const current = siteConfigRef.current.hiddenBossIds;
+      const nextHidden = current.includes(bossId)
+        ? current.filter((id) => id !== bossId)
+        : [...current, bossId];
+      await saveSiteConfig({ hiddenBossIds: nextHidden });
+    },
+    [saveSiteConfig]
+  );
+
+  const saveQuestion = useCallback(
+    async (item: QuestionItem, origin: 'CUSTOM' | 'BUILTIN_OVERRIDE', isHidden = false) => {
+      const savedId = await saveAdminQuestionToFirestore(item, origin, isHidden);
+      const curHidden = siteConfigRef.current.hiddenQuestionIds;
+      const curDeleted = siteConfigRef.current.deletedQuestionIds;
+      const isCurrentlyHidden = curHidden.includes(savedId);
+      const isCurrentlyDeleted = curDeleted.includes(savedId);
+      const patch: Partial<SiteConfigData> = {};
+      if (isHidden && !isCurrentlyHidden) {
+        patch.hiddenQuestionIds = [...curHidden, savedId];
+      } else if (!isHidden && isCurrentlyHidden) {
+        patch.hiddenQuestionIds = curHidden.filter((id) => id !== savedId);
+      }
+      if (isCurrentlyDeleted) {
+        patch.deletedQuestionIds = curDeleted.filter((id) => id !== savedId);
+      }
+
+      const nextRecord: AdminQuestionRecord = {
+        ...item,
+        id: savedId,
+        origin,
+        isHidden,
+      };
+      const nextList = [
+        ...adminQuestionsRef.current.filter((q) => q.id !== savedId),
+        nextRecord,
+      ];
+      await republishBundleWithList(nextList, patch);
+      return savedId;
+    },
+    [republishBundleWithList]
+  );
+
+  const toggleQuestionHidden = useCallback(
+    async (questionId: string, baseItem?: QuestionItem) => {
+      const curHidden = siteConfigRef.current.hiddenQuestionIds;
+      const existingAdminDoc = adminQuestionsRef.current.find((q) => q.id === questionId);
+      const currentlyHidden = curHidden.includes(questionId) || Boolean(existingAdminDoc?.isHidden);
+      const nextHidden = !currentlyHidden;
+
+      const nextHiddenList = nextHidden
+        ? Array.from(new Set([...curHidden, questionId]))
+        : curHidden.filter((id) => id !== questionId);
+
+      let nextList = adminQuestionsRef.current;
+      if (existingAdminDoc) {
+        await saveAdminQuestionToFirestore(existingAdminDoc, existingAdminDoc.origin, nextHidden);
+        nextList = adminQuestionsRef.current.map((q) =>
+          q.id === questionId ? { ...q, isHidden: nextHidden } : q
+        );
+      } else if (baseItem && nextHidden) {
+        // Built-in hiding is managed cleanly via siteConfig.hiddenQuestionIds
+      }
+
+      await republishBundleWithList(nextList, { hiddenQuestionIds: nextHiddenList });
+    },
+    [republishBundleWithList]
+  );
+
+  const deleteOrResetQuestion = useCallback(
+    async (questionId: string, isCustom: boolean) => {
+      const existingAdminDoc = adminQuestionsRef.current.find((q) => q.id === questionId);
+      if (existingAdminDoc) {
+        await deleteAdminQuestionFromFirestore(questionId);
+      }
+      const nextList = adminQuestionsRef.current.filter((q) => q.id !== questionId);
+      const curHidden = siteConfigRef.current.hiddenQuestionIds;
+      const curDeleted = siteConfigRef.current.deletedQuestionIds;
+      const patch: Partial<SiteConfigData> = {};
+      if (isCustom && (curHidden.includes(questionId) || curDeleted.includes(questionId))) {
+        patch.hiddenQuestionIds = curHidden.filter((id) => id !== questionId);
+        patch.deletedQuestionIds = curDeleted.filter((id) => id !== questionId);
+      }
+      await republishBundleWithList(nextList, patch);
+    },
+    [republishBundleWithList]
+  );
+
+  const deleteQuestion = useCallback(
+    async (questionId: string, isCustom: boolean) => {
+      const existingAdminDoc = adminQuestionsRef.current.find((q) => q.id === questionId);
+      if (existingAdminDoc) {
+        await deleteAdminQuestionFromFirestore(questionId);
+      }
+      const nextList = adminQuestionsRef.current.filter((q) => q.id !== questionId);
+      const curHidden = siteConfigRef.current.hiddenQuestionIds;
+      const curDeleted = siteConfigRef.current.deletedQuestionIds;
+      const patch: Partial<SiteConfigData> = isCustom
+        ? {
+            hiddenQuestionIds: curHidden.filter((id) => id !== questionId),
+            deletedQuestionIds: curDeleted.filter((id) => id !== questionId),
+          }
+        : {
+            hiddenQuestionIds: curHidden.filter((id) => id !== questionId),
+            deletedQuestionIds: Array.from(new Set([...curDeleted, questionId])),
+          };
+      await republishBundleWithList(nextList, patch);
+    },
+    [republishBundleWithList]
+  );
+
+  const restoreDeletedQuestion = useCallback(
+    async (questionId: string) => {
+      const curDeleted = siteConfigRef.current.deletedQuestionIds;
+      if (!curDeleted.includes(questionId)) return;
+      await republishBundleWithList(adminQuestionsRef.current, {
+        deletedQuestionIds: curDeleted.filter((id) => id !== questionId),
+      });
+    },
+    [republishBundleWithList]
+  );
+
+  const bulkDeleteQuestions = useCallback(
+    async (items: Array<{ id: string; isCustom: boolean }>) => {
+      if (items.length === 0) return;
+      const adminDocIds = new Set(adminQuestionsRef.current.map((q) => q.id));
+      const docsToDelete = items.map((it) => it.id).filter((id) => adminDocIds.has(id));
+
+      if (docsToDelete.length > 0) {
+        await batchDeleteAdminQuestionsFromFirestore(docsToDelete);
+      }
+
+      const idSet = new Set(items.map((it) => it.id));
+      const builtinIdsToMarkDeleted = items.filter((it) => !it.isCustom).map((it) => it.id);
+      const customIdsToRemove = new Set(items.filter((it) => it.isCustom).map((it) => it.id));
+
+      const nextHidden = siteConfigRef.current.hiddenQuestionIds.filter((id) => !idSet.has(id));
+      const nextDeleted = Array.from(
+        new Set([
+          ...siteConfigRef.current.deletedQuestionIds.filter((id) => !customIdsToRemove.has(id)),
+          ...builtinIdsToMarkDeleted,
+        ])
+      );
+      const nextList = adminQuestionsRef.current.filter((q) => !idSet.has(q.id));
+      await republishBundleWithList(nextList, {
+        hiddenQuestionIds: nextHidden,
+        deletedQuestionIds: nextDeleted,
+      });
+    },
+    [republishBundleWithList]
+  );
+
+  const bulkSetQuestionsHidden = useCallback(
+    async (ids: string[], hidden: boolean) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      const curHidden = siteConfigRef.current.hiddenQuestionIds;
+      const nextHidden = hidden
+        ? Array.from(new Set([...curHidden, ...ids]))
+        : curHidden.filter((id) => !idSet.has(id));
+
+      const matchingDocs = adminQuestionsRef.current.filter(
+        (q) => idSet.has(q.id) && q.isHidden !== hidden
+      );
+      for (const docItem of matchingDocs) {
+        await saveAdminQuestionToFirestore(docItem, docItem.origin, hidden);
+      }
+      const nextList = adminQuestionsRef.current.map((q) =>
+        idSet.has(q.id) ? { ...q, isHidden: hidden } : q
+      );
+      await republishBundleWithList(nextList, { hiddenQuestionIds: nextHidden });
+    },
+    [republishBundleWithList]
+  );
+
+  const importQuestionsBatch = useCallback(
+    async (items: ParsedImportQuestion[], sourceFileName: string) => {
+      const created = await batchImportQuestionsToFirestore(items, sourceFileName);
+      if (created.length > 0) {
+        const nextList = [...adminQuestionsRef.current, ...created];
+        await republishBundleWithList(nextList);
+      }
+      return created.length;
+    },
+    [republishBundleWithList]
+  );
+
+  const saveStudent = useCallback(
+    async (input: {
+      email: string;
+      fullName: string;
+      className: string;
+      status: StudentStatus;
+      role: StudentRole;
+      maxDevices?: 1 | 2;
+      devices?: StudentDevice[];
+      useCustomPermissions: boolean;
+      allowedFeatures: SiteFeatureId[];
+      allowedUnitIds: string[];
+      note: string;
+      existingUid?: string;
+    }) => {
+      const saved = await upsertStudentByAdmin({
+        ...input,
+        maxDevices: input.maxDevices ?? siteConfigRef.current.defaultMaxDevices,
+      });
+      await refreshStudents();
+      return saved;
+    },
+    [refreshStudents]
+  );
+
+  const batchImportStudents = useCallback(
+    async (rows: Array<{ email: string; fullName: string; className: string }>) => {
+      const byKey = new Map(students.map((s) => [s.studentKey, s]));
+      const count = await batchUpsertStudentsByAdmin(
+        rows,
+        siteConfigRef.current.defaultMaxDevices,
+        byKey
+      );
+      if (count > 0) {
+        await refreshStudents();
+      }
+      return count;
+    },
+    [students, refreshStudents]
+  );
+
+  const removeStudentDevice = useCallback(
+    async (student: StudentAccount, deviceId: string) => {
+      const nextDevices = student.devices.filter((d) => d.deviceId !== deviceId);
+      await updateStudentDevicesByAdmin(student.studentKey, nextDevices);
+      await refreshStudents();
+    },
+    [refreshStudents]
+  );
+
+  const resetStudentDevices = useCallback(
+    async (student: StudentAccount) => {
+      await updateStudentDevicesByAdmin(student.studentKey, []);
+      await refreshStudents();
+    },
+    [refreshStudents]
+  );
+
+  const setStudentMaxDevices = useCallback(
+    async (student: StudentAccount, maxDevices: 1 | 2) => {
+      const trimmedDevices = student.devices.slice(0, maxDevices);
+      await updateStudentDevicesByAdmin(student.studentKey, trimmedDevices, maxDevices);
+      await refreshStudents();
+    },
+    [refreshStudents]
+  );
+
+  const removeStudent = useCallback(
+    async (studentKey: string, studentUid?: string) => {
+      await deleteStudentByAdmin(studentKey, studentUid);
+      await refreshStudents();
+    },
+    [refreshStudents]
+  );
+
+  const requestAccess = useCallback(async (fullName: string, className: string) => {
+    const created = await submitStudentAccessRequest(fullName, className);
+    setCurrentStudent(created);
+    setDeviceBlocked(false);
+  }, []);
+
+  const value = useMemo<AdminContextValue>(
+    () => ({
+      user,
+      authReady,
+      configLoaded,
+      isAdmin,
+      siteConfig,
+      adminQuestions,
+      overlayVersion,
+      currentStudent,
+      currentDeviceId,
+      currentDeviceLabel,
+      students,
+      studentsLoading,
+      accessGateState,
+      authError,
+      clearAuthError: () => setAuthError(null),
+      signInWithGoogle,
+      signOutUser,
+      recheckStudentAccess,
+      isFeatureVisible,
+      isUnitVisible,
+      isMiniGameVisible,
+      isBossVisible,
+      saveSiteConfig,
+      publishQuestionCacheNow,
+      toggleFeatureHidden,
+      toggleUnitHidden,
+      toggleMiniGameHidden,
+      toggleBossHidden,
+      saveQuestion,
+      toggleQuestionHidden,
+      deleteOrResetQuestion,
+      deleteQuestion,
+      restoreDeletedQuestion,
+      bulkDeleteQuestions,
+      bulkSetQuestionsHidden,
+      importQuestionsBatch,
+      refreshStudents,
+      saveStudent,
+      batchImportStudents,
+      removeStudentDevice,
+      resetStudentDevices,
+      setStudentMaxDevices,
+      removeStudent,
+      requestAccess,
+    }),
+    [
+      user,
+      authReady,
+      configLoaded,
+      isAdmin,
+      siteConfig,
+      adminQuestions,
+      overlayVersion,
+      currentStudent,
+      currentDeviceId,
+      currentDeviceLabel,
+      students,
+      studentsLoading,
+      accessGateState,
+      authError,
+      signInWithGoogle,
+      signOutUser,
+      recheckStudentAccess,
+      isFeatureVisible,
+      isUnitVisible,
+      isMiniGameVisible,
+      isBossVisible,
+      saveSiteConfig,
+      publishQuestionCacheNow,
+      toggleFeatureHidden,
+      toggleUnitHidden,
+      toggleMiniGameHidden,
+      toggleBossHidden,
+      saveQuestion,
+      toggleQuestionHidden,
+      deleteOrResetQuestion,
+      deleteQuestion,
+      restoreDeletedQuestion,
+      bulkDeleteQuestions,
+      bulkSetQuestionsHidden,
+      importQuestionsBatch,
+      refreshStudents,
+      saveStudent,
+      batchImportStudents,
+      removeStudentDevice,
+      resetStudentDevices,
+      setStudentMaxDevices,
+      removeStudent,
+      requestAccess,
+    ]
+  );
+
+  return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
+};
+
+export function useAdmin(): AdminContextValue {
+  const ctx = useContext(AdminContext);
+  if (!ctx) {
+    throw new Error('useAdmin must be used inside AdminProvider');
+  }
+  return ctx;
+}

@@ -420,6 +420,7 @@ export type AppRoute =
   | { page: 'hall-of-fame' }
   | { page: 'avatar-pet' }
   | { page: 'settings' }
+  | { page: 'admin' }
   | {
       page: 'practice';
       sessionKey: string;

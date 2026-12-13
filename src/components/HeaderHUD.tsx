@@ -7,7 +7,11 @@ import {
   Flame,
   Gamepad2,
   Layers,
+  LogIn,
+  LogOut,
+  RefreshCw,
   Settings,
+  ShieldCheck,
   Sparkles,
   Star,
   Swords,
@@ -16,7 +20,9 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
+import type { SiteFeatureId } from '../types/admin';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import {
   ACHIEVEMENT_CATALOG,
   getTotalOfficialStars,
@@ -27,12 +33,22 @@ import { soundService } from '../services/soundService';
 interface HeaderHUDProps {
   route: AppRoute;
   onNavigate: (route: AppRoute) => void;
+  isLocked?: boolean;
 }
 
 type OpenMenuId = 'practice' | 'play' | 'profile' | null;
 
-export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
+export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocked = false }) => {
   const { progress, settings, updateSettings, xpToasts } = useGame();
+  const {
+    user,
+    isAdmin,
+    siteConfig,
+    isFeatureVisible,
+    signInWithGoogle,
+    signOutUser,
+    recheckStudentAccess,
+  } = useAdmin();
   const lvl = getLevelInfo(progress.xp);
   const [openMenu, setOpenMenu] = useState<OpenMenuId>(null);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -83,10 +99,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
     activePage === 'reports' ||
     activePage === 'settings';
 
-  const practiceMenuItems: Array<{
+  const allPracticeMenuItems: Array<{
     label: string;
     desc: string;
     pageId: AppRoute['page'];
+    featureId: SiteFeatureId;
     target: AppRoute;
     icon: React.ReactNode;
   }> = [
@@ -94,6 +111,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Luyện Đề Mở Rộng',
       desc: 'Đề mới 10–30 câu theo mức Dễ · Vừa · Khó',
       pageId: 'extended-practice',
+      featureId: 'extended-practice',
       target: { page: 'extended-practice' },
       icon: <Sparkles className="w-4 h-4 text-[#0D9488]" />,
     },
@@ -101,15 +119,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Luyện theo Dạng bài',
       desc: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp...)',
       pageId: 'skill-training',
+      featureId: 'skill-training',
       target: { page: 'skill-training' },
       icon: <Layers className="w-4 h-4 text-[#7C3AED]" />,
     },
   ];
+  const practiceMenuItems = allPracticeMenuItems.filter((item) => isFeatureVisible(item.featureId));
 
-  const playMenuItems: Array<{
+  const allPlayMenuItems: Array<{
     label: string;
     desc: string;
     pageId: AppRoute['page'];
+    featureId: SiteFeatureId;
     target: AppRoute;
     icon: React.ReactNode;
   }> = [
@@ -117,6 +138,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Kho 8 Trò Chơi',
       desc: 'Thu hoạch, Đua xe, Kho báu, Rung chuông vàng...',
       pageId: 'mini-games',
+      featureId: 'mini-games',
       target: { page: 'mini-games' },
       icon: <Gamepad2 className="w-4 h-4 text-[#EA580C]" />,
     },
@@ -124,15 +146,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Đấu Trường 6 Boss',
       desc: 'Thử thách tổng hợp kiến thức HK1 nhận thưởng lớn',
       pageId: 'boss-battle',
+      featureId: 'boss-battle',
       target: { page: 'boss-battle' },
       icon: <Swords className="w-4 h-4 text-[#E11D48]" />,
     },
   ];
+  const playMenuItems = allPlayMenuItems.filter((item) => isFeatureVisible(item.featureId));
 
-  const profileMenuItems: Array<{
+  const allProfileMenuItems: Array<{
     label: string;
     desc: string;
     pageId: AppRoute['page'];
+    featureId?: SiteFeatureId;
     target: AppRoute;
     icon: React.ReactNode;
     badge?: string;
@@ -141,6 +166,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Nhân vật & Thú cưng',
       desc: 'Trang bị Chiến binh 3D & thú đồng hành',
       pageId: 'avatar-pet',
+      featureId: 'avatar-pet',
       target: { page: 'avatar-pet' },
       icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
     },
@@ -148,6 +174,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Đại sảnh Vinh danh',
       desc: 'Huy hiệu thành tích & phần thưởng',
       pageId: 'hall-of-fame',
+      featureId: 'hall-of-fame',
       target: { page: 'hall-of-fame' },
       icon: <Award className="w-4 h-4 text-[#D97706]" />,
       badge: unclaimedBadgesCount > 0 ? `+${unclaimedBadgesCount}` : undefined,
@@ -156,6 +183,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       label: 'Báo cáo Học tập',
       desc: 'Thống kê điểm mạnh, tiến độ & kỹ năng',
       pageId: 'reports',
+      featureId: 'reports',
       target: { page: 'reports' },
       icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
     },
@@ -167,6 +195,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
       icon: <Settings className="w-4 h-4 text-[#2563EB]" />,
     },
   ];
+  const profileMenuItems = allProfileMenuItems.filter(
+    (item) => !item.featureId || isFeatureVisible(item.featureId)
+  );
 
   const handleSelectNav = (target: AppRoute) => {
     soundService.playClick();
@@ -184,17 +215,25 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
     label: string,
     title: string,
     target: AppRoute,
-    countBadge?: number
+    countBadge?: number,
+    featureId?: SiteFeatureId
   ) => {
+    if (featureId && !isFeatureVisible(featureId)) return null;
     const active = activePage === pageId;
+    const hiddenForStudents =
+      isAdmin && featureId && siteConfig.hiddenFeatures.includes(featureId);
     return (
       <button
         key={pageId}
         type="button"
-        title={title}
+        title={hiddenForStudents ? `${title} (Đang ẩn với học sinh)` : title}
         onClick={() => handleSelectNav(target)}
         className={`relative h-full flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-          active ? 'text-[#FCD34D]' : 'text-slate-100 hover:text-white'
+          active
+            ? 'text-[#FCD34D]'
+            : hiddenForStudents
+            ? 'text-slate-400 hover:text-slate-200'
+            : 'text-slate-100 hover:text-white'
         }`}
       >
         <span>{label}</span>
@@ -278,156 +317,186 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
           </span>
         </button>
 
-        {/* Zone 2: Learning-First Navigation — Core Study Pages Directly Visible */}
-        <nav
-          aria-label="Điều hướng học tập chính"
-          className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-sm xl:text-[15px] font-bold"
-        >
-          {renderDirectLink('hub', 'Trang chủ', 'Đại bản doanh học tập', { page: 'hub' })}
+        {/* Zone 2: Learning-First Navigation — Hidden when Access Gate is locked */}
+        {!isLocked && (
+          <nav
+            aria-label="Điều hướng học tập chính"
+            className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-sm xl:text-[15px] font-bold"
+          >
+            {renderDirectLink('hub', 'Trang chủ', 'Đại bản doanh học tập', { page: 'hub' })}
           {renderDirectLink(
             'official-review',
             'Đề cương',
             'Ôn Đề Cương HK1 (25 phần sát đề thi)',
-            { page: 'official-review' }
+            { page: 'official-review' },
+            undefined,
+            'official-review'
           )}
 
           {/* Dropdown: Luyện đề (Mở rộng + Theo dạng bài) */}
-          <div className="relative h-full flex items-center">
-            <button
-              type="button"
-              onClick={() => toggleMenu('practice')}
-              aria-expanded={openMenu === 'practice'}
-              aria-haspopup="menu"
-              className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isPracticeGroupActive || openMenu === 'practice'
-                  ? 'text-[#FCD34D]'
-                  : 'text-slate-100 hover:text-white'
-              }`}
-            >
-              <span>Luyện đề</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  openMenu === 'practice' ? 'rotate-180' : ''
+          {practiceMenuItems.length > 0 && (
+            <div className="relative h-full flex items-center">
+              <button
+                type="button"
+                onClick={() => toggleMenu('practice')}
+                aria-expanded={openMenu === 'practice'}
+                aria-haspopup="menu"
+                className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isPracticeGroupActive || openMenu === 'practice'
+                    ? 'text-[#FCD34D]'
+                    : 'text-slate-100 hover:text-white'
                 }`}
-              />
-              {isPracticeGroupActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
-              )}
-            </button>
-
-            {openMenu === 'practice' && (
-              <div
-                role="menu"
-                className="absolute left-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
               >
-                {practiceMenuItems.map((sub) => {
-                  const subActive = activePage === sub.pageId;
-                  return (
-                    <button
-                      key={sub.pageId}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleSelectNav(sub.target)}
-                      className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                        subActive
-                          ? 'bg-sky-50 text-[#0369A1]'
-                          : 'hover:bg-slate-50 text-slate-800'
-                      }`}
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                        {sub.icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-extrabold leading-tight truncate">
-                          {sub.label}
-                        </div>
-                        <div className="text-xs font-medium text-slate-500 truncate">
-                          {sub.desc}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                <span>Luyện đề</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    openMenu === 'practice' ? 'rotate-180' : ''
+                  }`}
+                />
+                {isPracticeGroupActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+                )}
+              </button>
 
-          {renderDirectLink('adventure-map', '10 Unit', 'Học trọn gói theo 10 Unit SGK', {
-            page: 'adventure-map',
-          })}
+              {openMenu === 'practice' && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
+                >
+                  {practiceMenuItems.map((sub) => {
+                    const subActive = activePage === sub.pageId;
+                    const hiddenForStudents =
+                      isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
+                    return (
+                      <button
+                        key={sub.pageId}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelectNav(sub.target)}
+                        className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                          subActive
+                            ? 'bg-sky-50 text-[#0369A1]'
+                            : 'hover:bg-slate-50 text-slate-800'
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                          {sub.icon}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
+                            <span>{sub.label}</span>
+                            {hiddenForStudents && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
+                                Ẩn HS
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-medium text-slate-500 truncate">
+                            {sub.desc}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {renderDirectLink(
+            'adventure-map',
+            '10 Unit',
+            'Học trọn gói theo 10 Unit SGK',
+            { page: 'adventure-map' },
+            undefined,
+            'adventure-map'
+          )}
           {renderDirectLink(
             'interactive-lab',
             'Thực hành',
             'Thực hành tương tác: đồng hồ, ghép câu, nghe nói',
-            { page: 'interactive-lab' }
+            { page: 'interactive-lab' },
+            undefined,
+            'interactive-lab'
           )}
 
           {/* Dropdown: Chơi & Boss */}
-          <div className="relative h-full flex items-center">
-            <button
-              type="button"
-              onClick={() => toggleMenu('play')}
-              aria-expanded={openMenu === 'play'}
-              aria-haspopup="menu"
-              className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isPlayGroupActive || openMenu === 'play'
-                  ? 'text-[#FCD34D]'
-                  : 'text-slate-100 hover:text-white'
-              }`}
-            >
-              <span>Chơi &amp; Boss</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  openMenu === 'play' ? 'rotate-180' : ''
+          {playMenuItems.length > 0 && (
+            <div className="relative h-full flex items-center">
+              <button
+                type="button"
+                onClick={() => toggleMenu('play')}
+                aria-expanded={openMenu === 'play'}
+                aria-haspopup="menu"
+                className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isPlayGroupActive || openMenu === 'play'
+                    ? 'text-[#FCD34D]'
+                    : 'text-slate-100 hover:text-white'
                 }`}
-              />
-              {isPlayGroupActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
-              )}
-            </button>
-
-            {openMenu === 'play' && (
-              <div
-                role="menu"
-                className="absolute right-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
               >
-                {playMenuItems.map((sub) => {
-                  const subActive = activePage === sub.pageId;
-                  return (
-                    <button
-                      key={sub.pageId}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => handleSelectNav(sub.target)}
-                      className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                        subActive
-                          ? 'bg-sky-50 text-[#0369A1]'
-                          : 'hover:bg-slate-50 text-slate-800'
-                      }`}
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                        {sub.icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-extrabold leading-tight truncate">
-                          {sub.label}
+                <span>Chơi &amp; Boss</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    openMenu === 'play' ? 'rotate-180' : ''
+                  }`}
+                />
+                {isPlayGroupActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+                )}
+              </button>
+
+              {openMenu === 'play' && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
+                >
+                  {playMenuItems.map((sub) => {
+                    const subActive = activePage === sub.pageId;
+                    const hiddenForStudents =
+                      isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
+                    return (
+                      <button
+                        key={sub.pageId}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelectNav(sub.target)}
+                        className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                          subActive
+                            ? 'bg-sky-50 text-[#0369A1]'
+                            : 'hover:bg-slate-50 text-slate-800'
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                          {sub.icon}
                         </div>
-                        <div className="text-xs font-medium text-slate-500 truncate">
-                          {sub.desc}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
+                            <span>{sub.label}</span>
+                            {hiddenForStudents && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
+                                Ẩn HS
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-medium text-slate-500 truncate">
+                            {sub.desc}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {renderDirectLink(
             'vocab-grammar',
             'Từ vựng',
             'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Unit 1–10)',
-            { page: 'vocab-grammar' }
+            { page: 'vocab-grammar' },
+            undefined,
+            'vocab-grammar'
           )}
           {renderDirectLink(
             'mistakes',
@@ -436,13 +505,26 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
               ? `Sổ Tay Câu Sai (${unresolvedMistakesCount} câu cần ôn lại)`
               : 'Sổ Tay Câu Sai',
             { page: 'mistakes' },
-            unresolvedMistakesCount
+            unresolvedMistakesCount,
+            'mistakes'
           )}
         </nav>
+        )}
 
         {/* Zone 3: Player Profile Menu + Stars + Sound */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Player Avatar & Profile Dropdown (Nhân vật, Vinh danh, Báo cáo, Cài đặt) */}
+          {isLocked ? (
+            <button
+              type="button"
+              onClick={() => handleSelectNav({ page: 'admin' })}
+              className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-slate-100 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
+              title="Khu vực dành cho Giáo viên / Quản trị viên"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#FCD34D]" />
+              <span>Giáo viên</span>
+            </button>
+          ) : (
+          /* Player Avatar & Profile Dropdown (Nhân vật, Vinh danh, Báo cáo, Cài đặt) */
           <div className="relative">
             <button
               type="button"
@@ -518,12 +600,128 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
                     </button>
                   );
                 })}
+
+                {/* Admin & Google Account Section */}
+                <div className="pt-1.5 mt-1.5 border-t border-slate-100 space-y-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleSelectNav({ page: 'admin' })}
+                    className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                      activePage === 'admin'
+                        ? 'bg-amber-50 text-amber-950'
+                        : 'hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-[#0F1E3F] text-[#FCD34D] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-extrabold leading-tight truncate">
+                        Quản trị Hệ thống
+                      </div>
+                      <div className="text-xs font-medium text-slate-600 truncate">
+                        {isAdmin ? 'Ngân hàng đề, Ẩn/Hiện & Học sinh' : 'Dành cho Giáo viên'}
+                      </div>
+                    </div>
+                  </button>
+
+                  {user ? (
+                    <>
+                      {!isAdmin && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            void recheckStudentAccess();
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 hover:bg-sky-50 text-sky-900 transition-colors cursor-pointer"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                            <RefreshCw className="w-4 h-4" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-extrabold leading-tight truncate">
+                              Cập nhật bài mới
+                            </div>
+                            <div className="text-xs font-medium text-slate-600 truncate">
+                              Đồng bộ câu hỏi thầy/cô vừa thêm
+                            </div>
+                          </div>
+                        </button>
+                      )}
+                      <div className="px-2.5 py-2 rounded-xl bg-slate-50 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-slate-800 truncate">
+                            {user.displayName || user.email}
+                          </div>
+                          <div className="text-xs font-medium text-slate-500 truncate">
+                            {user.email}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            void signOutUser();
+                          }}
+                          className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-700 cursor-pointer shrink-0"
+                          title="Đăng xuất Google"
+                          aria-label="Đăng xuất Google"
+                        >
+                          <LogOut className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        void signInWithGoogle();
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl text-left flex items-center gap-3 hover:bg-sky-50 text-sky-900 transition-colors cursor-pointer"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                        <LogIn className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-extrabold leading-tight truncate">
+                          Đăng nhập Google
+                        </div>
+                        <div className="text-xs font-medium text-slate-600 truncate">
+                          Giáo viên &amp; Học sinh lớp học
+                        </div>
+                      </div>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
+          )}
+
+          {/* Direct Admin Shortcut Pill for signed-in Admins */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => handleSelectNav({ page: 'admin' })}
+              className={`h-9 px-2.5 rounded-xl border flex items-center gap-1.5 text-xs xl:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                activePage === 'admin'
+                  ? 'bg-[#FBBF24] border-[#FDE68A] text-[#0F1E3F]'
+                  : 'bg-amber-400/20 hover:bg-amber-400/30 border-amber-300/50 text-[#FDE68A]'
+              }`}
+              title="Mở Khu vực Quản trị Hệ thống"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span className="hidden xl:inline">Quản trị</span>
+            </button>
+          )}
 
           {/* Active Combo Streak (only shown during active streak on xl+) */}
-          {progress.streak >= 2 && (
+          {!isLocked && progress.streak >= 2 && (
             <div
               className="hidden xl:flex items-center gap-1 px-2 h-9 rounded-xl bg-orange-500/20 border border-orange-400/40 text-xs font-extrabold text-orange-200 tabular-nums whitespace-nowrap"
               title={`Chuỗi đúng liên tiếp: ${progress.streak} câu`}
@@ -534,25 +732,27 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate }) => {
           )}
 
           {/* Stars Counter -> Hall of Fame */}
-          <button
-            type="button"
-            onClick={() => handleSelectNav({ page: 'hall-of-fame' })}
-            className="relative h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center gap-1 text-xs xl:text-sm font-extrabold text-white tabular-nums transition-colors cursor-pointer whitespace-nowrap"
-            title={
-              unclaimedBadgesCount > 0
-                ? `Có ${unclaimedBadgesCount} huy hiệu mới sẵn sàng nhận thưởng`
-                : 'Sao vinh quang & Đại sảnh vinh danh'
-            }
-            aria-label="Mở Đại sảnh vinh danh"
-          >
-            <Star className="w-4 h-4 text-[#FBBF24] fill-[#FBBF24]" />
-            <span>{totalStars}</span>
-            {unclaimedBadgesCount > 0 && (
-              <span className="px-1.5 rounded bg-amber-400 text-[#0F1E3F] text-xs font-extrabold leading-tight">
-                +{unclaimedBadgesCount}
-              </span>
-            )}
-          </button>
+          {!isLocked && isFeatureVisible('hall-of-fame') && (
+            <button
+              type="button"
+              onClick={() => handleSelectNav({ page: 'hall-of-fame' })}
+              className="relative h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center gap-1 text-xs xl:text-sm font-extrabold text-white tabular-nums transition-colors cursor-pointer whitespace-nowrap"
+              title={
+                unclaimedBadgesCount > 0
+                  ? `Có ${unclaimedBadgesCount} huy hiệu mới sẵn sàng nhận thưởng`
+                  : 'Sao vinh quang & Đại sảnh vinh danh'
+              }
+              aria-label="Mở Đại sảnh vinh danh"
+            >
+              <Star className="w-4 h-4 text-[#FBBF24] fill-[#FBBF24]" />
+              <span>{totalStars}</span>
+              {unclaimedBadgesCount > 0 && (
+                <span className="px-1.5 rounded bg-amber-400 text-[#0F1E3F] text-xs font-extrabold leading-tight">
+                  +{unclaimedBadgesCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* 1-Click Eye Comfort Toggle (Warm Low-Glare Paper Mode) */}
           <button

@@ -1,0 +1,213 @@
+import type {
+  AppRoute,
+  DifficultyLevel,
+  GradingPolicy,
+  QuestionItem,
+  QuestionOption,
+  QuestionType,
+  ReviewStatus,
+  SourceType,
+} from './curriculum';
+
+export type SiteFeatureId =
+  | 'official-review'
+  | 'extended-practice'
+  | 'skill-training'
+  | 'adventure-map'
+  | 'interactive-lab'
+  | 'vocab-grammar'
+  | 'mistakes'
+  | 'mini-games'
+  | 'boss-battle'
+  | 'hall-of-fame'
+  | 'avatar-pet'
+  | 'reports';
+
+export interface SiteFeatureMeta {
+  id: SiteFeatureId;
+  labelVi: string;
+  descriptionVi: string;
+  group: 'study' | 'play' | 'profile';
+}
+
+export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
+  {
+    id: 'official-review',
+    labelVi: 'Đề Cương HK1 & 5 Đề Thi Thử',
+    descriptionVi: '25 phần Đề cương chính thức và 5 mã đề thi có file nghe gốc',
+    group: 'study',
+  },
+  {
+    id: 'extended-practice',
+    labelVi: 'Luyện Đề Mở Rộng SGK',
+    descriptionVi: 'Ngân hàng câu hỏi mở rộng theo Unit và mức độ Dễ · Vừa · Khó',
+    group: 'study',
+  },
+  {
+    id: 'skill-training',
+    labelVi: 'Luyện theo Dạng bài',
+    descriptionVi: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp, Điền từ...)',
+    group: 'study',
+  },
+  {
+    id: 'adventure-map',
+    labelVi: 'Hành Trình 10 Unit (Bản đồ Đảo)',
+    descriptionVi: 'Bản đồ học trọn gói theo từng Unit 1–10 Global Success',
+    group: 'study',
+  },
+  {
+    id: 'interactive-lab',
+    labelVi: '10 Mô Phỏng Thực Hành Tương Tác',
+    descriptionVi: 'Xưởng đồng hồ, Đoàn tàu câu, Xây trường học, Thời khóa biểu, Nghe nói...',
+    group: 'study',
+  },
+  {
+    id: 'vocab-grammar',
+    labelVi: 'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp',
+    descriptionVi: 'Từ vựng có hình & phát âm, Flashcard, Luyện từ vựng, Ngữ âm & Ngữ pháp',
+    group: 'study',
+  },
+  {
+    id: 'mistakes',
+    labelVi: 'Sổ Tay Câu Sai',
+    descriptionVi: 'Tự động lưu lại các câu làm sai để học sinh ôn tập và sửa lỗi',
+    group: 'study',
+  },
+  {
+    id: 'mini-games',
+    labelVi: 'Kho 8 Trò Chơi Ôn Tập',
+    descriptionVi: 'Thu hoạch, Đua xe, Kho báu, Ô chữ, Rung chuông vàng, Lật thẻ...',
+    group: 'play',
+  },
+  {
+    id: 'boss-battle',
+    labelVi: 'Đấu Trường 6 Boss',
+    descriptionVi: 'Thử thách tổng hợp kiến thức HK1 theo hình thức đấu Boss',
+    group: 'play',
+  },
+  {
+    id: 'hall-of-fame',
+    labelVi: 'Đại Sảnh Vinh Danh & Huy Hiệu',
+    descriptionVi: 'Bảng nhiệm vụ ngày, huy hiệu thành tích và huy chương 10 Unit',
+    group: 'profile',
+  },
+  {
+    id: 'avatar-pet',
+    labelVi: 'Nhân Vật & Thú Cưng',
+    descriptionVi: 'Tùy chỉnh chiến binh 3D, trang bị và thú cưng đồng hành',
+    group: 'profile',
+  },
+  {
+    id: 'reports',
+    labelVi: 'Báo Cáo Học Tập',
+    descriptionVi: 'Thống kê tiến độ, độ thành thạo theo 10 Unit và 25 Part',
+    group: 'profile',
+  },
+];
+
+export const ALL_FEATURE_IDS: SiteFeatureId[] = SITE_FEATURE_CATALOG.map((f) => f.id);
+
+export const ALL_UNIT_IDS: string[] = [
+  'unit-1',
+  'unit-2',
+  'unit-3',
+  'unit-4',
+  'unit-5',
+  'unit-6',
+  'unit-7',
+  'unit-8',
+  'unit-9',
+  'unit-10',
+  'review',
+];
+
+export interface SiteConfigData {
+  hiddenFeatures: SiteFeatureId[];
+  hiddenUnitIds: string[];
+  hiddenQuestionIds: string[];
+  deletedQuestionIds: string[];
+  hiddenMiniGameIds: string[];
+  hiddenBossIds: string[];
+  requireStudentLogin: boolean;
+  defaultMaxDevices: 1 | 2;
+  contentVersion: number;
+  bundleChunkCount: number;
+  announcementEnabled: boolean;
+  announcementText: string;
+}
+
+export const DEFAULT_SITE_CONFIG: SiteConfigData = {
+  hiddenFeatures: [],
+  hiddenUnitIds: [],
+  hiddenQuestionIds: [],
+  deletedQuestionIds: [],
+  hiddenMiniGameIds: [],
+  hiddenBossIds: [],
+  requireStudentLogin: true,
+  defaultMaxDevices: 2,
+  contentVersion: 0,
+  bundleChunkCount: 0,
+  announcementEnabled: false,
+  announcementText: '',
+};
+
+export interface AdminQuestionRecord extends QuestionItem {
+  origin: 'CUSTOM' | 'BUILTIN_OVERRIDE';
+  isHidden: boolean;
+  updatedByUid?: string;
+}
+
+export type StudentStatus = 'ACTIVE' | 'PENDING' | 'SUSPENDED';
+export type StudentRole = 'STUDENT' | 'ADMIN';
+
+export interface StudentDevice {
+  deviceId: string;
+  label: string;
+  firstSeenAtMs: number;
+  lastSeenAtMs: number;
+}
+
+export interface StudentAccount {
+  studentKey: string;
+  email: string;
+  fullName: string;
+  className: string;
+  status: StudentStatus;
+  role: StudentRole;
+  uid: string;
+  maxDevices: 1 | 2;
+  devices: StudentDevice[];
+  useCustomPermissions: boolean;
+  allowedFeatures: SiteFeatureId[];
+  allowedUnitIds: string[];
+  note: string;
+  createdAtMs?: number;
+  updatedAtMs?: number;
+  lastLoginAtMs?: number;
+}
+
+export interface ParsedImportQuestion {
+  tempId: string;
+  selected: boolean;
+  sourceType: SourceType;
+  unitId: string;
+  questionType: QuestionType;
+  difficulty: DifficultyLevel;
+  instruction: string;
+  questionText: string;
+  options?: QuestionOption[];
+  correctOptionIds?: string[];
+  acceptedAnswers?: string[];
+  wordTokens?: string[];
+  letterTiles?: string[];
+  explanationVi: string;
+  grammarPoint: string;
+  vocabularyTags: string[];
+  gradingPolicy: GradingPolicy;
+  reviewStatus: ReviewStatus;
+  warningVi?: string;
+}
+
+export function isRouteControllableFeature(page: AppRoute['page']): page is SiteFeatureId {
+  return (ALL_FEATURE_IDS as string[]).includes(page);
+}

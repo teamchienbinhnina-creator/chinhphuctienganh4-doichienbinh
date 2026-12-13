@@ -1,20 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, Sparkles, Undo2, Volume2, XCircle } from 'lucide-react';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 export const WordBuilderSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
 
-  const pool = useMemo(
-    () =>
-      APPROVED_EXTENDED_QUESTIONS.filter(
-        (q) => q.questionType === 'LetterReorder' && (q.letterTiles?.length || 0) > 0
-      ),
-    []
-  );
+  const pool = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter(
+      (q) =>
+        isUnitVisible(q.unitId) &&
+        q.questionType === 'LetterReorder' &&
+        (q.letterTiles?.length || 0) > 0
+    );
+  }, [overlayVersion, isUnitVisible]);
 
   const [index, setIndex] = useState(0);
   const currentQ = pool[index] || pool[0];

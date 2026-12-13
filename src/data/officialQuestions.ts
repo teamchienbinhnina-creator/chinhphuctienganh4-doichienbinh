@@ -1,5 +1,6 @@
 import officialBankJson from './officialQuestions.json';
 import type { PassageItem, QuestionItem } from '../types/curriculum';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 interface OfficialBankPayload {
   schemaVersion: string;
@@ -29,11 +30,16 @@ export const NEEDS_REVIEW_OFFICIAL_QUESTIONS: QuestionItem[] = OFFICIAL_QUESTION
 );
 
 export function getApprovedQuestionsByPart(partNumber: number): QuestionItem[] {
-  return APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber);
+  return questionOverlayStore.applyOverlayToList(
+    APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber),
+    { appendCustomSource: 'OFFICIAL_OUTLINE', partFilter: partNumber }
+  );
 }
 
 export function getReviewQuestionsByPart(partNumber: number): QuestionItem[] {
-  return NEEDS_REVIEW_OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber);
+  return questionOverlayStore.applyOverlayToList(
+    NEEDS_REVIEW_OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber)
+  );
 }
 
 export function getExamplesByPart(partNumber: number): QuestionItem[] {
@@ -41,13 +47,30 @@ export function getExamplesByPart(partNumber: number): QuestionItem[] {
 }
 
 export function getAllQuestionsByPart(partNumber: number): QuestionItem[] {
-  return OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber);
+  return questionOverlayStore.applyOverlayToList(
+    OFFICIAL_QUESTIONS.filter((q) => q.originalPart === partNumber),
+    { appendCustomSource: 'OFFICIAL_OUTLINE', partFilter: partNumber }
+  );
 }
 
 export function getOfficialQuestionById(id: string): QuestionItem | undefined {
-  return OFFICIAL_QUESTIONS.find((q) => q.id === id);
+  const base = OFFICIAL_QUESTIONS.find((q) => q.id === id);
+  return questionOverlayStore.resolveQuestion(base, id);
 }
 
 export function getApprovedQuestionsByUnit(unitId: string): QuestionItem[] {
-  return APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.unitId === unitId);
+  return questionOverlayStore.applyOverlayToList(
+    APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.unitId === unitId),
+    { appendCustomSource: 'OFFICIAL_OUTLINE', unitFilter: unitId }
+  );
+}
+
+export function getLiveApprovedOfficialQuestions(): QuestionItem[] {
+  return questionOverlayStore.applyOverlayToList(APPROVED_OFFICIAL_QUESTIONS, {
+    appendCustomSource: 'OFFICIAL_OUTLINE',
+  });
+}
+
+export function getLiveReviewOfficialQuestions(): QuestionItem[] {
+  return questionOverlayStore.applyOverlayToList(NEEDS_REVIEW_OFFICIAL_QUESTIONS);
 }

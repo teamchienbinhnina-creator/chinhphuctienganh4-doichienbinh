@@ -10,11 +10,12 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { SPEAKING_STUDIO_CARDS } from '../data/simulationQuestions';
 import { UNITS_DATA } from '../data/units';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 // Minimal local type for browser Web Speech Recognition API (100% on-device / browser native)
@@ -46,16 +47,20 @@ function normalizeWords(text: string): string[] {
 
 export const ListeningSpeakingSim: React.FC = () => {
   const { recordQuestionResult, awardBonusOnce } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [studioTab, setStudioTab] = useState<'listening' | 'speaking'>('listening');
 
   // ==================== TAB 1: LISTENING BOOTH ====================
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const listeningPool = useMemo(() => {
-    const all = APPROVED_EXTENDED_QUESTIONS.filter(
-      (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
+    void overlayVersion;
+    const all = getLiveApprovedExtendedQuestions().filter(
+      (q) =>
+        isUnitVisible(q.unitId) &&
+        (q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation')
     );
     return unitFilter === 'all' ? all : all.filter((q) => q.unitId === unitFilter);
-  }, [unitFilter]);
+  }, [unitFilter, overlayVersion, isUnitVisible]);
 
   const [listenIdx, setListenIdx] = useState(0);
   const currentListenQ = listeningPool[listenIdx] || listeningPool[0];

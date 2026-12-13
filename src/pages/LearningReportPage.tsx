@@ -14,22 +14,22 @@ import {
 import type { AppRoute } from '../types/curriculum';
 import { OFFICIAL_PARTS, SOURCE_ANOMALIES } from '../data/parts';
 import {
-  APPROVED_OFFICIAL_QUESTIONS,
   getAllQuestionsByPart,
   getApprovedQuestionsByPart,
   getExamplesByPart,
+  getLiveApprovedOfficialQuestions,
+  getLiveReviewOfficialQuestions,
   getReviewQuestionsByPart,
-  NEEDS_REVIEW_OFFICIAL_QUESTIONS,
   OFFICIAL_EXAMPLES,
-  OFFICIAL_QUESTIONS,
 } from '../data/officialQuestions';
 import {
-  APPROVED_EXTENDED_QUESTIONS,
   EXTENDED_BANK_STATUS,
   getExtendedQuestionById,
+  getLiveApprovedExtendedQuestions,
 } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface LearningReportPageProps {
@@ -38,6 +38,22 @@ interface LearningReportPageProps {
 
 export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNavigate }) => {
   const { progress, storageEngine } = useGame();
+  const { overlayVersion } = useAdmin();
+
+  const liveApprovedOfficial = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedOfficialQuestions();
+  }, [overlayVersion]);
+
+  const liveReviewOfficial = useMemo(() => {
+    void overlayVersion;
+    return getLiveReviewOfficialQuestions();
+  }, [overlayVersion]);
+
+  const liveApprovedExtended = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions();
+  }, [overlayVersion]);
 
   const officialAttempts = useMemo(
     () => progress.attemptsHistory.filter((a) => a.sourceType === 'OFFICIAL_OUTLINE'),
@@ -73,7 +89,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
 
   const extendedByDifficulty = useMemo(() => {
     return ([1, 2, 3] as const).map((lvl) => {
-      const totalInBank = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.difficulty === lvl).length;
+      const totalInBank = liveApprovedExtended.filter((q) => q.difficulty === lvl).length;
       const mastered = new Set(
         extendedAttempts
           .filter((a) => a.isCorrect && getExtendedQuestionById(a.questionId)?.difficulty === lvl)
@@ -81,7 +97,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       ).size;
       return { lvl, totalInBank, mastered };
     });
-  }, [extendedAttempts]);
+  }, [extendedAttempts, liveApprovedExtended]);
 
   const extendedByUnit = useMemo(() => {
     const correctIds = new Set(
@@ -92,18 +108,18 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       { id: 'review', label: 'Rev' },
     ];
     return groups.map((g) => {
-      const inUnit = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === g.id);
+      const inUnit = liveApprovedExtended.filter((q) => q.unitId === g.id);
       const done = inUnit.filter((q) => correctIds.has(q.id)).length;
       return { ...g, total: inUnit.length, done };
     });
-  }, [extendedAttempts]);
+  }, [extendedAttempts, liveApprovedExtended]);
 
   const extendedListeningCount = useMemo(
     () =>
-      APPROVED_EXTENDED_QUESTIONS.filter(
+      liveApprovedExtended.filter(
         (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
       ).length,
-    []
+    [liveApprovedExtended]
   );
 
   const interactiveLabStats = useMemo(() => {
@@ -152,6 +168,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   );
 
   const partAuditRows = useMemo(() => {
+    void overlayVersion;
     return OFFICIAL_PARTS.map((part) => {
       const all = getAllQuestionsByPart(part.partNumber);
       const approved = getApprovedQuestionsByPart(part.partNumber);
@@ -167,7 +184,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         prog,
       };
     });
-  }, [progress.partProgress]);
+  }, [progress.partProgress, overlayVersion]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -228,7 +245,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {completedPartsCount} / 23
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
-              25/25 Part đã nhập ({APPROVED_OFFICIAL_QUESTIONS.length} câu APPROVED)
+              25/25 Part đã nhập ({liveApprovedOfficial.length} câu APPROVED)
             </div>
           </div>
           <div className="quest-card p-5">
@@ -272,7 +289,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
             <div className="text-xs font-bold text-slate-500">Kho câu hỏi Mở rộng</div>
             <div className="text-2xl font-display font-extrabold text-[#7C3AED] mt-1 tabular-nums">
-              {EXTENDED_BANK_STATUS.totalApproved} / {EXTENDED_BANK_STATUS.targetGoal}
+              {liveApprovedExtended.length} / {Math.max(EXTENDED_BANK_STATUS.targetGoal, liveApprovedExtended.length)}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
               {EXTENDED_BANK_STATUS.totalPassages} bài đọc · {extendedListeningCount} câu Nghe · 10 Unit + Review
@@ -293,7 +310,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {extendedAttempts.length > 0 ? `${extendedAccuracy}%` : '—'}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
-              Đã chinh phục {extendedMasteredCount}/{EXTENDED_BANK_STATUS.totalApproved} câu
+              Đã chinh phục {extendedMasteredCount}/{liveApprovedExtended.length} câu
             </div>
           </div>
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100 space-y-1">
@@ -533,13 +550,15 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
                 <td colSpan={3} className="px-3 py-2.5">
                   TỔNG CỘNG 25 PART (170 mục PDF gốc tính đủ 5 cặp P12 & 16 tranh P22)
                 </td>
-                <td className="px-3 py-2.5 text-center tabular-nums">{OFFICIAL_QUESTIONS.length}</td>
+                <td className="px-3 py-2.5 text-center tabular-nums">
+                  {liveApprovedOfficial.length + liveReviewOfficial.length + OFFICIAL_EXAMPLES.length}
+                </td>
                 <td className="px-3 py-2.5 text-center tabular-nums">{OFFICIAL_EXAMPLES.length}</td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-emerald-700">
-                  {APPROVED_OFFICIAL_QUESTIONS.length}
+                  {liveApprovedOfficial.length}
                 </td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-amber-700">
-                  {NEEDS_REVIEW_OFFICIAL_QUESTIONS.length}
+                  {liveReviewOfficial.length}
                 </td>
                 <td className="px-3 py-2.5 text-right text-[#0284C7]">100% đối chiếu</td>
               </tr>

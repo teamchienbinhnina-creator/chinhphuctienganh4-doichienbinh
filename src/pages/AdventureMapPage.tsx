@@ -24,6 +24,7 @@ import {
 import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
 import { BOSSES_CATALOG, getBossForUnit } from '../games/gamePool';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { UnitSceneArt } from '../components/UnitSceneArt';
 import { soundService } from '../services/soundService';
 
@@ -159,17 +160,23 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [activeModalUnitId, setActiveModalUnitId] = useState<string | null>(
     initialUnitId || null
   );
   const [modalTab, setModalTab] = useState<ModalTabId>('missions');
 
+  const visibleUnits = useMemo(
+    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    [isUnitVisible]
+  );
+
   useEffect(() => {
-    if (initialUnitId) {
+    if (initialUnitId && isUnitVisible(initialUnitId)) {
       setActiveModalUnitId(initialUnitId);
       setModalTab('missions');
     }
-  }, [initialUnitId]);
+  }, [initialUnitId, isUnitVisible]);
 
   const handleOpenUnit = (unitId: string) => {
     setActiveModalUnitId(unitId);
@@ -179,20 +186,20 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   const activeModalUnit = useMemo(
     () =>
       activeModalUnitId
-        ? UNITS_DATA.find((u) => u.id === activeModalUnitId) || null
+        ? visibleUnits.find((u) => u.id === activeModalUnitId) || null
         : null,
-    [activeModalUnitId]
+    [activeModalUnitId, visibleUnits]
   );
 
   const modalUnitIndex = activeModalUnit
-    ? UNITS_DATA.findIndex((u) => u.id === activeModalUnit.id)
+    ? visibleUnits.findIndex((u) => u.id === activeModalUnit.id)
     : -1;
 
   const handleStepModalUnit = (delta: -1 | 1) => {
-    if (modalUnitIndex < 0) return;
-    const nextIdx = (modalUnitIndex + delta + UNITS_DATA.length) % UNITS_DATA.length;
+    if (modalUnitIndex < 0 || visibleUnits.length === 0) return;
+    const nextIdx = (modalUnitIndex + delta + visibleUnits.length) % visibleUnits.length;
     soundService.playClick();
-    setActiveModalUnitId(UNITS_DATA[nextIdx].id);
+    setActiveModalUnitId(visibleUnits[nextIdx].id);
   };
 
   // Keyboard support inside modal: Escape closes, ArrowLeft/ArrowRight switches Unit
@@ -221,6 +228,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   });
 
   const unitStatsByUnitId = useMemo(() => {
+    void overlayVersion;
     const map: Record<
       string,
       { total: number; mastered: number; officialCount: number; extendedCount: number; stars: number }
@@ -244,7 +252,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       };
     });
     return map;
-  }, [progress.attemptsHistory]);
+  }, [progress.attemptsHistory, overlayVersion]);
 
   const totalMasteredUnits = UNITS_DATA.filter(
     (u) => (unitStatsByUnitId[u.id]?.mastered || 0) >= 6
@@ -265,18 +273,21 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     (totalMasteredUnits / Math.max(1, UNITS_DATA.length)) * 100
   );
 
-  const modalQuestions = useMemo(
-    () => (activeModalUnit ? getApprovedQuestionsByUnit(activeModalUnit.id) : []),
-    [activeModalUnit]
-  );
+  const modalQuestions = useMemo(() => {
+    void overlayVersion;
+    return activeModalUnit ? getApprovedQuestionsByUnit(activeModalUnit.id) : [];
+  }, [activeModalUnit, overlayVersion]);
 
-  const modalExtendedQuestions = useMemo(
-    () => (activeModalUnit ? getExtendedQuestionsByUnit(activeModalUnit.id) : []),
-    [activeModalUnit]
-  );
+  const modalExtendedQuestions = useMemo(() => {
+    void overlayVersion;
+    return activeModalUnit ? getExtendedQuestionsByUnit(activeModalUnit.id) : [];
+  }, [activeModalUnit, overlayVersion]);
 
   // Unit 9 official outline lives in Part 22 (16-picture numbering self-review)
-  const part22ReviewQuestions = useMemo(() => getReviewQuestionsByPart(22), []);
+  const part22ReviewQuestions = useMemo(() => {
+    void overlayVersion;
+    return getReviewQuestionsByPart(22);
+  }, [overlayVersion]);
 
   const modalBossId = activeModalUnit ? getBossForUnit(activeModalUnit.id) : 'word-monster';
   const modalBossMeta =
@@ -397,7 +408,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {UNITS_DATA.map((unit) => (
+          {visibleUnits.map((unit) => (
             <UnitCard
               key={unit.id}
               unit={unit}

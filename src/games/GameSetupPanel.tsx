@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Gamepad2, Play, Target } from 'lucid
 import type { DifficultyLevel } from '../types/curriculum';
 import { UNITS_DATA } from '../data/units';
 import { GAME_SKILL_OPTIONS, type GameFilterConfig, type GameSkillFilter } from './gamePool';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface GameSetupPanelProps {
@@ -57,20 +58,26 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
     { value: 3, label: 'Mức 3 · Khó' },
   ];
 
-  const selectedUnitMeta = UNITS_DATA.find((u) => u.id === filter.unitId);
+  const { isUnitVisible } = useAdmin();
+  const visibleUnits = React.useMemo(
+    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    [isUnitVisible]
+  );
+
+  const selectedUnitMeta = visibleUnits.find((u) => u.id === filter.unitId);
   const hasBanner = Boolean(bannerImageSrc);
   const recommendedSet = React.useMemo(() => {
-    if (!recommendedUnits || recommendedUnits.length === 0 || recommendedUnits.length >= UNITS_DATA.length) {
+    if (!recommendedUnits || recommendedUnits.length === 0 || recommendedUnits.length >= visibleUnits.length) {
       return new Set<string>();
     }
     return new Set(recommendedUnits);
-  }, [recommendedUnits]);
+  }, [recommendedUnits, visibleUnits.length]);
   const recommendedSummaryVi = React.useMemo(() => {
     if (recommendedSet.size === 0) return '';
-    return UNITS_DATA.filter((u) => recommendedSet.has(u.id))
+    return visibleUnits.filter((u) => recommendedSet.has(u.id))
       .map((u) => `U${u.number}`)
       .join(', ');
-  }, [recommendedSet]);
+  }, [recommendedSet, visibleUnits]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
@@ -186,7 +193,7 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
                 >
                   Tất cả
                 </button>
-                {UNITS_DATA.map((u) => {
+                {visibleUnits.map((u) => {
                   const isRecommended = recommendedSet.has(u.id);
                   const isSelected = filter.unitId === u.id;
                   return (

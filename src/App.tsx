@@ -9,22 +9,28 @@ import {
   BarChart3,
   BookMarked,
   BookOpenCheck,
+  EyeOff,
   Gamepad2,
   Headphones,
   Home,
   Layers,
   Map,
+  Megaphone,
   NotebookPen,
+  ShieldCheck,
   Sparkles,
   Swords,
 } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
+import { isRouteControllableFeature, type SiteFeatureId } from './types/admin';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
+import { AdminProvider, useAdmin } from './game-engine/AdminContext';
 import { HeaderHUD } from './components/HeaderHUD';
 import { LevelUpModal } from './components/LevelUpModal';
 import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { Footer } from './components/Footer';
+import { StudentAccessGate } from './components/StudentAccessGate';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfficialReviewPage } from './pages/OfficialReviewPage';
 import { ExtendedPracticePage } from './pages/ExtendedPracticePage';
@@ -39,64 +45,165 @@ import { LearningReportPage } from './pages/LearningReportPage';
 import { HallOfFamePage } from './pages/HallOfFamePage';
 import { AvatarPetPage } from './pages/AvatarPetPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AdminPage } from './pages/AdminPage';
 import { PracticeRunner } from './question-engine/PracticeRunner';
 import { soundService } from './services/soundService';
 
 const AppShell: React.FC = () => {
   const { isReady, progress } = useGame();
+  const { isAdmin, authReady, configLoaded, siteConfig, accessGateState, isFeatureVisible } = useAdmin();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved
   ).length;
 
   const navigate = (next: AppRoute) => {
+    if (isRouteControllableFeature(next.page) && !isFeatureVisible(next.page)) {
+      setRoute({ page: 'hub' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (!isReady) {
+  if (!isReady || !authReady || !configLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="quest-card px-8 py-6 text-center space-y-2">
           <div className="text-xl font-display font-extrabold text-[#0284C7]">
             Đang tải Tiếng Anh Lớp 4...
           </div>
-          <p className="text-sm font-semibold text-slate-500">
-            Đang khôi phục tiến độ học tập từ bộ nhớ thiết bị
+          <p className="text-sm font-semibold text-slate-600">
+            Đang kiểm tra quyền truy cập và khôi phục dữ liệu học tập
           </p>
         </div>
       </div>
     );
   }
 
+  const isBlockedByGate =
+    route.page !== 'admin' &&
+    (accessGateState === 'LOGIN_REQUIRED' ||
+      accessGateState === 'NOT_ENROLLED' ||
+      accessGateState === 'PENDING_APPROVAL' ||
+      accessGateState === 'SUSPENDED' ||
+      accessGateState === 'DEVICE_LIMIT_EXCEEDED');
+
+  const isCurrentRouteHidden =
+    !isAdmin &&
+    isRouteControllableFeature(route.page) &&
+    !isFeatureVisible(route.page);
+
+  const rawMobileNavItems: Array<{
+    page: AppRoute['page'];
+    label: string;
+    icon: React.ReactNode;
+    featureId?: SiteFeatureId;
+  }> = [
+    { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
+    {
+      page: 'official-review',
+      featureId: 'official-review',
+      label: 'Đề cương',
+      icon: <BookOpenCheck className="w-4 h-4" />,
+    },
+    {
+      page: 'extended-practice',
+      featureId: 'extended-practice',
+      label: 'Luyện đề',
+      icon: <Sparkles className="w-4 h-4" />,
+    },
+    {
+      page: 'skill-training',
+      featureId: 'skill-training',
+      label: 'Dạng bài',
+      icon: <Layers className="w-4 h-4" />,
+    },
+    {
+      page: 'adventure-map',
+      featureId: 'adventure-map',
+      label: '10 Unit',
+      icon: <Map className="w-4 h-4" />,
+    },
+    {
+      page: 'interactive-lab',
+      featureId: 'interactive-lab',
+      label: 'Thực hành',
+      icon: <Headphones className="w-4 h-4" />,
+    },
+    {
+      page: 'vocab-grammar',
+      featureId: 'vocab-grammar',
+      label: 'Từ vựng',
+      icon: <BookMarked className="w-4 h-4" />,
+    },
+    {
+      page: 'mistakes',
+      featureId: 'mistakes',
+      label: unresolvedMistakesCount > 0 ? `Câu sai (${unresolvedMistakesCount})` : 'Câu sai',
+      icon: <NotebookPen className="w-4 h-4" />,
+    },
+    {
+      page: 'mini-games',
+      featureId: 'mini-games',
+      label: 'Trò chơi',
+      icon: <Gamepad2 className="w-4 h-4" />,
+    },
+    {
+      page: 'boss-battle',
+      featureId: 'boss-battle',
+      label: 'Đấu Boss',
+      icon: <Swords className="w-4 h-4" />,
+    },
+    {
+      page: 'hall-of-fame',
+      featureId: 'hall-of-fame',
+      label: 'Vinh danh',
+      icon: <Award className="w-4 h-4" />,
+    },
+    {
+      page: 'reports',
+      featureId: 'reports',
+      label: 'Báo cáo',
+      icon: <BarChart3 className="w-4 h-4" />,
+    },
+    ...(isAdmin
+      ? [
+          {
+            page: 'admin' as const,
+            label: 'Quản trị',
+            icon: <ShieldCheck className="w-4 h-4" />,
+          },
+        ]
+      : []),
+  ];
+  const mobileNavItems = rawMobileNavItems.filter(
+    (item) => !item.featureId || isFeatureVisible(item.featureId)
+  );
+
   return (
     <div className="min-h-screen flex flex-col">
-      <HeaderHUD route={route} onNavigate={navigate} />
+      <HeaderHUD route={route} onNavigate={navigate} isLocked={isBlockedByGate} />
 
-      {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz so it never steals focus) */}
-      {route.page !== 'practice' && (
+      {/* Teacher Global Announcement Banner */}
+      {!isBlockedByGate &&
+        siteConfig.announcementEnabled &&
+        siteConfig.announcementText.trim().length > 0 &&
+        route.page !== 'practice' && (
+          <div className="bg-amber-50 border-b-2 border-amber-200 px-4 py-2.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 text-sm font-bold text-amber-950">
+              <Megaphone className="w-4 h-4 text-amber-700 shrink-0" />
+              <span className="leading-snug">{siteConfig.announcementText}</span>
+            </div>
+          </div>
+        )}
+
+      {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz & gate) */}
+      {route.page !== 'practice' && !isBlockedByGate && (
         <div className="lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2.5 overflow-x-auto">
           <div className="flex items-center gap-2 min-w-max">
-            {(
-              [
-                { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
-                { page: 'official-review', label: 'Đề cương', icon: <BookOpenCheck className="w-4 h-4" /> },
-                { page: 'extended-practice', label: 'Luyện đề', icon: <Sparkles className="w-4 h-4" /> },
-                { page: 'skill-training', label: 'Dạng bài', icon: <Layers className="w-4 h-4" /> },
-                { page: 'adventure-map', label: '10 Unit', icon: <Map className="w-4 h-4" /> },
-                { page: 'interactive-lab', label: 'Thực hành', icon: <Headphones className="w-4 h-4" /> },
-                { page: 'vocab-grammar', label: 'Từ vựng', icon: <BookMarked className="w-4 h-4" /> },
-                {
-                  page: 'mistakes',
-                  label: unresolvedMistakesCount > 0 ? `Câu sai (${unresolvedMistakesCount})` : 'Câu sai',
-                  icon: <NotebookPen className="w-4 h-4" />,
-                },
-                { page: 'mini-games', label: 'Trò chơi', icon: <Gamepad2 className="w-4 h-4" /> },
-                { page: 'boss-battle', label: 'Đấu Boss', icon: <Swords className="w-4 h-4" /> },
-                { page: 'hall-of-fame', label: 'Vinh danh', icon: <Award className="w-4 h-4" /> },
-                { page: 'reports', label: 'Báo cáo', icon: <BarChart3 className="w-4 h-4" /> },
-              ] as const
-            ).map((item) => {
+            {mobileNavItems.map((item) => {
               const active = route.page === item.page;
               return (
                 <button
@@ -122,82 +229,110 @@ const AppShell: React.FC = () => {
       )}
 
       <main className="flex-1 px-4 sm:px-6 py-7 sm:py-9">
-        {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
-        {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
-        {route.page === 'extended-practice' && (
-          <ExtendedPracticePage
-            initialUnitId={route.unitId}
-            initialDifficulty={route.difficulty}
-            onNavigate={navigate}
-          />
-        )}
-        {route.page === 'interactive-lab' && (
-          <InteractiveLabPage initialSimId={route.simId} onNavigate={navigate} />
-        )}
-        {route.page === 'mini-games' && (
-          <MiniGamesPage
-            initialGameId={route.gameId}
-            initialUnitId={route.unitId}
-            onNavigate={navigate}
-          />
-        )}
-        {route.page === 'boss-battle' && (
-          <BossBattlePage
-            initialBossId={route.bossId}
-            initialUnitId={route.unitId}
-            onNavigate={navigate}
-          />
-        )}
-        {route.page === 'adventure-map' && (
-          <AdventureMapPage initialUnitId={route.selectedUnitId} onNavigate={navigate} />
-        )}
-        {route.page === 'skill-training' && <SkillTrainingPage onNavigate={navigate} />}
-        {route.page === 'vocab-grammar' && (
-          <VocabGrammarPage initialUnitId={route.unitId} onNavigate={navigate} />
-        )}
-        {route.page === 'mistakes' && <MistakeNotebookPage onNavigate={navigate} />}
-        {route.page === 'reports' && <LearningReportPage onNavigate={navigate} />}
-        {route.page === 'hall-of-fame' && <HallOfFamePage onNavigate={navigate} />}
-        {route.page === 'avatar-pet' && <AvatarPetPage onNavigate={navigate} />}
-        {route.page === 'settings' && <SettingsPage onNavigate={navigate} />}
-        {route.page === 'practice' && (
-          <PracticeRunner
-            key={`${route.sessionKey}-${route.forceRestart ? 'fresh' : 'resume'}`}
-            sessionKey={route.sessionKey}
-            title={route.title}
-            subtitle={route.subtitle}
-            sourceMode={route.sourceMode}
-            partNumber={route.partNumber}
-            questionIds={route.questionIds}
-            forceRestart={route.forceRestart}
-            shuffleQuestions={route.shuffleQuestions}
-            onExit={() => navigate({ page: route.returnTo })}
-            onStartMistakesOnly={(wrongIds) =>
-              navigate({
-                page: 'practice',
-                sessionKey: `${route.sessionKey}-mistakes-${Date.now()}`,
-                title: `Ôn câu sai: ${route.title}`,
-                subtitle: 'Luyện lại các câu vừa làm sai (+5 XP khi sửa đúng)',
-                sourceMode: 'MISTAKES',
-                partNumber: route.partNumber,
-                questionIds: wrongIds,
-                forceRestart: true,
-                returnTo: route.returnTo,
-              })
-            }
-            onStartSimilarExtended={(similarIds, label) =>
-              navigate({
-                page: 'practice',
-                sessionKey: `similar-ext-${Date.now()}`,
-                title: `Luyện câu tương tự: ${label}`,
-                subtitle: 'Ngân hàng SGK Mở rộng · Củng cố cùng chủ điểm',
-                sourceMode: 'EXTENDED',
-                questionIds: similarIds,
-                forceRestart: true,
-                returnTo: route.returnTo,
-              })
-            }
-          />
+        {isBlockedByGate ? (
+          <StudentAccessGate />
+        ) : isCurrentRouteHidden ? (
+          <div className="max-w-lg mx-auto py-12">
+            <div className="quest-card p-8 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+                <EyeOff className="w-7 h-7" />
+              </div>
+              <h2 className="text-xl font-display font-extrabold text-slate-900">
+                Khu vực này hiện đang được giáo viên tạm ẩn
+              </h2>
+              <p className="text-sm font-medium text-slate-600">
+                Em hãy quay lại Trang chủ để học các phần thầy/cô đang mở nhé.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate({ page: 'hub' })}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer"
+              >
+                Quay lại Trang chủ
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
+            {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
+            {route.page === 'extended-practice' && (
+              <ExtendedPracticePage
+                initialUnitId={route.unitId}
+                initialDifficulty={route.difficulty}
+                onNavigate={navigate}
+              />
+            )}
+            {route.page === 'interactive-lab' && (
+              <InteractiveLabPage initialSimId={route.simId} onNavigate={navigate} />
+            )}
+            {route.page === 'mini-games' && (
+              <MiniGamesPage
+                initialGameId={route.gameId}
+                initialUnitId={route.unitId}
+                onNavigate={navigate}
+              />
+            )}
+            {route.page === 'boss-battle' && (
+              <BossBattlePage
+                initialBossId={route.bossId}
+                initialUnitId={route.unitId}
+                onNavigate={navigate}
+              />
+            )}
+            {route.page === 'adventure-map' && (
+              <AdventureMapPage initialUnitId={route.selectedUnitId} onNavigate={navigate} />
+            )}
+            {route.page === 'skill-training' && <SkillTrainingPage onNavigate={navigate} />}
+            {route.page === 'vocab-grammar' && (
+              <VocabGrammarPage initialUnitId={route.unitId} onNavigate={navigate} />
+            )}
+            {route.page === 'mistakes' && <MistakeNotebookPage onNavigate={navigate} />}
+            {route.page === 'reports' && <LearningReportPage onNavigate={navigate} />}
+            {route.page === 'hall-of-fame' && <HallOfFamePage onNavigate={navigate} />}
+            {route.page === 'avatar-pet' && <AvatarPetPage onNavigate={navigate} />}
+            {route.page === 'settings' && <SettingsPage onNavigate={navigate} />}
+            {route.page === 'admin' && <AdminPage onNavigate={navigate} />}
+            {route.page === 'practice' && (
+              <PracticeRunner
+                key={`${route.sessionKey}-${route.forceRestart ? 'fresh' : 'resume'}`}
+                sessionKey={route.sessionKey}
+                title={route.title}
+                subtitle={route.subtitle}
+                sourceMode={route.sourceMode}
+                partNumber={route.partNumber}
+                questionIds={route.questionIds}
+                forceRestart={route.forceRestart}
+                shuffleQuestions={route.shuffleQuestions}
+                onExit={() => navigate({ page: route.returnTo })}
+                onStartMistakesOnly={(wrongIds) =>
+                  navigate({
+                    page: 'practice',
+                    sessionKey: `${route.sessionKey}-mistakes-${Date.now()}`,
+                    title: `Ôn câu sai: ${route.title}`,
+                    subtitle: 'Luyện lại các câu vừa làm sai (+5 XP khi sửa đúng)',
+                    sourceMode: 'MISTAKES',
+                    partNumber: route.partNumber,
+                    questionIds: wrongIds,
+                    forceRestart: true,
+                    returnTo: route.returnTo,
+                  })
+                }
+                onStartSimilarExtended={(similarIds, label) =>
+                  navigate({
+                    page: 'practice',
+                    sessionKey: `similar-ext-${Date.now()}`,
+                    title: `Luyện câu tương tự: ${label}`,
+                    subtitle: 'Ngân hàng SGK Mở rộng · Củng cố cùng chủ điểm',
+                    sourceMode: 'EXTENDED',
+                    questionIds: similarIds,
+                    forceRestart: true,
+                    returnTo: route.returnTo,
+                  })
+                }
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -211,9 +346,11 @@ const AppShell: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <GameProvider>
-        <AppShell />
-      </GameProvider>
+      <AdminProvider>
+        <GameProvider>
+          <AppShell />
+        </GameProvider>
+      </AdminProvider>
     </ErrorBoundary>
   );
 }

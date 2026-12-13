@@ -1,5 +1,6 @@
 import type { DifficultyLevel, PassageItem, QuestionItem } from '../types/curriculum';
 import extendedJson from './extendedQuestions.json';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 // Strictly separated Extended Practice Question Bank loaded from extendedQuestions.json.
 // Never mixed with officialQuestions.json.
@@ -23,16 +24,26 @@ export const EXTENDED_BANK_STATUS = {
   noteVi: extendedJson.noteVi,
 };
 
+export function getLiveApprovedExtendedQuestions(): QuestionItem[] {
+  return questionOverlayStore.applyOverlayToList(APPROVED_EXTENDED_QUESTIONS, {
+    appendCustomSource: 'EXTENDED_PRACTICE',
+  });
+}
+
 export function getExtendedQuestionById(id: string): QuestionItem | undefined {
-  return EXTENDED_QUESTIONS.find((q) => q.id === id);
+  const base = EXTENDED_QUESTIONS.find((q) => q.id === id);
+  return questionOverlayStore.resolveQuestion(base, id);
 }
 
 export function getExtendedQuestionsByUnit(unitId: string): QuestionItem[] {
-  return APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === unitId);
+  return questionOverlayStore.applyOverlayToList(
+    APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === unitId),
+    { appendCustomSource: 'EXTENDED_PRACTICE', unitFilter: unitId }
+  );
 }
 
 export function getExtendedQuestionsByDifficulty(level: DifficultyLevel): QuestionItem[] {
-  return APPROVED_EXTENDED_QUESTIONS.filter((q) => q.difficulty === level);
+  return getLiveApprovedExtendedQuestions().filter((q) => q.difficulty === level);
 }
 
 /**
@@ -50,13 +61,15 @@ export function getSimilarExtendedQuestions(
   const targetTypes = new Set(referenceQuestions.map((q) => q.questionType));
   const targetSkills = new Set(referenceQuestions.map((q) => q.skillId));
 
-  const scored = APPROVED_EXTENDED_QUESTIONS.filter((q) => !excluded.has(q.id)).map((q) => {
-    let score = 0;
-    if (targetUnits.has(q.unitId)) score += 3;
-    if (targetTypes.has(q.questionType)) score += 2;
-    if (targetSkills.has(q.skillId)) score += 1;
-    return { question: q, score };
-  });
+  const scored = getLiveApprovedExtendedQuestions()
+    .filter((q) => !excluded.has(q.id))
+    .map((q) => {
+      let score = 0;
+      if (targetUnits.has(q.unitId)) score += 3;
+      if (targetTypes.has(q.questionType)) score += 2;
+      if (targetSkills.has(q.skillId)) score += 1;
+      return { question: q, score };
+    });
 
   return scored
     .filter((entry) => entry.score > 0)

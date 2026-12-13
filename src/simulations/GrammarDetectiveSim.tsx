@@ -1,20 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Search, Trash2, Volume2, XCircle } from 'lucide-react';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 export const GrammarDetectiveSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
 
-  const cases = useMemo(
-    () =>
-      APPROVED_EXTENDED_QUESTIONS.filter(
-        (q) => q.questionType === 'ErrorCorrection' && Boolean(q.errorCorrection)
-      ),
-    []
-  );
+  const cases = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter(
+      (q) =>
+        isUnitVisible(q.unitId) &&
+        q.questionType === 'ErrorCorrection' &&
+        Boolean(q.errorCorrection)
+    );
+  }, [overlayVersion, isUnitVisible]);
 
   const [index, setIndex] = useState(0);
   const currentQ = cases[index] || cases[0];

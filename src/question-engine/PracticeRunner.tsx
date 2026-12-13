@@ -23,6 +23,7 @@ import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
 import { QuestionRenderer } from './QuestionRenderer';
 import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 import { ClockSVG } from './ClockSVG';
 import { PetBadge } from '../components/AvatarPetArt';
 
@@ -64,14 +65,19 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const [session, setSession] = useState<ActivePracticeSession>(() => {
     const saved = !forceRestart ? progress.activeSessions[sessionKey] : undefined;
     if (saved && saved.questionOrder.length > 0) {
-      // Ensure saved IDs still exist in current bank
-      const validSavedOrder = saved.questionOrder.filter((id) => Boolean(getAnyQuestionById(id)));
+      // Ensure saved IDs still exist in current bank and are not hidden by teacher
+      const validSavedOrder = saved.questionOrder.filter(
+        (id) => !questionOverlayStore.isHidden(id) && Boolean(getAnyQuestionById(id))
+      );
       if (validSavedOrder.length === saved.questionOrder.length) {
         return saved;
       }
     }
 
-    const orderedIds = shuffleQuestions ? shuffleArray(questionIds) : [...questionIds];
+    const activeIds = questionIds.filter(
+      (id) => !questionOverlayStore.isHidden(id) && Boolean(getAnyQuestionById(id))
+    );
+    const orderedIds = shuffleQuestions ? shuffleArray(activeIds) : [...activeIds];
     const optionOrders: Record<string, string[]> = {};
     orderedIds.forEach((qid) => {
       const q = getAnyQuestionById(qid);
@@ -259,7 +265,10 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
   const handleRestartFresh = (withShuffle: boolean) => {
     soundService.playClick();
-    const orderedIds = withShuffle ? shuffleArray(questionIds) : [...questionIds];
+    const activeIds = questionIds.filter(
+      (id) => !questionOverlayStore.isHidden(id) && Boolean(getAnyQuestionById(id))
+    );
+    const orderedIds = withShuffle ? shuffleArray(activeIds) : [...activeIds];
     const optionOrders: Record<string, string[]> = {};
     orderedIds.forEach((qid) => {
       const q = getAnyQuestionById(qid);

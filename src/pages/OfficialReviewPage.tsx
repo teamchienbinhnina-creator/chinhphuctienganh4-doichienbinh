@@ -18,10 +18,11 @@ import {
 import type { AppRoute, PartMeta, QuestionType } from '../types/curriculum';
 import { OFFICIAL_PARTS } from '../data/parts';
 import {
-  APPROVED_OFFICIAL_QUESTIONS,
   getApprovedQuestionsByPart,
+  getLiveApprovedOfficialQuestions,
   getReviewQuestionsByPart,
 } from '../data/officialQuestions';
+import { getAnyQuestionById } from '../data/questionLookup';
 import {
   getMockExamQuestions,
   MOCK_EXAMS,
@@ -32,6 +33,7 @@ import {
   getTotalOfficialStars,
 } from '../data/gamificationCatalog';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface OfficialReviewPageProps {
@@ -77,16 +79,22 @@ function formatUnitLabels(unitIds: string[]): string {
 
 export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
+  const { overlayVersion } = useAdmin();
   const [sectionTab, setSectionTab] = useState<'outline-25' | 'mock-exams'>('outline-25');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
   const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
 
-  const scoredParts = useMemo(
-    () => OFFICIAL_PARTS.filter((p) => getApprovedQuestionsByPart(p.partNumber).length > 0),
-    []
-  );
+  const scoredParts = useMemo(() => {
+    void overlayVersion;
+    return OFFICIAL_PARTS.filter((p) => getApprovedQuestionsByPart(p.partNumber).length > 0);
+  }, [overlayVersion]);
+
+  const liveOfficialCount = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedOfficialQuestions().length;
+  }, [overlayVersion]);
 
   const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
   const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
@@ -101,24 +109,35 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     [progress.partProgress]
   );
 
-  const officialMistakeIds = useMemo(
-    () =>
-      Object.values(progress.mistakes)
-        .filter((m) => !m.resolved && m.partNumber >= 1 && m.partNumber <= 25)
-        .map((m) => m.questionId),
-    [progress.mistakes]
-  );
+  const officialMistakeIds = useMemo(() => {
+    void overlayVersion;
+    return Object.values(progress.mistakes)
+      .filter(
+        (m) =>
+          !m.resolved &&
+          m.partNumber >= 1 &&
+          m.partNumber <= 25 &&
+          Boolean(getAnyQuestionById(m.questionId))
+      )
+      .map((m) => m.questionId);
+  }, [progress.mistakes, overlayVersion]);
 
-  const mockExamMistakeIds = useMemo(
-    () =>
-      Object.values(progress.mistakes)
-        .filter((m) => !m.resolved && m.partNumber >= 101 && m.partNumber <= 105)
-        .map((m) => m.questionId),
-    [progress.mistakes]
-  );
+  const mockExamMistakeIds = useMemo(() => {
+    void overlayVersion;
+    return Object.values(progress.mistakes)
+      .filter(
+        (m) =>
+          !m.resolved &&
+          m.partNumber >= 101 &&
+          m.partNumber <= 105 &&
+          Boolean(getAnyQuestionById(m.questionId))
+      )
+      .map((m) => m.questionId);
+  }, [progress.mistakes, overlayVersion]);
 
   // Build normalized status entries for all 25 parts
   const partEntries = useMemo(() => {
+    void overlayVersion;
     return OFFICIAL_PARTS.map((part) => {
       const approvedQuestions = getApprovedQuestionsByPart(part.partNumber);
       const reviewQuestions = getReviewQuestionsByPart(part.partNumber);
@@ -166,7 +185,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
         progressPct,
       };
     });
-  }, [progress.partProgress, progress.activeSessions]);
+  }, [progress.partProgress, progress.activeSessions, overlayVersion]);
 
   // Default selected part: active session > next uncompleted part > Part 1
   const defaultSelectedPartNumber = useMemo(() => {
@@ -356,7 +375,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             </h1>
             <p className="text-sm font-semibold text-slate-600">
               {sectionTab === 'outline-25'
-                ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${APPROVED_OFFICIAL_QUESTIONS.length} câu chấm điểm tự động).`
+                ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${liveOfficialCount} câu chấm điểm tự động).`
                 : 'Bộ 5 đề thi thử chuẩn theo Đề cương HK1 (25 câu · 40 phút · thang 10 điểm) kèm file nghe gốc .wav.'}
             </p>
           </div>

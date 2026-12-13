@@ -18,6 +18,7 @@ import { ArcadeMiniGameEngine } from '../games/ArcadeMiniGameEngine';
 import { WordPuzzleGame } from '../games/WordPuzzleGame';
 import { MemoryCardsGame } from '../games/MemoryCardsGame';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface MiniGamesPageProps {
@@ -34,8 +35,15 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
-  const [selectedGameId, setSelectedGameId] = useState<MiniGameId | null>(initialGameId || null);
-  const [mode, setMode] = useState<StageMode>(initialGameId ? 'setup' : 'gallery');
+  const { overlayVersion, isMiniGameVisible, isAdmin, siteConfig } = useAdmin();
+  const visibleGames = useMemo(
+    () => MINI_GAMES_CATALOG.filter((g) => isMiniGameVisible(g.id)),
+    [isMiniGameVisible]
+  );
+
+  const initialAllowed = initialGameId && isMiniGameVisible(initialGameId) ? initialGameId : null;
+  const [selectedGameId, setSelectedGameId] = useState<MiniGameId | null>(initialAllowed);
+  const [mode, setMode] = useState<StageMode>(initialAllowed ? 'setup' : 'gallery');
   const [filter, setFilter] = useState<GameFilterConfig>({
     unitId: initialUnitId || 'all',
     skill: 'all',
@@ -47,8 +55,8 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   const [memoryPairs, setMemoryPairs] = useState<MemoryCardPair[]>([]);
 
   const selectedMeta = useMemo(
-    () => MINI_GAMES_CATALOG.find((g) => g.id === selectedGameId) || null,
-    [selectedGameId]
+    () => visibleGames.find((g) => g.id === selectedGameId) || null,
+    [selectedGameId, visibleGames]
   );
 
   const wonGameIds = useMemo(() => {
@@ -60,9 +68,10 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   }, [progress.awardedEventIds]);
 
   const availablePoolCount = useMemo(() => {
+    void overlayVersion;
     if (!selectedMeta) return 0;
     return countMatchingPool(filter, selectedMeta.id);
-  }, [filter, selectedMeta]);
+  }, [filter, selectedMeta, overlayVersion]);
 
   const launchGameSession = (gameId: MiniGameId, cfg: GameFilterConfig) => {
     const meta = MINI_GAMES_CATALOG.find((g) => g.id === gameId);
@@ -197,7 +206,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <div className="px-3.5 py-2 rounded-2xl bg-white border-2 border-amber-200 text-xs sm:text-sm font-extrabold text-amber-800 flex items-center gap-1.5 tabular-nums">
             <Trophy className="w-4 h-4 text-amber-500" />
-            Đã chinh phục: {wonGameIds.size}/{MINI_GAMES_CATALOG.length}
+            Đã chinh phục: {visibleGames.filter((g) => wonGameIds.has(g.id)).length}/{visibleGames.length}
           </div>
           <button
             type="button"
@@ -214,75 +223,97 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
       </div>
 
       {/* Balanced 4x2 Compact 3D Showcase Grid (Fits ~1 Desktop Screen) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {MINI_GAMES_CATALOG.map((game) => {
-          const isWon = wonGameIds.has(game.id);
-          return (
-            <button
-              key={game.id}
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                setSelectedGameId(game.id);
-                setMode('setup');
-              }}
-              className="group rounded-2xl overflow-hidden bg-white border-2 shadow-[0_6px_18px_rgba(15,23,42,0.07)] hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(14,116,144,0.18)] transition-all duration-200 text-left flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
-              style={{ borderColor: isWon ? '#34D399' : '#CBD5E1' }}
-            >
-              {/* Compact 16:10 3D Game Cover */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-900">
-                <MiniGameIconArt
-                  gameId={game.id}
-                  fill
-                  className="transition-transform duration-300 group-hover:scale-105"
-                />
+      {visibleGames.length === 0 ? (
+        <div className="quest-card p-8 text-center space-y-2">
+          <p className="text-lg font-display font-extrabold text-slate-900">
+            Kho trò chơi đang tạm đóng theo lịch học của Giáo viên
+          </p>
+          <p className="text-sm font-semibold text-slate-600">
+            Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {visibleGames.map((game) => {
+            const isWon = wonGameIds.has(game.id);
+            const hiddenForStudents = isAdmin && siteConfig.hiddenMiniGameIds.includes(game.id);
+            return (
+              <button
+                key={game.id}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setSelectedGameId(game.id);
+                  setMode('setup');
+                }}
+                className={`group rounded-2xl overflow-hidden bg-white border-2 shadow-[0_6px_18px_rgba(15,23,42,0.07)] hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(14,116,144,0.18)] transition-all duration-200 text-left flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
+                  hiddenForStudents ? 'opacity-75' : ''
+                }`}
+                style={{ borderColor: hiddenForStudents ? '#FDA4AF' : isWon ? '#34D399' : '#CBD5E1' }}
+              >
+                {/* Compact 16:10 3D Game Cover */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-900">
+                  <MiniGameIconArt
+                    gameId={game.id}
+                    fill
+                    className="transition-transform duration-300 group-hover:scale-105"
+                  />
 
-                {/* Status / XP Corner Tag */}
-                <div className="absolute top-2 right-2">
-                  {isWon ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Đã thắng
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950/80 text-amber-200 text-xs font-extrabold shadow-sm tabular-nums">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      +45 XP
-                    </span>
+                  {hiddenForStudents && (
+                    <div className="absolute top-2 left-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-rose-700 text-white text-xs font-extrabold shadow-sm">
+                        Đang ẩn HS
+                      </span>
+                    </div>
                   )}
-                </div>
-              </div>
 
-              {/* Compact Vietnamese Card Body */}
-              <div className="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-white">
-                <div className="space-y-1">
-                  <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
-                    {game.titleVi}
-                  </h2>
-                  <p className="text-xs font-semibold text-slate-600 leading-snug line-clamp-2">
-                    {game.taglineVi}
-                  </p>
+                  {/* Status / XP Corner Tag */}
+                  <div className="absolute top-2 right-2">
+                    {isWon ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Đã thắng
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-950/80 text-amber-200 text-xs font-extrabold shadow-sm tabular-nums">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        +45 XP
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-extrabold">
-                  <span className="text-slate-500 text-xs tabular-nums">
-                    {game.engineType === 'memory-cards'
-                      ? '6–10 cặp thẻ'
-                      : `${game.defaultRounds} thử thách`}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform whitespace-nowrap"
-                    style={{ color: game.accentColor }}
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    Chọn &amp; Chơi
-                  </span>
+                {/* Compact Vietnamese Card Body */}
+                <div className="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-white">
+                  <div className="space-y-1">
+                    <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                      {game.titleVi}
+                    </h2>
+                    <p className="text-xs font-semibold text-slate-600 leading-snug line-clamp-2">
+                      {game.taglineVi}
+                    </p>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-extrabold">
+                    <span className="text-slate-500 text-xs tabular-nums">
+                      {game.engineType === 'memory-cards'
+                        ? '6–10 cặp thẻ'
+                        : `${game.defaultRounds} thử thách`}
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform whitespace-nowrap"
+                      style={{ color: game.accentColor }}
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      Chọn &amp; Chơi
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

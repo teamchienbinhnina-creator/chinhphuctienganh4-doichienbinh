@@ -5,11 +5,12 @@ import type {
   QuestionItem,
   VocabItem,
 } from '../types/curriculum';
-import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { MOCK_EXAM_QUESTIONS } from '../data/mockExams';
 import { OUTLINE_SUPPLEMENT_QUESTIONS } from '../data/outlineSupplementQuestions';
 import { UNITS_DATA } from '../data/units';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 export type GameSkillFilter =
   | 'all'
@@ -470,12 +471,20 @@ const GAME_READY_MOCK_EXAM_QUESTIONS: QuestionItem[] = MOCK_EXAM_QUESTIONS.map((
 });
 
 export function getAllSharedApprovedQuestions(): QuestionItem[] {
-  return [
-    ...APPROVED_OFFICIAL_QUESTIONS,
-    ...GAME_READY_MOCK_EXAM_QUESTIONS,
-    ...APPROVED_EXTENDED_QUESTIONS,
-    ...OUTLINE_SUPPLEMENT_QUESTIONS,
+  const mockLive = questionOverlayStore.applyOverlayToList(GAME_READY_MOCK_EXAM_QUESTIONS);
+  const supplementLive = questionOverlayStore.applyOverlayToList(OUTLINE_SUPPLEMENT_QUESTIONS);
+  const merged = [
+    ...getLiveApprovedOfficialQuestions(),
+    ...mockLive,
+    ...getLiveApprovedExtendedQuestions(),
+    ...supplementLive,
   ];
+  const seen = new Set<string>();
+  return merged.filter((q) => {
+    if (seen.has(q.id)) return false;
+    seen.add(q.id);
+    return !questionOverlayStore.isHidden(q.id) && !questionOverlayStore.isDeleted(q.id);
+  });
 }
 
 function randomInt(maxExclusive: number): number {

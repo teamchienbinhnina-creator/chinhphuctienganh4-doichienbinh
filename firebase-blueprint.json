@@ -1,0 +1,428 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator registry entry for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "createdByUid"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global feature visibility toggles, hidden units, hidden built-in question IDs, and student access control mode.",
+      "type": "object",
+      "properties": {
+        "hiddenFeatures": {
+          "type": "array",
+          "description": "List of disabled page/module feature IDs (max 30)."
+        },
+        "hiddenUnitIds": {
+          "type": "array",
+          "description": "List of hidden unit IDs (max 20)."
+        },
+        "hiddenQuestionIds": {
+          "type": "array",
+          "description": "List of hidden question IDs (max 1000)."
+        },
+        "deletedQuestionIds": {
+          "type": "array",
+          "description": "List of deleted built-in question IDs excluded from active banks (max 1000)."
+        },
+        "hiddenMiniGameIds": {
+          "type": "array",
+          "description": "List of hidden mini-game IDs (max 20)."
+        },
+        "hiddenBossIds": {
+          "type": "array",
+          "description": "List of hidden boss arena IDs (max 20)."
+        },
+        "requireStudentLogin": {
+          "type": "boolean",
+          "description": "When true, students must sign in with an approved Google account to study."
+        },
+        "defaultMaxDevices": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "Default maximum registered devices allowed per student (1 or 2)."
+        },
+        "contentVersion": {
+          "type": "integer",
+          "description": "Monotonic cache-busting version incremented when published question bundles change."
+        },
+        "bundleChunkCount": {
+          "type": "integer",
+          "description": "Number of publishedBundles/chunk_{i} documents holding visible admin questions."
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "hiddenFeatures",
+        "hiddenUnitIds",
+        "hiddenQuestionIds",
+        "requireStudentLogin",
+        "announcementEnabled",
+        "announcementText",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "AdminQuestion": {
+      "title": "AdminQuestion",
+      "description": "Custom or edited question stored in Firestore, overlaying or extending the static curriculum bank.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["CUSTOM", "BUILTIN_OVERRIDE"]
+        },
+        "isHidden": {
+          "type": "boolean"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["OFFICIAL_OUTLINE", "EXTENDED_PRACTICE"]
+        },
+        "sourceDocument": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourcePage": {
+          "type": "integer"
+        },
+        "originalPart": {
+          "type": "integer"
+        },
+        "originalQuestionNumber": {
+          "type": "integer"
+        },
+        "rawSource": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "skillId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "questionType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "difficulty": {
+          "type": "integer",
+          "enum": [1, 2, 3]
+        },
+        "instruction": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "questionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "explanationVi": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "grammarPoint": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "vocabularyTags": {
+          "type": "array",
+          "description": "Vocabulary tags (max 20)."
+        },
+        "gradingPolicy": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["DRAFT", "NEEDS_REVIEW", "APPROVED", "ARCHIVED"]
+        },
+        "isExample": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "options": {
+          "type": "array"
+        },
+        "correctOptionIds": {
+          "type": "array"
+        },
+        "acceptedAnswers": {
+          "type": "array"
+        },
+        "wordTokens": {
+          "type": "array"
+        },
+        "letterTiles": {
+          "type": "array"
+        },
+        "wordBank": {
+          "type": "array"
+        },
+        "sentenceSegments": {
+          "type": "array"
+        },
+        "missingLetterTemplate": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "passageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "audioScript": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "wordFormBase": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "id",
+        "origin",
+        "isHidden",
+        "sourceType",
+        "sourceDocument",
+        "sourcePage",
+        "originalPart",
+        "originalQuestionNumber",
+        "rawSource",
+        "unitId",
+        "skillId",
+        "questionType",
+        "difficulty",
+        "instruction",
+        "questionText",
+        "explanationVi",
+        "grammarPoint",
+        "vocabularyTags",
+        "gradingPolicy",
+        "reviewStatus",
+        "isExample",
+        "version",
+        "createdAt",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "StudentAccount": {
+      "title": "StudentAccount",
+      "description": "Enrolled or pending student record with per-student status and module permissions (PII isolated).",
+      "type": "object",
+      "properties": {
+        "studentKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "className": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PENDING", "SUSPENDED"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["STUDENT", "ADMIN"]
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "maxDevices": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "Maximum allowed devices for this student (1 or 2)."
+        },
+        "devices": {
+          "type": "array",
+          "description": "Bound student devices (max 2 objects with deviceId, label, firstSeenAtMs, lastSeenAtMs)."
+        },
+        "useCustomPermissions": {
+          "type": "boolean"
+        },
+        "allowedFeatures": {
+          "type": "array",
+          "description": "Allowed feature IDs when useCustomPermissions is true (max 30)."
+        },
+        "allowedUnitIds": {
+          "type": "array",
+          "description": "Allowed unit IDs when useCustomPermissions is true (max 20)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentKey",
+        "email",
+        "fullName",
+        "className",
+        "status",
+        "role",
+        "uid",
+        "useCustomPermissions",
+        "allowedFeatures",
+        "allowedUnitIds",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedQuestionBundle": {
+      "title": "PublishedQuestionBundle",
+      "description": "Compact chunk of visible admin-managed questions for Free-Tier version-cached student reads.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "contentVersion": {
+          "type": "integer"
+        },
+        "questions": {
+          "type": "array",
+          "description": "Up to 150 compact visible AdminQuestion objects."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["chunkIndex", "contentVersion", "questions", "updatedAt", "updatedByUid"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator UIDs used for server-side RBAC lookup."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Singleton global configuration document at /siteConfig/global."
+    },
+    "/adminQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/AdminQuestion" },
+      "description": "Admin-managed custom questions and non-destructive overrides for built-in questions."
+    },
+    "/publishedBundles/{bundleId}": {
+      "schema": { "$ref": "#/entities/PublishedQuestionBundle" },
+      "description": "Published versioned chunks of visible admin questions for low-read student caching."
+    },
+    "/students/{studentKey}": {
+      "schema": { "$ref": "#/entities/StudentAccount" },
+      "description": "Student roster, enrollment requests, device bindings, and per-student access permissions."
+    }
+  }
+}

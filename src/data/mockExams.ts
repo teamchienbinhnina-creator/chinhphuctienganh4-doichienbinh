@@ -1,4 +1,5 @@
 import type { PassageItem, QuestionItem } from '../types/curriculum';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 export interface MockExamMeta {
   code: number; // 101..105
@@ -1487,11 +1488,14 @@ export const MOCK_EXAM_QUESTIONS: QuestionItem[] = [
 const MOCK_BY_ID = new Map(MOCK_EXAM_QUESTIONS.map((q) => [q.id, q]));
 
 export function getMockExamQuestionById(id: string): QuestionItem | undefined {
-  return MOCK_BY_ID.get(id);
+  return questionOverlayStore.resolveQuestion(MOCK_BY_ID.get(id), id);
 }
 
 export function getMockExamQuestions(code: number): QuestionItem[] {
-  return MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart === code);
+  return questionOverlayStore.applyOverlayToList(
+    MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart === code),
+    { appendCustomSource: 'OFFICIAL_OUTLINE', partFilter: code }
+  );
 }
 
 export function getMockExamMeta(code: number): MockExamMeta | undefined {

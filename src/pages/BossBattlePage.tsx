@@ -26,6 +26,7 @@ import { QuestionRenderer } from '../question-engine/QuestionRenderer';
 import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-engine/grading';
 import { getAnyPassageById } from '../data/questionLookup';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 import { AvatarBadge, PetBadge } from '../components/AvatarPetArt';
 
@@ -73,8 +74,15 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   onNavigate,
 }) => {
   const { progress, recordQuestionResult, awardBonusOnce } = useGame();
-  const [selectedBossId, setSelectedBossId] = useState<BossId | null>(initialBossId || null);
-  const [stage, setStage] = useState<BattleStage>(initialBossId ? 'setup' : 'select');
+  const { overlayVersion, isBossVisible, isAdmin, siteConfig } = useAdmin();
+  const visibleBosses = useMemo(
+    () => BOSSES_CATALOG.filter((b) => isBossVisible(b.id)),
+    [isBossVisible]
+  );
+
+  const initialAllowedBoss = initialBossId && isBossVisible(initialBossId) ? initialBossId : null;
+  const [selectedBossId, setSelectedBossId] = useState<BossId | null>(initialAllowedBoss);
+  const [stage, setStage] = useState<BattleStage>(initialAllowedBoss ? 'setup' : 'select');
   const [filter, setFilter] = useState<GameFilterConfig>({
     unitId: initialUnitId || 'all',
     skill: 'all',
@@ -96,8 +104,8 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   const [rewardClaimedNow, setRewardClaimedNow] = useState(false);
 
   const selectedBoss: BossMeta | null = useMemo(
-    () => BOSSES_CATALOG.find((b) => b.id === selectedBossId) || null,
-    [selectedBossId]
+    () => visibleBosses.find((b) => b.id === selectedBossId) || null,
+    [selectedBossId, visibleBosses]
   );
 
   const defeatedBossIds = useMemo(() => {
@@ -109,11 +117,12 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   }, [progress.awardedEventIds]);
 
   const previewQuestionCount = useMemo(() => {
+    void overlayVersion;
     if (!selectedBoss) return 0;
     return buildBossQuestions(selectedBoss.id, filter.unitId, filter.difficulty, {
       recordHistory: false,
     }).length;
-  }, [filter.difficulty, filter.unitId, selectedBoss]);
+  }, [filter.difficulty, filter.unitId, selectedBoss, overlayVersion]);
 
   const startBattle = useCallback((boss: BossMeta, cfg: GameFilterConfig) => {
     const qs = buildBossQuestions(boss.id, cfg.unitId, cfg.difficulty);
@@ -259,14 +268,14 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     const needed = Math.ceil(total * 0.6);
     const victory = bossHp <= 0 || correctCount >= needed;
 
-    const currentBossIdx = BOSSES_CATALOG.findIndex((b) => b.id === selectedBoss.id);
+    const currentBossIdx = visibleBosses.findIndex((b) => b.id === selectedBoss.id);
     const nextSequentialBoss =
-      currentBossIdx >= 0 && currentBossIdx + 1 < BOSSES_CATALOG.length
-        ? BOSSES_CATALOG[currentBossIdx + 1]
+      currentBossIdx >= 0 && currentBossIdx + 1 < visibleBosses.length
+        ? visibleBosses[currentBossIdx + 1]
         : null;
     const nextUndefeatedBoss =
-      BOSSES_CATALOG.slice(currentBossIdx + 1).find((b) => !defeatedBossIds.has(b.id)) ||
-      BOSSES_CATALOG.find((b) => b.id !== selectedBoss.id && !defeatedBossIds.has(b.id)) ||
+      visibleBosses.slice(currentBossIdx + 1).find((b) => !defeatedBossIds.has(b.id)) ||
+      visibleBosses.find((b) => b.id !== selectedBoss.id && !defeatedBossIds.has(b.id)) ||
       nextSequentialBoss;
 
     return (
@@ -672,7 +681,8 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   }
 
   // ---------- 6 BOSSES SELECTION HALL ----------
-  const defeatedPct = Math.round((defeatedBossIds.size / Math.max(1, BOSSES_CATALOG.length)) * 100);
+  const defeatedVisibleCount = visibleBosses.filter((b) => defeatedBossIds.has(b.id)).length;
+  const defeatedPct = Math.round((defeatedVisibleCount / Math.max(1, visibleBosses.length)) * 100);
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
@@ -718,7 +728,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
               Boss đã hạ
             </span>
             <span>
-              {defeatedBossIds.size}/{BOSSES_CATALOG.length}
+              {defeatedVisibleCount}/{visibleBosses.length}
             </span>
           </div>
           <div className="h-1.5 rounded-full bg-amber-100 overflow-hidden mt-1.5">
@@ -731,116 +741,141 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
       </div>
 
       {/* Balanced 3x2 Unobstructed 3D Arena + Boss Showcase Cards (Fits 1 Desktop Screen) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {BOSSES_CATALOG.map((boss, idx) => {
-          const isDefeated = defeatedBossIds.has(boss.id);
-          const stageLabel =
-            boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`;
+      {visibleBosses.length === 0 ? (
+        <div className="quest-card p-8 text-center space-y-2">
+          <p className="text-lg font-display font-extrabold text-slate-900">
+            Đấu Trường Boss đang tạm đóng theo lịch học của Giáo viên
+          </p>
+          <p className="text-sm font-semibold text-slate-600">
+            Em hãy tiếp tục ôn tập ở các phần bài học nhé!
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleBosses.map((boss, idx) => {
+            const isDefeated = defeatedBossIds.has(boss.id);
+            const hiddenForStudents = isAdmin && siteConfig.hiddenBossIds.includes(boss.id);
+            const stageLabel =
+              boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`;
 
-          return (
-            <div
-              key={boss.id}
-              className="group quest-card-interactive overflow-hidden flex flex-col justify-between"
-              style={{
-                borderColor: isDefeated ? '#86EFAC' : `${boss.accentColor}66`,
-                background:
-                  boss.id === 'final-boss'
-                    ? 'linear-gradient(155deg, #FFFBEB 0%, #FFFFFF 60%, #FEF3C7 100%)'
-                    : '#FFFFFF',
-              }}
-            >
-              {/* Full Unobstructed 3D Arena & Boss Showcase Banner */}
-              <div className="relative h-40 sm:h-44 overflow-hidden bg-slate-900">
-                <BossArenaArt
-                  bossId={boss.id}
-                  className="transition-transform duration-300 group-hover:scale-105"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/20 to-slate-950/25"
-                  aria-hidden="true"
-                />
+            return (
+              <div
+                key={boss.id}
+                className={`group quest-card-interactive overflow-hidden flex flex-col justify-between ${
+                  hiddenForStudents ? 'opacity-75' : ''
+                }`}
+                style={{
+                  borderColor: hiddenForStudents
+                    ? '#FDA4AF'
+                    : isDefeated
+                      ? '#86EFAC'
+                      : `${boss.accentColor}66`,
+                  background:
+                    boss.id === 'final-boss'
+                      ? 'linear-gradient(155deg, #FFFBEB 0%, #FFFFFF 60%, #FEF3C7 100%)'
+                      : '#FFFFFF',
+                }}
+              >
+                {/* Full Unobstructed 3D Arena & Boss Showcase Banner */}
+                <div className="relative h-40 sm:h-44 overflow-hidden bg-slate-900">
+                  <BossArenaArt
+                    bossId={boss.id}
+                    className="transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/20 to-slate-950/25"
+                    aria-hidden="true"
+                  />
 
-                {/* Top Row: Progression Stage (left) + Status/XP (right) */}
-                <div className="absolute top-2.5 left-3 right-3 z-10 flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
-                  <span
-                    className={`rounded-lg px-2 py-0.5 backdrop-blur-xs ${
-                      boss.id === 'final-boss'
-                        ? 'bg-amber-400/90 text-amber-950'
-                        : 'bg-slate-950/65 text-white'
+                  {/* Top Row: Progression Stage (left) + Status/XP (right) */}
+                  <div className="absolute top-2.5 left-3 right-3 z-10 flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-lg px-2 py-0.5 backdrop-blur-xs ${
+                          boss.id === 'final-boss'
+                            ? 'bg-amber-400/90 text-amber-950'
+                            : 'bg-slate-950/65 text-white'
+                        }`}
+                      >
+                        {stageLabel}
+                      </span>
+                      {hiddenForStudents && (
+                        <span className="rounded-lg px-2 py-0.5 bg-rose-700 text-white">
+                          Đang ẩn HS
+                        </span>
+                      )}
+                    </div>
+
+                    {isDefeated ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-950/75 px-2 py-0.5 text-emerald-300 backdrop-blur-xs">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Đã đánh bại
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/65 px-2 py-0.5 text-amber-300 backdrop-blur-xs">
+                        <Trophy className="w-3.5 h-3.5" />
+                        +{boss.rewardXp} XP
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Bottom Full-Width Arena Caption + HP/Questions */}
+                  <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-end justify-between gap-2 text-white">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200 leading-tight">
+                        Đấu trường
+                      </div>
+                      <div className="text-sm font-display font-extrabold text-white leading-tight truncate">
+                        {boss.arenaNameVi}
+                      </div>
+                    </div>
+                    <span className="text-xs font-extrabold text-amber-200 tabular-nums shrink-0 whitespace-nowrap">
+                      {boss.hp} HP · {boss.questionCount} câu
+                    </span>
+                  </div>
+                </div>
+
+                {/* Clean Compact Card Body (Zero Nested Boxes, Zero Duplicate Avatar) */}
+                <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div>
+                      <div
+                        className="text-xs font-extrabold truncate"
+                        style={{ color: boss.accentColor }}
+                      >
+                        {boss.titleVi}
+                      </div>
+                      <h2 className="font-display text-lg font-extrabold text-slate-900 leading-tight truncate">
+                        {boss.nameVi}
+                      </h2>
+                    </div>
+
+                    <p className="text-xs font-semibold text-slate-600 leading-relaxed line-clamp-2">
+                      {boss.skillsVi}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSelectedBossId(boss.id);
+                      setFilter({ unitId: 'all', skill: 'all', difficulty: 'all' });
+                      setStage('setup');
+                    }}
+                    className={`btn-3d w-full py-2 text-xs sm:text-sm ${
+                      boss.id === 'final-boss' ? 'btn-3d-gold' : 'btn-3d-purple'
                     }`}
                   >
-                    {stageLabel}
-                  </span>
-
-                  {isDefeated ? (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-950/75 px-2 py-0.5 text-emerald-300 backdrop-blur-xs">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Đã đánh bại
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/65 px-2 py-0.5 text-amber-300 backdrop-blur-xs">
-                      <Trophy className="w-3.5 h-3.5" />
-                      +{boss.rewardXp} XP
-                    </span>
-                  )}
-                </div>
-
-                {/* Bottom Full-Width Arena Caption + HP/Questions */}
-                <div className="absolute bottom-2.5 left-3 right-3 z-10 flex items-end justify-between gap-2 text-white">
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-200 leading-tight">
-                      Đấu trường
-                    </div>
-                    <div className="text-sm font-display font-extrabold text-white leading-tight truncate">
-                      {boss.arenaNameVi}
-                    </div>
-                  </div>
-                  <span className="text-xs font-extrabold text-amber-200 tabular-nums shrink-0 whitespace-nowrap">
-                    {boss.hp} HP · {boss.questionCount} câu
-                  </span>
+                    <Swords className="w-4 h-4" />
+                    {isDefeated ? 'Tái đấu Boss' : 'Khiêu chiến ngay'}
+                  </button>
                 </div>
               </div>
-
-              {/* Clean Compact Card Body (Zero Nested Boxes, Zero Duplicate Avatar) */}
-              <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div>
-                    <div
-                      className="text-xs font-extrabold truncate"
-                      style={{ color: boss.accentColor }}
-                    >
-                      {boss.titleVi}
-                    </div>
-                    <h2 className="font-display text-lg font-extrabold text-slate-900 leading-tight truncate">
-                      {boss.nameVi}
-                    </h2>
-                  </div>
-
-                  <p className="text-xs font-semibold text-slate-600 leading-relaxed line-clamp-2">
-                    {boss.skillsVi}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setSelectedBossId(boss.id);
-                    setFilter({ unitId: 'all', skill: 'all', difficulty: 'all' });
-                    setStage('setup');
-                  }}
-                  className={`btn-3d w-full py-2 text-xs sm:text-sm ${
-                    boss.id === 'final-boss' ? 'btn-3d-gold' : 'btn-3d-purple'
-                  }`}
-                >
-                  <Swords className="w-4 h-4" />
-                  {isDefeated ? 'Tái đấu Boss' : 'Khiêu chiến ngay'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

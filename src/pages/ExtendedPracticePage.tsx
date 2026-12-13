@@ -21,14 +21,15 @@ import {
 } from 'lucide-react';
 import type { AppRoute, DifficultyLevel } from '../types/curriculum';
 import {
-  APPROVED_EXTENDED_QUESTIONS,
   EXTENDED_BANK_STATUS,
+  getLiveApprovedExtendedQuestions,
   getSimilarExtendedQuestions,
   selectExtendedSessionQuestions,
 } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface ExtendedPracticePageProps {
@@ -102,6 +103,12 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
+
+  const liveExtendedQuestions = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, isUnitVisible]);
 
   // Default to Tab 1 (Luyện nhanh); if deep-linked with difficulty/unit, open the matching tab cleanly
   const [activeTab, setActiveTab] = useState<PracticeTabId>(() => {
@@ -143,30 +150,30 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       }
     });
 
-    const extendedIdSet = new Set(APPROVED_EXTENDED_QUESTIONS.map((q) => q.id));
+    const extendedIdSet = new Set(liveExtendedQuestions.map((q) => q.id));
     Object.values(progress.mistakes).forEach((m) => {
       if (!m.resolved && extendedIdSet.has(m.questionId)) {
         unresolvedMistakes.add(m.questionId);
       }
     });
 
-    const unseenQuestions = APPROVED_EXTENDED_QUESTIONS.filter((q) => !seen.has(q.id));
-    const mistakeQuestions = APPROVED_EXTENDED_QUESTIONS.filter((q) =>
+    const unseenQuestions = liveExtendedQuestions.filter((q) => !seen.has(q.id));
+    const mistakeQuestions = liveExtendedQuestions.filter((q) =>
       unresolvedMistakes.has(q.id)
     );
-    const notMasteredQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+    const notMasteredQuestions = liveExtendedQuestions.filter(
       (q) => (correctCount[q.id] || 0) === 0 || unresolvedMistakes.has(q.id)
     );
-    const learningQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+    const learningQuestions = liveExtendedQuestions.filter(
       (q) => (correctCount[q.id] || 0) === 1 && !unresolvedMistakes.has(q.id)
     );
-    const masteredStrongQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+    const masteredStrongQuestions = liveExtendedQuestions.filter(
       (q) => (correctCount[q.id] || 0) >= 2 && !unresolvedMistakes.has(q.id)
     );
-    const answeredCorrectOnceOrMore = APPROVED_EXTENDED_QUESTIONS.filter(
+    const answeredCorrectOnceOrMore = liveExtendedQuestions.filter(
       (q) => (correctCount[q.id] || 0) >= 1
     );
-    const listeningQuestions = APPROVED_EXTENDED_QUESTIONS.filter(
+    const listeningQuestions = liveExtendedQuestions.filter(
       (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
     );
 
@@ -182,11 +189,11 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       answeredCorrectOnceOrMore,
       listeningQuestions,
     };
-  }, [progress.attemptsHistory, progress.mistakes]);
+  }, [progress.attemptsHistory, progress.mistakes, liveExtendedQuestions]);
 
   const overallPercent = Math.round(
     (masteryStats.answeredCorrectOnceOrMore.length /
-      Math.max(1, EXTENDED_BANK_STATUS.totalApproved)) *
+      Math.max(1, liveExtendedQuestions.length)) *
       100
   );
 
@@ -194,7 +201,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const filteredQuestions = useMemo(() => {
     const skillDef = UNIFIED_SKILL_OPTIONS.find((s) => s.id === skillFilter);
 
-    return APPROVED_EXTENDED_QUESTIONS.filter((q) => {
+    return liveExtendedQuestions.filter((q) => {
       if (unitFilter !== 'all' && q.unitId !== unitFilter) return false;
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
       if (skillDef && skillDef.skills.length > 0 && !skillDef.skills.includes(q.skillId)) {
@@ -212,7 +219,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
       return true;
     });
-  }, [unitFilter, difficultyFilter, skillFilter, masteryFilter, masteryStats]);
+  }, [unitFilter, difficultyFilter, skillFilter, masteryFilter, masteryStats, liveExtendedQuestions]);
 
   const plannedCount =
     sessionSize === 'all'
@@ -274,27 +281,35 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       },
     ];
 
-    return items.map((item) => {
-      const qs = APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === item.id);
-      const correctOnceCount = qs.filter((q) => (masteryStats.correctCount[q.id] || 0) >= 1).length;
-      const mistakeCount = qs.filter((q) => masteryStats.unresolvedMistakes.has(q.id)).length;
-      const listeningCount = qs.filter(
-        (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
-      ).length;
-      const hasSession = Boolean(progress.activeSessions[`ext-unit-${item.id}`]);
-      const pct = qs.length > 0 ? Math.round((correctOnceCount / qs.length) * 100) : 0;
+    return items
+      .filter((item) => isUnitVisible(item.id))
+      .map((item) => {
+        const qs = liveExtendedQuestions.filter((q) => q.unitId === item.id);
+        const correctOnceCount = qs.filter((q) => (masteryStats.correctCount[q.id] || 0) >= 1).length;
+        const mistakeCount = qs.filter((q) => masteryStats.unresolvedMistakes.has(q.id)).length;
+        const listeningCount = qs.filter(
+          (q) => q.questionType === 'ListeningChoice' || q.questionType === 'ListeningDictation'
+        ).length;
+        const hasSession = Boolean(progress.activeSessions[`ext-unit-${item.id}`]);
+        const pct = qs.length > 0 ? Math.round((correctOnceCount / qs.length) * 100) : 0;
 
-      return {
-        ...item,
-        questions: qs,
-        correctOnceCount,
-        mistakeCount,
-        listeningCount,
-        hasSession,
-        pct,
-      };
-    });
-  }, [masteryStats.correctCount, masteryStats.unresolvedMistakes, progress.activeSessions]);
+        return {
+          ...item,
+          questions: qs,
+          correctOnceCount,
+          mistakeCount,
+          listeningCount,
+          hasSession,
+          pct,
+        };
+      });
+  }, [
+    masteryStats.correctCount,
+    masteryStats.unresolvedMistakes,
+    progress.activeSessions,
+    liveExtendedQuestions,
+    isUnitVisible,
+  ]);
 
   const selectedUnitIndex = Math.max(
     0,
@@ -313,7 +328,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   };
 
   const launchPool = (
-    pool: typeof APPROVED_EXTENDED_QUESTIONS,
+    pool: typeof liveExtendedQuestions,
     options: {
       sessionKey: string;
       title: string;
@@ -365,11 +380,13 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
   const quickSizeLabel = sessionSize === 'all' ? 20 : sessionSize;
 
-  const selectedUnitUnseenOrWeak = selectedUnit.questions.filter(
+  const selectedUnitUnseenOrWeak = (selectedUnit?.questions ?? []).filter(
     (q) => (masteryStats.correctCount[q.id] || 0) === 0
   );
   const selectedUnitQuick10 =
-    selectedUnitUnseenOrWeak.length >= 10 ? selectedUnitUnseenOrWeak : selectedUnit.questions;
+    selectedUnitUnseenOrWeak.length >= 10
+      ? selectedUnitUnseenOrWeak
+      : (selectedUnit?.questions ?? []);
 
   const activeUnitLabel =
     unitFilter === 'all'
@@ -402,7 +419,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               Quay lại Trang chủ
             </button>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Luyện Đề Mở Rộng – {EXTENDED_BANK_STATUS.totalApproved} Câu SGK
+              Luyện Đề Mở Rộng – {liveExtendedQuestions.length} Câu SGK
             </h1>
             <p className="text-sm font-semibold text-slate-600">
               Câu hỏi mới bám sát 10 Unit SGK Tập 1 ({EXTENDED_BANK_STATUS.totalPassages} bài đọc, nghe hiểu, Phonics) — không trùng 25 phần Đề cương.
@@ -414,7 +431,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             <div>
               <div className="text-xs font-bold text-slate-500">Đã làm đúng</div>
               <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                {masteryStats.answeredCorrectOnceOrMore.length}/{EXTENDED_BANK_STATUS.totalApproved}{' '}
+                {masteryStats.answeredCorrectOnceOrMore.length}/{liveExtendedQuestions.length}{' '}
                 <span className="text-xs font-bold text-[#0284C7]">({overallPercent}%)</span>
               </div>
             </div>

@@ -1,0 +1,558 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function emailToKey(email) {
+      return email.lower().replace('@', '_at_').replace('\\.', '_dot_').replace('[^a-z0-9_\\-]', '_');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'teamchienbinh.nina@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isApprovedStudent() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() <= 100 &&
+        exists(/databases/$(database)/documents/students/$(emailToKey(request.auth.token.email))) &&
+        get(/databases/$(database)/documents/students/$(emailToKey(request.auth.token.email))).data.status == 'ACTIVE';
+    }
+
+    function isOpenAccessMode() {
+      return exists(/databases/$(database)/documents/siteConfig/global) &&
+        get(/databases/$(database)/documents/siteConfig/global).data.requireStudentLogin == false;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalStringList(data, key, maxLen) {
+      return !(key in data) || isBoundedStringList(data[key], maxLen);
+    }
+
+    function isOptionalIntRange(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is int && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptionalOptionsList(data) {
+      return !('options' in data) || (
+        data.options is list &&
+        data.options.size() <= 8 &&
+        (data.options.size() == 0 || data.options[0] is map)
+      );
+    }
+
+    function isValidDeviceEntry(dev) {
+      return dev is map &&
+        dev.keys().hasAll(['deviceId', 'label', 'firstSeenAtMs', 'lastSeenAtMs']) &&
+        dev.keys().hasOnly(['deviceId', 'label', 'firstSeenAtMs', 'lastSeenAtMs']) &&
+        isValidId(dev.deviceId) && dev.deviceId.size() <= 64 &&
+        dev.label is string && dev.label.size() >= 1 && dev.label.size() <= 80 &&
+        dev.firstSeenAtMs is int && dev.firstSeenAtMs > 0 &&
+        dev.lastSeenAtMs is int && dev.lastSeenAtMs >= dev.firstSeenAtMs;
+    }
+
+    function isOptionalDevicesList(data) {
+      return !('devices' in data) || (
+        data.devices is list &&
+        data.devices.size() <= 2 &&
+        (data.devices.size() < 1 || isValidDeviceEntry(data.devices[0])) &&
+        (data.devices.size() < 2 || (
+          isValidDeviceEntry(data.devices[1]) &&
+          data.devices[0].deviceId != data.devices[1].deviceId
+        ))
+      );
+    }
+
+    function effectiveMaxDevices(data) {
+      return ('maxDevices' in data && data.maxDevices is int && data.maxDevices >= 1 && data.maxDevices <= 2)
+        ? data.maxDevices
+        : 2;
+    }
+
+    function effectiveDevices(data) {
+      return ('devices' in data && data.devices is list) ? data.devices : [];
+    }
+
+    // Hard B1 lock enforced at DB layer: students can only keep existing bound deviceIds
+    // or append 1 new device up to existing maxDevices; students can NEVER remove/replace devices.
+    function isValidStudentDeviceTransition(inc, ex) {
+      return effectiveDevices(inc).size() <= effectiveMaxDevices(ex) &&
+        effectiveDevices(inc).size() >= effectiveDevices(ex).size() &&
+        effectiveDevices(inc).size() <= effectiveDevices(ex).size() + 1 &&
+        (effectiveDevices(ex).size() < 1 || effectiveDevices(inc)[0].deviceId == effectiveDevices(ex)[0].deviceId) &&
+        (effectiveDevices(ex).size() < 2 || effectiveDevices(inc)[1].deviceId == effectiveDevices(ex)[1].deviceId);
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+
+    function isValidAdminUser(data, uidPath) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'createdByUid']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'createdByUid']) &&
+        isValidId(data.uid) &&
+        data.uid == uidPath &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.email == data.email.lower() &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        isValidId(data.createdByUid);
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'hiddenFeatures',
+          'hiddenUnitIds',
+          'hiddenQuestionIds',
+          'requireStudentLogin',
+          'announcementEnabled',
+          'announcementText',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'hiddenFeatures',
+          'hiddenUnitIds',
+          'hiddenQuestionIds',
+          'deletedQuestionIds',
+          'hiddenMiniGameIds',
+          'hiddenBossIds',
+          'requireStudentLogin',
+          'defaultMaxDevices',
+          'contentVersion',
+          'bundleChunkCount',
+          'announcementEnabled',
+          'announcementText',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        isBoundedStringList(data.hiddenFeatures, 30) &&
+        isBoundedStringList(data.hiddenUnitIds, 20) &&
+        isBoundedStringList(data.hiddenQuestionIds, 1000) &&
+        isOptionalStringList(data, 'deletedQuestionIds', 1000) &&
+        isOptionalStringList(data, 'hiddenMiniGameIds', 20) &&
+        isOptionalStringList(data, 'hiddenBossIds', 20) &&
+        data.requireStudentLogin is bool &&
+        isOptionalIntRange(data, 'defaultMaxDevices', 1, 2) &&
+        isOptionalIntRange(data, 'contentVersion', 0, 1000000000) &&
+        isOptionalIntRange(data, 'bundleChunkCount', 0, 20) &&
+        data.announcementEnabled is bool &&
+        data.announcementText is string && data.announcementText.size() <= 400 &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidPublishedBundle(data) {
+      return data.keys().hasAll(['chunkIndex', 'contentVersion', 'questions', 'updatedAt', 'updatedByUid']) &&
+        data.keys().hasOnly(['chunkIndex', 'contentVersion', 'questions', 'updatedAt', 'updatedByUid']) &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex < 20 &&
+        data.contentVersion is int && data.contentVersion >= 0 && data.contentVersion <= 1000000000 &&
+        data.questions is list && data.questions.size() <= 150 &&
+        (data.questions.size() == 0 || data.questions[0] is map) &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidAdminQuestion(data, qIdPath) {
+      return data.keys().hasAll([
+          'id',
+          'origin',
+          'isHidden',
+          'sourceType',
+          'sourceDocument',
+          'sourcePage',
+          'originalPart',
+          'originalQuestionNumber',
+          'rawSource',
+          'unitId',
+          'skillId',
+          'questionType',
+          'difficulty',
+          'instruction',
+          'questionText',
+          'explanationVi',
+          'grammarPoint',
+          'vocabularyTags',
+          'gradingPolicy',
+          'reviewStatus',
+          'isExample',
+          'version',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'origin',
+          'isHidden',
+          'sourceType',
+          'sourceDocument',
+          'sourcePage',
+          'originalPart',
+          'originalQuestionNumber',
+          'rawSource',
+          'unitId',
+          'skillId',
+          'questionType',
+          'difficulty',
+          'instruction',
+          'questionText',
+          'explanationVi',
+          'grammarPoint',
+          'vocabularyTags',
+          'gradingPolicy',
+          'reviewStatus',
+          'isExample',
+          'version',
+          'options',
+          'correctOptionIds',
+          'acceptedAnswers',
+          'wordTokens',
+          'letterTiles',
+          'wordBank',
+          'sentenceSegments',
+          'missingLetterTemplate',
+          'passageId',
+          'audioScript',
+          'wordFormBase',
+          'createdAt',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == qIdPath &&
+        data.origin in ['CUSTOM', 'BUILTIN_OVERRIDE'] &&
+        data.isHidden is bool &&
+        data.sourceType in ['OFFICIAL_OUTLINE', 'EXTENDED_PRACTICE'] &&
+        data.sourceDocument is string && data.sourceDocument.size() <= 200 &&
+        data.sourcePage is int && data.sourcePage >= 0 && data.sourcePage <= 9999 &&
+        data.originalPart is int && data.originalPart >= 0 && data.originalPart <= 999 &&
+        data.originalQuestionNumber is int && data.originalQuestionNumber >= 0 && data.originalQuestionNumber <= 9999 &&
+        data.rawSource is string && data.rawSource.size() <= 1500 &&
+        isValidId(data.unitId) && data.unitId.size() <= 32 &&
+        data.skillId is string && data.skillId.size() <= 64 &&
+        data.questionType is string && data.questionType.size() >= 1 && data.questionType.size() <= 40 &&
+        data.difficulty is int && data.difficulty >= 1 && data.difficulty <= 3 &&
+        data.instruction is string && data.instruction.size() <= 300 &&
+        data.questionText is string && data.questionText.size() >= 1 && data.questionText.size() <= 1500 &&
+        data.explanationVi is string && data.explanationVi.size() <= 1500 &&
+        data.grammarPoint is string && data.grammarPoint.size() <= 200 &&
+        isBoundedStringList(data.vocabularyTags, 20) &&
+        data.gradingPolicy is string && data.gradingPolicy.size() >= 1 && data.gradingPolicy.size() <= 40 &&
+        data.reviewStatus in ['DRAFT', 'NEEDS_REVIEW', 'APPROVED', 'ARCHIVED'] &&
+        data.isExample is bool &&
+        data.version is string && data.version.size() <= 32 &&
+        isOptionalOptionsList(data) &&
+        isOptionalStringList(data, 'correctOptionIds', 8) &&
+        isOptionalStringList(data, 'acceptedAnswers', 20) &&
+        isOptionalStringList(data, 'wordTokens', 40) &&
+        isOptionalStringList(data, 'letterTiles', 40) &&
+        isOptionalStringList(data, 'wordBank', 20) &&
+        isOptionalStringList(data, 'sentenceSegments', 20) &&
+        isOptionalString(data, 'missingLetterTemplate', 120) &&
+        isOptionalString(data, 'passageId', 128) &&
+        isOptionalString(data, 'audioScript', 1000) &&
+        isOptionalString(data, 'wordFormBase', 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidStudentAccount(data, keyPath) {
+      return data.keys().hasAll([
+          'studentKey',
+          'email',
+          'fullName',
+          'className',
+          'status',
+          'role',
+          'uid',
+          'useCustomPermissions',
+          'allowedFeatures',
+          'allowedUnitIds',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'studentKey',
+          'email',
+          'fullName',
+          'className',
+          'status',
+          'role',
+          'uid',
+          'maxDevices',
+          'devices',
+          'useCustomPermissions',
+          'allowedFeatures',
+          'allowedUnitIds',
+          'note',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ]) &&
+        isValidId(data.studentKey) &&
+        data.studentKey == keyPath &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.email == data.email.lower() &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.className is string && data.className.size() <= 40 &&
+        data.status in ['ACTIVE', 'PENDING', 'SUSPENDED'] &&
+        data.role in ['STUDENT', 'ADMIN'] &&
+        data.uid is string && data.uid.size() <= 128 &&
+        isOptionalIntRange(data, 'maxDevices', 1, 2) &&
+        isOptionalDevicesList(data) &&
+        data.useCustomPermissions is bool &&
+        isBoundedStringList(data.allowedFeatures, 30) &&
+        isBoundedStringList(data.allowedUnitIds, 20) &&
+        data.note is string && data.note.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Trusted Admins Registry
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(uid) && uid != request.auth.uid && isAdmin();
+    }
+
+    // 2. Global Site Configuration (Singleton, non-PII)
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'global';
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'global' &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'global' &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'hiddenFeatures',
+          'hiddenUnitIds',
+          'hiddenQuestionIds',
+          'deletedQuestionIds',
+          'hiddenMiniGameIds',
+          'hiddenBossIds',
+          'requireStudentLogin',
+          'defaultMaxDevices',
+          'contentVersion',
+          'bundleChunkCount',
+          'announcementEnabled',
+          'announcementText',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // 3. Published Question Bundles (Free-Tier Cache: 1-read chunks, gated to approved students)
+    match /publishedBundles/{bundleId} {
+      allow get: if isValidId(bundleId) && (isAdmin() || isApprovedStudent() || isOpenAccessMode());
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(bundleId) &&
+        isValidPublishedBundle(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(bundleId) &&
+        isValidPublishedBundle(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'chunkIndex',
+          'contentVersion',
+          'questions',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(bundleId) && isAdmin();
+    }
+
+    // 4. Admin-Managed Questions & Built-in Overrides (Hardened: gated to Admin / approved students)
+    match /adminQuestions/{questionId} {
+      allow get: if isValidId(questionId) && (
+        isAdmin() ||
+        (existing().isHidden == false && (isApprovedStudent() || isOpenAccessMode()))
+      );
+      allow list: if isAdmin() || (
+        resource.data.isHidden == false && (isApprovedStudent() || isOpenAccessMode())
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(questionId) &&
+        isValidAdminQuestion(incoming(), questionId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(questionId) &&
+        isValidAdminQuestion(incoming(), questionId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().origin == existing().origin &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'isHidden',
+          'sourceType',
+          'sourceDocument',
+          'sourcePage',
+          'originalPart',
+          'originalQuestionNumber',
+          'rawSource',
+          'unitId',
+          'skillId',
+          'questionType',
+          'difficulty',
+          'instruction',
+          'questionText',
+          'explanationVi',
+          'grammarPoint',
+          'vocabularyTags',
+          'gradingPolicy',
+          'reviewStatus',
+          'isExample',
+          'version',
+          'options',
+          'correctOptionIds',
+          'acceptedAnswers',
+          'wordTokens',
+          'letterTiles',
+          'wordBank',
+          'sentenceSegments',
+          'missingLetterTemplate',
+          'passageId',
+          'audioScript',
+          'wordFormBase',
+          'updatedAt',
+          'updatedByUid'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(questionId) && isAdmin();
+    }
+
+    // 5. Student Roster, Permissions & B1 Hard Device Lock (PII strictly isolated)
+    match /students/{studentKey} {
+      allow get: if isValidId(studentKey) && (
+        (isVerifiedUser() && request.auth.token.email is string && studentKey == emailToKey(request.auth.token.email)) ||
+        (isVerifiedUser() && resource != null && existing().email == request.auth.token.email.lower()) ||
+        isAdmin()
+      );
+      allow list: if (
+        isVerifiedUser() && resource.data.email == request.auth.token.email.lower()
+      ) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(studentKey) &&
+        isValidStudentAccount(incoming(), studentKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            request.auth.token.email is string &&
+            studentKey == emailToKey(request.auth.token.email) &&
+            incoming().email == request.auth.token.email.lower() &&
+            incoming().uid == request.auth.uid &&
+            incoming().status == 'PENDING' &&
+            incoming().role == 'STUDENT' &&
+            effectiveMaxDevices(incoming()) == 2 &&
+            effectiveDevices(incoming()).size() == 0 &&
+            incoming().useCustomPermissions == false &&
+            incoming().allowedFeatures.size() == 0 &&
+            incoming().allowedUnitIds.size() == 0
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(studentKey) &&
+        isValidStudentAccount(incoming(), studentKey) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().studentKey == existing().studentKey &&
+        incoming().updatedAt == request.time && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'email',
+              'fullName',
+              'className',
+              'status',
+              'role',
+              'uid',
+              'maxDevices',
+              'devices',
+              'useCustomPermissions',
+              'allowedFeatures',
+              'allowedUnitIds',
+              'note',
+              'updatedAt',
+              'lastLoginAt'
+            ]) &&
+            isAdmin()
+          ) || (
+            existing().status == 'ACTIVE' &&
+            existing().email == request.auth.token.email.lower() &&
+            incoming().email == existing().email &&
+            incoming().uid == request.auth.uid &&
+            incoming().lastLoginAt == request.time &&
+            isValidStudentDeviceTransition(incoming(), existing()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'devices', 'lastLoginAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(studentKey) && isAdmin();
+    }
+  }
+}

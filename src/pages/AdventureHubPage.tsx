@@ -20,9 +20,10 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
+import type { SiteFeatureId } from '../types/admin';
 import { GENERATED_IMAGES, HUB_SECTION_IMAGES } from '../data/assets';
-import { APPROVED_OFFICIAL_QUESTIONS } from '../data/officialQuestions';
-import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
+import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { OFFICIAL_PARTS } from '../data/parts';
 import {
   ACHIEVEMENT_CATALOG,
@@ -34,6 +35,7 @@ import {
   getUnitCompletionStats,
 } from '../data/gamificationCatalog';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { PetBadge } from '../components/AvatarPetArt';
 import { IslandPortalArt, type PortalIslandVariant } from '../components/IslandPortalArt';
 import { soundService } from '../services/soundService';
@@ -59,8 +61,19 @@ interface PortalWorldCard {
 
 export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }) => {
   const { progress, claimDailyQuest } = useGame();
+  const { isFeatureVisible, overlayVersion } = useAdmin();
   const [heroImgError, setHeroImgError] = useState(false);
   const [failedToolImages, setFailedToolImages] = useState<Record<string, boolean>>({});
+
+  const liveOfficialCount = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedOfficialQuestions().length;
+  }, [overlayVersion]);
+
+  const liveExtendedCount = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().length;
+  }, [overlayVersion]);
 
   const lvl = getLevelInfo(progress.xp);
   const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
@@ -208,38 +221,39 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
   ]);
 
   // 6 Main Conquest Gates — 01. Ôn Đề Cương HK1 prioritized first for Semester 1 exam prep
-  const mainWorldPortals: PortalWorldCard[] = [
-    {
-      id: 'official-review',
-      kingdomTag: 'Cổng 01 · Trọng tâm thi',
-      title: 'Ôn Đề Cương HK1',
-      countLabel: `${APPROVED_OFFICIAL_QUESTIONS.length} câu`,
-      purposeLine: 'Trọn bộ 25 phần bài tập sát đề thi HK1, chấm điểm & giải thích ngay.',
-      progressPercent: Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
-      accentText: 'text-[#0369A1]',
-      progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
-      footerLeftText: `Xong ${completedPartsCount}/${OFFICIAL_PARTS.length} phần`,
-      mistakesCount: officialMistakesCount,
-      cornerIcon: <BookOpenCheck className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'official-review' },
-    },
-    {
-      id: 'extended-practice',
-      kingdomTag: 'Cổng 02 · Làm thêm bài mới',
-      title: 'Luyện Đề Mở Rộng',
-      countLabel: `${EXTENDED_BANK_STATUS.totalApproved} câu`,
-      purposeLine: 'Tạo đề mới 10–30 câu theo mức Dễ/Vừa/Khó, có bài nghe và đọc hiểu.',
-      progressPercent: Math.min(
-        100,
-        Math.round((extendedCorrectCount / Math.max(1, EXTENDED_BANK_STATUS.totalApproved)) * 100)
-      ),
-      accentText: 'text-[#0F766E]',
-      progressBarColor: 'bg-gradient-to-r from-[#0D9488] to-[#2DD4BF]',
-      footerLeftText: `Đúng ${extendedCorrectCount}/${EXTENDED_BANK_STATUS.totalApproved} câu`,
-      mistakesCount: extendedMistakesCount,
-      cornerIcon: <Sparkles className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'extended-practice' },
-    },
+  const mainWorldPortals: PortalWorldCard[] = (
+    [
+      {
+        id: 'official-review',
+        kingdomTag: 'Cổng 01 · Trọng tâm thi',
+        title: 'Ôn Đề Cương HK1',
+        countLabel: `${liveOfficialCount} câu`,
+        purposeLine: 'Trọn bộ 25 phần bài tập sát đề thi HK1, chấm điểm & giải thích ngay.',
+        progressPercent: Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
+        accentText: 'text-[#0369A1]',
+        progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
+        footerLeftText: `Xong ${completedPartsCount}/${OFFICIAL_PARTS.length} phần`,
+        mistakesCount: officialMistakesCount,
+        cornerIcon: <BookOpenCheck className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'official-review' },
+      },
+      {
+        id: 'extended-practice',
+        kingdomTag: 'Cổng 02 · Làm thêm bài mới',
+        title: 'Luyện Đề Mở Rộng',
+        countLabel: `${liveExtendedCount} câu`,
+        purposeLine: 'Tạo đề mới 10–30 câu theo mức Dễ/Vừa/Khó, có bài nghe và đọc hiểu.',
+        progressPercent: Math.min(
+          100,
+          Math.round((extendedCorrectCount / Math.max(1, liveExtendedCount)) * 100)
+        ),
+        accentText: 'text-[#0F766E]',
+        progressBarColor: 'bg-gradient-to-r from-[#0D9488] to-[#2DD4BF]',
+        footerLeftText: `Đúng ${extendedCorrectCount}/${liveExtendedCount} câu`,
+        mistakesCount: extendedMistakesCount,
+        cornerIcon: <Sparkles className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'extended-practice' },
+      },
     {
       id: 'adventure-map',
       kingdomTag: 'Cổng 03 · Theo bài SGK',
@@ -292,7 +306,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       cornerIcon: <Swords className="w-4 h-4 text-[#FDE047]" />,
       route: { page: 'boss-battle' },
     },
-  ];
+  ] as PortalWorldCard[]
+  ).filter((card) => isFeatureVisible(card.id as SiteFeatureId));
 
   // Tier 4: Compact horizontal cards for daily study & lookup tools
   const studyTools = [
@@ -332,12 +347,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       icon: <NotebookPen className="w-5 h-5 text-white" />,
       route: { page: 'mistakes' } as AppRoute,
     },
-  ];
+  ].filter((tool) => isFeatureVisible(tool.id as SiteFeatureId));
 
   // Tier 5: Slim bottom utility shortcuts (already accessible via top-right Avatar menu)
   const utilityShortcuts = [
     {
       id: 'avatar-pet',
+      featureId: 'avatar-pet' as SiteFeatureId,
       title: 'Nhân vật & Thú cưng',
       meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} món`,
       icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
@@ -346,6 +362,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     },
     {
       id: 'reports',
+      featureId: 'reports' as SiteFeatureId,
       title: 'Báo cáo Học tập',
       meta: `${progress.attemptsHistory.length} lượt làm bài đã lưu`,
       icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
@@ -354,13 +371,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     },
     {
       id: 'settings',
+      featureId: undefined,
       title: 'Cài đặt & Bảo vệ mắt',
       meta: `${unlockedBadgesCount}/${ACHIEVEMENT_CATALOG.length} huy hiệu · Cỡ chữ & nền dịu`,
       icon: <Settings className="w-4 h-4 text-[#2563EB]" />,
       iconBg: 'bg-indigo-50 border-indigo-200/80',
       route: { page: 'settings' } as AppRoute,
     },
-  ];
+  ].filter((item) => !item.featureId || isFeatureVisible(item.featureId));
 
   const handleResumeSession = () => {
     if (!activeSession) return;
@@ -641,10 +659,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       <section className="space-y-3.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
-            6 Cổng Chinh Phục Tiếng Anh 4
+            {mainWorldPortals.length} Cổng Chinh Phục Tiếng Anh 4
           </h2>
           <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
-            {APPROVED_OFFICIAL_QUESTIONS.length + EXTENDED_BANK_STATUS.totalApproved} câu hỏi · 10 Unit HK1
+            {liveOfficialCount + liveExtendedCount} câu hỏi · 10 Unit HK1
           </div>
         </div>
 

@@ -13,6 +13,7 @@ import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface MistakeNotebookPageProps {
@@ -21,14 +22,16 @@ interface MistakeNotebookPageProps {
 
 export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
+  const { overlayVersion } = useAdmin();
   const [statusFilter, setStatusFilter] = useState<'unresolved' | 'resolved' | 'all'>('unresolved');
   const [unitFilter, setUnitFilter] = useState<string>('all');
 
-  const allMistakes = useMemo(
-    () =>
-      Object.values(progress.mistakes).sort((a, b) => b.lastPracticedAt - a.lastPracticedAt),
-    [progress.mistakes]
-  );
+  const allMistakes = useMemo(() => {
+    void overlayVersion;
+    return Object.values(progress.mistakes)
+      .filter((m) => Boolean(getAnyQuestionById(m.questionId)))
+      .sort((a, b) => b.lastPracticedAt - a.lastPracticedAt);
+  }, [progress.mistakes, overlayVersion]);
 
   const unresolvedMistakes = useMemo(
     () => allMistakes.filter((m) => !m.resolved),

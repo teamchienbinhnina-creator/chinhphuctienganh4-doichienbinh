@@ -1,0 +1,1070 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import type { QuestionItem } from '../types/curriculum';
+import {
+  ALL_FEATURE_IDS,
+  ALL_UNIT_IDS,
+  DEFAULT_SITE_CONFIG,
+  type AdminQuestionRecord,
+  type ParsedImportQuestion,
+  type SiteConfigData,
+  type SiteFeatureId,
+  type StudentAccount,
+  type StudentDevice,
+  type StudentRole,
+  type StudentStatus,
+} from '../types/admin';
+import {
+  auth,
+  db,
+  emailToStudentKey,
+  handleFirestoreError,
+  OperationType,
+  sanitizeFirestoreId,
+} from './firebase';
+import { getCurrentDeviceId, getCurrentDeviceLabel } from './deviceIdentity';
+import { markLoginHeartbeatWritten, shouldSkipLoginHeartbeat } from './studentCacheService';
+
+export const PUBLISHED_BUNDLE_CHUNK_SIZE = 120;
+
+function trunc(val: string | undefined | null, maxLen: number): string {
+  return String(val ?? '').trim().slice(0, maxLen);
+}
+
+function cleanStringArray(arr: unknown, maxItems: number, maxItemLen = 128): string[] {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .map((v) => String(v ?? '').trim().slice(0, maxItemLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function toMillis(ts: unknown): number | undefined {
+  if (!ts) return undefined;
+  if (typeof ts === 'number') return ts;
+  if (
+    typeof ts === 'object' &&
+    ts !== null &&
+    'toMillis' in ts &&
+    typeof (ts as { toMillis: () => number }).toMillis === 'function'
+  ) {
+    return (ts as { toMillis: () => number }).toMillis();
+  }
+  return undefined;
+}
+
+function cleanDeviceList(raw: unknown, maxItems = 2): StudentDevice[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: StudentDevice[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const deviceId = sanitizeFirestoreId(String(rec.deviceId ?? ''), '').slice(0, 64);
+    if (!deviceId || seen.has(deviceId)) continue;
+    seen.add(deviceId);
+    const label = trunc(String(rec.label ?? 'Thiết bị học tập'), 80) || 'Thiết bị học tập';
+    const firstSeenAtMs =
+      typeof rec.firstSeenAtMs === 'number' && rec.firstSeenAtMs > 0
+        ? Math.floor(rec.firstSeenAtMs)
+        : Date.now();
+    const lastSeenAtMs =
+      typeof rec.lastSeenAtMs === 'number' && rec.lastSeenAtMs >= firstSeenAtMs
+        ? Math.floor(rec.lastSeenAtMs)
+        : firstSeenAtMs;
+    result.push({ deviceId, label, firstSeenAtMs, lastSeenAtMs });
+    if (result.length >= maxItems) break;
+  }
+  return result;
+}
+
+// ==================== SITE CONFIG ====================
+
+export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined): SiteConfigData {
+  if (!raw) return DEFAULT_SITE_CONFIG;
+  const hiddenFeatures = cleanStringArray(raw.hiddenFeatures, 30).filter((id): id is SiteFeatureId =>
+    (ALL_FEATURE_IDS as string[]).includes(id)
+  );
+  const hiddenUnitIds = cleanStringArray(raw.hiddenUnitIds, 20).filter((id) =>
+    ALL_UNIT_IDS.includes(id)
+  );
+  const hiddenQuestionIds = cleanStringArray(raw.hiddenQuestionIds, 1000);
+  const deletedQuestionIds = cleanStringArray(raw.deletedQuestionIds, 1000);
+  const hiddenMiniGameIds = cleanStringArray(raw.hiddenMiniGameIds, 20);
+  const hiddenBossIds = cleanStringArray(raw.hiddenBossIds, 20);
+  const defaultMaxDevices: 1 | 2 = raw.defaultMaxDevices === 1 ? 1 : 2;
+  const contentVersion =
+    typeof raw.contentVersion === 'number' && Number.isFinite(raw.contentVersion)
+      ? Math.max(0, Math.min(1_000_000_000, Math.floor(raw.contentVersion)))
+      : 0;
+  const bundleChunkCount =
+    typeof raw.bundleChunkCount === 'number' && Number.isFinite(raw.bundleChunkCount)
+      ? Math.max(0, Math.min(20, Math.floor(raw.bundleChunkCount)))
+      : 0;
+  return {
+    hiddenFeatures,
+    hiddenUnitIds,
+    hiddenQuestionIds,
+    deletedQuestionIds,
+    hiddenMiniGameIds,
+    hiddenBossIds,
+    requireStudentLogin:
+      typeof raw.requireStudentLogin === 'boolean' ? raw.requireStudentLogin : true,
+    defaultMaxDevices,
+    contentVersion,
+    bundleChunkCount,
+    announcementEnabled: Boolean(raw.announcementEnabled),
+    announcementText: trunc(typeof raw.announcementText === 'string' ? raw.announcementText : '', 400),
+  };
+}
+
+export async function fetchSiteConfigOnce(): Promise<SiteConfigData> {
+  const path = 'siteConfig/global';
+  try {
+    const snap = await getDoc(doc(db, 'siteConfig', 'global'));
+    if (!snap.exists()) return DEFAULT_SITE_CONFIG;
+    return parseSiteConfigSnapshot(snap.data() as Record<string, unknown>);
+  } catch (error) {
+    console.warn('Could not load siteConfig once:', path, error);
+    return DEFAULT_SITE_CONFIG;
+  }
+}
+
+export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để lưu cấu hình.');
+
+  const path = 'siteConfig/global';
+  const payload = {
+    hiddenFeatures: Array.from(new Set(nextConfig.hiddenFeatures)).slice(0, 30),
+    hiddenUnitIds: Array.from(new Set(nextConfig.hiddenUnitIds)).slice(0, 20),
+    hiddenQuestionIds: Array.from(new Set(nextConfig.hiddenQuestionIds)).slice(0, 1000),
+    deletedQuestionIds: Array.from(new Set(nextConfig.deletedQuestionIds)).slice(0, 1000),
+    hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds)).slice(0, 20),
+    hiddenBossIds: Array.from(new Set(nextConfig.hiddenBossIds)).slice(0, 20),
+    requireStudentLogin: Boolean(nextConfig.requireStudentLogin),
+    defaultMaxDevices: nextConfig.defaultMaxDevices === 1 ? 1 : 2,
+    contentVersion: Math.max(0, Math.min(1_000_000_000, Math.floor(nextConfig.contentVersion || 0))),
+    bundleChunkCount: Math.max(0, Math.min(20, Math.floor(nextConfig.bundleChunkCount || 0))),
+    announcementEnabled: Boolean(nextConfig.announcementEnabled),
+    announcementText: trunc(nextConfig.announcementText, 400),
+    updatedAt: serverTimestamp(),
+    updatedByUid: sanitizeFirestoreId(uid, 'admin'),
+  };
+
+  try {
+    await setDoc(doc(db, 'siteConfig', 'global'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+// ==================== ADMIN QUESTIONS (CUSTOM + OVERRIDES) ====================
+
+export function parseAdminQuestionDoc(raw: Record<string, unknown>): AdminQuestionRecord | null {
+  if (!raw || typeof raw.id !== 'string' || typeof raw.questionText !== 'string') return null;
+  const rec: AdminQuestionRecord = {
+    id: raw.id,
+    origin: raw.origin === 'BUILTIN_OVERRIDE' ? 'BUILTIN_OVERRIDE' : 'CUSTOM',
+    isHidden: Boolean(raw.isHidden),
+    sourceType: raw.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
+    sourceDocument: typeof raw.sourceDocument === 'string' ? raw.sourceDocument : 'Admin Bank',
+    sourcePage: typeof raw.sourcePage === 'number' ? raw.sourcePage : 1,
+    originalPart: typeof raw.originalPart === 'number' ? raw.originalPart : 0,
+    originalQuestionNumber: typeof raw.originalQuestionNumber === 'number' ? raw.originalQuestionNumber : 1,
+    rawSource: typeof raw.rawSource === 'string' ? raw.rawSource : '',
+    unitId: typeof raw.unitId === 'string' ? raw.unitId : 'unit-1',
+    skillId: typeof raw.skillId === 'string' ? raw.skillId : 'admin-custom',
+    questionType: (typeof raw.questionType === 'string'
+      ? raw.questionType
+      : 'MultipleChoice') as QuestionItem['questionType'],
+    difficulty: (raw.difficulty === 2 || raw.difficulty === 3 ? raw.difficulty : 1) as 1 | 2 | 3,
+    instruction: typeof raw.instruction === 'string' ? raw.instruction : '',
+    questionText: raw.questionText,
+    explanationVi: typeof raw.explanationVi === 'string' ? raw.explanationVi : '',
+    grammarPoint: typeof raw.grammarPoint === 'string' ? raw.grammarPoint : '',
+    vocabularyTags: Array.isArray(raw.vocabularyTags) ? (raw.vocabularyTags as string[]) : [],
+    gradingPolicy: (typeof raw.gradingPolicy === 'string'
+      ? raw.gradingPolicy
+      : 'EXACT') as QuestionItem['gradingPolicy'],
+    reviewStatus: (typeof raw.reviewStatus === 'string'
+      ? raw.reviewStatus
+      : 'APPROVED') as QuestionItem['reviewStatus'],
+    isExample: Boolean(raw.isExample),
+    version: typeof raw.version === 'string' ? raw.version : '1.0',
+    updatedByUid: typeof raw.updatedByUid === 'string' ? raw.updatedByUid : undefined,
+  };
+
+  if (Array.isArray(raw.options)) rec.options = raw.options as QuestionItem['options'];
+  if (Array.isArray(raw.correctOptionIds)) rec.correctOptionIds = raw.correctOptionIds as string[];
+  if (Array.isArray(raw.acceptedAnswers)) rec.acceptedAnswers = raw.acceptedAnswers as string[];
+  if (Array.isArray(raw.wordTokens)) rec.wordTokens = raw.wordTokens as string[];
+  if (Array.isArray(raw.letterTiles)) rec.letterTiles = raw.letterTiles as string[];
+  if (Array.isArray(raw.wordBank)) rec.wordBank = raw.wordBank as string[];
+  if (Array.isArray(raw.sentenceSegments)) rec.sentenceSegments = raw.sentenceSegments as string[];
+  if (typeof raw.missingLetterTemplate === 'string') rec.missingLetterTemplate = raw.missingLetterTemplate;
+  if (typeof raw.passageId === 'string') rec.passageId = raw.passageId;
+  if (typeof raw.audioScript === 'string') rec.audioScript = raw.audioScript;
+  if (typeof raw.wordFormBase === 'string') rec.wordFormBase = raw.wordFormBase;
+
+  return rec;
+}
+
+function serializeQuestionForBundle(q: AdminQuestionRecord): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    id: q.id,
+    origin: q.origin,
+    isHidden: false,
+    sourceType: q.sourceType,
+    sourceDocument: trunc(q.sourceDocument, 200),
+    sourcePage: q.sourcePage || 1,
+    originalPart: q.originalPart || 0,
+    originalQuestionNumber: q.originalQuestionNumber || 1,
+    rawSource: trunc(q.rawSource || q.questionText, 1000),
+    unitId: q.unitId,
+    skillId: trunc(q.skillId, 64),
+    questionType: q.questionType,
+    difficulty: q.difficulty,
+    instruction: trunc(q.instruction, 300),
+    questionText: trunc(q.questionText, 1500),
+    explanationVi: trunc(q.explanationVi, 1500),
+    grammarPoint: trunc(q.grammarPoint, 200),
+    vocabularyTags: cleanStringArray(q.vocabularyTags, 20, 48),
+    gradingPolicy: q.gradingPolicy,
+    reviewStatus: q.reviewStatus,
+    isExample: Boolean(q.isExample),
+    version: trunc(q.version || '1.0', 32),
+  };
+  if (Array.isArray(q.options) && q.options.length > 0) out.options = q.options.slice(0, 8);
+  if (Array.isArray(q.correctOptionIds) && q.correctOptionIds.length > 0)
+    out.correctOptionIds = q.correctOptionIds.slice(0, 8);
+  if (Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 0)
+    out.acceptedAnswers = q.acceptedAnswers.slice(0, 20);
+  if (Array.isArray(q.wordTokens) && q.wordTokens.length > 0) out.wordTokens = q.wordTokens.slice(0, 40);
+  if (Array.isArray(q.letterTiles) && q.letterTiles.length > 0)
+    out.letterTiles = q.letterTiles.slice(0, 40);
+  if (Array.isArray(q.wordBank) && q.wordBank.length > 0) out.wordBank = q.wordBank.slice(0, 20);
+  if (Array.isArray(q.sentenceSegments) && q.sentenceSegments.length > 0)
+    out.sentenceSegments = q.sentenceSegments.slice(0, 20);
+  if (q.missingLetterTemplate) out.missingLetterTemplate = trunc(q.missingLetterTemplate, 120);
+  if (q.passageId) out.passageId = trunc(q.passageId, 128);
+  if (q.audioScript) out.audioScript = trunc(q.audioScript, 1000);
+  if (q.wordFormBase) out.wordFormBase = trunc(q.wordFormBase, 80);
+  return out;
+}
+
+/**
+ * Free-Tier Optimization #1:
+ * Packs all visible admin questions into compact chunks (/publishedBundles/chunk_{i})
+ * so students load the entire custom bank in 1 read (and 0 reads while cached).
+ */
+export async function publishQuestionBundleToFirestore(
+  visibleQuestions: AdminQuestionRecord[],
+  nextContentVersion: number,
+  previousChunkCount: number
+): Promise<number> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để xuất bản gói dữ liệu.');
+
+  const safeUid = sanitizeFirestoreId(uid, 'admin');
+  const maxChunks = 20;
+  const chunks: Record<string, unknown>[][] = [];
+
+  for (
+    let i = 0;
+    i < visibleQuestions.length && chunks.length < maxChunks;
+    i += PUBLISHED_BUNDLE_CHUNK_SIZE
+  ) {
+    chunks.push(
+      visibleQuestions
+        .slice(i, i + PUBLISHED_BUNDLE_CHUNK_SIZE)
+        .map((q) => serializeQuestionForBundle(q))
+    );
+  }
+
+  const batch = writeBatch(db);
+  chunks.forEach((chunkQuestions, idx) => {
+    const bundleRef = doc(db, 'publishedBundles', `chunk_${idx}`);
+    batch.set(bundleRef, {
+      chunkIndex: idx,
+      contentVersion: nextContentVersion,
+      questions: chunkQuestions,
+      updatedAt: serverTimestamp(),
+      updatedByUid: safeUid,
+    });
+  });
+
+  // Delete obsolete trailing chunks if total chunk count decreased
+  const prevCount = Math.min(maxChunks, Math.max(0, previousChunkCount));
+  for (let oldIdx = chunks.length; oldIdx < prevCount; oldIdx += 1) {
+    batch.delete(doc(db, 'publishedBundles', `chunk_${oldIdx}`));
+  }
+
+  try {
+    if (chunks.length > 0 || prevCount > 0) {
+      await batch.commit();
+    }
+    return chunks.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'publishedBundles');
+  }
+}
+
+export async function fetchPublishedQuestionBundles(
+  chunkCount: number
+): Promise<AdminQuestionRecord[]> {
+  const safeCount = Math.max(0, Math.min(20, Math.floor(chunkCount || 0)));
+  if (safeCount === 0) return [];
+
+  try {
+    const snaps = await Promise.all(
+      Array.from({ length: safeCount }, (_, idx) =>
+        getDoc(doc(db, 'publishedBundles', `chunk_${idx}`))
+      )
+    );
+    const merged: AdminQuestionRecord[] = [];
+    for (const snap of snaps) {
+      if (!snap.exists()) continue;
+      const data = snap.data() as Record<string, unknown>;
+      const rawList = Array.isArray(data.questions) ? data.questions : [];
+      for (const item of rawList) {
+        if (item && typeof item === 'object') {
+          const parsed = parseAdminQuestionDoc(item as Record<string, unknown>);
+          if (parsed) merged.push(parsed);
+        }
+      }
+    }
+    return merged;
+  } catch (error) {
+    console.warn('Could not load published question bundles:', error);
+    return [];
+  }
+}
+
+export async function fetchLegacyVisibleAdminQuestionsOnce(): Promise<AdminQuestionRecord[]> {
+  try {
+    const q = query(collection(db, 'adminQuestions'), where('isHidden', '==', false), limit(300));
+    const snap = await getDocs(q);
+    const list: AdminQuestionRecord[] = [];
+    snap.forEach((docSnap) => {
+      const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
+      if (parsed) list.push(parsed);
+    });
+    return list;
+  } catch (error) {
+    console.warn('Could not load legacy visible adminQuestions:', error);
+    return [];
+  }
+}
+
+function buildQuestionFirestorePayload(
+  item: QuestionItem,
+  origin: 'CUSTOM' | 'BUILTIN_OVERRIDE',
+  isHidden: boolean,
+  uid: string,
+  includeCreatedAt: boolean
+): Record<string, unknown> {
+  const safeId = sanitizeFirestoreId(item.id, 'custom_q');
+  const safeUnitId = sanitizeFirestoreId(item.unitId || 'unit-1', 'unit-1').slice(0, 32);
+
+  const payload: Record<string, unknown> = {
+    id: safeId,
+    origin,
+    isHidden: Boolean(isHidden),
+    sourceType: item.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
+    sourceDocument: trunc(item.sourceDocument || 'Ngân hàng Quản trị', 200),
+    sourcePage: Math.max(0, Math.min(9999, Math.round(Number(item.sourcePage) || 1))),
+    originalPart: Math.max(0, Math.min(999, Math.round(Number(item.originalPart) || 0))),
+    originalQuestionNumber: Math.max(
+      0,
+      Math.min(9999, Math.round(Number(item.originalQuestionNumber) || 1))
+    ),
+    rawSource: trunc(item.rawSource || item.questionText, 1500),
+    unitId: safeUnitId,
+    skillId: trunc(item.skillId || 'custom-practice', 64),
+    questionType: trunc(item.questionType || 'MultipleChoice', 40),
+    difficulty: item.difficulty === 2 || item.difficulty === 3 ? item.difficulty : 1,
+    instruction: trunc(item.instruction || 'Chọn đáp án đúng nhất.', 300),
+    questionText: trunc(item.questionText || 'Câu hỏi mới', 1500),
+    explanationVi: trunc(item.explanationVi || '', 1500),
+    grammarPoint: trunc(item.grammarPoint || '', 200),
+    vocabularyTags: cleanStringArray(item.vocabularyTags, 20, 48),
+    gradingPolicy: trunc(item.gradingPolicy || 'EXACT', 40),
+    reviewStatus: ['DRAFT', 'NEEDS_REVIEW', 'APPROVED', 'ARCHIVED'].includes(item.reviewStatus)
+      ? item.reviewStatus
+      : 'APPROVED',
+    isExample: Boolean(item.isExample),
+    version: trunc(item.version || '1.0', 32),
+    updatedAt: serverTimestamp(),
+    updatedByUid: sanitizeFirestoreId(uid, 'admin'),
+  };
+
+  if (includeCreatedAt) {
+    payload.createdAt = serverTimestamp();
+  }
+
+  if (Array.isArray(item.options) && item.options.length > 0) {
+    payload.options = item.options.slice(0, 8).map((o, idx) => ({
+      id: trunc(o.id || String.fromCharCode(97 + idx), 24),
+      label: trunc(o.label || String.fromCharCode(65 + idx), 12),
+      text: trunc(o.text || '', 400),
+    }));
+  }
+  if (Array.isArray(item.correctOptionIds) && item.correctOptionIds.length > 0) {
+    payload.correctOptionIds = cleanStringArray(item.correctOptionIds, 8, 32);
+  }
+  if (Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.length > 0) {
+    payload.acceptedAnswers = cleanStringArray(item.acceptedAnswers, 20, 240);
+  }
+  if (Array.isArray(item.wordTokens) && item.wordTokens.length > 0) {
+    payload.wordTokens = cleanStringArray(item.wordTokens, 40, 64);
+  }
+  if (Array.isArray(item.letterTiles) && item.letterTiles.length > 0) {
+    payload.letterTiles = cleanStringArray(item.letterTiles, 40, 12);
+  }
+  if (Array.isArray(item.wordBank) && item.wordBank.length > 0) {
+    payload.wordBank = cleanStringArray(item.wordBank, 20, 64);
+  }
+  if (Array.isArray(item.sentenceSegments) && item.sentenceSegments.length > 0) {
+    payload.sentenceSegments = cleanStringArray(item.sentenceSegments, 20, 300);
+  }
+  if (item.missingLetterTemplate) {
+    payload.missingLetterTemplate = trunc(item.missingLetterTemplate, 120);
+  }
+  if (item.passageId) {
+    payload.passageId = trunc(item.passageId, 128);
+  }
+  if (item.audioScript) {
+    payload.audioScript = trunc(item.audioScript, 1000);
+  }
+  if (item.wordFormBase) {
+    payload.wordFormBase = trunc(item.wordFormBase, 80);
+  }
+
+  return payload;
+}
+
+export async function saveAdminQuestionToFirestore(
+  item: QuestionItem,
+  origin: 'CUSTOM' | 'BUILTIN_OVERRIDE',
+  isHidden: boolean
+): Promise<string> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để lưu câu hỏi.');
+
+  const safeId = sanitizeFirestoreId(item.id, 'custom_q');
+  const docRef = doc(db, 'adminQuestions', safeId);
+  const path = `adminQuestions/${safeId}`;
+
+  try {
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const updatePayload = buildQuestionFirestorePayload(
+        { ...item, id: safeId },
+        origin,
+        isHidden,
+        uid,
+        false
+      );
+      delete updatePayload.id;
+      delete updatePayload.origin;
+      await updateDoc(docRef, updatePayload);
+    } else {
+      const createPayload = buildQuestionFirestorePayload(
+        { ...item, id: safeId },
+        origin,
+        isHidden,
+        uid,
+        true
+      );
+      await setDoc(docRef, createPayload);
+    }
+    return safeId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function batchImportQuestionsToFirestore(
+  items: ParsedImportQuestion[],
+  sourceFileName: string
+): Promise<AdminQuestionRecord[]> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để nhập câu hỏi.');
+
+  const selected = items.filter((it) => it.selected && it.questionText.trim().length > 0);
+  if (selected.length === 0) return [];
+
+  const chunkSize = 40;
+  const createdRecords: AdminQuestionRecord[] = [];
+
+  for (let start = 0; start < selected.length; start += chunkSize) {
+    const chunk = selected.slice(start, start + chunkSize);
+    const batch = writeBatch(db);
+    const chunkRecords: AdminQuestionRecord[] = [];
+
+    chunk.forEach((p, idx) => {
+      const qNum = start + idx + 1;
+      const newId = sanitizeFirestoreId(
+        `custom_${p.unitId}_${Date.now()}_${qNum}_${Math.random().toString(36).slice(2, 5)}`
+      );
+      const questionItem: QuestionItem = {
+        id: newId,
+        sourceType: p.sourceType,
+        sourceDocument: trunc(sourceFileName || 'Nhập từ Word/PDF', 200),
+        sourcePage: 1,
+        originalPart: 0,
+        originalQuestionNumber: qNum,
+        rawSource: trunc(p.questionText, 1500),
+        unitId: p.unitId,
+        skillId: `admin-import-${p.questionType.toLowerCase()}`,
+        questionType: p.questionType,
+        difficulty: p.difficulty,
+        instruction: p.instruction,
+        questionText: p.questionText,
+        options: p.options,
+        correctOptionIds: p.correctOptionIds,
+        acceptedAnswers: p.acceptedAnswers,
+        wordTokens: p.wordTokens,
+        letterTiles: p.letterTiles,
+        explanationVi: p.explanationVi,
+        grammarPoint: p.grammarPoint,
+        vocabularyTags: p.vocabularyTags,
+        isExample: false,
+        gradingPolicy: p.gradingPolicy,
+        reviewStatus: p.reviewStatus,
+        version: '1.0',
+      };
+      const payload = buildQuestionFirestorePayload(questionItem, 'CUSTOM', false, uid, true);
+      batch.set(doc(db, 'adminQuestions', newId), payload);
+      chunkRecords.push({
+        ...questionItem,
+        origin: 'CUSTOM',
+        isHidden: false,
+        updatedByUid: sanitizeFirestoreId(uid, 'admin'),
+      });
+    });
+
+    try {
+      await batch.commit();
+      createdRecords.push(...chunkRecords);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'adminQuestions');
+    }
+  }
+
+  return createdRecords;
+}
+
+export async function deleteAdminQuestionFromFirestore(questionId: string): Promise<void> {
+  const safeId = sanitizeFirestoreId(questionId);
+  const path = `adminQuestions/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'adminQuestions', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function batchDeleteAdminQuestionsFromFirestore(questionIds: string[]): Promise<void> {
+  const uniqueIds = Array.from(
+    new Set(questionIds.map((id) => sanitizeFirestoreId(id)).filter(Boolean))
+  );
+  if (uniqueIds.length === 0) return;
+
+  const chunkSize = 40;
+  for (let start = 0; start < uniqueIds.length; start += chunkSize) {
+    const chunk = uniqueIds.slice(start, start + chunkSize);
+    const batch = writeBatch(db);
+    chunk.forEach((safeId) => {
+      batch.delete(doc(db, 'adminQuestions', safeId));
+    });
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'adminQuestions');
+    }
+  }
+}
+
+// ==================== STUDENT MANAGEMENT, PERMISSIONS & B1 DEVICE LOCK ====================
+
+export function parseStudentDoc(raw: Record<string, unknown>): StudentAccount | null {
+  if (!raw || typeof raw.studentKey !== 'string' || typeof raw.email !== 'string') return null;
+  const maxDevices: 1 | 2 = raw.maxDevices === 1 ? 1 : 2;
+  return {
+    studentKey: raw.studentKey,
+    email: raw.email.toLowerCase(),
+    fullName: typeof raw.fullName === 'string' ? raw.fullName : raw.email,
+    className: typeof raw.className === 'string' ? raw.className : '',
+    status: (['ACTIVE', 'PENDING', 'SUSPENDED'].includes(String(raw.status))
+      ? raw.status
+      : 'PENDING') as StudentStatus,
+    role: raw.role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
+    uid: typeof raw.uid === 'string' ? raw.uid : '',
+    maxDevices,
+    devices: cleanDeviceList(raw.devices, 2),
+    useCustomPermissions: Boolean(raw.useCustomPermissions),
+    allowedFeatures: cleanStringArray(raw.allowedFeatures, 30).filter((id): id is SiteFeatureId =>
+      (ALL_FEATURE_IDS as string[]).includes(id)
+    ),
+    allowedUnitIds: cleanStringArray(raw.allowedUnitIds, 20).filter((id) =>
+      ALL_UNIT_IDS.includes(id)
+    ),
+    note: typeof raw.note === 'string' ? raw.note : '',
+    createdAtMs: toMillis(raw.createdAt),
+    updatedAtMs: toMillis(raw.updatedAt),
+    lastLoginAtMs: toMillis(raw.lastLoginAt),
+  };
+}
+
+export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
+  const path = 'students';
+  try {
+    const snap = await getDocs(query(collection(db, path), limit(300)));
+    const list: StudentAccount[] = [];
+    snap.forEach((docSnap) => {
+      const parsed = parseStudentDoc(docSnap.data() as Record<string, unknown>);
+      if (parsed) list.push(parsed);
+    });
+    return list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+/**
+ * Free-Tier Optimization #3:
+ * Direct single-doc point read by deterministic studentKey (1 read, 0 index scans).
+ */
+export async function fetchMyStudentRecord(email: string): Promise<StudentAccount | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const studentKey = emailToStudentKey(normalized);
+  const path = `students/${studentKey}`;
+  try {
+    const snap = await getDoc(doc(db, 'students', studentKey));
+    if (!snap.exists()) return null;
+    return parseStudentDoc(snap.data() as Record<string, unknown>);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * B1 Hard Device Lock (1-2 devices) + Throttled Daily Heartbeat:
+ * - Already bound device -> 0 writes if logged within last 12h; else 1 write.
+ * - New device under limit -> binds device in 1 write.
+ * - New device over limit -> returns allowed: false with 0 writes.
+ */
+export async function verifyAndBindStudentDevice(
+  student: StudentAccount
+): Promise<{
+  allowed: boolean;
+  updatedStudent: StudentAccount;
+  currentDeviceId: string;
+}> {
+  const currentDeviceId = getCurrentDeviceId();
+  const currentLabel = getCurrentDeviceLabel();
+  const user = auth.currentUser;
+
+  if (!user || !user.emailVerified || student.status !== 'ACTIVE') {
+    return { allowed: false, updatedStudent: student, currentDeviceId };
+  }
+
+  const maxAllowed = student.maxDevices === 1 ? 1 : 2;
+  const existingIdx = student.devices.findIndex((d) => d.deviceId === currentDeviceId);
+  const now = Date.now();
+
+  // Case 1: Device already bound -> check if heartbeat write can be skipped (Free-Tier Optimization)
+  if (existingIdx !== -1) {
+    // Edge case: Admin lowered maxDevices from 2 to 1 while 2 devices were bound -> keep only first 1
+    if (existingIdx >= maxAllowed) {
+      return { allowed: false, updatedStudent: student, currentDeviceId };
+    }
+
+    const uidAlreadySynced = student.uid === user.uid;
+    if (
+      uidAlreadySynced &&
+      shouldSkipLoginHeartbeat(student.email, currentDeviceId, student.lastLoginAtMs)
+    ) {
+      return { allowed: true, updatedStudent: student, currentDeviceId };
+    }
+
+    const nextDevices: StudentDevice[] = student.devices.map((d, idx) =>
+      idx === existingIdx
+        ? {
+            deviceId: d.deviceId,
+            label: currentLabel || d.label,
+            firstSeenAtMs: d.firstSeenAtMs,
+            lastSeenAtMs: Math.max(now, d.firstSeenAtMs),
+          }
+        : d
+    );
+
+    try {
+      await updateDoc(doc(db, 'students', student.studentKey), {
+        uid: user.uid,
+        devices: nextDevices,
+        lastLoginAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      markLoginHeartbeatWritten(student.email, currentDeviceId);
+      return {
+        allowed: true,
+        updatedStudent: {
+          ...student,
+          uid: user.uid,
+          devices: nextDevices,
+          lastLoginAtMs: now,
+          updatedAtMs: now,
+        },
+        currentDeviceId,
+      };
+    } catch (error) {
+      console.warn('Could not refresh bound device heartbeat:', error);
+      return { allowed: true, updatedStudent: student, currentDeviceId };
+    }
+  }
+
+  // Case 2: New device exceeds limit -> hard block with 0 Firestore writes
+  if (student.devices.length >= maxAllowed) {
+    return { allowed: false, updatedStudent: student, currentDeviceId };
+  }
+
+  // Case 3: New device within limit -> append device in 1 atomic write (enforced by Firestore Rules)
+  const newDevice: StudentDevice = {
+    deviceId: currentDeviceId,
+    label: currentLabel,
+    firstSeenAtMs: now,
+    lastSeenAtMs: now,
+  };
+  const nextDevices = [...student.devices, newDevice];
+  const path = `students/${student.studentKey}`;
+  try {
+    await updateDoc(doc(db, 'students', student.studentKey), {
+      uid: user.uid,
+      devices: nextDevices,
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    markLoginHeartbeatWritten(student.email, currentDeviceId);
+    return {
+      allowed: true,
+      updatedStudent: {
+        ...student,
+        uid: user.uid,
+        devices: nextDevices,
+        lastLoginAtMs: now,
+        updatedAtMs: now,
+      },
+      currentDeviceId,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function upsertStudentByAdmin(input: {
+  email: string;
+  fullName: string;
+  className: string;
+  status: StudentStatus;
+  role: StudentRole;
+  maxDevices?: 1 | 2;
+  devices?: StudentDevice[];
+  useCustomPermissions: boolean;
+  allowedFeatures: SiteFeatureId[];
+  allowedUnitIds: string[];
+  note: string;
+  existingUid?: string;
+}): Promise<StudentAccount> {
+  const adminUid = auth.currentUser?.uid;
+  if (!adminUid) throw new Error('Cần đăng nhập Quản trị viên.');
+
+  const normalizedEmail = input.email.trim().toLowerCase().slice(0, 160);
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    throw new Error('Email học sinh không hợp lệ.');
+  }
+
+  const studentKey = emailToStudentKey(normalizedEmail);
+  const docRef = doc(db, 'students', studentKey);
+  const path = `students/${studentKey}`;
+
+  const cleanAllowedFeatures = Array.from(new Set(input.allowedFeatures)).slice(0, 30);
+  const cleanAllowedUnits = Array.from(new Set(input.allowedUnitIds)).slice(0, 20);
+
+  try {
+    const snap = await getDoc(docRef);
+    const existingRaw = snap.exists() ? (snap.data() as Record<string, unknown>) : undefined;
+    const prevUid = existingRaw ? String(existingRaw.uid || '') : '';
+    const finalUid = (input.existingUid ?? prevUid).slice(0, 128);
+    const prevMaxDevices: 1 | 2 = existingRaw?.maxDevices === 1 ? 1 : 2;
+    const finalMaxDevices: 1 | 2 = input.maxDevices === 1 ? 1 : input.maxDevices === 2 ? 2 : prevMaxDevices;
+    const prevDevices = existingRaw ? cleanDeviceList(existingRaw.devices, 2) : [];
+    const finalDevices =
+      input.devices !== undefined
+        ? cleanDeviceList(input.devices, finalMaxDevices)
+        : prevDevices.slice(0, finalMaxDevices);
+
+    if (snap.exists()) {
+      await updateDoc(docRef, {
+        email: normalizedEmail,
+        fullName: trunc(input.fullName || normalizedEmail, 120),
+        className: trunc(input.className, 40),
+        status: input.status,
+        role: input.role,
+        uid: finalUid,
+        maxDevices: finalMaxDevices,
+        devices: finalDevices,
+        useCustomPermissions: Boolean(input.useCustomPermissions),
+        allowedFeatures: cleanAllowedFeatures,
+        allowedUnitIds: cleanAllowedUnits,
+        note: trunc(input.note, 400),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(docRef, {
+        studentKey,
+        email: normalizedEmail,
+        fullName: trunc(input.fullName || normalizedEmail, 120),
+        className: trunc(input.className, 40),
+        status: input.status,
+        role: input.role,
+        uid: finalUid,
+        maxDevices: finalMaxDevices,
+        devices: finalDevices,
+        useCustomPermissions: Boolean(input.useCustomPermissions),
+        allowedFeatures: cleanAllowedFeatures,
+        allowedUnitIds: cleanAllowedUnits,
+        note: trunc(input.note, 400),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    // Sync /admins/{uid} when promoting/demoting an account that already has a Firebase UID
+    if (finalUid && /^[a-zA-Z0-9_\-]+$/.test(finalUid) && finalUid !== adminUid) {
+      const adminDocRef = doc(db, 'admins', finalUid);
+      if (input.role === 'ADMIN' && input.status === 'ACTIVE') {
+        const adminSnap = await getDoc(adminDocRef);
+        if (!adminSnap.exists()) {
+          await setDoc(adminDocRef, {
+            uid: finalUid,
+            email: normalizedEmail,
+            displayName: trunc(input.fullName || normalizedEmail, 120),
+            createdAt: serverTimestamp(),
+            createdByUid: sanitizeFirestoreId(adminUid, 'admin'),
+          });
+        }
+      } else {
+        const adminSnap = await getDoc(adminDocRef);
+        if (adminSnap.exists()) {
+          await deleteDoc(adminDocRef);
+        }
+      }
+    }
+
+    return {
+      studentKey,
+      email: normalizedEmail,
+      fullName: trunc(input.fullName || normalizedEmail, 120),
+      className: trunc(input.className, 40),
+      status: input.status,
+      role: input.role,
+      uid: finalUid,
+      maxDevices: finalMaxDevices,
+      devices: finalDevices,
+      useCustomPermissions: Boolean(input.useCustomPermissions),
+      allowedFeatures: cleanAllowedFeatures,
+      allowedUnitIds: cleanAllowedUnits,
+      note: trunc(input.note, 400),
+      updatedAtMs: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateStudentDevicesByAdmin(
+  studentKey: string,
+  nextDevices: StudentDevice[],
+  nextMaxDevices?: 1 | 2
+): Promise<void> {
+  const safeKey = sanitizeFirestoreId(studentKey);
+  const path = `students/${safeKey}`;
+  const cleanDevs = cleanDeviceList(nextDevices, nextMaxDevices ?? 2);
+  const patch: Record<string, unknown> = {
+    devices: cleanDevs,
+    updatedAt: serverTimestamp(),
+  };
+  if (nextMaxDevices === 1 || nextMaxDevices === 2) {
+    patch.maxDevices = nextMaxDevices;
+  }
+  try {
+    await updateDoc(doc(db, 'students', safeKey), patch);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function batchUpsertStudentsByAdmin(
+  rows: Array<{ email: string; fullName: string; className: string }>,
+  defaultMaxDevices: 1 | 2,
+  existingByKey: Map<string, StudentAccount>
+): Promise<number> {
+  const adminUid = auth.currentUser?.uid;
+  if (!adminUid) throw new Error('Cần đăng nhập Quản trị viên.');
+
+  const cleaned = rows
+    .map((r) => ({
+      email: r.email.trim().toLowerCase().slice(0, 160),
+      fullName: trunc(r.fullName || r.email, 120),
+      className: trunc(r.className || 'Lớp 4', 40),
+    }))
+    .filter((r) => r.email.includes('@'));
+
+  if (cleaned.length === 0) return 0;
+
+  const uniqueByKey = new Map<string, { email: string; fullName: string; className: string }>();
+  cleaned.forEach((r) => {
+    uniqueByKey.set(emailToStudentKey(r.email), r);
+  });
+
+  const entries = Array.from(uniqueByKey.entries());
+  const chunkSize = 40;
+  let saved = 0;
+
+  for (let start = 0; start < entries.length; start += chunkSize) {
+    const chunk = entries.slice(start, start + chunkSize);
+    const batch = writeBatch(db);
+    chunk.forEach(([studentKey, row]) => {
+      const ref = doc(db, 'students', studentKey);
+      const prev = existingByKey.get(studentKey);
+      if (prev) {
+        batch.update(ref, {
+          fullName: row.fullName,
+          className: row.className,
+          status: 'ACTIVE',
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(ref, {
+          studentKey,
+          email: row.email,
+          fullName: row.fullName,
+          className: row.className,
+          status: 'ACTIVE',
+          role: 'STUDENT',
+          uid: '',
+          maxDevices: defaultMaxDevices === 1 ? 1 : 2,
+          devices: [],
+          useCustomPermissions: false,
+          allowedFeatures: [...ALL_FEATURE_IDS],
+          allowedUnitIds: [...ALL_UNIT_IDS],
+          note: '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
+    try {
+      await batch.commit();
+      saved += chunk.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'students');
+    }
+  }
+
+  return saved;
+}
+
+export async function deleteStudentByAdmin(studentKey: string, studentUid?: string): Promise<void> {
+  const adminUid = auth.currentUser?.uid;
+  const safeKey = sanitizeFirestoreId(studentKey);
+  const path = `students/${safeKey}`;
+  try {
+    await deleteDoc(doc(db, 'students', safeKey));
+    if (studentUid && /^[a-zA-Z0-9_\-]+$/.test(studentUid) && studentUid !== adminUid) {
+      const adminRef = doc(db, 'admins', studentUid);
+      const adminSnap = await getDoc(adminRef);
+      if (adminSnap.exists()) {
+        await deleteDoc(adminRef);
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function submitStudentAccessRequest(
+  fullName: string,
+  className: string
+): Promise<StudentAccount> {
+  const user = auth.currentUser;
+  if (!user || !user.email || !user.emailVerified) {
+    throw new Error('Vui lòng đăng nhập bằng tài khoản Google đã xác minh.');
+  }
+  const normalizedEmail = user.email.trim().toLowerCase().slice(0, 160);
+  const studentKey = emailToStudentKey(normalizedEmail);
+  const path = `students/${studentKey}`;
+
+  try {
+    await setDoc(doc(db, 'students', studentKey), {
+      studentKey,
+      email: normalizedEmail,
+      fullName: trunc(fullName || user.displayName || normalizedEmail, 120),
+      className: trunc(className, 40),
+      status: 'PENDING',
+      role: 'STUDENT',
+      uid: user.uid,
+      maxDevices: 2,
+      devices: [],
+      useCustomPermissions: false,
+      allowedFeatures: [],
+      allowedUnitIds: [],
+      note: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      studentKey,
+      email: normalizedEmail,
+      fullName: trunc(fullName || user.displayName || normalizedEmail, 120),
+      className: trunc(className, 40),
+      status: 'PENDING',
+      role: 'STUDENT',
+      uid: user.uid,
+      maxDevices: 2,
+      devices: [],
+      useCustomPermissions: false,
+      allowedFeatures: [],
+      allowedUnitIds: [],
+      note: '',
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function checkIsAdminUser(uid: string): Promise<boolean> {
+  const path = `admins/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'admins', uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}

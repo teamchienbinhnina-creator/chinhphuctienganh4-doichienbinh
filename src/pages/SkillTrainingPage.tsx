@@ -21,12 +21,13 @@ import {
 } from 'lucide-react';
 import type { AppRoute, QuestionType } from '../types/curriculum';
 import {
-  APPROVED_OFFICIAL_QUESTIONS,
-  NEEDS_REVIEW_OFFICIAL_QUESTIONS,
+  getLiveApprovedOfficialQuestions,
+  getLiveReviewOfficialQuestions,
 } from '../data/officialQuestions';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 interface SkillTrainingPageProps {
@@ -219,10 +220,26 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>('OFFICIAL');
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<SkillGroupId>('all');
   const [sessionLimit, setSessionLimit] = useState<SessionLimit>(10);
+
+  const liveApprovedOfficial = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, isUnitVisible]);
+
+  const liveReviewOfficial = useMemo(() => {
+    void overlayVersion;
+    return getLiveReviewOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, isUnitVisible]);
+
+  const liveApprovedExtended = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, isUnitVisible]);
 
   // Personal mastery & unresolved mistake lookups
   const correctIdSet = useMemo(() => {
@@ -257,10 +274,10 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
     visibleCategories.forEach((cat) => {
       const pool =
         sourceBank === 'EXTENDED'
-          ? APPROVED_EXTENDED_QUESTIONS
+          ? liveApprovedExtended
           : cat.includeReview
-            ? NEEDS_REVIEW_OFFICIAL_QUESTIONS
-            : APPROVED_OFFICIAL_QUESTIONS;
+            ? liveReviewOfficial
+            : liveApprovedOfficial;
       const ids = pool
         .filter(
           (q) =>
@@ -278,19 +295,28 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       map[cat.id] = { ids, correctCount, mistakeIds };
     });
     return map;
-  }, [unitFilter, sourceBank, visibleCategories, correctIdSet, unresolvedMistakeSet]);
+  }, [
+    unitFilter,
+    sourceBank,
+    visibleCategories,
+    correctIdSet,
+    unresolvedMistakeSet,
+    liveApprovedExtended,
+    liveApprovedOfficial,
+    liveReviewOfficial,
+  ]);
 
   const unitCounts = useMemo(() => {
     const pool =
       sourceBank === 'EXTENDED'
-        ? APPROVED_EXTENDED_QUESTIONS
-        : [...APPROVED_OFFICIAL_QUESTIONS, ...NEEDS_REVIEW_OFFICIAL_QUESTIONS];
+        ? liveApprovedExtended
+        : [...liveApprovedOfficial, ...liveReviewOfficial];
     const map: Record<string, number> = { all: pool.length };
     pool.forEach((q) => {
       map[q.unitId] = (map[q.unitId] || 0) + 1;
     });
     return map;
-  }, [sourceBank]);
+  }, [sourceBank, liveApprovedExtended, liveApprovedOfficial, liveReviewOfficial]);
 
   const categoriesWithMistakesCount = useMemo(
     () =>
@@ -438,7 +464,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
-            Đề cương ({APPROVED_OFFICIAL_QUESTIONS.length})
+            Đề cương ({liveApprovedOfficial.length})
           </button>
           <button
             type="button"
@@ -453,7 +479,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
-            Mở rộng SGK ({APPROVED_EXTENDED_QUESTIONS.length})
+            Mở rộng SGK ({liveApprovedExtended.length})
           </button>
         </div>
       </div>

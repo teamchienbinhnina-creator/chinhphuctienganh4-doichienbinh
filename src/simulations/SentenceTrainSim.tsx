@@ -1,21 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, TrainFront, Undo2, Volume2, XCircle } from 'lucide-react';
-import { APPROVED_EXTENDED_QUESTIONS } from '../data/extendedQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
 export const SentenceTrainSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [unitFilter, setUnitFilter] = useState<string>('all');
 
-  const pool = useMemo(() => {
-    const all = APPROVED_EXTENDED_QUESTIONS.filter(
-      (q) => q.questionType === 'WordReorder' && (q.wordTokens?.length || 0) > 0
+  const allWordReorder = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedExtendedQuestions().filter(
+      (q) =>
+        isUnitVisible(q.unitId) &&
+        q.questionType === 'WordReorder' &&
+        (q.wordTokens?.length || 0) > 0
     );
-    return unitFilter === 'all' ? all : all.filter((q) => q.unitId === unitFilter);
-  }, [unitFilter]);
+  }, [overlayVersion, isUnitVisible]);
+
+  const pool = useMemo(() => {
+    return unitFilter === 'all'
+      ? allWordReorder
+      : allWordReorder.filter((q) => q.unitId === unitFilter);
+  }, [allWordReorder, unitFilter]);
 
   const [index, setIndex] = useState(0);
   const currentQ = pool[index] || pool[0];
@@ -159,8 +170,8 @@ export const SentenceTrainSim: React.FC = () => {
           aria-label="Lọc câu theo Unit"
           className="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-extrabold text-slate-700 bg-white"
         >
-          <option value="all">Tất cả Unit ({APPROVED_EXTENDED_QUESTIONS.filter((q) => q.questionType === 'WordReorder').length} câu)</option>
-          {UNITS_DATA.map((u) => (
+          <option value="all">Tất cả Unit ({allWordReorder.length} câu)</option>
+          {UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => (
             <option key={u.id} value={u.id}>
               Unit {u.number}: {u.title}
             </option>
