@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+# Unused chat attachments (keep listening exam *.wav audio files tracked)
+public/assets/aistudio/*.pdf
+public/assets/aistudio/image_*.png
+public/assets/aistudio/Paste_*
+

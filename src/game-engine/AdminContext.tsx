@@ -493,8 +493,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không thể đăng nhập Google.';
+      const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
       if (!msg.includes('popup-closed-by-user')) {
-        if (msg.includes('disallowed_useragent') || msg.includes('web-storage-unsupported')) {
+        if (msg.includes('unauthorized-domain')) {
+          setAuthError(
+            `Tên miền "${currentHost}" chưa được cấp phép trong Firebase Authentication. Admin vui lòng vào Firebase Console → Authentication → Settings → Authorized domains và thêm "${currentHost}".`
+          );
+        } else if (msg.includes('popup-blocked')) {
+          setAuthError(
+            'Trình duyệt đang chặn cửa sổ đăng nhập Google. Vui lòng cho phép mở popup hoặc bấm nút đăng nhập dự phòng bên dưới.'
+          );
+        } else if (msg.includes('disallowed_useragent') || msg.includes('web-storage-unsupported')) {
           setAuthError(
             'Trình duyệt bên trong ứng dụng (Zalo / Facebook) không hỗ trợ đăng nhập Google. Vui lòng bấm dấu 3 chấm (⋯) góc trên và chọn "Mở bằng Safari / Chrome".'
           );
@@ -512,10 +521,18 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAuthError(null);
     try {
       await signInWithRedirect(auth, googleProvider);
-    } catch {
-      setAuthError(
-        'Trình duyệt hiện tại không hỗ trợ đăng nhập chuyển hướng trong khung xem. Vui lòng bấm nút "Đăng nhập bằng Google để vào học" hoặc mở trang bằng trình duyệt Chrome/Safari.'
-      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+      if (msg.includes('unauthorized-domain')) {
+        setAuthError(
+          `Tên miền "${currentHost}" chưa được cấp phép trong Firebase Authentication. Admin vui lòng thêm "${currentHost}" vào Authorized domains trong Firebase Console.`
+        );
+      } else {
+        setAuthError(
+          'Trình duyệt hiện tại không hỗ trợ đăng nhập chuyển hướng trong khung xem. Vui lòng bấm nút "Đăng nhập bằng Google để vào học" hoặc mở trang bằng trình duyệt Chrome/Safari.'
+        );
+      }
     }
   }, []);
 
@@ -533,10 +550,17 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return token;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không thể kết nối Gmail.';
+      const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
       if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(
-          'Kết nối Gmail chưa thành công. Vui lòng cho phép cửa sổ popup và cấp quyền gửi email.'
-        );
+        if (msg.includes('unauthorized-domain')) {
+          setAuthError(
+            `Tên miền "${currentHost}" chưa được thêm vào Authorized domains của Firebase Authentication. Admin hãy thêm tên miền này trong Firebase Console rồi kết nối lại Gmail.`
+          );
+        } else {
+          setAuthError(
+            'Kết nối Gmail chưa thành công. Vui lòng cho phép cửa sổ popup và cấp quyền gửi email.'
+          );
+        }
       }
       return null;
     }

@@ -46,50 +46,75 @@ import { StudentAccessGate } from './components/StudentAccessGate';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { soundService } from './services/soundService';
 
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    try {
+      return await factory();
+    } catch (error) {
+      if (typeof window !== 'undefined') {
+        try {
+          const key = 'eq4_chunk_reload_at';
+          const lastReload = Number(window.sessionStorage.getItem(key) || '0');
+          if (Date.now() - lastReload > 30_000) {
+            window.sessionStorage.setItem(key, String(Date.now()));
+            window.location.reload();
+            return new Promise<never>(() => {});
+          }
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+      throw error;
+    }
+  });
+}
+
 // Code-split secondary student modules & Admin panel so initial download stays ultra-fast on 4G/mobile
-const OfficialReviewPage = lazy(() =>
+const OfficialReviewPage = lazyWithRetry(() =>
   import('./pages/OfficialReviewPage').then((m) => ({ default: m.OfficialReviewPage }))
 );
-const ExtendedPracticePage = lazy(() =>
+const ExtendedPracticePage = lazyWithRetry(() =>
   import('./pages/ExtendedPracticePage').then((m) => ({ default: m.ExtendedPracticePage }))
 );
-const InteractiveLabPage = lazy(() =>
+const InteractiveLabPage = lazyWithRetry(() =>
   import('./pages/InteractiveLabPage').then((m) => ({ default: m.InteractiveLabPage }))
 );
-const MiniGamesPage = lazy(() =>
+const MiniGamesPage = lazyWithRetry(() =>
   import('./pages/MiniGamesPage').then((m) => ({ default: m.MiniGamesPage }))
 );
-const BossBattlePage = lazy(() =>
+const BossBattlePage = lazyWithRetry(() =>
   import('./pages/BossBattlePage').then((m) => ({ default: m.BossBattlePage }))
 );
-const AdventureMapPage = lazy(() =>
+const AdventureMapPage = lazyWithRetry(() =>
   import('./pages/AdventureMapPage').then((m) => ({ default: m.AdventureMapPage }))
 );
-const SkillTrainingPage = lazy(() =>
+const SkillTrainingPage = lazyWithRetry(() =>
   import('./pages/SkillTrainingPage').then((m) => ({ default: m.SkillTrainingPage }))
 );
-const VocabGrammarPage = lazy(() =>
+const VocabGrammarPage = lazyWithRetry(() =>
   import('./pages/VocabGrammarPage').then((m) => ({ default: m.VocabGrammarPage }))
 );
-const MistakeNotebookPage = lazy(() =>
+const MistakeNotebookPage = lazyWithRetry(() =>
   import('./pages/MistakeNotebookPage').then((m) => ({ default: m.MistakeNotebookPage }))
 );
-const LearningReportPage = lazy(() =>
+const LearningReportPage = lazyWithRetry(() =>
   import('./pages/LearningReportPage').then((m) => ({ default: m.LearningReportPage }))
 );
-const HallOfFamePage = lazy(() =>
+const HallOfFamePage = lazyWithRetry(() =>
   import('./pages/HallOfFamePage').then((m) => ({ default: m.HallOfFamePage }))
 );
-const AvatarPetPage = lazy(() =>
+const AvatarPetPage = lazyWithRetry(() =>
   import('./pages/AvatarPetPage').then((m) => ({ default: m.AvatarPetPage }))
 );
-const SettingsPage = lazy(() =>
+const SettingsPage = lazyWithRetry(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
-const AdminPage = lazy(() =>
+const AdminPage = lazyWithRetry(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
-const PracticeRunner = lazy(() =>
+const PracticeRunner = lazyWithRetry(() =>
   import('./question-engine/PracticeRunner').then((m) => ({ default: m.PracticeRunner }))
 );
 
