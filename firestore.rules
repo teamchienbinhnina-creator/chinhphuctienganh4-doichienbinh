@@ -40,8 +40,12 @@ service cloud.firestore {
     }
 
     function isStudentActiveAndUnexpired(stu) {
-      return stu.status == 'ACTIVE' &&
-        (!('expiresAt' in stu) || stu.expiresAt == null || stu.expiresAt > request.time);
+      return stu.status == 'ACTIVE' && (
+        !('expiresAt' in stu) ||
+        stu.expiresAt == null ||
+        (stu.expiresAt is timestamp && stu.expiresAt > request.time) ||
+        (stu.expiresAt is int && stu.expiresAt > request.time.toMillis())
+      );
     }
 
     function isApprovedStudent() {
@@ -106,8 +110,8 @@ service cloud.firestore {
         dev.keys().hasOnly(['deviceId', 'label', 'firstSeenAtMs', 'lastSeenAtMs']) &&
         isValidId(dev.deviceId) && dev.deviceId.size() <= 64 &&
         dev.label is string && dev.label.size() >= 1 && dev.label.size() <= 80 &&
-        dev.firstSeenAtMs is int && dev.firstSeenAtMs > 0 &&
-        dev.lastSeenAtMs is int && dev.lastSeenAtMs >= dev.firstSeenAtMs;
+        dev.firstSeenAtMs is number && dev.firstSeenAtMs > 0 &&
+        dev.lastSeenAtMs is number && dev.lastSeenAtMs >= dev.firstSeenAtMs;
     }
 
     function isOptionalDevicesList(data) {
@@ -138,8 +142,8 @@ service cloud.firestore {
       return effectiveDevices(inc).size() <= effectiveMaxDevices(ex) &&
         effectiveDevices(inc).size() >= effectiveDevices(ex).size() &&
         effectiveDevices(inc).size() <= effectiveDevices(ex).size() + 1 &&
-        (effectiveDevices(ex).size() < 1 || effectiveDevices(inc)[0].deviceId == effectiveDevices(ex)[0].deviceId) &&
-        (effectiveDevices(ex).size() < 2 || effectiveDevices(inc)[1].deviceId == effectiveDevices(ex)[1].deviceId);
+        (effectiveDevices(ex).size() < 1 || !('deviceId' in effectiveDevices(ex)[0]) || effectiveDevices(inc)[0].deviceId == effectiveDevices(ex)[0].deviceId) &&
+        (effectiveDevices(ex).size() < 2 || !('deviceId' in effectiveDevices(ex)[1]) || effectiveDevices(inc)[1].deviceId == effectiveDevices(ex)[1].deviceId);
     }
 
     function isBoundActiveDevice(data) {
@@ -587,11 +591,12 @@ service cloud.firestore {
         );
       allow update: if isVerifiedUser() &&
         isValidId(studentKey) &&
-        isValidStudentAccount(incoming(), studentKey) &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().studentKey == existing().studentKey &&
         incoming().updatedAt == request.time && (
           (
+            isAdmin() &&
+            isValidStudentAccount(incoming(), studentKey) &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().studentKey == existing().studentKey &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'email',
               'fullName',
@@ -613,16 +618,21 @@ service cloud.firestore {
               'activeDeviceId',
               'activeDeviceLabel',
               'activeSessionAt'
-            ]) &&
-            isAdmin()
+            ])
           ) || (
             isStudentActiveAndUnexpired(existing()) &&
-            existing().email == request.auth.token.email.lower() &&
-            incoming().email == existing().email &&
+            existing().email is string &&
+            existing().email.lower() == request.auth.token.email.lower() &&
+            incoming().uid is string &&
             incoming().uid == request.auth.uid &&
+            incoming().uid.size() <= 128 &&
             incoming().lastLoginAt == request.time &&
+            isOptionalDevicesList(incoming()) &&
             isValidStudentDeviceTransition(incoming(), existing()) &&
             isBoundActiveDevice(incoming()) &&
+            isValidOptionalId(incoming(), 'activeSessionId', 64) &&
+            isValidOptionalId(incoming(), 'activeDeviceId', 64) &&
+            isOptionalString(incoming(), 'activeDeviceLabel', 80) &&
             (!('activeSessionAt' in incoming()) || incoming().activeSessionAt == request.time) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'uid',

@@ -203,6 +203,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (emailLower: string, options?: { forceTakeover?: boolean }) => {
       setStudentLoadError(null);
 
+      let loadedDiag = '';
       const attemptLoad = async () => {
         const myRec = await fetchMyStudentRecord(emailLower);
         if (!myRec) {
@@ -211,6 +212,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setSessionBlocked(false);
           return;
         }
+
+        const expStr = myRec.expiresAtMs
+          ? new Date(myRec.expiresAtMs).toISOString().slice(0, 10)
+          : 'none';
+        const nowStr = new Date().toISOString().slice(0, 10);
+        loadedDiag = `st:${myRec.status} d:${myRec.devices.length}/${myRec.maxDevices} exp:${expStr} now:${nowStr}`;
 
         if (myRec.status === 'ACTIVE' && !isStudentAccountExpired(myRec)) {
           const result = await verifyAndBindStudentDevice(myRec, options);
@@ -262,7 +269,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
 
           const lower = rawMsg.toLowerCase();
-          const diagSuffix = [opLabel, pathLabel].filter(Boolean).join(' ');
+          const diagSuffix = [opLabel, pathLabel, loadedDiag].filter(Boolean).join(' · ');
 
           if (lower.includes('resource-exhausted') || lower.includes('quota exceeded')) {
             setStudentLoadError(
