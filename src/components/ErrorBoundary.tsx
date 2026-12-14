@@ -16,6 +16,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     return { hasError: true, message: error?.message || 'Lỗi không xác định' };
   }
 
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[ErrorBoundary]', error, info.componentStack);
+  }
+
   render() {
     if (this.state.hasError) {
       return (

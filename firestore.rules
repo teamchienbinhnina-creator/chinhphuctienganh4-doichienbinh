@@ -104,6 +104,26 @@ service cloud.firestore {
       );
     }
 
+    function isValidImageAssetString(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 65000 &&
+        (
+          val.matches('^[a-zA-Z0-9_\\-./]+$') ||
+          val.matches('^https://[^\\s]+$') ||
+          val.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isOptionalImageAssetsList(data) {
+      return !('imageAssets' in data) || (
+        data.imageAssets is list &&
+        data.imageAssets.size() <= 2 &&
+        (data.imageAssets.size() < 1 || isValidImageAssetString(data.imageAssets[0])) &&
+        (data.imageAssets.size() < 2 || isValidImageAssetString(data.imageAssets[1]))
+      );
+    }
+
     function isValidDeviceEntry(dev) {
       return dev is map &&
         dev.keys().hasAll(['deviceId', 'label', 'firstSeenAtMs', 'lastSeenAtMs']) &&
@@ -299,6 +319,7 @@ service cloud.firestore {
           'passageId',
           'audioScript',
           'wordFormBase',
+          'imageAssets',
           'createdAt',
           'updatedAt',
           'updatedByUid'
@@ -337,6 +358,7 @@ service cloud.firestore {
         isOptionalString(data, 'passageId', 128) &&
         isOptionalString(data, 'audioScript', 1000) &&
         isOptionalString(data, 'wordFormBase', 80) &&
+        isOptionalImageAssetsList(data) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         isValidId(data.updatedByUid) &&
@@ -546,6 +568,7 @@ service cloud.firestore {
           'passageId',
           'audioScript',
           'wordFormBase',
+          'imageAssets',
           'updatedAt',
           'updatedByUid'
         ]) &&

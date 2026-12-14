@@ -5,6 +5,17 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["firebase-applet-config.json"]
+
+[[redirects]]
+  from = "/api/admin/extract-questions"
+  to = "/.netlify/functions/extract-questions"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

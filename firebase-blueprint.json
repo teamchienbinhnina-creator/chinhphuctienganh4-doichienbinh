@@ -255,6 +255,10 @@
           "type": "string",
           "maxLength": 80
         },
+        "imageAssets": {
+          "type": "array",
+          "description": "Up to 2 illustration asset IDs, HTTPS URLs, or compact raster data URIs (<= 65000 chars each)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

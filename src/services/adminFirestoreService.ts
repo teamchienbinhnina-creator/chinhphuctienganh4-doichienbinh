@@ -69,6 +69,22 @@ function cleanStringArray(arr: unknown, maxItems: number, maxItemLen = 128): str
     .slice(0, maxItems);
 }
 
+const IMAGE_ASSET_SAFE_RE =
+  /^(?:[a-zA-Z0-9_\-./]+|https:\/\/[^\s]+|data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/;
+
+function cleanImageAssets(arr: unknown): string[] {
+  if (!Array.isArray(arr)) return [];
+  const out: string[] = [];
+  for (const raw of arr) {
+    const val = String(raw ?? '').trim();
+    if (!val || val.length > 65_000) continue;
+    if (!IMAGE_ASSET_SAFE_RE.test(val)) continue;
+    out.push(val);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
 function toMillis(ts: unknown): number | undefined {
   if (!ts) return undefined;
   if (typeof ts === 'number') return ts;
@@ -254,6 +270,10 @@ export function parseAdminQuestionDoc(raw: Record<string, unknown>): AdminQuesti
   if (typeof raw.passageId === 'string') rec.passageId = raw.passageId;
   if (typeof raw.audioScript === 'string') rec.audioScript = raw.audioScript;
   if (typeof raw.wordFormBase === 'string') rec.wordFormBase = raw.wordFormBase;
+  if (Array.isArray(raw.imageAssets)) {
+    const cleaned = cleanImageAssets(raw.imageAssets);
+    if (cleaned.length > 0) rec.imageAssets = cleaned;
+  }
 
   return rec;
 }
@@ -298,13 +318,18 @@ function serializeQuestionForBundle(q: AdminQuestionRecord): Record<string, unkn
   if (q.passageId) out.passageId = trunc(q.passageId, 128);
   if (q.audioScript) out.audioScript = trunc(q.audioScript, 1000);
   if (q.wordFormBase) out.wordFormBase = trunc(q.wordFormBase, 80);
+  if (Array.isArray(q.imageAssets) && q.imageAssets.length > 0) {
+    const cleaned = cleanImageAssets(q.imageAssets);
+    if (cleaned.length > 0) out.imageAssets = cleaned;
+  }
   return out;
 }
 
 /**
  * Free-Tier Optimization #1:
- * Packs all visible admin questions into compact chunks (/publishedBundles/chunk_{i})
- * so students load the entire custom bank in 1 read (and 0 reads while cached).
+ * Packs all visible admin questions into compact byte-budgeted chunks (/publishedBundles/chunk_{i})
+ * so students load the entire custom bank in minimal reads while staying safely under Firestore's 1MB doc limit
+ * even when questions carry extracted illustrations.
  */
 export async function publishQuestionBundleToFirestore(
   visibleQuestions: AdminQuestionRecord[],
@@ -316,18 +341,33 @@ export async function publishQuestionBundleToFirestore(
 
   const safeUid = sanitizeFirestoreId(uid, 'admin');
   const maxChunks = 20;
+  const maxChunkBytes = 620_000;
   const chunks: Record<string, unknown>[][] = [];
+  let currentChunk: Record<string, unknown>[] = [];
+  let currentBytes = 0;
 
-  for (
-    let i = 0;
-    i < visibleQuestions.length && chunks.length < maxChunks;
-    i += PUBLISHED_BUNDLE_CHUNK_SIZE
-  ) {
-    chunks.push(
-      visibleQuestions
-        .slice(i, i + PUBLISHED_BUNDLE_CHUNK_SIZE)
-        .map((q) => serializeQuestionForBundle(q))
-    );
+  for (const q of visibleQuestions) {
+    if (chunks.length >= maxChunks) break;
+    const serialized = serializeQuestionForBundle(q);
+    const estBytes = estimatePayloadBytes(serialized, 1500);
+    if (
+      currentChunk.length > 0 &&
+      (currentChunk.length >= PUBLISHED_BUNDLE_CHUNK_SIZE ||
+        currentBytes + estBytes > maxChunkBytes)
+    ) {
+      chunks.push(currentChunk);
+      if (chunks.length >= maxChunks) {
+        currentChunk = [];
+        break;
+      }
+      currentChunk = [];
+      currentBytes = 0;
+    }
+    currentChunk.push(serialized);
+    currentBytes += estBytes;
+  }
+  if (currentChunk.length > 0 && chunks.length < maxChunks) {
+    chunks.push(currentChunk);
   }
 
   const batch = writeBatch(db);
@@ -504,6 +544,12 @@ function buildQuestionFirestorePayload(
   if (item.wordFormBase) {
     payload.wordFormBase = trunc(item.wordFormBase, 80);
   }
+  if (Array.isArray(item.imageAssets) && item.imageAssets.length > 0) {
+    const cleaned = cleanImageAssets(item.imageAssets);
+    if (cleaned.length > 0) {
+      payload.imageAssets = cleaned;
+    }
+  }
 
   return payload;
 }
@@ -601,19 +647,49 @@ export async function batchImportQuestionsToFirestore(
   const selected = items.filter((it) => it.selected && it.questionText.trim().length > 0);
   if (selected.length === 0) return [];
 
-  const chunkSize = 40;
+  const maxItemsPerBatch = 40;
+  const maxBytesPerBatch = 1_200_000;
   const createdRecords: AdminQuestionRecord[] = [];
 
-  for (let start = 0; start < selected.length; start += chunkSize) {
-    const chunk = selected.slice(start, start + chunkSize);
+  // Partition into safe Firestore write batches by both count and payload byte size
+  const batchesToCommit: Array<{ startIdx: number; items: ParsedImportQuestion[] }> = [];
+  let acc: ParsedImportQuestion[] = [];
+  let accBytes = 0;
+  let accStart = 0;
+
+  selected.forEach((p, idx) => {
+    const estBytes =
+      1800 +
+      (Array.isArray(p.imageAssets)
+        ? p.imageAssets.reduce((sum, img) => sum + String(img || '').length, 0)
+        : 0);
+    if (
+      acc.length > 0 &&
+      (acc.length >= maxItemsPerBatch || accBytes + estBytes > maxBytesPerBatch)
+    ) {
+      batchesToCommit.push({ startIdx: accStart, items: acc });
+      acc = [];
+      accBytes = 0;
+      accStart = idx;
+    }
+    acc.push(p);
+    accBytes += estBytes;
+  });
+  if (acc.length > 0) {
+    batchesToCommit.push({ startIdx: accStart, items: acc });
+  }
+
+  for (const batchGroup of batchesToCommit) {
     const batch = writeBatch(db);
     const chunkRecords: AdminQuestionRecord[] = [];
+    let chunkWriteUnits = 0;
 
-    chunk.forEach((p, idx) => {
-      const qNum = start + idx + 1;
+    batchGroup.items.forEach((p, idx) => {
+      const qNum = batchGroup.startIdx + idx + 1;
       const newId = sanitizeFirestoreId(
         `custom_${p.unitId}_${Date.now()}_${qNum}_${Math.random().toString(36).slice(2, 5)}`
       );
+      const cleanedImages = cleanImageAssets(p.imageAssets);
       const questionItem: QuestionItem = {
         id: newId,
         sourceType: p.sourceType,
@@ -628,6 +704,7 @@ export async function batchImportQuestionsToFirestore(
         difficulty: p.difficulty,
         instruction: p.instruction,
         questionText: p.questionText,
+        imageAssets: cleanedImages.length > 0 ? cleanedImages : undefined,
         options: p.options,
         correctOptionIds: p.correctOptionIds,
         acceptedAnswers: p.acceptedAnswers,
@@ -643,6 +720,7 @@ export async function batchImportQuestionsToFirestore(
       };
       const payload = buildQuestionFirestorePayload(questionItem, 'CUSTOM', false, uid, true);
       batch.set(doc(db, 'adminQuestions', newId), payload);
+      chunkWriteUnits += calcEnterpriseWriteUnits(estimatePayloadBytes(payload, 1500));
       chunkRecords.push({
         ...questionItem,
         origin: 'CUSTOM',
@@ -653,7 +731,7 @@ export async function batchImportQuestionsToFirestore(
 
     try {
       await batch.commit();
-      trackQuotaUsage({ writeUnits: chunk.length * 2, category: 'adminOps' });
+      trackQuotaUsage({ writeUnits: chunkWriteUnits, category: 'adminOps' });
       createdRecords.push(...chunkRecords);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'adminQuestions');

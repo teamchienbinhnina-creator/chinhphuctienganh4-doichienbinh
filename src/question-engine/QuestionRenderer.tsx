@@ -14,8 +14,32 @@ import {
 import type { QuestionItem, QuestionOption } from '../types/curriculum';
 import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrectionAnswerValue, type GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
-import { QuestionIllustration } from './QuestionIllustration';
+import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
 import { soundService } from '../services/soundService';
+
+const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
+  imageId,
+  alt = 'Hình ảnh minh họa câu hỏi',
+}) => {
+  if (!imageId) return null;
+  const isRaster = isRasterImageAsset(imageId);
+  return (
+    <div className="flex justify-center">
+      <div
+        className={`w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm ${
+          isRaster ? 'max-w-[440px]' : 'max-w-[300px]'
+        }`}
+      >
+        <QuestionIllustration
+          imageId={imageId}
+          alt={alt}
+          zoomable={isRaster}
+          className={isRaster ? 'w-full h-52 sm:h-60 rounded-xl' : 'w-full h-44 rounded-xl'}
+        />
+      </div>
+    </div>
+  );
+};
 
 interface QuestionRendererProps {
   question: QuestionItem;
@@ -60,6 +84,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   const singleInputRef = useRef<HTMLInputElement | null>(null);
   const openTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const isReadingMcq =
+    question.questionType === 'ReadingComprehension' && (question.options?.length ?? 0) >= 2;
+
   // Auto-focus primary text input when switching to a typing question
   useEffect(() => {
     if (locked) return;
@@ -67,25 +94,31 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       ['WordForm', 'ImageCompletion', 'ClockReading', 'ListeningDictation', 'FillBlank', 'Translation'].includes(
         question.questionType
       ) ||
-      (question.questionType === 'ReadingComprehension' && question.gradingPolicy !== 'SELF_REVIEW')
+      (question.questionType === 'ReadingComprehension' && !isReadingMcq && question.gradingPolicy !== 'SELF_REVIEW')
     ) {
       singleInputRef.current?.focus();
-    } else if (question.questionType === 'ReadingComprehension' && question.gradingPolicy === 'SELF_REVIEW') {
+    } else if (
+      question.questionType === 'ReadingComprehension' &&
+      !isReadingMcq &&
+      question.gradingPolicy === 'SELF_REVIEW'
+    ) {
       openTextareaRef.current?.focus();
     }
-  }, [question.id, question.questionType, question.gradingPolicy, locked]);
+  }, [question.id, question.questionType, question.gradingPolicy, isReadingMcq, locked]);
 
   // Keyboard shortcuts: 1-6 / A-F (and T/F for TrueFalse, R to replay audio) for choice questions
   useEffect(() => {
     if (
       locked ||
-      ![
-        'MultipleChoice',
-        'MultipleAcceptedChoice',
-        'TrueFalse',
-        'ReadingTrueFalse',
-        'ListeningChoice',
-      ].includes(question.questionType)
+      !(
+        [
+          'MultipleChoice',
+          'MultipleAcceptedChoice',
+          'TrueFalse',
+          'ReadingTrueFalse',
+          'ListeningChoice',
+        ].includes(question.questionType) || isReadingMcq
+      )
     ) {
       return;
     }
@@ -206,7 +239,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     question.questionType === 'MultipleAcceptedChoice' ||
     question.questionType === 'TrueFalse' ||
     question.questionType === 'ReadingTrueFalse' ||
-    question.questionType === 'ListeningChoice'
+    question.questionType === 'ListeningChoice' ||
+    isReadingMcq
   ) {
     const selectedId = typeof value === 'string' ? value : '';
     const correctIds = question.correctOptionIds || [];
@@ -215,13 +249,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
     return (
       <div className="space-y-5">
-        {question.imageAssets?.[0] && (
-          <div className="flex justify-center">
-            <div className="w-full max-w-[300px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
-              <QuestionIllustration imageId={question.imageAssets[0]} className="w-full h-44" />
-            </div>
-          </div>
-        )}
+        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
 
         {isListening && (question.audioScript || question.audioAsset) && (
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
@@ -444,6 +472,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const textVal = typeof value === 'string' ? value : '';
     return (
       <div className="space-y-5">
+        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
         <div className="flex items-start justify-between gap-3">
           <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
             {question.questionText}
@@ -496,13 +525,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const textVal = typeof value === 'string' ? value : '';
     return (
       <div className="space-y-5">
-        {question.imageAssets?.[0] && (
-          <div className="flex justify-center">
-            <div className="w-full max-w-[300px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
-              <QuestionIllustration imageId={question.imageAssets[0]} className="w-full h-44" />
-            </div>
-          </div>
-        )}
+        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
 
         <div className="flex items-start justify-between gap-3">
           <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
@@ -674,6 +697,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
     return (
       <div className="space-y-5">
+        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
         <div className="flex items-start justify-between gap-3">
           <p className="text-[22px] md:text-[25px] font-bold text-slate-900 leading-snug">
             {question.questionText}
@@ -737,6 +761,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const textVal = typeof value === 'string' ? value : '';
     return (
       <div className="space-y-5">
+        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
         {(question.audioScript || question.audioAsset) && (
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -828,13 +853,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
   return (
     <div className="space-y-5">
-      {question.imageAssets?.[0] && (
-        <div className="flex justify-center">
-          <div className="w-full max-w-[300px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
-            <QuestionIllustration imageId={question.imageAssets[0]} className="w-full h-44" />
-          </div>
-        </div>
-      )}
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
 
       <div className="flex items-start justify-between gap-3">
         <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
@@ -1008,6 +1027,7 @@ const LetterReorderBlock: React.FC<{
 
   return (
     <div className="space-y-5">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
       <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
 
       {/* Answer slot board with clear individual numbered slots */}
@@ -1204,6 +1224,7 @@ const WordReorderBlock: React.FC<{
 
   return (
     <div className="space-y-5">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
       <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
 
       {/* Sentence Builder Train Track */}
@@ -1346,6 +1367,7 @@ const FillMissingLettersBlock: React.FC<{
 
   return (
     <div className="space-y-5">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
       <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
       <div className="p-6 rounded-2xl bg-sky-50/70 border-2 border-sky-200 flex flex-wrap items-center justify-center gap-1.5">
         {parts.map((part, idx) => {

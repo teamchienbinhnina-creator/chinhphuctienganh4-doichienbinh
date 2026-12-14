@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,11 +10,12 @@ import {
   EyeOff,
   FileSpreadsheet,
   FileText,
-  FileUp,
+  Image as ImageIcon,
   Plus,
   RotateCcw,
   Save,
   Search,
+  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -27,22 +28,23 @@ import type {
   QuestionType,
   SourceType,
 } from '../../types/curriculum';
-import { ALL_UNIT_IDS, type ParsedImportQuestion } from '../../types/admin';
+import { ALL_UNIT_IDS } from '../../types/admin';
 import { UNITS_DATA } from '../../data/units';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { MOCK_EXAMS } from '../../data/mockExams';
 import { useAdmin } from '../../game-engine/AdminContext';
 import { getAdminCompleteQuestionCatalog, type AdminCatalogEntry } from '../../data/questionLookup';
 import {
+  compressStandaloneImageToDataUrl,
   exportQuestionsToDocx,
   exportQuestionsToJson,
   exportTextTemplate,
   exportWordTemplateDocx,
-  extractTextFromFile,
-  parseQuestionsFromText,
 } from '../../services/questionImportExport';
 import { sanitizeFirestoreId } from '../../services/firebase';
 import { MAX_ADMIN_QUESTIONS_QUERY } from '../../services/adminFirestoreService';
+import { QuestionIllustration } from '../../question-engine/QuestionIllustration';
+import { AdminSmartImportModal } from './AdminSmartImportModal';
 
 const EDITABLE_QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
   { id: 'MultipleChoice', label: 'Trắc nghiệm (A/B/C/D)' },
@@ -151,17 +153,9 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     isNew: boolean;
   } | null>(null);
 
-  // Word / PDF / JSON Import Wizard modal state
+  // Smart PDF / Word / Multi-Image AI Import Modal state
   const [importOpen, setImportOpen] = useState(false);
-  const [importDefaultUnit, setImportDefaultUnit] = useState('unit-1');
-  const [importDefaultSource, setImportDefaultSource] = useState<SourceType>('EXTENDED_PRACTICE');
-  const [importFileName, setImportFileName] = useState('');
-  const [importRawText, setImportRawText] = useState('');
-  const [importParsed, setImportParsed] = useState<ParsedImportQuestion[]>([]);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importSaving, setImportSaving] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [confirmAction, setConfirmAction] = useState<{
     id: string;
@@ -176,6 +170,11 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     void overlayVersion;
     return getAdminCompleteQuestionCatalog();
   }, [overlayVersion]);
+
+  const activeBankQuestions = useMemo(
+    () => catalog.filter((e) => !e.isDeleted).map((e) => e.question),
+    [catalog]
+  );
 
   const unitCounts = useMemo(() => {
     const counts: Record<string, { active: number; hidden: number; custom: number }> = {
@@ -440,76 +439,6 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportError(null);
-    setImportFileName(file.name);
-    setBusyMsg(`Đang đọc file ${file.name}...`);
-    try {
-      const extracted = await extractTextFromFile(file);
-      setImportRawText(extracted.text);
-      const parsed = parseQuestionsFromText(
-        extracted.text,
-        extracted.kind,
-        importDefaultUnit,
-        importDefaultSource
-      );
-      setImportParsed(parsed);
-      if (parsed.length === 0) {
-        setImportError(
-          'Không nhận diện được câu hỏi tự động từ file này. Hãy kiểm tra định dạng mẫu hoặc chỉnh sửa văn bản bên dưới rồi nhấn "Phân tích lại".'
-        );
-      }
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Không thể đọc tệp đã chọn.');
-      setImportParsed([]);
-    } finally {
-      setBusyMsg(null);
-      e.target.value = '';
-    }
-  };
-
-  const handleReparseRawText = () => {
-    setImportError(null);
-    if (!importRawText.trim()) {
-      setImportError('Vui lòng tải file Word/PDF hoặc dán nội dung câu hỏi vào ô văn bản.');
-      return;
-    }
-    try {
-      const kind = importRawText.trim().startsWith('{') || importRawText.trim().startsWith('[') ? 'json' : 'txt';
-      const parsed = parseQuestionsFromText(importRawText, kind, importDefaultUnit, importDefaultSource);
-      setImportParsed(parsed);
-      if (parsed.length === 0) {
-        setImportError('Chưa tách được câu hỏi nào. Hãy thử tải File Template Mẫu (.docx) để xem định dạng chuẩn.');
-      }
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Lỗi phân tích nội dung.');
-    }
-  };
-
-  const handleConfirmBatchImport = async () => {
-    const selectedCount = importParsed.filter((p) => p.selected).length;
-    if (selectedCount === 0) {
-      setImportError('Vui lòng chọn ít nhất 1 câu hỏi để nhập.');
-      return;
-    }
-    setImportSaving(true);
-    setImportError(null);
-    try {
-      const saved = await importQuestionsBatch(importParsed, importFileName || 'Nhập từ Word/PDF');
-      setImportOpen(false);
-      setImportParsed([]);
-      setImportRawText('');
-      setImportFileName('');
-      showToast('ok', `Đã nhập thành công ${saved} câu hỏi vào Ngân hàng hệ thống!`);
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Lỗi khi lưu lên cơ sở dữ liệu.');
-    } finally {
-      setImportSaving(false);
-    }
-  };
-
   const getAnswerPreview = (q: QuestionItem): string => {
     if (q.correctOptionIds && q.correctOptionIds.length > 0) {
       const labels = q.correctOptionIds.map((cid) => {
@@ -685,18 +614,14 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
 
             <button
               type="button"
-              onClick={() => {
-                setImportDefaultUnit(unitFilter === 'all' ? 'unit-1' : unitFilter);
-                setImportOpen(true);
-                setImportError(null);
-              }}
+              onClick={() => setImportOpen(true)}
               className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
             >
-              <FileUp className="w-4 h-4 shrink-0" />
+              <Sparkles className="w-4 h-4 shrink-0" />
               <span>
                 {unitFilter === 'all'
-                  ? 'Nhập Word / PDF'
-                  : `Nhập Word/PDF (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
+                  ? 'Nhập PDF / Word / Ảnh'
+                  : `Nhập PDF/Word/Ảnh (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
               </span>
             </button>
 
@@ -1070,12 +995,31 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                             <span className="font-bold text-amber-700">Đang ẩn với HS</span>
                           </>
                         )}
+                        {q.imageAssets?.[0] && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="font-bold text-[#0284C7] inline-flex items-center gap-0.5">
+                              <ImageIcon className="w-3 h-3" />
+                              Có hình ảnh
+                            </span>
+                          </>
+                        )}
                         <span aria-hidden="true" className="text-slate-300">·</span>
                         <span className="font-mono text-slate-400">#{q.id}</span>
                       </div>
 
-                      <div className="text-[15px] font-bold text-slate-900 leading-snug">
-                        {q.questionText}
+                      <div className="flex items-start gap-3">
+                        {q.imageAssets?.[0] && (
+                          <QuestionIllustration
+                            imageId={q.imageAssets[0]}
+                            alt={`Minh họa câu ${q.id}`}
+                            zoomable
+                            className="w-20 h-16 rounded-xl shrink-0"
+                          />
+                        )}
+                        <div className="text-[15px] font-bold text-slate-900 leading-snug">
+                          {q.questionText}
+                        </div>
                       </div>
 
                       {q.options && q.options.length > 0 && (
@@ -1452,6 +1396,82 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               />
             </div>
 
+            {/* Optional Question Illustration Upload / Preview */}
+            <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-extrabold text-slate-800 inline-flex items-center gap-1.5">
+                  <ImageIcon className="w-4 h-4 text-[#0284C7]" />
+                  <span>Hình ảnh minh họa câu hỏi (tùy chọn)</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-bold text-[#0369A1] inline-flex items-center gap-1.5 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{editingEntry.question.imageAssets?.[0] ? 'Thay ảnh khác' : 'Tải ảnh lên'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const dataUrl = await compressStandaloneImageToDataUrl(file);
+                          setEditingEntry((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  question: { ...prev.question, imageAssets: [dataUrl] },
+                                }
+                              : null
+                          );
+                        } catch (err) {
+                          showToast(
+                            'err',
+                            err instanceof Error ? err.message : 'Không thể xử lý ảnh minh họa.'
+                          );
+                        }
+                      }}
+                    />
+                  </label>
+                  {editingEntry.question.imageAssets?.[0] && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingEntry((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                question: { ...prev.question, imageAssets: undefined },
+                              }
+                            : null
+                        )
+                      }
+                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 cursor-pointer"
+                    >
+                      Gỡ ảnh
+                    </button>
+                  )}
+                </div>
+              </div>
+              {editingEntry.question.imageAssets?.[0] ? (
+                <div className="flex items-center gap-3">
+                  <QuestionIllustration
+                    imageId={editingEntry.question.imageAssets[0]}
+                    zoomable
+                    className="w-32 h-24 rounded-xl"
+                  />
+                  <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                    Ảnh đã được tối ưu dung lượng tự động để đồng bộ nhanh lên Cloud và hiển thị sắc nét cho học sinh. Nhấn vào ảnh để phóng to kiểm tra.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs font-medium text-slate-500">
+                  Chưa có hình minh họa. Admin có thể tải ảnh JPG/PNG/WebP hoặc dùng tính năng Nhập PDF/Word/Ảnh để AI tự cắt ảnh kèm câu hỏi.
+                </p>
+              )}
+            </div>
+
             {/* Type-specific Answer Fields */}
             {(editingEntry.question.questionType === 'MultipleChoice' ||
               editingEntry.question.questionType === 'ReadingComprehension') && (
@@ -1641,281 +1661,15 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         </div>
       )}
 
-      {/* ==================== MODAL 2: WORD / PDF / JSON IMPORT WIZARD ==================== */}
-      {importOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-4xl bg-white rounded-3xl border-2 border-slate-200 shadow-2xl p-6 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-xl font-display font-extrabold text-slate-900">
-                  Nhập Ngân Hàng Câu Hỏi Từ File Word (.docx) / PDF (.pdf)
-                </h3>
-                <p className="text-sm font-semibold text-slate-600">
-                  Hỗ trợ file soạn theo Template mẫu hoặc đề trắc nghiệm chuẩn có A/B/C/D. Xem trước và chỉnh sửa trước khi lưu.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setImportOpen(false)}
-                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
-                aria-label="Đóng trình nhập file"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Defaults & Upload Zone */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                  Unit mặc định (nếu file không ghi Unit)
-                </label>
-                <select
-                  value={importDefaultUnit}
-                  onChange={(e) => setImportDefaultUnit(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
-                >
-                  {ALL_UNIT_IDS.map((u) => (
-                    <option key={u} value={u}>
-                      {u === 'review' ? 'Review / Tổng hợp' : u.replace('unit-', 'Unit ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                  Đưa vào Ngân hàng
-                </label>
-                <select
-                  value={importDefaultSource}
-                  onChange={(e) => setImportDefaultSource(e.target.value as SourceType)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
-                >
-                  <option value="EXTENDED_PRACTICE">Luyện Đề Mở Rộng SGK</option>
-                  <option value="OFFICIAL_OUTLINE">Đề Cương HK1</option>
-                </select>
-              </div>
-
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={() => void exportWordTemplateDocx()}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-300 hover:bg-sky-100 text-[#0369A1] text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  Tải Template Word (.docx)
-                </button>
-              </div>
-            </div>
-
-            {/* File Picker Button */}
-            <div className="rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/50 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="space-y-1 text-center sm:text-left">
-                <div className="text-base font-extrabold text-slate-900">
-                  {importFileName ? `Đã chọn: ${importFileName}` : 'Chọn tệp Word (.docx), PDF (.pdf), TXT hoặc JSON'}
-                </div>
-                <p className="text-xs font-semibold text-slate-600">
-                  Hệ thống đọc nội dung trực tiếp trên trình duyệt, tách từng câu hỏi và hiển thị bảng kiểm tra bên dưới.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="btn-3d btn-3d-sky px-4 py-2.5 text-sm whitespace-nowrap"
-                >
-                  <Upload className="w-4 h-4" />
-                  Chọn file Word / PDF
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".docx,.pdf,.txt,.json"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </div>
-            </div>
-
-            {importError && (
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-300 text-sm font-bold text-rose-900 flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <span>{importError}</span>
-              </div>
-            )}
-
-            {/* Raw Text Collapsible / Paste Box */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-extrabold text-slate-700">
-                  Nội dung trích xuất từ file (có thể dán trực tiếp từ Word hoặc sửa nhanh rồi bấm Phân tích lại):
-                </label>
-                <button
-                  type="button"
-                  onClick={handleReparseRawText}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer"
-                >
-                  Phân tích lại văn bản
-                </button>
-              </div>
-              <textarea
-                rows={4}
-                value={importRawText}
-                onChange={(e) => setImportRawText(e.target.value)}
-                placeholder="Dán nội dung câu hỏi hoặc chọn file Word (.docx) / PDF (.pdf) ở trên..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-800"
-              />
-            </div>
-
-            {/* Parsed Questions Preview & Inline Quick Fix */}
-            {importParsed.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-base font-extrabold text-slate-900">
-                    Xem trước {importParsed.filter((p) => p.selected).length}/{importParsed.length} câu hỏi nhận diện được:
-                  </div>
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setImportParsed((prev) => prev.map((p) => ({ ...p, selected: true })))
-                      }
-                      className="text-[#0369A1] hover:underline cursor-pointer"
-                    >
-                      Chọn tất cả
-                    </button>
-                    <span>·</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setImportParsed((prev) => prev.map((p) => ({ ...p, selected: false })))
-                      }
-                      className="text-slate-600 hover:underline cursor-pointer"
-                    >
-                      Bỏ chọn tất cả
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                  {importParsed.map((item, idx) => (
-                    <div
-                      key={item.tempId}
-                      className={`p-3.5 rounded-2xl border-2 space-y-2 ${
-                        item.selected
-                          ? 'bg-emerald-50/40 border-emerald-300'
-                          : 'bg-slate-50 border-slate-200 opacity-65'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={item.selected}
-                            onChange={(e) =>
-                              setImportParsed((prev) =>
-                                prev.map((p, i) => (i === idx ? { ...p, selected: e.target.checked } : p))
-                              )
-                            }
-                            className="w-4 h-4 accent-emerald-600"
-                          />
-                          Câu #{idx + 1}
-                        </label>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <select
-                            value={item.unitId}
-                            onChange={(e) =>
-                              setImportParsed((prev) =>
-                                prev.map((p, i) => (i === idx ? { ...p, unitId: e.target.value } : p))
-                              )
-                            }
-                            className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800"
-                          >
-                            {ALL_UNIT_IDS.map((u) => (
-                              <option key={u} value={u}>
-                                {u === 'review' ? 'Review' : u.replace('unit-', 'Unit ')}
-                              </option>
-                            ))}
-                          </select>
-                          <span className="px-2 py-1 rounded-lg bg-sky-100 text-[#0369A1] text-xs font-extrabold">
-                            {item.questionType}
-                          </span>
-                        </div>
-                      </div>
-
-                      <input
-                        type="text"
-                        value={item.questionText}
-                        onChange={(e) =>
-                          setImportParsed((prev) =>
-                            prev.map((p, i) => (i === idx ? { ...p, questionText: e.target.value } : p))
-                          )
-                        }
-                        className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm font-bold text-slate-900"
-                      />
-
-                      {item.options && item.options.length > 0 && (
-                        <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-700">
-                          {item.options.map((o) => (
-                            <span
-                              key={o.id}
-                              className={
-                                item.correctOptionIds?.includes(o.id)
-                                  ? 'text-emerald-800 font-extrabold underline'
-                                  : ''
-                              }
-                            >
-                              {o.label}. {o.text}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {item.acceptedAnswers && item.acceptedAnswers.length > 0 && (
-                        <div className="text-xs font-bold text-emerald-800">
-                          Đáp án: {item.acceptedAnswers.join(' | ')}
-                        </div>
-                      )}
-
-                      {item.warningVi && (
-                        <div className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
-                          Lưu ý: {item.warningVi}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setImportOpen(false)}
-                className="btn-3d btn-3d-surface px-4 py-2 text-sm"
-              >
-                Đóng
-              </button>
-              <button
-                type="button"
-                disabled={importSaving || importParsed.filter((p) => p.selected).length === 0}
-                onClick={() => void handleConfirmBatchImport()}
-                className="btn-3d btn-3d-green px-5 py-2 text-sm disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {importSaving
-                  ? 'Đang nhập lên hệ thống...'
-                  : `Nhập ${importParsed.filter((p) => p.selected).length} câu hỏi`}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ==================== MODAL 2: SMART PDF / WORD / MULTI-IMAGE AI IMPORT ==================== */}
+      <AdminSmartImportModal
+        open={importOpen}
+        initialUnitFilter={unitFilter}
+        existingQuestions={activeBankQuestions}
+        onClose={() => setImportOpen(false)}
+        onImportBatch={importQuestionsBatch}
+        onSuccessToast={(msg) => showToast('ok', msg)}
+      />
     </div>
   );
 };

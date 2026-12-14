@@ -7,6 +7,7 @@ import type {
   SourceType,
 } from '../types/curriculum';
 import type { ParsedImportQuestion } from '../types/admin';
+import { auth } from './firebase';
 
 let pdfWorkerConfigured = false;
 
@@ -36,14 +37,7 @@ export async function extractTextFromFile(file: File): Promise<{
   }
 
   if (lower.endsWith('.pdf')) {
-    const pdfjsLib = await import('pdfjs-dist');
-    if (!pdfWorkerConfigured) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-        'pdfjs-dist/build/pdf.worker.min.mjs',
-        import.meta.url
-      ).toString();
-      pdfWorkerConfigured = true;
-    }
+    const pdfjsLib = await ensurePdfJsLoaded();
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
     const pdf = await loadingTask.promise;
@@ -709,3 +703,1107 @@ export function exportQuestionsToJson(
   });
   triggerDownload(blob, filename);
 }
+
+// ==================== AI MULTIMODAL EXTRACTION (PDF / WORD / MULTIPLE IMAGES + ILLUSTRATIONS) ====================
+
+export type SupportedImportKind = 'image' | 'pdf' | 'docx' | 'txt' | 'json';
+
+export interface QueuedImportFile {
+  id: string;
+  file: File;
+  kind: SupportedImportKind;
+  previewUrl?: string;
+  sizeLabel: string;
+  /** Total pages detected for PDF files */
+  pageCount?: number;
+  /** Optional 1-based inclusive start page for PDF files */
+  pageStart?: number;
+  /** Optional 1-based inclusive end page for PDF files */
+  pageEnd?: number;
+}
+
+export interface AIExtractProgress {
+  statusText: string;
+  completedBatches: number;
+  totalBatches: number;
+  extractedSoFar: number;
+  duplicateCountSoFar: number;
+  extractedImagesSoFar: number;
+}
+
+export function formatFileSizeShort(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function classifyImportFile(file: File): SupportedImportKind | null {
+  const lower = file.name.toLowerCase();
+  const mime = (file.type || '').toLowerCase();
+  if (mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(lower)) {
+    return 'image';
+  }
+  if (lower.endsWith('.pdf') || mime === 'application/pdf') return 'pdf';
+  if (
+    lower.endsWith('.docx') ||
+    mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ) {
+    return 'docx';
+  }
+  if (lower.endsWith('.txt') || lower.endsWith('.md')) return 'txt';
+  if (lower.endsWith('.json')) return 'json';
+  return null;
+}
+
+/**
+ * Builds a canonical deduplication fingerprint for any question so Round 2 imports
+ * never create duplicate questions while still distinguishing questions that share a generic stem
+ * (e.g. "Choose the odd one out") but have different options.
+ */
+export function buildQuestionFingerprint(q: {
+  questionText?: string;
+  options?: Array<{ text?: string }>;
+  acceptedAnswers?: string[];
+}): string {
+  const normalizeText = (raw: string): string =>
+    raw
+      .toLowerCase()
+      .replace(/^(?:câu|question|ex|exercise|bài)\s*\d+\s*[:.)-]\s*/i, '')
+      .replace(/^\d+\s*[.):-]\s+/, '')
+      .replace(/_{2,}|\.{3,}/g, '_')
+      .replace(/[^\p{L}\p{N}_]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const stem = normalizeText(String(q.questionText || ''));
+  if (!stem) return '';
+
+  const optSig = Array.isArray(q.options) && q.options.length > 0
+    ? q.options
+        .map((o) => normalizeText(String(o?.text || '')))
+        .filter(Boolean)
+        .join('|')
+    : '';
+
+  if (optSig) {
+    return `${stem}::opts::${optSig}`;
+  }
+
+  const ansSig = Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length > 0
+    ? normalizeText(String(q.acceptedAnswers[0] || ''))
+    : '';
+
+  return ansSig ? `${stem}::ans::${ansSig}` : stem;
+}
+
+export function buildExistingBankFingerprintSet(questions: QuestionItem[]): Set<string> {
+  const set = new Set<string>();
+  for (const q of questions) {
+    const fp = buildQuestionFingerprint(q);
+    if (fp) set.add(fp);
+  }
+  return set;
+}
+
+async function ensurePdfJsLoaded() {
+  const pdfjsLib = await import('pdfjs-dist');
+  if (!pdfWorkerConfigured) {
+    const workerUrlMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrlMod.default;
+    pdfWorkerConfigured = true;
+  }
+  return pdfjsLib;
+}
+
+export async function inspectPdfPageCount(file: File): Promise<number> {
+  const pdfjsLib = await ensurePdfJsLoaded();
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+  return pdf.numPages;
+}
+
+/**
+ * Compresses any uploaded replacement illustration file into a Firestore-safe
+ * JPEG data URI (<= 58,000 chars, safely under the 65,000-char Firestore rule cap).
+ */
+export async function compressStandaloneImageToDataUrl(
+  file: File,
+  maxDimension = 480
+): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(`Không thể đọc ảnh "${file.name}".`));
+      el.src = objectUrl;
+    });
+
+    return encodeCroppedRegionToCompactDataUrl(img, 0, 0, img.width, img.height, maxDimension);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function encodeCroppedRegionToCompactDataUrl(
+  source: HTMLImageElement | HTMLCanvasElement,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  maxDimension = 480
+): string {
+  const attempts = [
+    { dim: maxDimension, quality: 0.8 },
+    { dim: Math.min(maxDimension, 400), quality: 0.72 },
+    { dim: Math.min(maxDimension, 320), quality: 0.65 },
+    { dim: 260, quality: 0.58 },
+  ];
+
+  let lastDataUrl = '';
+  for (const cfg of attempts) {
+    const scale = Math.min(1, cfg.dim / Math.max(sw || 1, sh || 1));
+    const targetW = Math.max(24, Math.round(sw * scale));
+    const targetH = Math.max(24, Math.round(sh * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) break;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+    lastDataUrl = canvas.toDataURL('image/jpeg', cfg.quality);
+    if (lastDataUrl.length <= 58_000) {
+      return lastDataUrl;
+    }
+  }
+  return lastDataUrl.length <= 64_000 ? lastDataUrl : '';
+}
+
+async function cropIllustrationFromSourceDataUrl(
+  sourceDataUrl: string,
+  box: [number, number, number, number]
+): Promise<string | undefined> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image load failed'));
+      el.src = sourceDataUrl;
+    });
+
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (w < 20 || h < 20) return undefined;
+
+    // Apply a gentle 1.2% padding around Gemini's normalized [ymin, xmin, ymax, xmax] box
+    const pad = 12;
+    const ymin = Math.max(0, Math.min(1000, box[0] - pad));
+    const xmin = Math.max(0, Math.min(1000, box[1] - pad));
+    const ymax = Math.max(0, Math.min(1000, box[2] + pad));
+    const xmax = Math.max(0, Math.min(1000, box[3] + pad));
+
+    const sx = Math.round((xmin / 1000) * w);
+    const sy = Math.round((ymin / 1000) * h);
+    const sw = Math.max(20, Math.round(((xmax - xmin) / 1000) * w));
+    const sh = Math.max(20, Math.round(((ymax - ymin) / 1000) * h));
+
+    const compact = encodeCroppedRegionToCompactDataUrl(img, sx, sy, sw, sh, 460);
+    return compact || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+interface PreparedImagePayload {
+  fileName: string;
+  mimeType: string;
+  dataBase64: string;
+  /** Full data URL kept briefly in memory for high-precision client-side illustration cropping */
+  sourceDataUrl: string;
+  isStandaloneIllustration?: boolean;
+}
+
+interface PreparedTextPayload {
+  fileName: string;
+  text: string;
+}
+
+async function compressImageFileToPayload(
+  file: File,
+  maxDimension = 1550,
+  quality = 0.84
+): Promise<PreparedImagePayload> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error(`Không thể đọc ảnh "${file.name}".`));
+      el.src = objectUrl;
+    });
+
+    const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
+    const targetW = Math.max(1, Math.round(img.width * scale));
+    const targetH = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
+
+    // Crisp white background so transparent PNGs remain high-contrast for OCR & cropping
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    const dataBase64 = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+
+    return {
+      fileName: file.name,
+      mimeType: 'image/jpeg',
+      dataBase64,
+      sourceDataUrl: dataUrl,
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function compressDataUrlToPayload(
+  rawDataUrl: string,
+  fileName: string,
+  isStandaloneIllustration: boolean,
+  maxDimension = 900
+): Promise<PreparedImagePayload | null> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Embedded image failed'));
+      el.src = rawDataUrl;
+    });
+
+    // Skip tiny decorative bullets/icons (< 36px) in Word documents
+    if (img.width < 36 && img.height < 36) return null;
+
+    const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
+    const targetW = Math.max(1, Math.round(img.width * scale));
+    const targetH = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    return {
+      fileName,
+      mimeType: 'image/jpeg',
+      dataBase64: dataUrl.replace(/^data:image\/jpeg;base64,/, ''),
+      sourceDataUrl: dataUrl,
+      isStandaloneIllustration,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Splits a long text document into safe ~4,200-char chunks along paragraph/question boundaries
+ * so no single Gemini request exceeds ~25–30 questions (avoiding the 40-item output ceiling).
+ */
+function splitLongTextIntoSafeChunks(rawText: string, maxChunkChars = 4200): string[] {
+  const clean = rawText.replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+  if (clean.length <= maxChunkChars) return [clean];
+
+  const lines = clean.split('\n');
+  const chunks: string[] = [];
+  let buf = '';
+
+  const isQuestionStartLine = (line: string): boolean =>
+    /^(?:===\s*câu|câu\s*\d+|question\s*\d+|part\s*\d+|bài\s*\d+|exercise\s*\d+|\d+\s*[.):])\s*/i.test(
+      line.trim()
+    );
+
+  for (const line of lines) {
+    const nextLen = buf.length + line.length + 1;
+    if (
+      buf.length >= Math.floor(maxChunkChars * 0.65) &&
+      (nextLen > maxChunkChars || (nextLen > Math.floor(maxChunkChars * 0.82) && isQuestionStartLine(line)))
+    ) {
+      chunks.push(buf.trim());
+      buf = line;
+    } else {
+      buf = buf ? `${buf}\n${line}` : line;
+    }
+  }
+  if (buf.trim()) chunks.push(buf.trim());
+  return chunks;
+}
+
+async function extractDocxWithEmbeddedImages(
+  file: File,
+  extractImages: boolean
+): Promise<{
+  chunks: Array<{ text?: PreparedTextPayload; images: PreparedImagePayload[] }>;
+  fullText: string;
+}> {
+  const mammothMod = await import('mammoth');
+  const mammoth = mammothMod.default || mammothMod;
+  const arrayBuffer = await file.arrayBuffer();
+
+  if (!extractImages) {
+    const rawRes = await mammoth.extractRawText({ arrayBuffer });
+    const fullText = (rawRes.value || '').trim();
+    const parts = splitLongTextIntoSafeChunks(fullText, 4200);
+    return {
+      chunks: parts.map((txt, idx) => ({
+        text: {
+          fileName: parts.length > 1 ? `${file.name} (Phần ${idx + 1}/${parts.length})` : file.name,
+          text: txt,
+        },
+        images: [],
+      })),
+      fullText,
+    };
+  }
+
+  // Convert to HTML so embedded illustrations stay anchored to their exact question position!
+  const htmlRes = await mammoth.convertToHtml({ arrayBuffer });
+  const html = htmlRes.value || '';
+
+  const embeddedList: PreparedImagePayload[] = [];
+  const imgDataMatches: Array<{ placeholder: string; dataUrl: string }> = [];
+  let imgSeq = 0;
+
+  const htmlWithMarkers = html.replace(
+    /<img[^>]+src="(data:image\/(?:jpeg|jpg|png|webp|gif);base64,[^"]+)"[^>]*>/gi,
+    (_full, dataUrl: string) => {
+      imgSeq += 1;
+      const placeholder = `[EMBEDDED_IMAGE_${imgSeq}]`;
+      imgDataMatches.push({ placeholder, dataUrl });
+      return `\n${placeholder}\n`;
+    }
+  );
+
+  // Convert HTML blocks to clean readable text while preserving [EMBEDDED_IMAGE_N] tags
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlWithMarkers, 'text/html');
+  doc.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  doc.querySelectorAll('p, div, tr, li, h1, h2, h3, h4').forEach((el) => {
+    el.append('\n');
+  });
+  const markedText = (doc.body.textContent || '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  // Compress embedded images (up to 40 per Word file)
+  const placeholderToPayload = new Map<string, PreparedImagePayload>();
+  for (let i = 0; i < Math.min(imgDataMatches.length, 40); i++) {
+    const entry = imgDataMatches[i];
+    const payload = await compressDataUrlToPayload(
+      entry.dataUrl,
+      `${file.name} (Ảnh ${i + 1})`,
+      true,
+      900
+    );
+    if (payload) {
+      embeddedList.push(payload);
+      placeholderToPayload.set(entry.placeholder, payload);
+    }
+  }
+
+  // If Word file has almost no text and only pasted page screenshots, send them as visual pages (2/batch)
+  const textWithoutMarkers = markedText.replace(/\[EMBEDDED_IMAGE_\d+\]/g, '').trim();
+  if (textWithoutMarkers.length < 60 && embeddedList.length > 0) {
+    const visualChunks: Array<{ text?: PreparedTextPayload; images: PreparedImagePayload[] }> = [];
+    for (let i = 0; i < embeddedList.length; i += 2) {
+      visualChunks.push({
+        images: embeddedList.slice(i, i + 2).map((img) => ({
+          ...img,
+          isStandaloneIllustration: false,
+        })),
+      });
+    }
+    return { chunks: visualChunks, fullText: markedText };
+  }
+
+  // Split marked text into safe chunks and attach only the embedded images referenced in each chunk
+  const textChunks = splitLongTextIntoSafeChunks(markedText, 4000);
+  const chunks: Array<{ text?: PreparedTextPayload; images: PreparedImagePayload[] }> = [];
+
+  for (let idx = 0; idx < textChunks.length; idx++) {
+    let chunkText = textChunks[idx];
+    const chunkImages: PreparedImagePayload[] = [];
+    const matches = chunkText.match(/\[EMBEDDED_IMAGE_\d+\]/g) || [];
+
+    for (const token of matches) {
+      const payload = placeholderToPayload.get(token);
+      if (payload && chunkImages.length < 4) {
+        chunkImages.push(payload);
+        // Rewrite placeholder to exact 1-based HÌNH ẢNH #k index in this batch
+        chunkText = chunkText.replace(token, `[HÌNH ẢNH #${chunkImages.length}]`);
+      }
+    }
+
+    chunks.push({
+      text: {
+        fileName:
+          textChunks.length > 1
+            ? `${file.name} (Phần ${idx + 1}/${textChunks.length})`
+            : file.name,
+        text: chunkText,
+      },
+      images: chunkImages,
+    });
+  }
+
+  return { chunks, fullText: markedText };
+}
+
+interface ServerExtractedQuestionDTO {
+  unitId: string;
+  questionType: QuestionType;
+  difficulty: DifficultyLevel;
+  instruction: string;
+  questionText: string;
+  options?: QuestionOption[];
+  correctOptionIds?: string[];
+  acceptedAnswers?: string[];
+  wordTokens?: string[];
+  letterTiles?: string[];
+  grammarPoint: string;
+  explanationVi: string;
+  vocabularyTags: string[];
+  sourceFileName?: string;
+  sourceImageIndex?: number;
+  imageBox?: [number, number, number, number];
+  warningVi?: string;
+}
+
+async function callServerExtractAPI(
+  idToken: string,
+  body: {
+    defaultUnitId: string;
+    autoClassifyUnit: boolean;
+    defaultSourceType: SourceType;
+    extractImages: boolean;
+    previousBatchTail?: string[];
+    images?: Array<{
+      fileName: string;
+      mimeType: string;
+      dataBase64: string;
+      isStandaloneIllustration?: boolean;
+    }>;
+    textBlocks?: PreparedTextPayload[];
+  }
+): Promise<ServerExtractedQuestionDTO[]> {
+  const maxAttempts = 2;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const res = await fetch('/api/admin/extract-questions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      // Auto-retry once on transient gateway timeout / proxy 502-504
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts - 1) {
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
+      if (res.status === 504 || res.status === 502 || res.status === 503) {
+        throw new Error(
+          `Máy chủ nhận diện AI tạm quá tải hoặc phản hồi chậm (HTTP ${res.status}). Hãy thử lại hoặc chọn ít trang hơn mỗi đợt (VD: 4–6 trang/đợt).`
+        );
+      }
+      if (res.status === 413) {
+        throw new Error(
+          'Dung lượng hình ảnh trang PDF gửi lên quá lớn (HTTP 413). Hãy chọn ít trang hơn hoặc tắt bớt trích xuất ảnh cho trang thuần chữ.'
+        );
+      }
+      throw new Error(
+        `Máy chủ nhận diện AI chưa phản hồi JSON hợp lệ (HTTP ${res.status}). Nếu đang chạy trên Netlify, hãy kiểm tra Netlify Function và biến GEMINI_API_KEY.`
+      );
+    }
+
+    const data = (await res.json()) as {
+      questions?: ServerExtractedQuestionDTO[];
+      error?: string;
+    };
+
+    if (!res.ok) {
+      if ((res.status === 503 || res.status === 504) && attempt < maxAttempts - 1) {
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
+      throw new Error(data.error || `Lỗi máy chủ nhận diện (${res.status}).`);
+    }
+
+    return Array.isArray(data.questions) ? data.questions : [];
+  }
+
+  return [];
+}
+
+interface PdfPageExtractionResult {
+  pageNum: number;
+  text: string;
+  image?: PreparedImagePayload;
+}
+
+async function detectPdfPageHasImages(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  page: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pdfjsLib: any
+): Promise<boolean> {
+  try {
+    const opList = await page.getOperatorList();
+    const OPS = pdfjsLib?.OPS || {};
+    const imageOps = new Set<number>(
+      [
+        OPS.paintImageXObject,
+        OPS.paintImageXObjectRepeat,
+        OPS.paintInlineImageXObject,
+        OPS.paintInlineImageXObjectGroup,
+        OPS.paintJpegXObject,
+        OPS.paintImageMaskXObject,
+      ].filter((v): v is number => typeof v === 'number')
+    );
+    if (imageOps.size === 0 || !Array.isArray(opList?.fnArray)) return true;
+    for (const fn of opList.fnArray) {
+      if (imageOps.has(fn)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+async function extractSinglePdfPage(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pdf: any,
+  pageNum: number,
+  fileName: string,
+  renderVisualPage: boolean,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pdfjsLib?: any
+): Promise<PdfPageExtractionResult> {
+  const page = await pdf.getPage(pageNum);
+  const content = await page.getTextContent();
+  let currentY: number | null = null;
+  let lineBuf = '';
+  const lines: string[] = [];
+
+  for (const item of content.items) {
+    if (!('str' in item)) continue;
+    const str = String(item.str || '');
+    const transform = item.transform as number[] | undefined;
+    const y: number | null = transform ? Math.round(transform[5]) : currentY;
+
+    if (currentY !== null && y !== null && Math.abs(y - currentY) > 4) {
+      if (lineBuf.trim()) lines.push(lineBuf.trim());
+      lineBuf = str;
+    } else {
+      lineBuf = lineBuf ? `${lineBuf}${str.startsWith(' ') ? '' : ' '}${str}` : str;
+    }
+    currentY = y;
+  }
+  if (lineBuf.trim()) lines.push(lineBuf.trim());
+  const pageText = lines.join('\n').trim();
+
+  // Only render a JPEG page image if the page is scanned (<80 chars of selectable text)
+  // OR if illustration extraction is ON and the PDF page actually embeds raster graphics/images.
+  // Pure-text digital PDF pages skip image upload, running ~4x faster with zero vision timeouts!
+  const isScannedPage = pageText.length < 80;
+  const hasEmbeddedImages =
+    !isScannedPage && renderVisualPage ? await detectPdfPageHasImages(page, pdfjsLib) : false;
+  const shouldRender = isScannedPage || (renderVisualPage && hasEmbeddedImages);
+  let renderedImage: PreparedImagePayload | undefined;
+
+  if (shouldRender) {
+    const baseViewport = page.getViewport({ scale: 1 });
+    const targetScale = Math.min(
+      1.6,
+      Math.max(1.05, 960 / Math.max(baseViewport.width || 1, baseViewport.height || 1))
+    );
+    const viewport = page.getViewport({ scale: targetScale });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.76);
+      renderedImage = {
+        fileName: `${fileName} (Trang ${pageNum})`,
+        mimeType: 'image/jpeg',
+        dataBase64: dataUrl.replace(/^data:image\/jpeg;base64,/, ''),
+        sourceDataUrl: dataUrl,
+      };
+    }
+  }
+
+  return {
+    pageNum,
+    text: pageText,
+    image: renderedImage,
+  };
+}
+
+interface BatchExecutionUnit {
+  label: string;
+  fileId: string;
+  pdfPageEnd?: number;
+  prepare: () => Promise<{
+    textBlocks?: PreparedTextPayload[];
+    images?: PreparedImagePayload[];
+  }>;
+}
+
+export async function extractQuestionsFromFilesWithAI(
+  queuedFiles: QueuedImportFile[],
+  options: {
+    defaultUnitId: string;
+    autoClassifyUnit: boolean;
+    defaultSourceType: SourceType;
+    extractImages?: boolean;
+    existingFingerprints?: Set<string>;
+    shouldStop?: () => boolean;
+  },
+  onProgress?: (progress: AIExtractProgress) => void
+): Promise<{
+  questions: ParsedImportQuestion[];
+  combinedExtractedText: string;
+  summaryNote: string;
+  newCount: number;
+  duplicateInBankCount: number;
+  extractedImageCount: number;
+  stoppedEarly: boolean;
+  lastProcessedPageByFile: Record<string, number>;
+}> {
+  if (queuedFiles.length === 0) {
+    throw new Error('Vui lòng chọn ít nhất 1 tệp PDF, Word hoặc hình ảnh.');
+  }
+
+  const extractImages = options.extractImages !== false;
+  const existingFingerprints = options.existingFingerprints || new Set<string>();
+  const seenSessionFingerprints = new Set<string>();
+
+  const allQuestions: ParsedImportQuestion[] = [];
+  const extractedTextPreviewParts: string[] = [];
+  const lastProcessedPageByFile: Record<string, number> = {};
+  let duplicateInBankCount = 0;
+  let duplicateInSessionSkipped = 0;
+  let extractedImageCount = 0;
+
+  const emitProgress = (statusText: string, completedBatches: number, totalBatches: number) => {
+    onProgress?.({
+      statusText,
+      completedBatches,
+      totalBatches,
+      extractedSoFar: allQuestions.length,
+      duplicateCountSoFar: duplicateInBankCount,
+      extractedImagesSoFar: extractedImageCount,
+    });
+  };
+
+  // Phase 1: Build lazy batch units so large PDFs (20–100+ pages), Word files, and many images
+  // are split into small chunks (~2 pages or ~4,200 chars each) — NEVER hitting a 40-question cap!
+  const batchUnits: BatchExecutionUnit[] = [];
+  const standaloneImageFiles: QueuedImportFile[] = [];
+
+  emitProgress('Đang kiểm tra danh sách tệp và chia đợt xử lý an toàn...', 0, 1);
+
+  for (const qf of queuedFiles) {
+    if (qf.kind === 'json') {
+      const rawJson = await qf.file.text();
+      const parsedJson = parseQuestionsFromText(
+        rawJson,
+        'json',
+        options.defaultUnitId,
+        options.defaultSourceType
+      );
+      for (const item of parsedJson) {
+        const fp = buildQuestionFingerprint(item);
+        if (fp && seenSessionFingerprints.has(fp)) {
+          duplicateInSessionSkipped += 1;
+          continue;
+        }
+        if (fp) seenSessionFingerprints.add(fp);
+        const dupInBank = Boolean(fp && existingFingerprints.has(fp));
+        if (dupInBank) duplicateInBankCount += 1;
+        allQuestions.push({
+          ...item,
+          selected: !dupInBank,
+          sourceFileName: qf.file.name,
+          isDuplicateInBank: dupInBank,
+          duplicateReasonVi: dupInBank
+            ? 'Đã có câu hỏi tương tự trong Ngân hàng (tự động bỏ chọn để không trùng).'
+            : undefined,
+        });
+      }
+      continue;
+    }
+
+    if (qf.kind === 'image') {
+      standaloneImageFiles.push(qf);
+      continue;
+    }
+
+    if (qf.kind === 'pdf') {
+      const pdfjsLib = await ensurePdfJsLoaded();
+      const arrayBuffer = await qf.file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      const totalPages = pdf.numPages;
+      const startPage = Math.max(1, Math.min(totalPages, Math.floor(qf.pageStart || 1)));
+      const endPage = Math.max(startPage, Math.min(totalPages, Math.floor(qf.pageEnd || totalPages)));
+
+      // Process 1 visual page per AI call when extracting illustrations (fast ~2-4s, crisp bounding boxes),
+      // or 2 pages per call for pure text PDFs
+      const PDF_PAGES_PER_BATCH = extractImages ? 1 : 2;
+      for (let p = startPage; p <= endPage; p += PDF_PAGES_PER_BATCH) {
+        const sliceEnd = Math.min(endPage, p + PDF_PAGES_PER_BATCH - 1);
+        const pageRangeLabel = p === sliceEnd ? `Trang ${p}/${totalPages}` : `Trang ${p}–${sliceEnd}/${totalPages}`;
+        batchUnits.push({
+          label: `${qf.file.name} (${pageRangeLabel})`,
+          fileId: qf.id,
+          pdfPageEnd: sliceEnd,
+          prepare: async () => {
+            const textBlocks: PreparedTextPayload[] = [];
+            const images: PreparedImagePayload[] = [];
+            for (let cur = p; cur <= sliceEnd; cur += 1) {
+              const pageRes = await extractSinglePdfPage(pdf, cur, qf.file.name, extractImages, pdfjsLib);
+              if (pageRes.text) {
+                textBlocks.push({
+                  fileName: `${qf.file.name} (Trang ${cur})`,
+                  text: pageRes.text,
+                });
+                extractedTextPreviewParts.push(`=== ${qf.file.name} (Trang ${cur}) ===\n${pageRes.text}`);
+              }
+              if (pageRes.image) {
+                images.push(pageRes.image);
+              }
+            }
+            return {
+              textBlocks: textBlocks.length > 0 ? textBlocks : undefined,
+              images: images.length > 0 ? images : undefined,
+            };
+          },
+        });
+      }
+      continue;
+    }
+
+    if (qf.kind === 'docx') {
+      const { chunks, fullText } = await extractDocxWithEmbeddedImages(qf.file, extractImages);
+      if (fullText) {
+        extractedTextPreviewParts.push(`=== ${qf.file.name} ===\n${fullText}`);
+      }
+      chunks.forEach((chunk, idx) => {
+        batchUnits.push({
+          label:
+            chunks.length > 1
+              ? `${qf.file.name} (Đợt ${idx + 1}/${chunks.length})`
+              : qf.file.name,
+          fileId: qf.id,
+          prepare: async () => ({
+            textBlocks: chunk.text ? [chunk.text] : undefined,
+            images: chunk.images.length > 0 ? chunk.images : undefined,
+          }),
+        });
+      });
+      continue;
+    }
+
+    if (qf.kind === 'txt') {
+      const rawText = (await qf.file.text()).trim();
+      if (rawText) {
+        extractedTextPreviewParts.push(`=== ${qf.file.name} ===\n${rawText}`);
+        const textChunks = splitLongTextIntoSafeChunks(rawText, 4200);
+        textChunks.forEach((chunkText, idx) => {
+          batchUnits.push({
+            label:
+              textChunks.length > 1
+                ? `${qf.file.name} (Phần ${idx + 1}/${textChunks.length})`
+                : qf.file.name,
+            fileId: qf.id,
+            prepare: async () => ({
+              textBlocks: [
+                {
+                  fileName:
+                    textChunks.length > 1
+                      ? `${qf.file.name} (Phần ${idx + 1}/${textChunks.length})`
+                      : qf.file.name,
+                  text: chunkText,
+                },
+              ],
+            }),
+          });
+        });
+      }
+    }
+  }
+
+  // Group standalone uploaded images into batches of 2 for crisp OCR & illustration bounding-box accuracy
+  const IMAGES_PER_BATCH = 2;
+  for (let i = 0; i < standaloneImageFiles.length; i += IMAGES_PER_BATCH) {
+    const slice = standaloneImageFiles.slice(i, i + IMAGES_PER_BATCH);
+    const rangeLabel =
+      slice.length === 1
+        ? `Ảnh ${i + 1}/${standaloneImageFiles.length}: ${slice[0].file.name}`
+        : `Ảnh ${i + 1}–${i + slice.length}/${standaloneImageFiles.length}`;
+    batchUnits.push({
+      label: rangeLabel,
+      fileId: slice[0].id,
+      prepare: async () => {
+        const imgs: PreparedImagePayload[] = [];
+        for (const imgFile of slice) {
+          imgs.push(await compressImageFileToPayload(imgFile.file));
+        }
+        return { images: imgs };
+      },
+    });
+  }
+
+  // Phase 2: Execute each batch sequentially with Firebase Admin auth, illustration cropping & deduplication
+  let stoppedEarly = false;
+  const failedBatchLabels: string[] = [];
+  let lastBatchError: Error | null = null;
+  const totalBatches = batchUnits.length;
+
+  if (totalBatches > 0) {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('Vui lòng đăng nhập tài khoản Google Admin trước khi nhận diện tệp.');
+    }
+
+    let previousTail: string[] = [];
+
+    for (let bIdx = 0; bIdx < totalBatches; bIdx += 1) {
+      if (options.shouldStop?.()) {
+        stoppedEarly = true;
+        break;
+      }
+
+      const unit = batchUnits[bIdx];
+      emitProgress(
+        `Đợt ${bIdx + 1}/${totalBatches}: Đang chuẩn bị ${unit.label}...`,
+        bIdx,
+        totalBatches
+      );
+
+      const prepared = await unit.prepare();
+      if (!prepared.textBlocks?.length && !prepared.images?.length) {
+        if (unit.pdfPageEnd) lastProcessedPageByFile[unit.fileId] = unit.pdfPageEnd;
+        continue;
+      }
+
+      emitProgress(
+        `Đợt ${bIdx + 1}/${totalBatches}: AI đang đọc câu hỏi${prepared.images?.length ? ' & tìm hình minh họa' : ''} (${unit.label})...`,
+        bIdx,
+        totalBatches
+      );
+
+      // Refresh token gracefully if processing a very long PDF (> 30 batches)
+      const idToken = await currentUser.getIdToken();
+      let dtos: ServerExtractedQuestionDTO[] = [];
+      let batchSucceeded = false;
+
+      try {
+        dtos = await callServerExtractAPI(idToken, {
+          defaultUnitId: options.defaultUnitId,
+          autoClassifyUnit: options.autoClassifyUnit,
+          defaultSourceType: options.defaultSourceType,
+          extractImages: Boolean(extractImages && prepared.images?.length),
+          previousBatchTail: previousTail.length > 0 ? previousTail : undefined,
+          textBlocks: prepared.textBlocks,
+          images: prepared.images?.map((img) => ({
+            fileName: img.fileName,
+            mimeType: img.mimeType,
+            dataBase64: img.dataBase64,
+            isStandaloneIllustration: img.isStandaloneIllustration,
+          })),
+        });
+        batchSucceeded = true;
+      } catch (firstErr) {
+        // If a page had BOTH selectable text and a heavy rendered image and timed out,
+        // gracefully fall back to fast text-only extraction so the questions are NOT lost!
+        if (prepared.textBlocks?.length && prepared.images?.length) {
+          try {
+            emitProgress(
+              `Đợt ${bIdx + 1}/${totalBatches}: Đang đọc nhanh theo văn bản cho ${unit.label}...`,
+              bIdx,
+              totalBatches
+            );
+            dtos = await callServerExtractAPI(idToken, {
+              defaultUnitId: options.defaultUnitId,
+              autoClassifyUnit: options.autoClassifyUnit,
+              defaultSourceType: options.defaultSourceType,
+              extractImages: false,
+              previousBatchTail: previousTail.length > 0 ? previousTail : undefined,
+              textBlocks: prepared.textBlocks,
+            });
+            batchSucceeded = true;
+          } catch (fallbackErr) {
+            lastBatchError =
+              fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr));
+          }
+        } else {
+          lastBatchError = firstErr instanceof Error ? firstErr : new Error(String(firstErr));
+        }
+      }
+
+      if (!batchSucceeded) {
+        failedBatchLabels.push(unit.label);
+        if (unit.pdfPageEnd) {
+          lastProcessedPageByFile[unit.fileId] = unit.pdfPageEnd;
+        }
+        continue;
+      }
+
+      const batchTexts: string[] = [];
+
+      for (let idx = 0; idx < dtos.length; idx += 1) {
+        const dto = dtos[idx];
+        const fp = buildQuestionFingerprint(dto);
+        if (fp && seenSessionFingerprints.has(fp)) {
+          duplicateInSessionSkipped += 1;
+          continue;
+        }
+        if (fp) seenSessionFingerprints.add(fp);
+
+        // Crop attached illustration directly from the source canvas if Gemini returned a valid box
+        let croppedAssets: string[] | undefined;
+        if (
+          extractImages &&
+          prepared.images &&
+          typeof dto.sourceImageIndex === 'number' &&
+          dto.sourceImageIndex >= 1 &&
+          dto.sourceImageIndex <= prepared.images.length &&
+          Array.isArray(dto.imageBox) &&
+          dto.imageBox.length === 4
+        ) {
+          const srcImg = prepared.images[dto.sourceImageIndex - 1];
+          const croppedUrl = await cropIllustrationFromSourceDataUrl(
+            srcImg.sourceDataUrl,
+            dto.imageBox
+          );
+          if (croppedUrl) {
+            croppedAssets = [croppedUrl];
+            extractedImageCount += 1;
+          }
+        }
+
+        const dupInBank = Boolean(fp && existingFingerprints.has(fp));
+        if (dupInBank) duplicateInBankCount += 1;
+
+        batchTexts.push(dto.questionText);
+        allQuestions.push({
+          tempId: `ai_${Date.now()}_${bIdx}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          selected: !dupInBank,
+          sourceType: options.defaultSourceType,
+          unitId: dto.unitId || options.defaultUnitId,
+          questionType: dto.questionType || 'MultipleChoice',
+          difficulty: (dto.difficulty === 2 || dto.difficulty === 3
+            ? dto.difficulty
+            : 1) as DifficultyLevel,
+          instruction: dto.instruction || defaultInstructionFor(dto.questionType || 'MultipleChoice'),
+          questionText: dto.questionText,
+          imageAssets: croppedAssets,
+          options: dto.options,
+          correctOptionIds: dto.correctOptionIds,
+          acceptedAnswers: dto.acceptedAnswers,
+          wordTokens: dto.wordTokens,
+          letterTiles: dto.letterTiles,
+          explanationVi: dto.explanationVi || '',
+          grammarPoint: dto.grammarPoint || 'Tổng hợp Tiếng Anh 4 HK1',
+          vocabularyTags: Array.isArray(dto.vocabularyTags) ? dto.vocabularyTags : [],
+          gradingPolicy: inferGradingPolicy(dto.questionType || 'MultipleChoice'),
+          reviewStatus: 'APPROVED',
+          warningVi: dto.warningVi,
+          sourceFileName: dto.sourceFileName || unit.label,
+          isDuplicateInBank: dupInBank,
+          duplicateReasonVi: dupInBank
+            ? 'Đã có câu hỏi tương tự trong Ngân hàng (tự động bỏ chọn để không trùng).'
+            : undefined,
+        });
+      }
+
+      if (batchTexts.length > 0) {
+        previousTail = batchTexts.slice(-3);
+      }
+      if (unit.pdfPageEnd) {
+        lastProcessedPageByFile[unit.fileId] = unit.pdfPageEnd;
+      }
+
+      emitProgress(
+        `Hoàn tất đợt ${bIdx + 1}/${totalBatches} · Tổng ${allQuestions.length} câu hỏi`,
+        bIdx + 1,
+        totalBatches
+      );
+    }
+
+    // Only throw if EVERY batch failed and nothing was extracted
+    if (allQuestions.length === 0 && failedBatchLabels.length > 0 && lastBatchError) {
+      throw lastBatchError;
+    }
+  }
+
+  const newCount = allQuestions.filter((q) => !q.isDuplicateInBank).length;
+  const noteParts: string[] = [
+    `Đã nhận diện ${allQuestions.length} câu hỏi (${newCount} câu mới)`,
+  ];
+  if (extractedImageCount > 0) {
+    noteParts.push(`trích xuất kèm ${extractedImageCount} hình minh họa`);
+  }
+  if (duplicateInBankCount > 0) {
+    noteParts.push(`tự động bỏ chọn ${duplicateInBankCount} câu đã có sẵn trong Ngân hàng`);
+  }
+  if (duplicateInSessionSkipped > 0) {
+    noteParts.push(`lọc ${duplicateInSessionSkipped} câu trùng lặp giữa các trang`);
+  }
+  if (failedBatchLabels.length > 0) {
+    noteParts.push(
+      `có ${failedBatchLabels.length} đợt tạm quá thời gian đã bỏ qua (${failedBatchLabels.slice(0, 3).join(', ')}) — Admin có thể quét riêng lại các trang đó`
+    );
+  }
+  if (stoppedEarly) {
+    noteParts.push('(đã tạm dừng theo yêu cầu — giữ nguyên các câu đã đọc)');
+  }
+
+  return {
+    questions: allQuestions,
+    combinedExtractedText: extractedTextPreviewParts.join('\n\n'),
+    summaryNote: `${noteParts.join(', ')}.`,
+    newCount,
+    duplicateInBankCount,
+    extractedImageCount,
+    stoppedEarly,
+    lastProcessedPageByFile,
+  };
+}
+

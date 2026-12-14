@@ -236,7 +236,11 @@ export interface ParsedImportQuestion {
   vocabularyTags: string[];
   gradingPolicy: GradingPolicy;
   reviewStatus: ReviewStatus;
+  imageAssets?: string[];
   warningVi?: string;
+  sourceFileName?: string;
+  isDuplicateInBank?: boolean;
+  duplicateReasonVi?: string;
 }
 
 export function isRouteControllableFeature(page: AppRoute['page']): page is SiteFeatureId {

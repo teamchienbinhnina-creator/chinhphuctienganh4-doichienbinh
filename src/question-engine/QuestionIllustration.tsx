@@ -1,28 +1,101 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { X, ZoomIn } from 'lucide-react';
 
 interface QuestionIllustrationProps {
   imageId: string;
   alt?: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  zoomable?: boolean;
+}
+
+export function isRasterImageAsset(imageId: string): boolean {
+  const trimmed = (imageId || '').trim();
+  return (
+    /^data:image\/(?:jpeg|png|webp);base64,/i.test(trimmed) ||
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('/')
+  );
 }
 
 /**
- * Clean, child-friendly vector illustrations for visual questions (Parts 10, 22, 23, 24).
- * Strictly designed to NEVER leak English answer text inside the picture!
+ * Clean, child-friendly vector illustrations for visual questions (Parts 10, 22, 23, 24)
+ * AND crisp raster image rendering for illustrations extracted from PDF/Word/photos.
  */
 export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
   imageId,
   alt = 'Minh họa câu hỏi',
   size = 'md',
   className,
+  zoomable = false,
 }) => {
+  const [zoomOpen, setZoomOpen] = useState(false);
+
   const boxClass =
     size === 'sm'
       ? 'w-24 h-24 rounded-2xl'
       : size === 'lg'
         ? 'w-56 h-40 rounded-3xl'
         : 'w-44 h-36 rounded-2xl';
+
+  if (isRasterImageAsset(imageId)) {
+    return (
+      <>
+        <div
+          className={`${className || boxClass} relative group bg-white border-2 border-sky-200 flex items-center justify-center overflow-hidden shadow-sm shrink-0`}
+        >
+          <img
+            src={imageId}
+            alt={alt}
+            loading="lazy"
+            className={`w-full h-full object-contain bg-white ${zoomable ? 'cursor-zoom-in' : ''}`}
+            onClick={zoomable ? () => setZoomOpen(true) : undefined}
+          />
+          {zoomable && (
+            <button
+              type="button"
+              onClick={() => setZoomOpen(true)}
+              className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold inline-flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+              aria-label="Phóng to hình minh họa"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span>Phóng to</span>
+            </button>
+          )}
+        </div>
+
+        {zoomable && zoomOpen && (
+          <div
+            className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xem phóng to hình minh họa"
+            onClick={() => setZoomOpen(false)}
+          >
+            <div
+              className="relative max-w-3xl w-full bg-white rounded-3xl p-4 shadow-2xl border-2 border-sky-200 flex flex-col items-center gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setZoomOpen(false)}
+                className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center cursor-pointer"
+                aria-label="Đóng ảnh phóng to"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <img
+                src={imageId}
+                alt={alt}
+                className="max-h-[75vh] w-auto max-w-full object-contain rounded-2xl bg-white"
+              />
+              <span className="text-xs font-bold text-slate-500">Nhấn ra ngoài hoặc nút X để đóng</span>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div
