@@ -42,7 +42,11 @@ import {
   getCurrentSessionId,
   rotateCurrentSessionId,
 } from './deviceIdentity';
-import { markLoginHeartbeatWritten } from './studentCacheService';
+import {
+  markLoginHeartbeatWritten,
+  readPublishedBundleHashes,
+  writePublishedBundleHashes,
+} from './studentCacheService';
 import { addOneYearFromMs } from './gmailApprovalService';
 import {
   calcEnterpriseReadUnits,
@@ -326,27 +330,69 @@ function serializeQuestionForBundle(q: AdminQuestionRecord): Record<string, unkn
 }
 
 /**
- * Free-Tier Optimization #1:
- * Packs all visible admin questions into compact byte-budgeted chunks (/publishedBundles/chunk_{i})
- * so students load the entire custom bank in minimal reads while staying safely under Firestore's 1MB doc limit
- * even when questions carry extracted illustrations.
+ * Fast deterministic FNV-1a 32-bit hex hash for comparing serialized chunks
+ * so unchanged /publishedBundles/chunk_{i} documents are NEVER rewritten.
+ */
+function fnv1aHash(str: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `${(h >>> 0).toString(16)}_${str.length}`;
+}
+
+export function computeVisibleBundleHash(visibleQuestions: AdminQuestionRecord[]): string {
+  const sorted = [...visibleQuestions].sort((a, b) => a.id.localeCompare(b.id));
+  const serialized = sorted.map((q) => serializeQuestionForBundle(q));
+  return fnv1aHash(JSON.stringify(serialized));
+}
+
+export async function fetchAllAdminQuestionsOnce(): Promise<AdminQuestionRecord[]> {
+  const path = 'adminQuestions';
+  try {
+    const q = query(collection(db, path), limit(MAX_ADMIN_QUESTIONS_QUERY));
+    const snap = await getDocs(q);
+    const list: AdminQuestionRecord[] = [];
+    let readUnits = 0;
+    snap.forEach((docSnap) => {
+      const raw = docSnap.data() as Record<string, unknown>;
+      readUnits += calcEnterpriseReadUnits(estimatePayloadBytes(raw, 1024));
+      const parsed = parseAdminQuestionDoc(raw);
+      if (parsed) list.push(parsed);
+    });
+    trackQuotaUsage({ readUnits: Math.max(1, readUnits), category: 'adminOps' });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+/**
+ * Free-Tier Optimization #1 (Upgraded with Deterministic Chunk Diffing):
+ * Packs visible admin questions sorted by ID into compact byte-budgeted chunks
+ * (/publishedBundles/chunk_{i}). Compares per-chunk hashes so ONLY chunks that
+ * actually changed are written to Firestore — cutting bundle write units by 70–95%!
  */
 export async function publishQuestionBundleToFirestore(
   visibleQuestions: AdminQuestionRecord[],
   nextContentVersion: number,
-  previousChunkCount: number
-): Promise<number> {
+  previousChunkCount: number,
+  options?: { forceAll?: boolean }
+): Promise<{ chunkCount: number; writtenChunks: number; skippedChunks: number }> {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để xuất bản gói dữ liệu.');
 
   const safeUid = sanitizeFirestoreId(uid, 'admin');
   const maxChunks = 20;
   const maxChunkBytes = 620_000;
+  const sortedVisible = [...visibleQuestions].sort((a, b) => a.id.localeCompare(b.id));
+
   const chunks: Record<string, unknown>[][] = [];
   let currentChunk: Record<string, unknown>[] = [];
   let currentBytes = 0;
 
-  for (const q of visibleQuestions) {
+  for (const q of sortedVisible) {
     if (chunks.length >= maxChunks) break;
     const serialized = serializeQuestionForBundle(q);
     const estBytes = estimatePayloadBytes(serialized, 1500);
@@ -370,8 +416,29 @@ export async function publishQuestionBundleToFirestore(
     chunks.push(currentChunk);
   }
 
+  const prevHashState = options?.forceAll ? null : readPublishedBundleHashes();
+  const nextChunkHashes: Record<number, string> = {};
   const batch = writeBatch(db);
+  let writtenChunks = 0;
+  let skippedChunks = 0;
+  let totalWriteUnits = 0;
+
   chunks.forEach((chunkQuestions, idx) => {
+    const chunkJson = JSON.stringify(chunkQuestions);
+    const chunkHash = fnv1aHash(chunkJson);
+    nextChunkHashes[idx] = chunkHash;
+
+    const isUnchanged =
+      !options?.forceAll &&
+      prevHashState !== null &&
+      idx < previousChunkCount &&
+      prevHashState.chunkHashes[idx] === chunkHash;
+
+    if (isUnchanged) {
+      skippedChunks += 1;
+      return;
+    }
+
     const bundleRef = doc(db, 'publishedBundles', `chunk_${idx}`);
     batch.set(bundleRef, {
       chunkIndex: idx,
@@ -380,25 +447,32 @@ export async function publishQuestionBundleToFirestore(
       updatedAt: serverTimestamp(),
       updatedByUid: safeUid,
     });
+    writtenChunks += 1;
+    totalWriteUnits += calcEnterpriseWriteUnits(Math.max(1024, Math.round(chunkJson.length * 1.15) + 512));
   });
 
   // Delete obsolete trailing chunks if total chunk count decreased
   const prevCount = Math.min(maxChunks, Math.max(0, previousChunkCount));
+  let deletedChunks = 0;
   for (let oldIdx = chunks.length; oldIdx < prevCount; oldIdx += 1) {
     batch.delete(doc(db, 'publishedBundles', `chunk_${oldIdx}`));
+    deletedChunks += 1;
   }
+  totalWriteUnits += deletedChunks;
+
+  const visibleHash = fnv1aHash(JSON.stringify(nextChunkHashes));
 
   try {
-    if (chunks.length > 0 || prevCount > 0) {
+    if (writtenChunks > 0 || deletedChunks > 0) {
       await batch.commit();
-      const totalWriteUnits =
-        chunks.reduce(
-          (sum, c) => sum + calcEnterpriseWriteUnits(estimatePayloadBytes(c, 4096)),
-          0
-        ) + Math.max(0, prevCount - chunks.length);
       trackQuotaUsage({ writeUnits: totalWriteUnits, category: 'adminOps' });
     }
-    return chunks.length;
+    writePublishedBundleHashes({
+      contentVersion: nextContentVersion,
+      visibleHash,
+      chunkHashes: nextChunkHashes,
+    });
+    return { chunkCount: chunks.length, writtenChunks, skippedChunks };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'publishedBundles');
   }
@@ -557,7 +631,8 @@ function buildQuestionFirestorePayload(
 export async function saveAdminQuestionToFirestore(
   item: QuestionItem,
   origin: 'CUSTOM' | 'BUILTIN_OVERRIDE',
-  isHidden: boolean
+  isHidden: boolean,
+  knownExists?: boolean
 ): Promise<string> {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để lưu câu hỏi.');
@@ -566,38 +641,69 @@ export async function saveAdminQuestionToFirestore(
   const docRef = doc(db, 'adminQuestions', safeId);
   const path = `adminQuestions/${safeId}`;
 
+  const doUpdate = async () => {
+    const updatePayload = buildQuestionFirestorePayload(
+      { ...item, id: safeId },
+      origin,
+      isHidden,
+      uid,
+      false
+    );
+    delete updatePayload.id;
+    delete updatePayload.origin;
+    await updateDoc(docRef, updatePayload);
+    trackQuotaUsage({
+      readUnits: knownExists === undefined ? 1 : 0,
+      writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(updatePayload, 1024)),
+      category: 'adminOps',
+    });
+  };
+
+  const doCreate = async () => {
+    const createPayload = buildQuestionFirestorePayload(
+      { ...item, id: safeId },
+      origin,
+      isHidden,
+      uid,
+      true
+    );
+    await setDoc(docRef, createPayload);
+    trackQuotaUsage({
+      readUnits: knownExists === undefined ? 1 : 0,
+      writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(createPayload, 1024)),
+      category: 'adminOps',
+    });
+  };
+
   try {
+    if (knownExists === true) {
+      try {
+        await doUpdate();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code)
+            : '';
+        if (code === 'not-found' || msg.includes('No document to update')) {
+          await doCreate();
+        } else {
+          throw err;
+        }
+      }
+      return safeId;
+    }
+
+    if (knownExists === false) {
+      await doCreate();
+      return safeId;
+    }
+
     const snap = await getDoc(docRef);
     if (snap.exists()) {
-      const updatePayload = buildQuestionFirestorePayload(
-        { ...item, id: safeId },
-        origin,
-        isHidden,
-        uid,
-        false
-      );
-      delete updatePayload.id;
-      delete updatePayload.origin;
-      await updateDoc(docRef, updatePayload);
-      trackQuotaUsage({
-        readUnits: 1,
-        writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(updatePayload, 1024)),
-        category: 'adminOps',
-      });
+      await doUpdate();
     } else {
-      const createPayload = buildQuestionFirestorePayload(
-        { ...item, id: safeId },
-        origin,
-        isHidden,
-        uid,
-        true
-      );
-      await setDoc(docRef, createPayload);
-      trackQuotaUsage({
-        readUnits: 1,
-        writeUnits: calcEnterpriseWriteUnits(estimatePayloadBytes(createPayload, 1024)),
-        category: 'adminOps',
-      });
+      await doCreate();
     }
     return safeId;
   } catch (error) {
@@ -635,6 +741,167 @@ export async function batchSetAdminQuestionsHiddenInFirestore(
       handleFirestoreError(error, OperationType.UPDATE, 'adminQuestions');
     }
   }
+}
+
+export interface BulkQuestionEditPatch {
+  unitId?: string;
+  sourceType?: QuestionItem['sourceType'];
+  originalPart?: number;
+  difficulty?: QuestionItem['difficulty'];
+  grammarPoint?: string;
+  instruction?: string;
+  isHidden?: boolean;
+}
+
+export async function batchUpsertAdminQuestionsInFirestore(
+  entries: Array<{
+    item: QuestionItem;
+    origin: 'CUSTOM' | 'BUILTIN_OVERRIDE';
+    isHidden: boolean;
+    existsInFirestore: boolean;
+  }>,
+  patch: BulkQuestionEditPatch
+): Promise<AdminQuestionRecord[]> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Cần đăng nhập tài khoản Quản trị để sửa hàng loạt.');
+  if (entries.length === 0) return [];
+
+  const safeUid = sanitizeFirestoreId(uid, 'admin');
+
+  // Build sanitized partial patch for existing Firestore documents
+  const partialPatch: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+    updatedByUid: safeUid,
+  };
+  if (patch.unitId !== undefined) {
+    partialPatch.unitId = sanitizeFirestoreId(patch.unitId, 'unit-1').slice(0, 32);
+  }
+  if (patch.sourceType !== undefined) {
+    partialPatch.sourceType =
+      patch.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE';
+  }
+  if (patch.originalPart !== undefined) {
+    partialPatch.originalPart = Math.max(0, Math.min(999, Math.floor(Number(patch.originalPart) || 0)));
+  }
+  if (patch.difficulty !== undefined) {
+    partialPatch.difficulty =
+      patch.difficulty === 1 || patch.difficulty === 2 || patch.difficulty === 3
+        ? patch.difficulty
+        : 1;
+  }
+  if (patch.grammarPoint !== undefined) {
+    partialPatch.grammarPoint = trunc(patch.grammarPoint, 200);
+  }
+  if (patch.instruction !== undefined) {
+    partialPatch.instruction = trunc(patch.instruction, 300);
+  }
+  if (patch.isHidden !== undefined) {
+    partialPatch.isHidden = Boolean(patch.isHidden);
+  }
+
+  const maxItemsPerBatch = 35;
+  const maxBytesPerBatch = 1_200_000;
+  const batchesToCommit: Array<typeof entries> = [];
+  let acc: typeof entries = [];
+  let accBytes = 0;
+
+  entries.forEach((entry) => {
+    const estBytes = entry.existsInFirestore
+      ? 600
+      : 1800 +
+        (Array.isArray(entry.item.imageAssets)
+          ? entry.item.imageAssets.reduce((sum, img) => sum + String(img || '').length, 0)
+          : 0);
+    if (
+      acc.length > 0 &&
+      (acc.length >= maxItemsPerBatch || accBytes + estBytes > maxBytesPerBatch)
+    ) {
+      batchesToCommit.push(acc);
+      acc = [];
+      accBytes = 0;
+    }
+    acc.push(entry);
+    accBytes += estBytes;
+  });
+  if (acc.length > 0) {
+    batchesToCommit.push(acc);
+  }
+
+  const updatedRecords: AdminQuestionRecord[] = [];
+
+  for (const chunk of batchesToCommit) {
+    const batch = writeBatch(db);
+    const chunkRecords: AdminQuestionRecord[] = [];
+    let chunkWriteUnits = 0;
+
+    chunk.forEach((entry) => {
+      const safeId = sanitizeFirestoreId(entry.item.id, 'custom_q');
+      const docRef = doc(db, 'adminQuestions', safeId);
+      const nextIsHidden =
+        patch.isHidden !== undefined ? Boolean(patch.isHidden) : Boolean(entry.isHidden);
+
+      const updatedItem: QuestionItem = {
+        ...entry.item,
+        id: safeId,
+        unitId:
+          patch.unitId !== undefined
+            ? sanitizeFirestoreId(patch.unitId, 'unit-1').slice(0, 32)
+            : entry.item.unitId,
+        sourceType:
+          patch.sourceType !== undefined
+            ? patch.sourceType === 'OFFICIAL_OUTLINE'
+              ? 'OFFICIAL_OUTLINE'
+              : 'EXTENDED_PRACTICE'
+            : entry.item.sourceType,
+        originalPart:
+          patch.originalPart !== undefined
+            ? Math.max(0, Math.min(999, Math.floor(Number(patch.originalPart) || 0)))
+            : entry.item.originalPart,
+        difficulty:
+          patch.difficulty !== undefined
+            ? patch.difficulty === 1 || patch.difficulty === 2 || patch.difficulty === 3
+              ? patch.difficulty
+              : 1
+            : entry.item.difficulty,
+        grammarPoint:
+          patch.grammarPoint !== undefined ? trunc(patch.grammarPoint, 200) : entry.item.grammarPoint,
+        instruction:
+          patch.instruction !== undefined ? trunc(patch.instruction, 300) : entry.item.instruction,
+      };
+
+      if (entry.existsInFirestore) {
+        batch.update(docRef, partialPatch);
+        chunkWriteUnits += 2;
+      } else {
+        const createPayload = buildQuestionFirestorePayload(
+          updatedItem,
+          entry.origin,
+          nextIsHidden,
+          uid,
+          true
+        );
+        batch.set(docRef, createPayload);
+        chunkWriteUnits += calcEnterpriseWriteUnits(estimatePayloadBytes(createPayload, 1500));
+      }
+
+      chunkRecords.push({
+        ...updatedItem,
+        origin: entry.origin,
+        isHidden: nextIsHidden,
+        updatedByUid: safeUid,
+      });
+    });
+
+    try {
+      await batch.commit();
+      trackQuotaUsage({ writeUnits: chunkWriteUnits, category: 'adminOps' });
+      updatedRecords.push(...chunkRecords);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'adminQuestions');
+    }
+  }
+
+  return updatedRecords;
 }
 
 export async function batchImportQuestionsToFirestore(

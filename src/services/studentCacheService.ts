@@ -1,8 +1,13 @@
-import type { AdminQuestionRecord, SiteConfigData } from '../types/admin';
+import type { AdminQuestionRecord, SiteConfigData, StudentAccount } from '../types/admin';
+import type { DailyQuotaSnapshot } from './quotaTrackerService';
 
 const SITE_CONFIG_SESSION_KEY = 'eq4_site_config_session_v1';
 const QUESTION_BUNDLE_CACHE_KEY = 'eq4_question_bundle_cache_v1';
 const LOGIN_HEARTBEAT_CACHE_KEY = 'eq4_login_heartbeat_v1';
+const ADMIN_QUESTIONS_SESSION_KEY = 'eq4_admin_questions_session_v1';
+const ADMIN_STUDENTS_SESSION_KEY = 'eq4_admin_students_session_v1';
+const PUBLISHED_BUNDLE_HASHES_KEY = 'eq4_published_bundle_hashes_v1';
+const ADMIN_QUOTA_HISTORY_KEY = 'eq4_admin_quota_history_v1';
 
 interface CachedSiteConfig {
   config: SiteConfigData;
@@ -22,8 +27,36 @@ interface CachedHeartbeat {
   writtenAtMs: number;
 }
 
+interface CachedAdminQuestions {
+  questions: AdminQuestionRecord[];
+  cachedAtMs: number;
+}
+
+interface CachedAdminStudents {
+  students: StudentAccount[];
+  cachedAtMs: number;
+}
+
+export interface PublishedBundleHashState {
+  contentVersion: number;
+  visibleHash: string;
+  chunkHashes: Record<number, string>;
+}
+
+interface CachedQuotaHistory {
+  rows: DailyQuotaSnapshot[];
+  cachedAtMs: number;
+}
+
+// In-memory fallbacks when sessionStorage hits 5MB cap (e.g., many embedded question illustrations)
+let memoryAdminQuestionsCache: CachedAdminQuestions | null = null;
+let memoryQuotaHistoryCache: CachedQuotaHistory | null = null;
+
 export const SITE_CONFIG_TTL_MS = 15 * 60 * 1000; // 15 minutes session cache (0 reads on quick reloads/navigation)
 export const LOGIN_HEARTBEAT_INTERVAL_MS = 12 * 60 * 60 * 1000; // Write lastLoginAt at most once per 12h
+export const ADMIN_QUESTIONS_TTL_MS = 30 * 60 * 1000; // 30 minutes Admin session cache
+export const ADMIN_STUDENTS_TTL_MS = 10 * 60 * 1000; // 10 minutes Admin students cache
+export const ADMIN_QUOTA_HISTORY_TTL_MS = 3 * 60 * 1000; // 3 minutes quota monitor tab cache
 
 export function readCachedSiteConfig(maxAgeMs = SITE_CONFIG_TTL_MS): SiteConfigData | null {
   try {
@@ -100,6 +133,153 @@ export function writeCachedQuestionBundle(
 export function clearCachedQuestionBundle(): void {
   try {
     window.localStorage.removeItem(QUESTION_BUNDLE_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function readCachedAdminQuestions(
+  maxAgeMs = ADMIN_QUESTIONS_TTL_MS
+): AdminQuestionRecord[] | null {
+  if (
+    memoryAdminQuestionsCache &&
+    Date.now() - memoryAdminQuestionsCache.cachedAtMs <= maxAgeMs
+  ) {
+    return memoryAdminQuestionsCache.questions;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(ADMIN_QUESTIONS_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedAdminQuestions;
+    if (!parsed || typeof parsed.cachedAtMs !== 'number' || !Array.isArray(parsed.questions)) {
+      return null;
+    }
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    memoryAdminQuestionsCache = parsed;
+    return parsed.questions;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedAdminQuestions(questions: AdminQuestionRecord[]): void {
+  const payload: CachedAdminQuestions = {
+    questions,
+    cachedAtMs: Date.now(),
+  };
+  memoryAdminQuestionsCache = payload;
+  try {
+    window.sessionStorage.setItem(ADMIN_QUESTIONS_SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // If embedded images exceed sessionStorage 5MB limit, memory cache still serves the session
+    try {
+      window.sessionStorage.removeItem(ADMIN_QUESTIONS_SESSION_KEY);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+export function clearCachedAdminQuestions(): void {
+  memoryAdminQuestionsCache = null;
+  try {
+    window.sessionStorage.removeItem(ADMIN_QUESTIONS_SESSION_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function readCachedAdminStudents(
+  maxAgeMs = ADMIN_STUDENTS_TTL_MS
+): StudentAccount[] | null {
+  try {
+    const raw = window.sessionStorage.getItem(ADMIN_STUDENTS_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedAdminStudents;
+    if (!parsed || typeof parsed.cachedAtMs !== 'number' || !Array.isArray(parsed.students)) {
+      return null;
+    }
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    return parsed.students;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedAdminStudents(students: StudentAccount[]): void {
+  try {
+    const payload: CachedAdminStudents = {
+      students,
+      cachedAtMs: Date.now(),
+    };
+    window.sessionStorage.setItem(ADMIN_STUDENTS_SESSION_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearCachedAdminStudents(): void {
+  try {
+    window.sessionStorage.removeItem(ADMIN_STUDENTS_SESSION_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function readPublishedBundleHashes(): PublishedBundleHashState | null {
+  try {
+    const raw = window.localStorage.getItem(PUBLISHED_BUNDLE_HASHES_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublishedBundleHashState;
+    if (!parsed || typeof parsed.visibleHash !== 'string' || !parsed.chunkHashes) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function writePublishedBundleHashes(state: PublishedBundleHashState): void {
+  try {
+    window.localStorage.setItem(PUBLISHED_BUNDLE_HASHES_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearPublishedBundleHashes(): void {
+  try {
+    window.localStorage.removeItem(PUBLISHED_BUNDLE_HASHES_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function readCachedQuotaHistory(
+  maxAgeMs = ADMIN_QUOTA_HISTORY_TTL_MS
+): DailyQuotaSnapshot[] | null {
+  if (memoryQuotaHistoryCache && Date.now() - memoryQuotaHistoryCache.cachedAtMs <= maxAgeMs) {
+    return memoryQuotaHistoryCache.rows;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(ADMIN_QUOTA_HISTORY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedQuotaHistory;
+    if (!parsed || typeof parsed.cachedAtMs !== 'number' || !Array.isArray(parsed.rows)) {
+      return null;
+    }
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    memoryQuotaHistoryCache = parsed;
+    return parsed.rows;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedQuotaHistory(rows: DailyQuotaSnapshot[]): void {
+  const payload: CachedQuotaHistory = { rows, cachedAtMs: Date.now() };
+  memoryQuotaHistoryCache = payload;
+  try {
+    window.sessionStorage.setItem(ADMIN_QUOTA_HISTORY_KEY, JSON.stringify(payload));
   } catch {
     // Ignore
   }

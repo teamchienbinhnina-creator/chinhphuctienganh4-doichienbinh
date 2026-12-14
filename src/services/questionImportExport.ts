@@ -845,6 +845,74 @@ export async function compressStandaloneImageToDataUrl(
   }
 }
 
+/**
+ * Extracts image File objects from a ClipboardEvent's DataTransfer (checks both
+ * `items` and `files` for full cross-browser compatibility with Snipping Tool,
+ * macOS screenshots, Word/PDF copy, and browser "Copy image").
+ */
+export function extractImageFilesFromClipboardData(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  const results: File[] = [];
+  const seenSignatures = new Set<string>();
+
+  const pushUnique = (file: File | null) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const sig = `${file.type}:${file.size}:${file.name}`;
+    if (seenSignatures.has(sig)) return;
+    seenSignatures.add(sig);
+    results.push(file);
+  };
+
+  if (data.items && data.items.length > 0) {
+    for (let i = 0; i < data.items.length; i += 1) {
+      const item = data.items[i];
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        pushUnique(item.getAsFile());
+      }
+    }
+  }
+
+  if (data.files && data.files.length > 0) {
+    for (let i = 0; i < data.files.length; i += 1) {
+      const f = data.files[i];
+      if (f.type.startsWith('image/')) {
+        pushUnique(f);
+      }
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Attempts to read an image directly from the system clipboard via the Async
+ * Clipboard API (`navigator.clipboard.read()`). Returns `{ blocked: true }` if
+ * the browser/iframe denies programmatic read so callers can guide users to press Ctrl+V.
+ */
+export async function readImageFileFromNavigatorClipboard(): Promise<{
+  file: File | null;
+  blocked: boolean;
+}> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.read) {
+    return { file: null, blocked: true };
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = item.types.find((t) => t.startsWith('image/'));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        const ext = imgType.split('/')[1]?.split(';')[0] || 'png';
+        const file = new File([blob], `pasted_image_${Date.now()}.${ext}`, { type: imgType });
+        return { file, blocked: false };
+      }
+    }
+    return { file: null, blocked: false };
+  } catch {
+    return { file: null, blocked: true };
+  }
+}
+
 function encodeCroppedRegionToCompactDataUrl(
   source: HTMLImageElement | HTMLCanvasElement,
   sx: number,

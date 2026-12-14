@@ -115,9 +115,19 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+const FIRESTORE_CONN_CHECKED_KEY = 'eq4_firestore_conn_checked_v1';
+
 export async function testFirestoreConnection(): Promise<boolean> {
   try {
+    if (typeof window !== 'undefined' && window.sessionStorage.getItem(FIRESTORE_CONN_CHECKED_KEY)) {
+      return true;
+    }
     await getDocFromServer(doc(db, 'siteConfig', 'global'));
+    try {
+      window.sessionStorage.setItem(FIRESTORE_CONN_CHECKED_KEY, '1');
+    } catch {
+      // Ignore storage error
+    }
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {

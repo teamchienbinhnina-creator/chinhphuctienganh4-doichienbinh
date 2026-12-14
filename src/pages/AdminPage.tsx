@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpenCheck,
   Clock,
+  CloudUpload,
   Database,
   ExternalLink,
   Gamepad2,
@@ -54,7 +55,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     signInWithGoogle,
     signInWithGoogleRedirect,
     signOutUser,
+    pendingBundleCount,
+    flushPendingBundlePublish,
     publishQuestionCacheNow,
+    ensureStudentsLoaded,
+    refreshAdminDataFromCloud,
   } = useAdmin();
 
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
@@ -63,9 +68,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     undefined
   );
   const [publishingCache, setPublishingCache] = useState(false);
+  const [refreshingCloud, setRefreshingCloud] = useState(false);
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  // Lazy-load student roster ONLY when Admin actually opens the Admin portal (with 10-min cache)
+  useEffect(() => {
+    if (authReady && isAdmin) {
+      void ensureStudentsLoaded();
+    }
+  }, [authReady, isAdmin, ensureStudentsLoaded]);
 
   const questionStats = useMemo(() => {
     void overlayVersion;
@@ -402,7 +415,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={refreshingCloud}
+              onClick={async () => {
+                setRefreshingCloud(true);
+                try {
+                  await refreshAdminDataFromCloud();
+                } finally {
+                  setRefreshingCloud(false);
+                }
+              }}
+              title="Tải dữ liệu mới nhất từ Cloud (câu hỏi, cấu hình & danh sách học sinh)"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 shrink-0 ${refreshingCloud ? 'animate-spin' : ''}`} />
+              <span>{refreshingCloud ? 'Đang tải...' : 'Tải lại Cloud'}</span>
+            </button>
             <button
               type="button"
               onClick={() => onNavigate({ page: 'hub' })}
@@ -480,6 +510,36 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           })}
         </div>
       </div>
+
+      {/* Coalesced Question Bundle Pending Bar (Saves 90%+ Write Units during batch edits) */}
+      {pendingBundleCount > 0 && (
+        <div className="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-sky-950">
+            <CloudUpload className="w-4 h-4 text-[#0284C7] shrink-0" />
+            <span>
+              Đang gom <strong className="tabular-nums">{pendingBundleCount}</strong> thay đổi câu
+              hỏi để tiết kiệm lượt ghi Cloud (tự đồng bộ cho học sinh sau 20 giây ngừng sửa).
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={publishingCache}
+            onClick={async () => {
+              setPublishingCache(true);
+              try {
+                const count = await flushPendingBundlePublish();
+                setCacheMessage(`Đã xuất bản ${count} câu hỏi tùy chỉnh.`);
+              } finally {
+                setPublishingCache(false);
+              }
+            }}
+            className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+            <span>{publishingCache ? 'Đang xuất bản...' : 'Xuất bản ngay cho học sinh'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Active Tab Content */}
       {activeTab === 'overview' && (

@@ -8,7 +8,6 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { collection, doc, limit, onSnapshot, query } from 'firebase/firestore';
 import type { QuestionItem } from '../types/curriculum';
 import {
   DEFAULT_SITE_CONFIG,
@@ -25,12 +24,10 @@ import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
   clearCachedGmailAccessToken,
-  db,
   getCachedGmailAccessToken,
   gmailAdminProvider,
   googleProvider,
-  handleFirestoreError,
-  OperationType,
+  sanitizeFirestoreId,
   setCachedGmailAccessToken,
   testFirestoreConnection,
 } from '../services/firebase';
@@ -38,12 +35,16 @@ import {
   batchDeleteAdminQuestionsFromFirestore,
   batchImportQuestionsToFirestore,
   batchSetAdminQuestionsHiddenInFirestore,
+  batchUpsertAdminQuestionsInFirestore,
   batchUpsertStudentsByAdmin,
+  type BulkQuestionEditPatch,
   checkAndRefreshStudentSession,
   checkIsAdminUser,
+  computeVisibleBundleHash,
   deleteAdminQuestionFromFirestore,
   deleteStudentByAdmin,
   extendStudentExpiryByOneYear,
+  fetchAllAdminQuestionsOnce,
   fetchAllStudentsForAdmin,
   fetchLegacyVisibleAdminQuestionsOnce,
   fetchMyStudentRecord,
@@ -52,9 +53,6 @@ import {
   getEffectiveStudentExpiresAtMs,
   isStudentAccountExpired,
   markStudentApprovalEmailSent,
-  MAX_ADMIN_QUESTIONS_QUERY,
-  parseAdminQuestionDoc,
-  parseSiteConfigSnapshot,
   publishQuestionBundleToFirestore,
   saveAdminQuestionToFirestore,
   submitStudentAccessRequest,
@@ -63,7 +61,6 @@ import {
   verifyAndBindStudentDevice,
   writeSiteConfig,
 } from '../services/adminFirestoreService';
-import { trackQuotaUsage } from '../services/quotaTrackerService';
 import {
   addOneYearFromMs,
   buildApprovalEmailDraft,
@@ -71,14 +68,31 @@ import {
 } from '../services/gmailApprovalService';
 import { getCurrentDeviceId, getCurrentDeviceLabel } from '../services/deviceIdentity';
 import {
+  clearCachedAdminQuestions,
+  clearCachedAdminStudents,
   clearCachedQuestionBundle,
   clearCachedSiteConfig,
+  readCachedAdminQuestions,
+  readCachedAdminStudents,
   readCachedQuestionBundle,
   readCachedSiteConfig,
+  writeCachedAdminQuestions,
+  writeCachedAdminStudents,
   writeCachedQuestionBundle,
   writeCachedSiteConfig,
 } from '../services/studentCacheService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
+
+const BUNDLE_PUBLISH_DEBOUNCE_MS = 20_000;
+
+function getVisibleQuestionsHash(list: AdminQuestionRecord[], cfg: SiteConfigData): string {
+  const hiddenSet = new Set(cfg.hiddenQuestionIds);
+  const deletedSet = new Set(cfg.deletedQuestionIds);
+  const visible = list.filter(
+    (q) => !q.isHidden && !hiddenSet.has(q.id) && !deletedSet.has(q.id)
+  );
+  return computeVisibleBundleHash(visible);
+}
 
 export type StudentAccessGateState =
   | 'OPEN'
@@ -123,7 +137,10 @@ interface AdminContextValue {
   isMiniGameVisible: (gameId: string) => boolean;
   isBossVisible: (bossId: string) => boolean;
   saveSiteConfig: (patch: Partial<SiteConfigData>) => Promise<void>;
+  pendingBundleCount: number;
+  flushPendingBundlePublish: () => Promise<number>;
   publishQuestionCacheNow: () => Promise<number>;
+  refreshAdminDataFromCloud: () => Promise<void>;
   toggleFeatureHidden: (featureId: SiteFeatureId) => Promise<void>;
   toggleUnitHidden: (unitId: string) => Promise<void>;
   toggleMiniGameHidden: (gameId: string) => Promise<void>;
@@ -137,9 +154,19 @@ interface AdminContextValue {
   deleteOrResetQuestion: (questionId: string, isCustom: boolean) => Promise<void>;
   deleteQuestion: (questionId: string, isCustom: boolean) => Promise<void>;
   restoreDeletedQuestion: (questionId: string) => Promise<void>;
+  bulkRestoreDeletedQuestions: (ids: string[]) => Promise<number>;
   bulkDeleteQuestions: (items: Array<{ id: string; isCustom: boolean }>) => Promise<void>;
   bulkSetQuestionsHidden: (ids: string[], hidden: boolean) => Promise<void>;
+  bulkEditQuestions: (
+    entries: Array<{
+      question: QuestionItem;
+      origin: 'CUSTOM' | 'BUILTIN_OVERRIDE';
+      isHidden: boolean;
+    }>,
+    patch: BulkQuestionEditPatch
+  ) => Promise<number>;
   importQuestionsBatch: (items: ParsedImportQuestion[], sourceFileName: string) => Promise<number>;
+  ensureStudentsLoaded: () => Promise<void>;
   refreshStudents: () => Promise<void>;
   saveStudent: (input: {
     email: string;
@@ -186,6 +213,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [students, setStudents] = useState<StudentAccount[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [pendingBundleCount, setPendingBundleCount] = useState(0);
 
   const currentDeviceId = useMemo(() => getCurrentDeviceId(), []);
   const currentDeviceLabel = useMemo(() => getCurrentDeviceLabel(), []);
@@ -198,6 +226,13 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const autoBundleMigratedRef = useRef(false);
   const lastSessionCheckAtRef = useRef(0);
+  const studentsLoadedRef = useRef(false);
+  const pendingBundleCountRef = useRef(0);
+  const pendingBundleTimerRef = useRef<number | null>(null);
+  const lastPublishedVisibleHashRef = useRef<string | null>(null);
+  const bundlePublishingRef = useRef(false);
+  const bundlePublishQueuedRef = useRef(false);
+  const flushBundleRef = useRef<(() => Promise<number>) | null>(null);
 
   const loadStudentAndVerifyDevice = useCallback(
     async (emailLower: string, options?: { forceTakeover?: boolean }) => {
@@ -347,35 +382,16 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return unsub;
   }, [loadStudentAndVerifyDevice]);
 
-  // Free-Tier Optimization #2:
-  // - Admin uses realtime onSnapshot on siteConfig/global while editing.
-  // - Students/guests perform 1 single getDoc (with 3-min sessionStorage cache) — ZERO listeners!
+  // Free-Tier Optimization #2 (Zero-Listener for BOTH Admin & Students):
+  // - Single one-shot getDoc cached 15 minutes in sessionStorage (0 realtime units, 0 reads on reload).
+  // - Admin edits update local state & sessionStorage directly via saveSiteConfig().
   useEffect(() => {
     if (!authReady) return;
-
-    if (isAdmin) {
-      const unsub = onSnapshot(
-        doc(db, 'siteConfig', 'global'),
-        (snap) => {
-          trackQuotaUsage({ realtimeUnits: 1, category: 'adminOps' });
-          const parsed = snap.exists()
-            ? parseSiteConfigSnapshot(snap.data() as Record<string, unknown>)
-            : DEFAULT_SITE_CONFIG;
-          setSiteConfig(parsed);
-          writeCachedSiteConfig(parsed);
-          setConfigLoaded(true);
-        },
-        (error) => {
-          console.warn('siteConfig snapshot error:', error);
-          setConfigLoaded(true);
-        }
-      );
-      return unsub;
-    }
 
     let cancelled = false;
     const cached = readCachedSiteConfig();
     if (cached) {
+      siteConfigRef.current = cached;
       setSiteConfig(cached);
       setConfigLoaded(true);
       return;
@@ -384,6 +400,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void (async () => {
       const fresh = await fetchSiteConfigOnce();
       if (!cancelled) {
+        siteConfigRef.current = fresh;
         setSiteConfig(fresh);
         writeCachedSiteConfig(fresh);
         setConfigLoaded(true);
@@ -393,7 +410,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       cancelled = true;
     };
-  }, [authReady, isAdmin]);
+  }, [authReady]);
 
   const accessGateState = useMemo<StudentAccessGateState>(() => {
     if (isAdmin) return 'ADMIN';
@@ -430,69 +447,82 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     configLoaded &&
     (accessGateState === 'ADMIN' || accessGateState === 'APPROVED' || accessGateState === 'OPEN');
 
-  // Free-Tier Optimization #1 & #2:
-  // - Admin: realtime onSnapshot on /adminQuestions (live editor) + automatic 1-time bundle migration.
-  // - Approved Student: 0 reads if localStorage cache matches contentVersion; otherwise 1-doc bundle read!
-  // - Unauthenticated / Pending / Suspended / Device-Blocked: 0 reads!
+  // Free-Tier Optimization #1A (Admin Questions — Zero Realtime Listeners, 30-Min Session Cache):
+  // - Never depends on siteConfig.contentVersion or bundleChunkCount, so Admin mutations NEVER trigger
+  //   a full collection re-read!
+  // - Mutations update local state + sessionStorage in-place; Admin can click "Tải lại Cloud" anytime.
   useEffect(() => {
-    if (!canLoadQuestions) {
-      if (!isAdmin) {
-        setAdminQuestions([]);
+    if (!authReady || !configLoaded || !isAdmin) return;
+
+    let cancelled = false;
+    const applyAdminList = (list: AdminQuestionRecord[]) => {
+      adminQuestionsRef.current = list;
+      setAdminQuestions(list);
+      if (siteConfigRef.current.contentVersion > 0) {
+        lastPublishedVisibleHashRef.current = getVisibleQuestionsHash(list, siteConfigRef.current);
       }
+    };
+
+    const cachedAdmin = readCachedAdminQuestions();
+    if (cachedAdmin !== null) {
+      applyAdminList(cachedAdmin);
       return;
     }
 
-    if (isAdmin) {
-      const q = query(collection(db, 'adminQuestions'), limit(MAX_ADMIN_QUESTIONS_QUERY));
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          const changedCount = Math.max(1, snap.docChanges().length);
-          trackQuotaUsage({ realtimeUnits: changedCount, category: 'adminOps' });
-          const list: AdminQuestionRecord[] = [];
-          snap.forEach((docSnap) => {
-            const parsed = parseAdminQuestionDoc(docSnap.data() as Record<string, unknown>);
-            if (parsed) list.push(parsed);
-          });
-          setAdminQuestions(list);
+    void (async () => {
+      try {
+        const list = await fetchAllAdminQuestionsOnce();
+        if (cancelled) return;
+        writeCachedAdminQuestions(list);
+        applyAdminList(list);
 
-          // Auto-publish bundle once if teacher already had questions prior to cache upgrade
-          if (
-            !autoBundleMigratedRef.current &&
-            siteConfigRef.current.contentVersion === 0 &&
-            list.length > 0
-          ) {
-            autoBundleMigratedRef.current = true;
-            const deletedSet = new Set(siteConfigRef.current.deletedQuestionIds);
-            const hiddenSet = new Set(siteConfigRef.current.hiddenQuestionIds);
-            const visible = list.filter(
-              (item) => !item.isHidden && !deletedSet.has(item.id) && !hiddenSet.has(item.id)
-            );
-            void (async () => {
-              try {
-                const nextVersion = 1;
-                const chunkCount = await publishQuestionBundleToFirestore(visible, nextVersion, 0);
-                const nextCfg: SiteConfigData = {
-                  ...siteConfigRef.current,
-                  contentVersion: nextVersion,
-                  bundleChunkCount: chunkCount,
-                };
-                await writeSiteConfig(nextCfg);
-                setSiteConfig(nextCfg);
-              } catch (err) {
-                console.warn('Auto-publish initial bundle skipped:', err);
-              }
-            })();
+        // Auto-publish bundle once if Admin already had questions prior to cache upgrade
+        if (
+          !autoBundleMigratedRef.current &&
+          siteConfigRef.current.contentVersion === 0 &&
+          list.length > 0
+        ) {
+          autoBundleMigratedRef.current = true;
+          const deletedSet = new Set(siteConfigRef.current.deletedQuestionIds);
+          const hiddenSet = new Set(siteConfigRef.current.hiddenQuestionIds);
+          const visible = list.filter(
+            (item) => !item.isHidden && !deletedSet.has(item.id) && !hiddenSet.has(item.id)
+          );
+          try {
+            const nextVersion = 1;
+            const { chunkCount } = await publishQuestionBundleToFirestore(visible, nextVersion, 0);
+            const nextCfg: SiteConfigData = {
+              ...siteConfigRef.current,
+              contentVersion: nextVersion,
+              bundleChunkCount: chunkCount,
+            };
+            await writeSiteConfig(nextCfg);
+            siteConfigRef.current = nextCfg;
+            setSiteConfig(nextCfg);
+            writeCachedSiteConfig(nextCfg);
+            lastPublishedVisibleHashRef.current = computeVisibleBundleHash(visible);
+          } catch (err) {
+            console.warn('Auto-publish initial bundle skipped:', err);
           }
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.LIST, 'adminQuestions');
         }
-      );
-      return unsub;
+      } catch (err) {
+        console.warn('Could not load adminQuestions once:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, configLoaded, isAdmin]);
+
+  // Free-Tier Optimization #1B (Students / Open Mode — Version-Checked localStorage Cache -> 0 reads on hit):
+  useEffect(() => {
+    if (isAdmin) return;
+    if (!canLoadQuestions) {
+      setAdminQuestions([]);
+      return;
     }
 
-    // Student / Open mode: Version-checked localStorage cache -> 0 reads on cache hit!
     let cancelled = false;
     const expectedVersion = siteConfig.contentVersion;
     const expectedChunks = siteConfig.bundleChunkCount;
@@ -535,22 +565,30 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setOverlayVersion(questionOverlayStore.getVersion());
   }, [adminQuestions, siteConfig.hiddenQuestionIds, siteConfig.deletedQuestionIds]);
 
+  // Lazy-load students ONLY when Admin opens /admin (never on student homepage), with 10-min session cache
   const refreshStudents = useCallback(async () => {
     if (!isAdmin) return;
     setStudentsLoading(true);
     try {
       const list = await fetchAllStudentsForAdmin();
       setStudents(list);
+      writeCachedAdminStudents(list);
+      studentsLoadedRef.current = true;
     } finally {
       setStudentsLoading(false);
     }
   }, [isAdmin]);
 
-  useEffect(() => {
-    if (authReady && isAdmin) {
-      void refreshStudents();
+  const ensureStudentsLoaded = useCallback(async () => {
+    if (!isAdmin || studentsLoadedRef.current) return;
+    const cached = readCachedAdminStudents();
+    if (cached !== null) {
+      setStudents(cached);
+      studentsLoadedRef.current = true;
+      return;
     }
-  }, [authReady, isAdmin, refreshStudents]);
+    await refreshStudents();
+  }, [isAdmin, refreshStudents]);
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     setAuthError(null);
@@ -634,9 +672,22 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
+    if (pendingBundleCountRef.current > 0 && flushBundleRef.current) {
+      await flushBundleRef.current().catch(() => {});
+    }
+    if (pendingBundleTimerRef.current !== null) {
+      window.clearTimeout(pendingBundleTimerRef.current);
+      pendingBundleTimerRef.current = null;
+    }
     clearCachedGmailAccessToken();
     setGmailConnected(false);
     clearCachedSiteConfig();
+    clearCachedAdminQuestions();
+    clearCachedAdminStudents();
+    studentsLoadedRef.current = false;
+    pendingBundleCountRef.current = 0;
+    setPendingBundleCount(0);
+    lastPublishedVisibleHashRef.current = null;
     await signOut(auth);
   }, []);
 
@@ -751,41 +802,179 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const saveSiteConfig = useCallback(async (patch: Partial<SiteConfigData>) => {
     const next: SiteConfigData = { ...siteConfigRef.current, ...patch };
     await writeSiteConfig(next);
+    siteConfigRef.current = next;
     setSiteConfig(next);
     writeCachedSiteConfig(next);
   }, []);
 
-  const republishBundleWithList = useCallback(
-    async (nextQuestions: AdminQuestionRecord[], extraConfigPatch?: Partial<SiteConfigData>) => {
-      const nextCfgBase: SiteConfigData = {
-        ...siteConfigRef.current,
-        ...(extraConfigPatch || {}),
-      };
-      const hiddenSet = new Set(nextCfgBase.hiddenQuestionIds);
-      const deletedSet = new Set(nextCfgBase.deletedQuestionIds);
-      const visible = nextQuestions.filter(
+  const flushPendingBundlePublishInternal = useCallback(
+    async (forceAll: boolean): Promise<number> => {
+      if (pendingBundleTimerRef.current !== null) {
+        window.clearTimeout(pendingBundleTimerRef.current);
+        pendingBundleTimerRef.current = null;
+      }
+
+      if (bundlePublishingRef.current) {
+        bundlePublishQueuedRef.current = true;
+        return adminQuestionsRef.current.length;
+      }
+
+      const cfg = siteConfigRef.current;
+      const hiddenSet = new Set(cfg.hiddenQuestionIds);
+      const deletedSet = new Set(cfg.deletedQuestionIds);
+      const visible = adminQuestionsRef.current.filter(
         (q) => !q.isHidden && !hiddenSet.has(q.id) && !deletedSet.has(q.id)
       );
-      const nextVersion = Math.max(1, (nextCfgBase.contentVersion || 0) + 1);
-      const chunkCount = await publishQuestionBundleToFirestore(
-        visible,
-        nextVersion,
-        nextCfgBase.bundleChunkCount || 0
-      );
-      clearCachedQuestionBundle();
-      await saveSiteConfig({
-        ...(extraConfigPatch || {}),
-        contentVersion: nextVersion,
-        bundleChunkCount: chunkCount,
-      });
-      return visible.length;
+      const nextHash = computeVisibleBundleHash(visible);
+
+      if (!forceAll && nextHash === lastPublishedVisibleHashRef.current) {
+        pendingBundleCountRef.current = 0;
+        setPendingBundleCount(0);
+        return visible.length;
+      }
+
+      bundlePublishingRef.current = true;
+      try {
+        const nextVersion = Math.max(1, (cfg.contentVersion || 0) + 1);
+        const { chunkCount } = await publishQuestionBundleToFirestore(
+          visible,
+          nextVersion,
+          cfg.bundleChunkCount || 0,
+          { forceAll }
+        );
+        lastPublishedVisibleHashRef.current = nextHash;
+        clearCachedQuestionBundle();
+        await saveSiteConfig({
+          contentVersion: nextVersion,
+          bundleChunkCount: chunkCount,
+        });
+        pendingBundleCountRef.current = 0;
+        setPendingBundleCount(0);
+        return visible.length;
+      } finally {
+        bundlePublishingRef.current = false;
+        if (bundlePublishQueuedRef.current) {
+          bundlePublishQueuedRef.current = false;
+          void flushPendingBundlePublishInternal(false);
+        }
+      }
     },
     [saveSiteConfig]
   );
 
+  const flushPendingBundlePublish = useCallback(async (): Promise<number> => {
+    return flushPendingBundlePublishInternal(false);
+  }, [flushPendingBundlePublishInternal]);
+  flushBundleRef.current = flushPendingBundlePublish;
+
   const publishQuestionCacheNow = useCallback(async (): Promise<number> => {
-    return republishBundleWithList(adminQuestionsRef.current);
-  }, [republishBundleWithList]);
+    return flushPendingBundlePublishInternal(true);
+  }, [flushPendingBundlePublishInternal]);
+
+  // Auto-flush coalesced question bundle edits before tab closes/hides so students never miss updates
+  useEffect(() => {
+    if (!isAdmin) return;
+    const flushIfPending = () => {
+      if (pendingBundleCountRef.current > 0) {
+        void flushPendingBundlePublishInternal(false);
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flushIfPending();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', flushIfPending);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', flushIfPending);
+    };
+  }, [isAdmin, flushPendingBundlePublishInternal]);
+
+  const commitQuestionStateAndSchedulePublish = useCallback(
+    async (
+      nextQuestions: AdminQuestionRecord[],
+      extraConfigPatch?: Partial<SiteConfigData>,
+      options?: { immediate?: boolean }
+    ) => {
+      adminQuestionsRef.current = nextQuestions;
+      setAdminQuestions(nextQuestions);
+      writeCachedAdminQuestions(nextQuestions);
+
+      if (extraConfigPatch && Object.keys(extraConfigPatch).length > 0) {
+        await saveSiteConfig(extraConfigPatch);
+      }
+
+      const nextHash = getVisibleQuestionsHash(nextQuestions, siteConfigRef.current);
+      if (nextHash === lastPublishedVisibleHashRef.current) {
+        // Nothing inside /publishedBundles changed (e.g., hiding/deleting built-in questions) -> 0 bundle writes!
+        if (pendingBundleTimerRef.current !== null) {
+          window.clearTimeout(pendingBundleTimerRef.current);
+          pendingBundleTimerRef.current = null;
+        }
+        if (pendingBundleCountRef.current > 0) {
+          pendingBundleCountRef.current = 0;
+          setPendingBundleCount(0);
+        }
+        return;
+      }
+
+      if (options?.immediate) {
+        await flushPendingBundlePublishInternal(false);
+        return;
+      }
+
+      // Coalesce rapid single edits into 1 diffed bundle write after 20s idle
+      pendingBundleCountRef.current += 1;
+      setPendingBundleCount(pendingBundleCountRef.current);
+      if (pendingBundleTimerRef.current !== null) {
+        window.clearTimeout(pendingBundleTimerRef.current);
+      }
+      pendingBundleTimerRef.current = window.setTimeout(() => {
+        pendingBundleTimerRef.current = null;
+        void flushPendingBundlePublishInternal(false).catch((err) => {
+          console.warn('Coalesced bundle publish failed:', err);
+        });
+      }, BUNDLE_PUBLISH_DEBOUNCE_MS);
+    },
+    [saveSiteConfig, flushPendingBundlePublishInternal]
+  );
+
+  const refreshAdminDataFromCloud = useCallback(async () => {
+    if (!isAdmin) return;
+    if (pendingBundleCountRef.current > 0) {
+      await flushPendingBundlePublishInternal(false);
+    }
+    clearCachedSiteConfig();
+    clearCachedAdminQuestions();
+    clearCachedAdminStudents();
+    setStudentsLoading(true);
+    try {
+      const [freshConfig, freshQuestions, freshStudents] = await Promise.all([
+        fetchSiteConfigOnce(),
+        fetchAllAdminQuestionsOnce(),
+        fetchAllStudentsForAdmin(),
+      ]);
+      siteConfigRef.current = freshConfig;
+      setSiteConfig(freshConfig);
+      writeCachedSiteConfig(freshConfig);
+      setConfigLoaded(true);
+
+      adminQuestionsRef.current = freshQuestions;
+      setAdminQuestions(freshQuestions);
+      writeCachedAdminQuestions(freshQuestions);
+      if (freshConfig.contentVersion > 0) {
+        lastPublishedVisibleHashRef.current = getVisibleQuestionsHash(freshQuestions, freshConfig);
+      }
+
+      setStudents(freshStudents);
+      writeCachedAdminStudents(freshStudents);
+      studentsLoadedRef.current = true;
+    } finally {
+      setStudentsLoading(false);
+    }
+  }, [isAdmin, flushPendingBundlePublishInternal]);
 
   const toggleFeatureHidden = useCallback(
     async (featureId: SiteFeatureId) => {
@@ -833,7 +1022,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const saveQuestion = useCallback(
     async (item: QuestionItem, origin: 'CUSTOM' | 'BUILTIN_OVERRIDE', isHidden = false) => {
-      const savedId = await saveAdminQuestionToFirestore(item, origin, isHidden);
+      const targetId = sanitizeFirestoreId(item.id, 'custom_q');
+      const knownExists = adminQuestionsRef.current.some((q) => q.id === targetId);
+      const savedId = await saveAdminQuestionToFirestore(item, origin, isHidden, knownExists);
       const curHidden = siteConfigRef.current.hiddenQuestionIds;
       const curDeleted = siteConfigRef.current.deletedQuestionIds;
       const isCurrentlyHidden = curHidden.includes(savedId);
@@ -858,10 +1049,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...adminQuestionsRef.current.filter((q) => q.id !== savedId),
         nextRecord,
       ];
-      await republishBundleWithList(nextList, patch);
+      await commitQuestionStateAndSchedulePublish(nextList, patch);
       return savedId;
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const toggleQuestionHidden = useCallback(
@@ -877,17 +1068,22 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       let nextList = adminQuestionsRef.current;
       if (existingAdminDoc) {
-        await saveAdminQuestionToFirestore(existingAdminDoc, existingAdminDoc.origin, nextHidden);
+        await saveAdminQuestionToFirestore(
+          existingAdminDoc,
+          existingAdminDoc.origin,
+          nextHidden,
+          true
+        );
         nextList = adminQuestionsRef.current.map((q) =>
           q.id === questionId ? { ...q, isHidden: nextHidden } : q
         );
       } else if (baseItem && nextHidden) {
-        // Built-in hiding is managed cleanly via siteConfig.hiddenQuestionIds
+        // Built-in hiding is managed cleanly via siteConfig.hiddenQuestionIds (0 bundle writes!)
       }
 
-      await republishBundleWithList(nextList, { hiddenQuestionIds: nextHiddenList });
+      await commitQuestionStateAndSchedulePublish(nextList, { hiddenQuestionIds: nextHiddenList });
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const deleteOrResetQuestion = useCallback(
@@ -904,9 +1100,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         patch.hiddenQuestionIds = curHidden.filter((id) => id !== questionId);
         patch.deletedQuestionIds = curDeleted.filter((id) => id !== questionId);
       }
-      await republishBundleWithList(nextList, patch);
+      await commitQuestionStateAndSchedulePublish(nextList, patch);
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const deleteQuestion = useCallback(
@@ -927,20 +1123,36 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             hiddenQuestionIds: curHidden.filter((id) => id !== questionId),
             deletedQuestionIds: Array.from(new Set([...curDeleted, questionId])),
           };
-      await republishBundleWithList(nextList, patch);
+      await commitQuestionStateAndSchedulePublish(nextList, patch);
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const restoreDeletedQuestion = useCallback(
     async (questionId: string) => {
       const curDeleted = siteConfigRef.current.deletedQuestionIds;
       if (!curDeleted.includes(questionId)) return;
-      await republishBundleWithList(adminQuestionsRef.current, {
+      await commitQuestionStateAndSchedulePublish(adminQuestionsRef.current, {
         deletedQuestionIds: curDeleted.filter((id) => id !== questionId),
       });
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
+  );
+
+  const bulkRestoreDeletedQuestions = useCallback(
+    async (ids: string[]): Promise<number> => {
+      if (ids.length === 0) return 0;
+      const idSet = new Set(ids);
+      const curDeleted = siteConfigRef.current.deletedQuestionIds;
+      const nextDeleted = curDeleted.filter((id) => !idSet.has(id));
+      const restoredCount = curDeleted.length - nextDeleted.length;
+      if (restoredCount === 0) return 0;
+      await commitQuestionStateAndSchedulePublish(adminQuestionsRef.current, {
+        deletedQuestionIds: nextDeleted,
+      });
+      return restoredCount;
+    },
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const bulkDeleteQuestions = useCallback(
@@ -965,12 +1177,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ])
       );
       const nextList = adminQuestionsRef.current.filter((q) => !idSet.has(q.id));
-      await republishBundleWithList(nextList, {
+      await commitQuestionStateAndSchedulePublish(nextList, {
         hiddenQuestionIds: nextHidden,
         deletedQuestionIds: nextDeleted,
       });
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const bulkSetQuestionsHidden = useCallback(
@@ -994,9 +1206,56 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const nextList = adminQuestionsRef.current.map((q) =>
         idSet.has(q.id) ? { ...q, isHidden: hidden } : q
       );
-      await republishBundleWithList(nextList, { hiddenQuestionIds: nextHidden });
+      await commitQuestionStateAndSchedulePublish(nextList, { hiddenQuestionIds: nextHidden });
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
+  );
+
+  const bulkEditQuestions = useCallback(
+    async (
+      entries: Array<{
+        question: QuestionItem;
+        origin: 'CUSTOM' | 'BUILTIN_OVERRIDE';
+        isHidden: boolean;
+      }>,
+      patch: BulkQuestionEditPatch
+    ): Promise<number> => {
+      if (entries.length === 0) return 0;
+
+      const existingMap = new Map(adminQuestionsRef.current.map((q) => [q.id, q]));
+      const prepared = entries.map((entry) => {
+        const existingDoc = existingMap.get(entry.question.id);
+        return {
+          item: entry.question,
+          origin: existingDoc ? existingDoc.origin : entry.origin,
+          isHidden: entry.isHidden,
+          existsInFirestore: Boolean(existingDoc),
+        };
+      });
+
+      const updatedRecords = await batchUpsertAdminQuestionsInFirestore(prepared, patch);
+      if (updatedRecords.length === 0) return 0;
+
+      const updatedById = new Map(updatedRecords.map((r) => [r.id, r]));
+      const nextList = [
+        ...adminQuestionsRef.current.filter((q) => !updatedById.has(q.id)),
+        ...updatedRecords,
+      ];
+
+      const configPatch: Partial<SiteConfigData> = {};
+      if (patch.isHidden !== undefined) {
+        const editedIds = updatedRecords.map((r) => r.id);
+        const editedSet = new Set(editedIds);
+        const curHidden = siteConfigRef.current.hiddenQuestionIds;
+        configPatch.hiddenQuestionIds = patch.isHidden
+          ? Array.from(new Set([...curHidden, ...editedIds]))
+          : curHidden.filter((id) => !editedSet.has(id));
+      }
+
+      await commitQuestionStateAndSchedulePublish(nextList, configPatch);
+      return updatedRecords.length;
+    },
+    [commitQuestionStateAndSchedulePublish]
   );
 
   const importQuestionsBatch = useCallback(
@@ -1004,19 +1263,23 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const created = await batchImportQuestionsToFirestore(items, sourceFileName);
       if (created.length > 0) {
         const nextList = [...adminQuestionsRef.current, ...created];
-        await republishBundleWithList(nextList);
+        await commitQuestionStateAndSchedulePublish(nextList, undefined, { immediate: true });
       }
       return created.length;
     },
-    [republishBundleWithList]
+    [commitQuestionStateAndSchedulePublish]
   );
 
-  // Free-Tier Admin Optimization: update React roster state in-place after mutations (0 full-collection re-reads!)
+  // Free-Tier Admin Optimization: update React roster state + sessionStorage in-place (0 full-collection re-reads!)
   const upsertLocalStudentList = useCallback((updatedItems: StudentAccount[]) => {
     setStudents((prev) => {
       const map = new Map(prev.map((s) => [s.studentKey, s]));
       updatedItems.forEach((item) => map.set(item.studentKey, item));
-      return Array.from(map.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+      const next = Array.from(map.values()).sort(
+        (a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0)
+      );
+      writeCachedAdminStudents(next);
+      return next;
     });
   }, []);
 
@@ -1172,7 +1435,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const removeStudent = useCallback(
     async (studentKey: string, studentUid?: string) => {
       await deleteStudentByAdmin(studentKey, studentUid);
-      setStudents((prev) => prev.filter((s) => s.studentKey !== studentKey));
+      setStudents((prev) => {
+        const next = prev.filter((s) => s.studentKey !== studentKey);
+        writeCachedAdminStudents(next);
+        return next;
+      });
     },
     []
   );
@@ -1214,7 +1481,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isMiniGameVisible,
       isBossVisible,
       saveSiteConfig,
+      pendingBundleCount,
+      flushPendingBundlePublish,
       publishQuestionCacheNow,
+      refreshAdminDataFromCloud,
       toggleFeatureHidden,
       toggleUnitHidden,
       toggleMiniGameHidden,
@@ -1224,9 +1494,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       deleteOrResetQuestion,
       deleteQuestion,
       restoreDeletedQuestion,
+      bulkRestoreDeletedQuestions,
       bulkDeleteQuestions,
       bulkSetQuestionsHidden,
+      bulkEditQuestions,
       importQuestionsBatch,
+      ensureStudentsLoaded,
       refreshStudents,
       saveStudent,
       batchImportStudents,
@@ -1267,7 +1540,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isMiniGameVisible,
       isBossVisible,
       saveSiteConfig,
+      pendingBundleCount,
+      flushPendingBundlePublish,
       publishQuestionCacheNow,
+      refreshAdminDataFromCloud,
       toggleFeatureHidden,
       toggleUnitHidden,
       toggleMiniGameHidden,
@@ -1277,9 +1553,12 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       deleteOrResetQuestion,
       deleteQuestion,
       restoreDeletedQuestion,
+      bulkRestoreDeletedQuestions,
       bulkDeleteQuestions,
       bulkSetQuestionsHidden,
+      bulkEditQuestions,
       importQuestionsBatch,
+      ensureStudentsLoaded,
       refreshStudents,
       saveStudent,
       batchImportStudents,

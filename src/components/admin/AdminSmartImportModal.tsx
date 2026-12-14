@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ClipboardPaste,
   CopyCheck,
   Download,
   FileCode2,
@@ -34,10 +35,12 @@ import {
   classifyImportFile,
   compressStandaloneImageToDataUrl,
   exportWordTemplateDocx,
+  extractImageFilesFromClipboardData,
   extractQuestionsFromFilesWithAI,
   formatFileSizeShort,
   inspectPdfPageCount,
   parseQuestionsFromText,
+  readImageFileFromNavigatorClipboard,
   type AIExtractProgress,
   type QueuedImportFile,
 } from '../../services/questionImportExport';
@@ -87,6 +90,7 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
   const [hideDuplicates, setHideDuplicates] = useState(false);
   const [saving, setSaving] = useState(false);
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
+  const [pasteTargetTempId, setPasteTargetTempId] = useState<string | null>(null);
 
   // Track last processed page for PDFs so Round 2 quick-advance knows exact next page
   const [lastProcessedPages, setLastProcessedPages] = useState<Record<string, number>>({});
@@ -121,7 +125,23 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
       setAutoClassifyUnit(true);
     }
     setErrorMsg(null);
+    setPasteTargetTempId(null);
   }, [open, initialUnitFilter]);
+
+  useEffect(() => {
+    if (!open || !pasteTargetTempId) return;
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (extracting || saving) return;
+      const imageFiles = extractImageFilesFromClipboardData(e.clipboardData);
+      if (imageFiles.length === 0) return;
+      e.preventDefault();
+      const targetId = pasteTargetTempId;
+      setPasteTargetTempId(null);
+      void handleReplaceQuestionImage(targetId, imageFiles[0]);
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [open, pasteTargetTempId, extracting, saving]);
 
   // Cleanup preview object URLs on unmount
   useEffect(() => {
@@ -270,14 +290,29 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
   };
 
   const handleModalPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    if (extracting || saving) return;
-    const files = e.clipboardData?.files;
-    if (!files || files.length === 0) return;
-    const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    if (imageFiles.length > 0) {
-      e.preventDefault();
-      appendFiles(imageFiles);
+    if (extracting || saving || pasteTargetTempId) return;
+    const imageFiles = extractImageFilesFromClipboardData(e.clipboardData);
+    if (imageFiles.length === 0) return;
+    e.preventDefault();
+    appendFiles(imageFiles);
+  };
+
+  const handlePasteImageForQuestion = async (tempId: string) => {
+    const { file, blocked } = await readImageFileFromNavigatorClipboard();
+    if (file) {
+      setPasteTargetTempId(null);
+      await handleReplaceQuestionImage(tempId, file);
+      return;
     }
+    if (blocked) {
+      setPasteTargetTempId(tempId);
+      setErrorMsg(null);
+      return;
+    }
+    setPasteTargetTempId(tempId);
+    setErrorMsg(
+      'Bộ nhớ tạm hiện chưa có ảnh. Hãy copy ảnh rồi nhấn Ctrl+V (hoặc Cmd+V) để dán vào câu đang chọn.'
+    );
   };
 
   const buildSourceBatchLabel = (): string => {
@@ -1192,7 +1227,22 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
 
                   {/* Extracted Question Illustration Row */}
                   {item.imageAssets?.[0] ? (
-                    <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-white border border-indigo-200">
+                    <div
+                      onPaste={(e) => {
+                        const imgs = extractImageFilesFromClipboardData(e.clipboardData);
+                        if (imgs.length > 0) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setPasteTargetTempId(null);
+                          void handleReplaceQuestionImage(item.tempId, imgs[0]);
+                        }
+                      }}
+                      className={`flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-white border ${
+                        pasteTargetTempId === item.tempId
+                          ? 'border-[#0284C7] ring-2 ring-[#0284C7]/30'
+                          : 'border-indigo-200'
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => setZoomedImageUrl(item.imageAssets![0])}
@@ -1211,9 +1261,19 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
                       <div className="space-y-1.5 min-w-0">
                         <div className="text-xs font-extrabold text-indigo-900 inline-flex items-center gap-1">
                           <ImageIcon className="w-3.5 h-3.5" />
-                          Đã trích xuất hình minh họa đính kèm câu hỏi
+                          {pasteTargetTempId === item.tempId
+                            ? 'Đang chờ dán ảnh mới — nhấn Ctrl+V ngay bây giờ!'
+                            : 'Đã đính kèm hình minh họa câu hỏi'}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handlePasteImageForQuestion(item.tempId)}
+                            className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <ClipboardPaste className="w-3.5 h-3.5" />
+                            Dán ảnh (Ctrl+V)
+                          </button>
                           <label className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1">
                             <ImagePlus className="w-3.5 h-3.5" />
                             Thay ảnh
@@ -1245,10 +1305,29 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="flex justify-end">
+                    <div
+                      className={`flex flex-wrap items-center justify-end gap-3 ${
+                        pasteTargetTempId === item.tempId
+                          ? 'p-2 rounded-xl bg-sky-50 border border-[#0284C7]'
+                          : ''
+                      }`}
+                    >
+                      {pasteTargetTempId === item.tempId && (
+                        <span className="text-[11px] font-extrabold text-[#0369A1] mr-auto">
+                          Đang chờ dán ảnh cho câu #{idx + 1} — nhấn Ctrl+V ngay bây giờ!
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handlePasteImageForQuestion(item.tempId)}
+                        className="text-[11px] font-extrabold text-[#0369A1] hover:text-[#0284C7] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ClipboardPaste className="w-3.5 h-3.5" />
+                        Dán ảnh (Ctrl+V)
+                      </button>
                       <label className="text-[11px] font-bold text-slate-500 hover:text-[#0369A1] inline-flex items-center gap-1 cursor-pointer">
                         <ImagePlus className="w-3.5 h-3.5" />
-                        Đính kèm ảnh minh họa cho câu này
+                        Chọn tệp ảnh
                         <input
                           type="file"
                           accept="image/*"

@@ -1,9 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ClipboardPaste,
   Download,
   Edit3,
   Eye,
@@ -40,11 +45,57 @@ import {
   exportQuestionsToJson,
   exportTextTemplate,
   exportWordTemplateDocx,
+  extractImageFilesFromClipboardData,
+  readImageFileFromNavigatorClipboard,
 } from '../../services/questionImportExport';
 import { sanitizeFirestoreId } from '../../services/firebase';
-import { MAX_ADMIN_QUESTIONS_QUERY } from '../../services/adminFirestoreService';
+import {
+  MAX_ADMIN_QUESTIONS_QUERY,
+  type BulkQuestionEditPatch,
+} from '../../services/adminFirestoreService';
 import { QuestionIllustration } from '../../question-engine/QuestionIllustration';
 import { AdminSmartImportModal } from './AdminSmartImportModal';
+
+type BulkEditFormState = {
+  unitId: string; // '__KEEP__' | unitId
+  sourceType: '__KEEP__' | SourceType;
+  originalPart: string; // '__KEEP__' | number string
+  difficulty: '__KEEP__' | '1' | '2' | '3';
+  visibility: '__KEEP__' | 'SHOW' | 'HIDE';
+  applyGrammarPoint: boolean;
+  grammarPoint: string;
+  applyInstruction: boolean;
+  instruction: string;
+};
+
+const INITIAL_BULK_EDIT_FORM: BulkEditFormState = {
+  unitId: '__KEEP__',
+  sourceType: '__KEEP__',
+  originalPart: '__KEEP__',
+  difficulty: '__KEEP__',
+  visibility: '__KEEP__',
+  applyGrammarPoint: false,
+  grammarPoint: '',
+  applyInstruction: false,
+  instruction: '',
+};
+
+function buildPaginationSlots(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const slots: Array<number | 'ellipsis'> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) slots.push('ellipsis');
+  for (let p = start; p <= end; p += 1) {
+    slots.push(p);
+  }
+  if (end < total - 1) slots.push('ellipsis');
+  slots.push(total);
+  return slots;
+}
 
 const EDITABLE_QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
   { id: 'MultipleChoice', label: 'Trắc nghiệm (A/B/C/D)' },
@@ -120,8 +171,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     deleteOrResetQuestion,
     deleteQuestion,
     restoreDeletedQuestion,
+    bulkRestoreDeletedQuestions,
     bulkDeleteQuestions,
     bulkSetQuestionsHidden,
+    bulkEditQuestions,
     importQuestionsBatch,
   } = useAdmin();
 
@@ -132,7 +185,9 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   >('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const [pageSize, setPageSize] = useState<20 | 50 | 100>(20);
+  const [jumpPageInput, setJumpPageInput] = useState('1');
+  const listTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (initialUnitFilter) {
@@ -152,6 +207,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     isHidden: boolean;
     isNew: boolean;
   } | null>(null);
+  const [imageDragActive, setImageDragActive] = useState(false);
+  const [pastingImage, setPastingImage] = useState(false);
+  const [pasteHint, setPasteHint] = useState<string | null>(null);
+  const imagePasteZoneRef = useRef<HTMLDivElement | null>(null);
 
   // Smart PDF / Word / Multi-Image AI Import Modal state
   const [importOpen, setImportOpen] = useState(false);
@@ -165,6 +224,9 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   // Multi-select bulk management state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkEditForm, setBulkEditForm] = useState<BulkEditFormState>(INITIAL_BULK_EDIT_FORM);
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   const catalog = useMemo(() => {
     void overlayVersion;
@@ -226,6 +288,34 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pagedItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  useEffect(() => {
+    setJumpPageInput(String(safePage));
+  }, [safePage]);
+
+  const goToPage = (targetPage: number, shouldScrollTop = false) => {
+    const clamped = Math.max(1, Math.min(totalPages, Math.floor(targetPage) || 1));
+    setPage(clamped);
+    setJumpPageInput(String(clamped));
+    if (shouldScrollTop && listTopRef.current) {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleJumpPageSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Number.parseInt(jumpPageInput.trim(), 10);
+    if (!Number.isFinite(parsed)) {
+      setJumpPageInput(String(safePage));
+      return;
+    }
+    goToPage(parsed, true);
+  };
+
+  const paginationSlots = useMemo(
+    () => buildPaginationSlots(safePage, totalPages),
+    [safePage, totalPages]
+  );
 
   const stats = useMemo(() => {
     let activeTotal = 0;
@@ -325,10 +415,21 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       else next.add(id);
       return next;
     });
+    setConfirmBulkDelete(false);
   };
 
   const allPageSelected =
     pagedItems.length > 0 && pagedItems.every((e) => selectedIds.has(e.question.id));
+
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((e) => selectedIds.has(e.question.id));
+
+  const selectedOnCurrentPageCount = useMemo(
+    () => pagedItems.filter((e) => selectedIds.has(e.question.id)).length,
+    [pagedItems, selectedIds]
+  );
+
+  const selectedOnOtherPagesCount = Math.max(0, selectedIds.size - selectedOnCurrentPageCount);
 
   const toggleSelectCurrentPage = () => {
     setSelectedIds((prev) => {
@@ -340,10 +441,31 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       }
       return next;
     });
+    setConfirmBulkDelete(false);
   };
 
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(filtered.map((e) => e.question.id)));
+    setConfirmBulkDelete(false);
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    setConfirmBulkDelete(false);
+  };
+
+  const selectedActiveEntries = useMemo(
+    () => catalog.filter((c) => selectedIds.has(c.question.id) && !c.isDeleted),
+    [catalog, selectedIds]
+  );
+
+  const selectedDeletedEntries = useMemo(
+    () => catalog.filter((c) => selectedIds.has(c.question.id) && c.isDeleted),
+    [catalog, selectedIds]
+  );
+
   const handleBulkDelete = async () => {
-    const entries = catalog.filter((c) => selectedIds.has(c.question.id) && !c.isDeleted);
+    const entries = selectedActiveEntries;
     if (entries.length === 0) return;
     setBusyMsg(`Đang xóa ${entries.length} câu hỏi đã chọn...`);
     try {
@@ -361,12 +483,13 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   };
 
   const handleBulkHide = async (hidden: boolean) => {
-    const ids = Array.from(selectedIds);
+    const ids = selectedActiveEntries.map((e) => e.question.id);
     if (ids.length === 0) return;
     setBusyMsg(hidden ? `Đang ẩn ${ids.length} câu hỏi...` : `Đang hiện lại ${ids.length} câu hỏi...`);
     try {
       await bulkSetQuestionsHidden(ids, hidden);
       setSelectedIds(new Set());
+      setConfirmBulkDelete(false);
       showToast(
         'ok',
         hidden
@@ -378,6 +501,181 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     } finally {
       setBusyMsg(null);
     }
+  };
+
+  const handleBulkRestore = async () => {
+    const ids = selectedDeletedEntries.map((e) => e.question.id);
+    if (ids.length === 0) return;
+    setBusyMsg(`Đang khôi phục ${ids.length} câu hỏi từ Thùng rác...`);
+    try {
+      const restored = await bulkRestoreDeletedQuestions(ids);
+      setSelectedIds(new Set());
+      showToast('ok', `Đã khôi phục ${restored} câu hỏi trở lại ngân hàng đang hoạt động!`);
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Không thể khôi phục hàng loạt.');
+    } finally {
+      setBusyMsg(null);
+    }
+  };
+
+  const buildBulkEditPatch = (form: BulkEditFormState): BulkQuestionEditPatch => {
+    const patch: BulkQuestionEditPatch = {};
+    if (form.unitId !== '__KEEP__') patch.unitId = form.unitId;
+    if (form.sourceType !== '__KEEP__') patch.sourceType = form.sourceType;
+    if (form.originalPart !== '__KEEP__') patch.originalPart = Number(form.originalPart);
+    if (form.difficulty !== '__KEEP__') {
+      patch.difficulty = Number(form.difficulty) as DifficultyLevel;
+    }
+    if (form.visibility === 'SHOW') patch.isHidden = false;
+    if (form.visibility === 'HIDE') patch.isHidden = true;
+    if (form.applyGrammarPoint) patch.grammarPoint = form.grammarPoint.trim();
+    if (form.applyInstruction) patch.instruction = form.instruction.trim();
+    return patch;
+  };
+
+  const bulkEditSummaryLabels = useMemo(() => {
+    const labels: string[] = [];
+    if (bulkEditForm.unitId !== '__KEEP__') {
+      labels.push(
+        `Unit → ${bulkEditForm.unitId === 'review' ? 'Review' : bulkEditForm.unitId.replace('unit-', 'Unit ')}`
+      );
+    }
+    if (bulkEditForm.sourceType !== '__KEEP__') {
+      labels.push(
+        `Ngân hàng → ${bulkEditForm.sourceType === 'OFFICIAL_OUTLINE' ? 'Đề cương HK1' : 'Mở rộng SGK'}`
+      );
+    }
+    if (bulkEditForm.originalPart !== '__KEEP__') {
+      const pNum = Number(bulkEditForm.originalPart);
+      labels.push(
+        `Phần/Mã đề → ${pNum === 0 ? 'Chung theo Unit' : pNum >= 101 ? `Mã đề ${pNum}` : `Part ${pNum}`}`
+      );
+    }
+    if (bulkEditForm.difficulty !== '__KEEP__') {
+      const diffMap: Record<string, string> = { '1': '1 - Dễ', '2': '2 - Vừa', '3': '3 - Khó' };
+      labels.push(`Mức độ → ${diffMap[bulkEditForm.difficulty]}`);
+    }
+    if (bulkEditForm.visibility === 'HIDE') labels.push('Trạng thái → Ẩn khỏi HS');
+    if (bulkEditForm.visibility === 'SHOW') labels.push('Trạng thái → Hiện cho HS');
+    if (bulkEditForm.applyGrammarPoint) {
+      labels.push(`Ngữ pháp → "${bulkEditForm.grammarPoint.trim() || '(trống)'}"`);
+    }
+    if (bulkEditForm.applyInstruction) {
+      labels.push(`Yêu cầu đề bài → "${bulkEditForm.instruction.trim() || '(trống)'}"`);
+    }
+    return labels;
+  }, [bulkEditForm]);
+
+  const openBulkEditModal = () => {
+    setBulkEditForm(INITIAL_BULK_EDIT_FORM);
+    setConfirmBulkDelete(false);
+    setBulkEditOpen(true);
+  };
+
+  const handleBulkEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const entries = selectedActiveEntries;
+    if (entries.length === 0) return;
+
+    const patch = buildBulkEditPatch(bulkEditForm);
+    if (Object.keys(patch).length === 0) {
+      showToast('err', 'Admin vui lòng chọn ít nhất 1 trường cần thay đổi.');
+      return;
+    }
+
+    setBulkSaving(true);
+    setBusyMsg(`Đang cập nhật hàng loạt ${entries.length} câu hỏi...`);
+    try {
+      const updatedCount = await bulkEditQuestions(
+        entries.map((entry) => ({
+          question: entry.question,
+          origin: entry.origin === 'CUSTOM' ? 'CUSTOM' : 'BUILTIN_OVERRIDE',
+          isHidden: entry.isHidden,
+        })),
+        patch
+      );
+      setBulkEditOpen(false);
+      setBulkEditForm(INITIAL_BULK_EDIT_FORM);
+      setSelectedIds(new Set());
+      showToast('ok', `Đã cập nhật hàng loạt ${updatedCount} câu hỏi và đồng bộ toàn hệ thống!`);
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Không thể sửa hàng loạt câu hỏi.');
+    } finally {
+      setBulkSaving(false);
+      setBusyMsg(null);
+    }
+  };
+
+  const applyIllustrationFileToEditor = async (file: File, sourceLabel?: string) => {
+    setPastingImage(true);
+    setPasteHint(null);
+    try {
+      const dataUrl = await compressStandaloneImageToDataUrl(file);
+      if (!dataUrl) {
+        showToast('err', 'Ảnh không hợp lệ hoặc không thể nén.');
+        return;
+      }
+      setEditingEntry((prev) =>
+        prev
+          ? {
+              ...prev,
+              question: { ...prev.question, imageAssets: [dataUrl] },
+            }
+          : null
+      );
+      if (sourceLabel) {
+        showToast('ok', sourceLabel);
+      }
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Không thể xử lý ảnh minh họa.');
+    } finally {
+      setPastingImage(false);
+    }
+  };
+
+  // Allow Ctrl+V / Cmd+V anywhere inside Modal 1 to paste a copied image directly
+  const isEditorOpen = Boolean(editingEntry);
+  useEffect(() => {
+    if (!isEditorOpen) {
+      setPasteHint(null);
+      setImageDragActive(false);
+      return;
+    }
+
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const imageFiles = extractImageFilesFromClipboardData(e.clipboardData);
+      if (imageFiles.length === 0) return;
+      e.preventDefault();
+      void applyIllustrationFileToEditor(
+        imageFiles[0],
+        'Đã dán hình ảnh minh họa từ bộ nhớ tạm (Ctrl+V)!'
+      );
+    };
+
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [isEditorOpen]);
+
+  const handlePasteIllustrationButton = async () => {
+    setPasteHint(null);
+    const { file, blocked } = await readImageFileFromNavigatorClipboard();
+    if (file) {
+      await applyIllustrationFileToEditor(
+        file,
+        'Đã dán hình ảnh minh họa từ bộ nhớ tạm!'
+      );
+      return;
+    }
+    if (blocked) {
+      imagePasteZoneRef.current?.focus();
+      setPasteHint(
+        'Nhấn Ctrl+V (hoặc Cmd+V trên Mac) ngay bây giờ để dán ảnh vừa sao chép vào khung này!'
+      );
+      return;
+    }
+    setPasteHint(
+      'Bộ nhớ tạm hiện chưa có hình ảnh. Hãy sao chép ảnh (hoặc chụp màn hình Win+Shift+S) rồi bấm Dán ảnh hoặc nhấn Ctrl+V.'
+    );
   };
 
   const handleSaveEditor = async (e: React.FormEvent) => {
@@ -832,75 +1130,174 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
           </button>
         </div>
 
-        {/* Row 4: Compact Bulk Selection Bar */}
-        {originFilter !== 'DELETED' && pagedItems.length > 0 && (
-          <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={toggleSelectCurrentPage}
-                className="inline-flex items-center gap-1.5 font-bold text-slate-700 hover:text-[#0369A1] cursor-pointer"
-              >
-                {allPageSelected ? (
-                  <CheckSquare className="w-4 h-4 text-[#0284C7]" />
-                ) : (
-                  <Square className="w-4 h-4 text-slate-400" />
+        {/* Row 4: Bulk Selection Bar + Top Quick Jump & Page Size */}
+        {pagedItems.length > 0 && (
+          <div className="pt-2 border-t border-slate-100 space-y-2.5 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              {/* Left: Selection Controls (works in both Active and Trash views) */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={toggleSelectCurrentPage}
+                  className="inline-flex items-center gap-1.5 font-bold text-slate-700 hover:text-[#0369A1] cursor-pointer"
+                >
+                  {allPageSelected ? (
+                    <CheckSquare className="w-4 h-4 text-[#0284C7]" />
+                  ) : (
+                    <Square className="w-4 h-4 text-slate-400" />
+                  )}
+                  <span>
+                    {allPageSelected
+                      ? 'Bỏ chọn trang này'
+                      : `Chọn ${pagedItems.length} câu trang này`}
+                  </span>
+                </button>
+
+                {filtered.length > pagedItems.length && !allFilteredSelected && (
+                  <button
+                    type="button"
+                    onClick={selectAllFiltered}
+                    className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] text-xs font-bold cursor-pointer transition-colors tabular-nums"
+                  >
+                    Chọn tất cả {filtered.length} câu đang lọc
+                  </button>
                 )}
-                <span>
-                  {allPageSelected ? 'Bỏ chọn trang này' : `Chọn ${pagedItems.length} câu trang này`}
-                </span>
-              </button>
-              {selectedIds.size > 0 && (
-                <span className="font-bold text-[#0369A1] tabular-nums">
-                  · Đang chọn {selectedIds.size} câu
-                </span>
-              )}
+
+                {selectedIds.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearSelection}
+                    className="text-xs font-bold text-slate-500 hover:text-slate-800 underline underline-offset-2 cursor-pointer"
+                  >
+                    Bỏ chọn tất cả
+                  </button>
+                )}
+              </div>
+
+              {/* Right: Quick Page Size + Compact Jump-to-Page */}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    const nextSize = Number(e.target.value) as 20 | 50 | 100;
+                    setPageSize(nextSize);
+                    setPage(1);
+                  }}
+                  aria-label="Số câu mỗi trang"
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 focus:border-[#0284C7] focus:outline-none cursor-pointer tabular-nums"
+                >
+                  <option value={20}>20 câu / trang</option>
+                  <option value={50}>50 câu / trang</option>
+                  <option value={100}>100 câu / trang</option>
+                </select>
+
+                {totalPages > 1 && (
+                  <form
+                    onSubmit={handleJumpPageSubmit}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <span className="text-xs font-semibold text-slate-500">Trang</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={totalPages}
+                      value={jumpPageInput}
+                      onChange={(e) => setJumpPageInput(e.target.value)}
+                      aria-label="Nhảy đến số trang"
+                      className="w-16 min-h-[34px] px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 text-center tabular-nums focus:border-[#0284C7] focus:outline-none"
+                    />
+                    <span className="text-xs font-bold text-slate-500 tabular-nums">
+                      / {totalPages}
+                    </span>
+                    <button
+                      type="submit"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      Đi
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
 
+            {/* Active Bulk Action Bar (appears prominently whenever >= 1 question is selected) */}
             {selectedIds.size > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleBulkHide(true)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>Ẩn đã chọn</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleBulkHide(false)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Hiện đã chọn</span>
-                </button>
-                {confirmBulkDelete ? (
-                  <div className="flex items-center gap-1.5">
+              <div className="rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="text-xs sm:text-sm font-extrabold text-[#0C4A6E] tabular-nums">
+                  Đang chọn {selectedIds.size} câu hỏi
+                  {selectedOnOtherPagesCount > 0 && (
+                    <span className="font-semibold text-[#0369A1]">
+                      {' '}
+                      (gồm {selectedOnOtherPagesCount} câu ở trang khác)
+                    </span>
+                  )}
+                </div>
+
+                {originFilter === 'DELETED' ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => void handleBulkDelete()}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer"
+                      onClick={() => void handleBulkRestore()}
+                      className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
-                      Xác nhận xóa {selectedIds.size} câu
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmBulkDelete(false)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
-                    >
-                      Hủy
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Khôi phục {selectedDeletedEntries.length} câu đã chọn</span>
                     </button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmBulkDelete(true)}
-                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Xóa ({selectedIds.size})</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={openBulkEditModal}
+                      className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Sửa hàng loạt ({selectedActiveEntries.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkHide(true)}
+                      className="min-h-[34px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Ẩn ({selectedActiveEntries.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkHide(false)}
+                      className="min-h-[34px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Hiện ({selectedActiveEntries.length})</span>
+                    </button>
+                    {confirmBulkDelete ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleBulkDelete()}
+                          className="min-h-[34px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer"
+                        >
+                          Xác nhận xóa {selectedActiveEntries.length} câu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmBulkDelete(false)}
+                          className="min-h-[34px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmBulkDelete(true)}
+                        className="min-h-[34px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Xóa ({selectedActiveEntries.length})</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -915,7 +1312,10 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       </div>
 
       {/* Clean Unified Question List Container */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-200/80">
+      <div
+        ref={listTopRef}
+        className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden divide-y divide-slate-200/80 scroll-mt-4"
+      >
         {pagedItems.length === 0 ? (
           <div className="p-10 text-center text-sm font-semibold text-slate-500">
             {originFilter === 'DELETED'
@@ -934,7 +1334,9 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 key={q.id}
                 className={`p-4 transition-colors ${
                   entry.isDeleted
-                    ? 'bg-rose-50/40'
+                    ? isChecked
+                      ? 'bg-emerald-50/50'
+                      : 'bg-rose-50/40'
                     : isChecked
                       ? 'bg-sky-50/50'
                       : entry.isHidden
@@ -944,15 +1346,13 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    {!entry.isDeleted && (
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleSelectItem(q.id)}
-                        aria-label={`Chọn câu hỏi ${q.id}`}
-                        className="mt-1 w-4 h-4 accent-[#0284C7] cursor-pointer shrink-0"
-                      />
-                    )}
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleSelectItem(q.id)}
+                      aria-label={`Chọn câu hỏi ${q.id}`}
+                      className="mt-1 w-4 h-4 accent-[#0284C7] cursor-pointer shrink-0"
+                    />
                     <div className="space-y-1.5 min-w-0 flex-1">
                       {/* Unboxed clean metadata line (No noisy pill salad) */}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-slate-500">
@@ -1169,33 +1569,111 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         )}
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <span className="text-sm font-bold text-slate-700 tabular-nums">
-            Hiển thị {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} / {filtered.length} câu hỏi
+      {/* Rich Pagination with Direct Jump-to-Page */}
+      {filtered.length > 0 && (
+        <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <span className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
+            Hiển thị {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} /{' '}
+            {filtered.length} câu hỏi
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 disabled:opacity-40 cursor-pointer"
-            >
-              Trang trước
-            </button>
-            <span className="text-sm font-extrabold text-slate-900 tabular-nums px-2">
-              {safePage} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-800 disabled:opacity-40 cursor-pointer"
-            >
-              Trang sau
-            </button>
-          </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => goToPage(1, true)}
+                aria-label="Trang đầu"
+                title="Trang đầu"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 disabled:opacity-40 cursor-pointer inline-flex items-center justify-center"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => goToPage(safePage - 1, true)}
+                aria-label="Trang trước"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Trước</span>
+              </button>
+
+              <div className="flex items-center gap-1 px-0.5">
+                {paginationSlots.map((slot, idx) =>
+                  slot === 'ellipsis' ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1.5 text-sm font-bold text-slate-400 select-none"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => goToPage(slot, true)}
+                      aria-current={slot === safePage ? 'page' : undefined}
+                      className={`min-w-[36px] min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tabular-nums transition-colors cursor-pointer ${
+                        slot === safePage
+                          ? 'bg-[#0284C7] text-white border border-[#0284C7]'
+                          : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => goToPage(safePage + 1, true)}
+                aria-label="Trang sau"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Sau</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => goToPage(totalPages, true)}
+                aria-label="Trang cuối"
+                title="Trang cuối"
+                className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 disabled:opacity-40 cursor-pointer inline-flex items-center justify-center"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+
+              <form
+                onSubmit={handleJumpPageSubmit}
+                className="inline-flex items-center gap-1.5 pl-2 ml-1 border-l border-slate-200"
+              >
+                <span className="text-xs font-bold text-slate-600 whitespace-nowrap">Đến trang</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpPageInput}
+                  onChange={(e) => setJumpPageInput(e.target.value)}
+                  aria-label="Nhập số trang muốn nhảy đến"
+                  className="w-16 min-h-[36px] px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-extrabold text-slate-900 text-center tabular-nums focus:border-[#0284C7] focus:outline-none"
+                />
+                <span className="text-xs font-bold text-slate-500 tabular-nums whitespace-nowrap">
+                  / {totalPages}
+                </span>
+                <button
+                  type="submit"
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0F1E3F] hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold cursor-pointer transition-colors"
+                >
+                  Đi
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       )}
 
@@ -1396,40 +1874,58 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               />
             </div>
 
-            {/* Optional Question Illustration Upload / Preview */}
-            <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200 space-y-2.5">
+            {/* Optional Question Illustration Upload / Direct Paste / Drag-Drop / Preview */}
+            <div
+              ref={imagePasteZoneRef}
+              tabIndex={0}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setImageDragActive(true);
+              }}
+              onDragLeave={() => setImageDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setImageDragActive(false);
+                const dropped = Array.from(e.dataTransfer.files || []).find((f) =>
+                  f.type.startsWith('image/')
+                );
+                if (dropped) {
+                  void applyIllustrationFileToEditor(dropped, 'Đã thêm ảnh minh họa!');
+                }
+              }}
+              className={`p-3.5 rounded-2xl border-2 transition-colors space-y-2.5 focus:outline-none focus:ring-2 focus:ring-[#0284C7]/40 ${
+                imageDragActive
+                  ? 'bg-sky-100/80 border-[#0284C7] border-dashed'
+                  : 'bg-sky-50/50 border-sky-200 border-dashed'
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-extrabold text-slate-800 inline-flex items-center gap-1.5">
                   <ImageIcon className="w-4 h-4 text-[#0284C7]" />
                   <span>Hình ảnh minh họa câu hỏi (tùy chọn)</span>
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={pastingImage}
+                    onClick={() => void handlePasteIllustrationButton()}
+                    className="px-3 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <span>{pastingImage ? 'Đang xử lý...' : 'Dán ảnh (Ctrl+V)'}</span>
+                  </button>
                   <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-bold text-[#0369A1] inline-flex items-center gap-1.5 cursor-pointer">
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{editingEntry.question.imageAssets?.[0] ? 'Thay ảnh khác' : 'Tải ảnh lên'}</span>
+                    <span>{editingEntry.question.imageAssets?.[0] ? 'Thay ảnh khác' : 'Chọn tệp ảnh'}</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
-                      onChange={async (e) => {
+                      onChange={(e) => {
                         const file = e.target.files?.[0];
                         e.target.value = '';
-                        if (!file) return;
-                        try {
-                          const dataUrl = await compressStandaloneImageToDataUrl(file);
-                          setEditingEntry((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  question: { ...prev.question, imageAssets: [dataUrl] },
-                                }
-                              : null
-                          );
-                        } catch (err) {
-                          showToast(
-                            'err',
-                            err instanceof Error ? err.message : 'Không thể xử lý ảnh minh họa.'
-                          );
+                        if (file) {
+                          void applyIllustrationFileToEditor(file);
                         }
                       }}
                     />
@@ -1454,20 +1950,30 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   )}
                 </div>
               </div>
+
+              {pasteHint && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-900">
+                  {pasteHint}
+                </div>
+              )}
+
               {editingEntry.question.imageAssets?.[0] ? (
                 <div className="flex items-center gap-3">
                   <QuestionIllustration
                     imageId={editingEntry.question.imageAssets[0]}
                     zoomable
-                    className="w-32 h-24 rounded-xl"
+                    className="w-32 h-24 rounded-xl shrink-0"
                   />
                   <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                    Ảnh đã được tối ưu dung lượng tự động để đồng bộ nhanh lên Cloud và hiển thị sắc nét cho học sinh. Nhấn vào ảnh để phóng to kiểm tra.
+                    Ảnh đã được tối ưu dung lượng tự động để đồng bộ nhanh lên Cloud. Admin có thể{' '}
+                    <strong className="text-slate-800">copy ảnh khác rồi nhấn Ctrl+V</strong> để thay nhanh hoặc bấm vào ảnh để phóng to.
                   </p>
                 </div>
               ) : (
-                <p className="text-xs font-medium text-slate-500">
-                  Chưa có hình minh họa. Admin có thể tải ảnh JPG/PNG/WebP hoặc dùng tính năng Nhập PDF/Word/Ảnh để AI tự cắt ảnh kèm câu hỏi.
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                  Chưa có hình minh họa. Admin có thể{' '}
+                  <strong className="text-[#0369A1]">copy trực tiếp ảnh rồi nhấn Ctrl+V (hoặc Cmd+V)</strong>{' '}
+                  ngay tại đây, kéo thả ảnh vào khung, hoặc bấm <strong>Chọn tệp ảnh</strong>.
                 </p>
               )}
             </div>
@@ -1670,6 +2176,246 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         onImportBatch={importQuestionsBatch}
         onSuccessToast={(msg) => showToast('ok', msg)}
       />
+
+      {/* ==================== MODAL 3: BULK EDIT SELECTED QUESTIONS ==================== */}
+      {bulkEditOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleBulkEditSubmit}
+            className="w-full max-w-2xl bg-white rounded-3xl border-2 border-slate-200 shadow-2xl p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-xl font-display font-extrabold text-slate-900">
+                  Sửa Hàng Loạt ({selectedActiveEntries.length} câu hỏi)
+                </h3>
+                <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">
+                  Chỉ các mục Admin chọn thay đổi mới được cập nhật; những mục để{' '}
+                  <strong className="text-slate-800">“Giữ nguyên”</strong> sẽ giữ nguyên dữ liệu cũ của từng câu.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="Đóng hộp thoại sửa hàng loạt"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                  Chuyển sang Unit
+                </label>
+                <select
+                  value={bulkEditForm.unitId}
+                  onChange={(e) =>
+                    setBulkEditForm((prev) => ({ ...prev, unitId: e.target.value }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+                >
+                  <option value="__KEEP__">— Giữ nguyên Unit hiện tại —</option>
+                  {ALL_UNIT_IDS.map((u) => (
+                    <option key={u} value={u}>
+                      {u === 'review' ? 'Review (Ôn tập HK1)' : u.replace('unit-', 'Unit ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                  Đổi Ngân hàng đích
+                </label>
+                <select
+                  value={bulkEditForm.sourceType}
+                  onChange={(e) =>
+                    setBulkEditForm((prev) => ({
+                      ...prev,
+                      sourceType: e.target.value as BulkEditFormState['sourceType'],
+                    }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+                >
+                  <option value="__KEEP__">— Giữ nguyên ngân hàng —</option>
+                  <option value="EXTENDED_PRACTICE">Mở rộng SGK</option>
+                  <option value="OFFICIAL_OUTLINE">Đề cương HK1</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                  Đổi Mức độ
+                </label>
+                <select
+                  value={bulkEditForm.difficulty}
+                  onChange={(e) =>
+                    setBulkEditForm((prev) => ({
+                      ...prev,
+                      difficulty: e.target.value as BulkEditFormState['difficulty'],
+                    }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+                >
+                  <option value="__KEEP__">— Giữ nguyên mức độ —</option>
+                  <option value="1">1 - Dễ</option>
+                  <option value="2">2 - Vừa</option>
+                  <option value="3">3 - Khó</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                  Trạng thái hiển thị với học sinh
+                </label>
+                <select
+                  value={bulkEditForm.visibility}
+                  onChange={(e) =>
+                    setBulkEditForm((prev) => ({
+                      ...prev,
+                      visibility: e.target.value as BulkEditFormState['visibility'],
+                    }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+                >
+                  <option value="__KEEP__">— Giữ nguyên trạng thái —</option>
+                  <option value="SHOW">Hiện cho học sinh</option>
+                  <option value="HIDE">Ẩn khỏi học sinh</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                Gắn vào Phần Đề Cương (1–25) hoặc Bộ 5 Mã Đề (101–105)
+              </label>
+              <select
+                value={bulkEditForm.originalPart}
+                onChange={(e) =>
+                  setBulkEditForm((prev) => ({ ...prev, originalPart: e.target.value }))
+                }
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white focus:border-[#0284C7] focus:outline-none"
+              >
+                <option value="__KEEP__">— Giữ nguyên Phần / Mã đề —</option>
+                <option value="0">Chung theo Unit (0)</option>
+                <optgroup label="25 Phần Đề Cương HK1">
+                  {OFFICIAL_PARTS.map((p) => (
+                    <option key={p.partNumber} value={String(p.partNumber)}>
+                      Part {p.partNumber}: {p.vietnameseTitle}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Bộ 5 Mã Đề Thi Thử HK1">
+                  {MOCK_EXAMS.map((m) => (
+                    <option key={m.code} value={String(m.code)}>
+                      {m.title} ({m.code})
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
+            <div className="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bulkEditForm.applyGrammarPoint}
+                    onChange={(e) =>
+                      setBulkEditForm((prev) => ({
+                        ...prev,
+                        applyGrammarPoint: e.target.checked,
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#0284C7]"
+                  />
+                  <span>Cập nhật Chủ điểm ngữ pháp cho tất cả câu đã chọn</span>
+                </label>
+                {bulkEditForm.applyGrammarPoint && (
+                  <input
+                    type="text"
+                    value={bulkEditForm.grammarPoint}
+                    onChange={(e) =>
+                      setBulkEditForm((prev) => ({ ...prev, grammarPoint: e.target.value }))
+                    }
+                    placeholder="VD: Thì hiện tại đơn / Giới từ chỉ thời gian..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bulkEditForm.applyInstruction}
+                    onChange={(e) =>
+                      setBulkEditForm((prev) => ({
+                        ...prev,
+                        applyInstruction: e.target.checked,
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#0284C7]"
+                  />
+                  <span>Cập nhật Yêu cầu đề bài (Instruction) cho tất cả câu đã chọn</span>
+                </label>
+                {bulkEditForm.applyInstruction && (
+                  <input
+                    type="text"
+                    value={bulkEditForm.instruction}
+                    onChange={(e) =>
+                      setBulkEditForm((prev) => ({ ...prev, instruction: e.target.value }))
+                    }
+                    placeholder="VD: Chọn đáp án đúng nhất để hoàn thành câu."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                  />
+                )}
+              </div>
+            </div>
+
+            {bulkEditSummaryLabels.length > 0 ? (
+              <div className="rounded-xl bg-sky-50 border border-sky-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#0C4A6E]">
+                <span className="font-extrabold">
+                  Sẽ áp dụng cho {selectedActiveEntries.length} câu hỏi:
+                </span>{' '}
+                {bulkEditSummaryLabels.join(' · ')}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-500">
+                Chọn ít nhất 1 mục ở trên để bật nút cập nhật hàng loạt.
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setBulkEditOpen(false)}
+                className="btn-3d btn-3d-surface px-4 py-2 text-sm disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="submit"
+                disabled={bulkSaving || bulkEditSummaryLabels.length === 0}
+                className="btn-3d btn-3d-blue px-5 py-2 text-sm disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                {bulkSaving
+                  ? 'Đang cập nhật...'
+                  : `Áp dụng cho ${selectedActiveEntries.length} câu`}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

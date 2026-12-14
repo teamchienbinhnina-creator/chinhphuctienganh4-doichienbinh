@@ -22,6 +22,10 @@ import {
   getNextQuotaResetInfo,
   type DailyQuotaSnapshot,
 } from '../../services/quotaTrackerService';
+import {
+  readCachedQuotaHistory,
+  writeCachedQuotaHistory,
+} from '../../services/studentCacheService';
 
 interface AdminQuotaMonitorCardProps {
   contentVersion: number;
@@ -103,14 +107,22 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
   const firebaseConsoleUsageUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/usage`;
 
   const loadQuotaStats = useCallback(async (flushFirst: boolean) => {
-    if (flushFirst) {
+    if (!flushFirst) {
+      const cached = readCachedQuotaHistory();
+      if (cached !== null) {
+        setHistory(cached);
+        setLastRefreshedAtMs(Date.now());
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+    } else {
       setRefreshing(true);
       await flushQuotaStatsNow();
-    } else {
-      setLoading(true);
     }
     try {
       const rows = await fetchDailyQuotaHistory(7);
+      writeCachedQuotaHistory(rows);
       setHistory(rows);
       setLastRefreshedAtMs(Date.now());
     } finally {
@@ -196,7 +208,7 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
       used: todayStats.realtimeUnits,
       limit: FIRESTORE_FREE_TIER_LIMITS.realtimeUnitsPerDay,
       pct: realtimePct,
-      unitHint: 'Chỉ Admin dùng · HS = 0',
+      unitHint: 'Đã tắt Realtime · Admin & HS = 0',
     },
   ];
 
@@ -498,21 +510,23 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tải trang siêu nhanh:</strong> Chia nhỏ mã theo từng mục học, tải lười
-                      Word/PDF &amp; nén ảnh giảm ~85% dung lượng.
+                      <strong>Tối ưu trang Quản trị (0 Realtime):</strong> Tắt toàn bộ listener đọc
+                      lại toàn kho khi sửa câu hỏi, cache phiên 10–30 phút &amp; chỉ tải DS học sinh
+                      khi mở trang Quản trị.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tiết kiệm lượt Ghi ~90%:</strong> Gom đồng bộ tiến độ mỗi 2 phút, rút
-                      gọn dữ liệu Cloud ~8 KB &amp; bỏ qua lượt ghi trùng lặp.
+                      <strong>Tiết kiệm lượt Ghi ~90%:</strong> Gom xuất bản gói câu hỏi sau 20 giây,
+                      so sánh mã băm từng gói nén (chỉ ghi gói đổi) &amp; gom đồng bộ tiến độ HS mỗi
+                      2 phút.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tiết kiệm lượt Đọc ~75%:</strong> Cache cấu hình 15 phút, gói câu hỏi
+                      <strong>Tiết kiệm lượt Đọc ~80%:</strong> Cache cấu hình 15 phút, gói câu hỏi
                       local 0 lượt đọc &amp; kiểm tra phiên 1 máy mỗi 5 phút.
                     </span>
                   </li>
