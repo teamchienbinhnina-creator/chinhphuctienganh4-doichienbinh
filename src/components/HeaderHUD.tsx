@@ -264,53 +264,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
           className="flex items-center gap-2.5 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-xl pr-1"
         >
           <span className="relative w-10 h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
-            <svg
-              viewBox="0 0 44 44"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-full h-full drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="brandBg" x1="4" y1="3" x2="40" y2="41" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#38BDF8" />
-                  <stop offset="52%" stopColor="#2563EB" />
-                  <stop offset="100%" stopColor="#1E3A8A" />
-                </linearGradient>
-                <linearGradient id="brandGold" x1="8" y1="4" x2="36" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FEF08A" />
-                  <stop offset="55%" stopColor="#FBBF24" />
-                  <stop offset="100%" stopColor="#D97706" />
-                </linearGradient>
-                <linearGradient id="brandBook" x1="11" y1="19" x2="33" y2="34" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#FFFFFF" />
-                  <stop offset="100%" stopColor="#DBEAFE" />
-                </linearGradient>
-              </defs>
-              {/* Rounded 3D Crest Base */}
-              <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#brandBg)" stroke="url(#brandGold)" strokeWidth="2.5" />
-              {/* Soft Top Gloss */}
-              <path d="M12 4.5H32C36 4.5 39 7.2 39.4 11C31 15.5 13 15.5 4.6 11C5 7.2 8 4.5 12 4.5Z" fill="#FFFFFF" fillOpacity="0.2" />
-              {/* Radiant Golden Star Crown */}
-              <path
-                d="M22 8.2L23.75 12.15L28.05 12.55L24.8 15.4L25.78 19.6L22 17.4L18.22 19.6L19.2 15.4L15.95 12.55L20.25 12.15L22 8.2Z"
-                fill="url(#brandGold)"
-                stroke="#FFFBEB"
-                strokeWidth="0.9"
-                strokeLinejoin="round"
-              />
-              {/* Open Textbook Pages */}
-              <path
-                d="M11 22.2C14.8 20.8 18.8 21.4 22 23.6C25.2 21.4 29.2 20.8 33 22.2V32.8C29.2 31.5 25.2 32.1 22 34.2C18.8 32.1 14.8 31.5 11 32.8V22.2Z"
-                fill="url(#brandBook)"
-                stroke="#1E3A8A"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-              {/* Center Book Spine & Page Lines */}
-              <path d="M22 23.6V34" stroke="#2563EB" strokeWidth="1.4" strokeLinecap="round" />
-              <path d="M14.2 25.2H18.8M14.2 28.4H18.4M25.2 25.2H29.8M25.6 28.4H29.8" stroke="#60A5FA" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
+            <img
+              src="/pwa-192x192.png"
+              alt="Logo Đội Chiến Binh Tiếng Anh"
+              className="w-10 h-10 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
+            />
           </span>
           <span className="font-display font-extrabold text-base xl:text-xl tracking-tight whitespace-nowrap leading-none">
             <span className="text-white">Tiếng Anh </span>
