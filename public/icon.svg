@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0F1E3F"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#bg)" stroke="#FBBF24" stroke-width="24"/>
+  <!-- Golden Star -->
+  <path d="M256 84 L278 140 L338 146 L292 186 L306 244 L256 213 L206 244 L220 186 L174 146 L234 140 Z" fill="url(#gold)"/>
+  <!-- Open White Book -->
+  <path d="M116 266 C164 248 214 256 256 284 C298 256 348 248 396 266 V398 C348 381 298 389 256 416 C214 389 164 381 116 398 Z" fill="#FFFFFF"/>
+  <!-- Book Center Spine Line -->
+  <path d="M256 284 V416" stroke="#CBD5E1" stroke-width="8" stroke-linecap="round"/>
+  <!-- Subtle Book Page Lines -->
+  <path d="M148 308 C176 300 206 303 230 315 M148 344 C176 336 206 339 230 351" stroke="#93C5FD" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M364 308 C336 300 306 303 282 315 M364 344 C336 336 306 339 282 351" stroke="#93C5FD" stroke-width="10" stroke-linecap="round" fill="none"/>
+</svg>

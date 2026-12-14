@@ -44,6 +44,7 @@ import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { Footer } from './components/Footer';
 import { StudentAccessGate } from './components/StudentAccessGate';
 import { AdventureHubPage } from './pages/AdventureHubPage';
+import { OfflineIndicator } from './components/PWAInstallUI';
 import { soundService } from './services/soundService';
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
@@ -501,6 +502,7 @@ const AppShell: React.FC = () => {
       </main>
 
       <Footer />
+      <OfflineIndicator />
       <LevelUpModal />
       <AchievementUnlockModal onNavigate={navigate} />
     </div>

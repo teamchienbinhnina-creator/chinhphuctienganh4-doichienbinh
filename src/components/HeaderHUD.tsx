@@ -28,6 +28,7 @@ import {
   getTotalOfficialStars,
 } from '../data/gamificationCatalog';
 import { AvatarBadge } from './AvatarPetArt';
+import { PWAInstallButton } from './PWAInstallUI';
 import { soundService } from '../services/soundService';
 
 interface HeaderHUDProps {
@@ -511,8 +512,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
         </nav>
         )}
 
-        {/* Zone 3: Player Profile Menu + Stars + Sound */}
+        {/* Zone 3: Install App + Player Profile Menu + Stars + Sound */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <PWAInstallButton />
           {isLocked ? (
             <button
               type="button"

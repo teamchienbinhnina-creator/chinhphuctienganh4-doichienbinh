@@ -18,6 +18,7 @@ import {
   buildExportBackupPayload,
   validateImportedProgressJson,
 } from '../services/storageService';
+import { PWAInstallSection } from '../components/PWAInstallUI';
 import { soundService } from '../services/soundService';
 
 interface SettingsPageProps {
@@ -134,6 +135,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           Điều chỉnh cỡ chữ, chế độ dịu mắt, âm thanh và quản lý đồng bộ tiến độ học tập theo tài khoản Google của em.
         </p>
       </div>
+
+      {/* Install App to Desktop / Home Screen */}
+      <PWAInstallSection variant="settings" />
 
       {/* Reading Comfort & Font Size Settings */}
       <section className="quest-card p-6 space-y-5">

@@ -38,6 +38,7 @@ import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { PetBadge } from '../components/AvatarPetArt';
 import { IslandPortalArt, type PortalIslandVariant } from '../components/IslandPortalArt';
+import { PWAInstallSection } from '../components/PWAInstallUI';
 import { soundService } from '../services/soundService';
 
 interface AdventureHubPageProps {
@@ -826,6 +827,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
           ))}
         </div>
       </section>
+
+      {/* STUDENT APP INSTALLATION AREA (auto-hides when running as installed standalone app) */}
+      <PWAInstallSection variant="hub" />
 
       {/* TIER 5: SLIM BOTTOM UTILITY SHORTCUT STRIP */}
       <section className="rounded-2xl bg-white border border-slate-200/90 p-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
