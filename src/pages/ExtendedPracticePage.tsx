@@ -12,6 +12,7 @@ import {
   Filter,
   Headphones,
   Layers,
+  Lock,
   Play,
   RotateCcw,
   Shuffle,
@@ -103,7 +104,13 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
-  const { overlayVersion, isUnitVisible } = useAdmin();
+  const { overlayVersion, isUnitVisible, isFeatureVisible, isVocabUnitVisible, isGuestMode } =
+    useAdmin();
+
+  const visibleUnits = useMemo(
+    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    [isUnitVisible]
+  );
 
   const liveExtendedQuestions = useMemo(() => {
     void overlayVersion;
@@ -232,17 +239,23 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     skillFilter !== 'all' ||
     masteryFilter !== 'all';
 
-  // Adaptive non-forcing recommendation based on unresolved mistakes
+  // Adaptive non-forcing recommendation based on unresolved mistakes (strictly scoped to visible units)
   const adaptiveRecommendation = useMemo(() => {
     const unresolvedMistakeQuestions = Object.values(progress.mistakes)
       .filter((m) => !m.resolved)
       .map((m) => getAnyQuestionById(m.questionId))
-      .filter((q): q is NonNullable<typeof q> => Boolean(q));
+      .filter((q): q is NonNullable<typeof q> => Boolean(q && isUnitVisible(q.unitId)));
 
     if (unresolvedMistakeQuestions.length === 0) return null;
 
     const alreadyStrongIds = masteryStats.masteredStrongQuestions.map((q) => q.id);
-    const similar = getSimilarExtendedQuestions(unresolvedMistakeQuestions, alreadyStrongIds, 5);
+    const similar = getSimilarExtendedQuestions(
+      unresolvedMistakeQuestions,
+      alreadyStrongIds,
+      10
+    )
+      .filter((q) => isUnitVisible(q.unitId))
+      .slice(0, 5);
     if (similar.length === 0) return null;
 
     const unitNames = Array.from(
@@ -258,7 +271,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       questions: similar,
       unitSummary: unitNames.join(', '),
     };
-  }, [progress.mistakes, masteryStats.masteredStrongQuestions]);
+  }, [progress.mistakes, masteryStats.masteredStrongQuestions, isUnitVisible]);
 
   // 11 Unit & Review entries for Tab 2
   const unitCards = useMemo(() => {
@@ -982,19 +995,32 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                     : `Làm trọn ${selectedUnit.questions.length} câu`}
                 </button>
 
-                {selectedUnit.id !== 'review' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      onNavigate({ page: 'vocab-grammar', unitId: selectedUnit.id });
-                    }}
-                    className="btn-3d btn-3d-surface px-4 py-2.5 text-sm whitespace-nowrap"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    Từ vựng & Ngữ pháp
-                  </button>
-                )}
+                {selectedUnit.id !== 'review' &&
+                  (isFeatureVisible('vocab-grammar') && isVocabUnitVisible(selectedUnit.id) ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        onNavigate({ page: 'vocab-grammar', unitId: selectedUnit.id });
+                      }}
+                      className="btn-3d btn-3d-surface px-4 py-2.5 text-sm whitespace-nowrap"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      Từ vựng & Ngữ pháp
+                    </button>
+                  ) : isGuestMode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        onNavigate({ page: 'vocab-grammar', unitId: selectedUnit.id });
+                      }}
+                      className="px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Lock className="w-4 h-4 text-amber-600" />
+                      Từ vựng & Ngữ pháp
+                    </button>
+                  ) : null)}
               </div>
             </div>
           </div>
@@ -1026,7 +1052,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                 >
                   Tất cả
                 </button>
-                {UNITS_DATA.map((u) => (
+                {visibleUnits.map((u) => (
                   <button
                     key={u.id}
                     type="button"
@@ -1043,20 +1069,22 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                     Unit {u.number}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setUnitFilter('review');
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                    unitFilter === 'review'
-                      ? 'bg-[#7C3AED] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                  }`}
-                >
-                  Review 1 & 2
-                </button>
+                {isUnitVisible('review') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setUnitFilter('review');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+                      unitFilter === 'review'
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+                    }`}
+                  >
+                    Review 1 & 2
+                  </button>
+                )}
               </div>
             </div>
 

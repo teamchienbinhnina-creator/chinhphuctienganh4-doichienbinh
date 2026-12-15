@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Headphones,
+  Lock,
   Plane,
   Play,
   Puzzle,
@@ -16,7 +17,10 @@ import {
 } from 'lucide-react';
 import type { AppRoute, SimulationId } from '../types/curriculum';
 import { getExploredSimLabsCount } from '../data/gamificationCatalog';
+import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
+import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 import { TimeWorkshopSim } from '../simulations/TimeWorkshopSim';
 import { SentenceTrainSim } from '../simulations/SentenceTrainSim';
@@ -40,6 +44,7 @@ interface SimCatalogItem {
   titleVi: string;
   shortLabelVi: string;
   unitLabelVi: string;
+  unitId?: string;
   objectiveVi: string;
   eventPrefix: string;
   extraEventPrefix?: string;
@@ -54,6 +59,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     titleVi: 'Xưởng đồng hồ kim',
     shortLabelVi: 'Đồng hồ',
     unitLabelVi: 'Unit 2 · Thời gian & Sinh hoạt',
+    unitId: 'unit-2',
     objectiveVi: 'Kéo xoay kim giờ, kim phút và viết giờ bằng tiếng Anh chuẩn.',
     eventPrefix: 'q:sim-time-workshop:',
     accent: 'from-[#38BDF8] to-[#0284C7]',
@@ -98,6 +104,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     titleVi: 'Sắp xếp thời khóa biểu',
     shortLabelVi: 'Thời khóa biểu',
     unitLabelVi: 'Unit 7 · Các môn học',
+    unitId: 'unit-7',
     objectiveVi: 'Đọc và nghe gợi ý tiếng Anh rồi xếp môn học vào bảng Thứ 2–Thứ 6.',
     eventPrefix: 'q:sim-timetable-builder:',
     accent: 'from-[#0EA5E9] to-[#0369A1]',
@@ -109,6 +116,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     titleVi: 'Tiệc sinh nhật gọi món',
     shortLabelVi: 'Sinh nhật',
     unitLabelVi: 'Unit 4 · Đồ ăn & Thức uống',
+    unitId: 'unit-4',
     objectiveVi: 'Hiểu mẫu câu “I want some...” và bày đúng món ăn, đồ uống lên bàn tiệc.',
     eventPrefix: 'q:sim-birthday-party:',
     accent: 'from-[#EC4899] to-[#BE185D]',
@@ -120,6 +128,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     titleVi: 'Xây dựng trường học',
     shortLabelVi: 'Trường học',
     unitLabelVi: 'Unit 6 · Cơ sở trường học',
+    unitId: 'unit-6',
     objectiveVi: 'Dựng phòng học, sân chơi theo mô tả và chia danh từ số ít, số nhiều.',
     eventPrefix: 'q:sim-build-your-school:',
     accent: 'from-[#22C55E] to-[#15803D]',
@@ -131,6 +140,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     titleVi: 'Phiêu lưu kỳ nghỉ hè',
     shortLabelVi: 'Kỳ nghỉ hè',
     unitLabelVi: 'Unit 10 · Quá khứ was / were',
+    unitId: 'unit-10',
     objectiveVi: 'Ghim địa điểm trên bản đồ, chia was/were và chọn đúng giới từ on/at/in.',
     eventPrefix: 'q:sim-holiday-adventure:',
     accent: 'from-[#14B8A6] to-[#0F766E]',
@@ -166,11 +176,45 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
-  const [activeSim, setActiveSim] = useState<SimulationId | null>(initialSimId || null);
+  const { isUnitVisible, isVocabUnitVisible, isGuestMode, siteConfig } = useAdmin();
+  const [lockedLabPromptTitle, setLockedLabPromptTitle] = useState<string | null>(null);
+
+  const hasVisibleVocabUnit = useMemo(
+    () => UNITS_DATA.some((u) => isVocabUnitVisible(u.id)),
+    [isVocabUnitVisible]
+  );
+
+  const isSimAllowed = (item: SimCatalogItem): boolean => {
+    if (item.unitId && !isUnitVisible(item.unitId)) return false;
+    if (item.id === 'vocab-flashcards' && !hasVisibleVocabUnit) return false;
+    return true;
+  };
+
+  const displaySims = useMemo(() => {
+    const hiddenUnitsForMembers = new Set(
+      Array.isArray(siteConfig.hiddenUnitIds) ? siteConfig.hiddenUnitIds : []
+    );
+    return SIM_CATALOG.filter((item) => {
+      if (isSimAllowed(item)) return true;
+      if (isGuestMode) {
+        if (item.unitId && hiddenUnitsForMembers.has(item.unitId)) return false;
+        return true;
+      }
+      return false;
+    });
+  }, [isUnitVisible, hasVisibleVocabUnit, isGuestMode, siteConfig.hiddenUnitIds]);
+
+  const initialAllowedSim = useMemo(() => {
+    if (!initialSimId) return null;
+    const found = SIM_CATALOG.find((s) => s.id === initialSimId);
+    return found && isSimAllowed(found) ? initialSimId : null;
+  }, [initialSimId, isUnitVisible, hasVisibleVocabUnit]);
+
+  const [activeSim, setActiveSim] = useState<SimulationId | null>(initialAllowedSim);
 
   useEffect(() => {
-    setActiveSim(initialSimId || null);
-  }, [initialSimId]);
+    setActiveSim(initialAllowedSim);
+  }, [initialAllowedSim]);
 
   const exploredCount = useMemo(() => getExploredSimLabsCount(progress), [progress]);
 
@@ -270,29 +314,43 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
       {/* Active Simulation Quick Switcher: Clean 2x5 Grid — Zero Horizontal Scrollbar! */}
       {activeSim && (
         <div className="bg-white p-2 rounded-2xl border-2 border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-          {SIM_CATALOG.map((item) => {
+          {displaySims.map((item) => {
+            const allowed = isSimAllowed(item);
             const selected = activeSim === item.id;
             const doneCount = labProgressMap[item.id] || 0;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => openLab(item.id)}
+                onClick={() => {
+                  if (!allowed) {
+                    soundService.playClick();
+                    setLockedLabPromptTitle(`Góc Thực Hành: ${item.titleVi} (${item.unitLabelVi})`);
+                    return;
+                  }
+                  openLab(item.id);
+                }}
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap flex items-center justify-between gap-1.5 transition-colors ${
                   selected
                     ? 'bg-[#0284C7] text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-700 hover:bg-sky-50'
+                    : !allowed
+                      ? 'bg-slate-50 text-slate-400 hover:bg-sky-50'
+                      : 'bg-slate-50 text-slate-700 hover:bg-sky-50'
                 }`}
               >
                 <span className="truncate">
                   {item.number}. {item.shortLabelVi}
                 </span>
-                {doneCount > 0 && (
-                  <CheckCircle2
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      selected ? 'text-sky-100' : 'text-emerald-600'
-                    }`}
-                  />
+                {!allowed ? (
+                  <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                ) : (
+                  doneCount > 0 && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        selected ? 'text-sky-100' : 'text-emerald-600'
+                      }`}
+                    />
+                  )
                 )}
               </button>
             );
@@ -316,35 +374,57 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
         </section>
       ) : (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-          {SIM_CATALOG.map((item) => {
+          {displaySims.map((item) => {
+            const allowed = isSimAllowed(item);
             const doneCount = labProgressMap[item.id] || 0;
             const explored = doneCount > 0;
+            const handleSelectItem = () => {
+              if (!allowed) {
+                soundService.playClick();
+                setLockedLabPromptTitle(`Góc Thực Hành: ${item.titleVi} (${item.unitLabelVi})`);
+                return;
+              }
+              openLab(item.id);
+            };
             return (
               <div
                 key={item.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => openLab(item.id)}
+                onClick={handleSelectItem}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    openLab(item.id);
+                    handleSelectItem();
                   }
                 }}
-                className="quest-card p-4 flex items-center justify-between gap-3.5 hover:border-sky-300 transition-colors cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className={`quest-card p-4 flex items-center justify-between gap-3.5 transition-colors cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  allowed
+                    ? 'hover:border-sky-300'
+                    : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-85 hover:opacity-100'
+                }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0 flex-1">
                   <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${item.accent} flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition-transform`}
+                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${item.accent} flex items-center justify-center shadow-sm shrink-0 transition-transform ${
+                      allowed ? 'group-hover:scale-105' : 'grayscale-[55%] opacity-75'
+                    }`}
                   >
                     {item.icon}
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-x-2 text-xs font-bold">
-                      <span className="text-[#0369A1]">{item.unitLabelVi}</span>
+                      <span className={allowed ? 'text-[#0369A1]' : 'text-slate-500'}>
+                        {item.unitLabelVi}
+                      </span>
                       <span aria-hidden="true" className="text-slate-400">·</span>
-                      {explored ? (
+                      {!allowed ? (
+                        <span className="text-amber-700 inline-flex items-center gap-1 font-extrabold">
+                          <Lock className="w-3 h-3 shrink-0" />
+                          Dành cho Thành viên
+                        </span>
+                      ) : explored ? (
                         <span className="text-emerald-700 inline-flex items-center gap-1 tabular-nums">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Đã thực hành ({doneCount})
@@ -354,7 +434,11 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
                       )}
                     </div>
 
-                    <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900 leading-snug truncate">
+                    <h2
+                      className={`text-base sm:text-lg font-display font-extrabold leading-snug truncate ${
+                        allowed ? 'text-slate-900' : 'text-slate-700'
+                      }`}
+                    >
                       {item.number}. {item.titleVi}
                     </h2>
 
@@ -364,21 +448,42 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openLab(item.id);
-                  }}
-                  className="btn-3d btn-3d-sky px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  {explored ? 'Làm tiếp' : 'Thực hành'}
-                </button>
+                {allowed ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectItem();
+                    }}
+                    className="btn-3d btn-3d-sky px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    {explored ? 'Làm tiếp' : 'Thực hành'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectItem();
+                    }}
+                    className="px-3 py-2 rounded-xl bg-slate-900 text-amber-200 text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    Thành viên
+                  </button>
+                )}
               </div>
             );
           })}
         </section>
+      )}
+
+      {lockedLabPromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedLabPromptTitle}
+          onClose={() => setLockedLabPromptTitle(null)}
+        />
       )}
     </div>
   );

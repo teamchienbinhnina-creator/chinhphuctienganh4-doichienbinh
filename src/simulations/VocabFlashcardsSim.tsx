@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Lock,
   RotateCw,
   Shuffle,
   Sparkles,
@@ -11,11 +12,29 @@ import {
 } from 'lucide-react';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
+import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
 export const VocabFlashcardsSim: React.FC = () => {
   const { awardBonusOnce } = useGame();
-  const [unitId, setUnitId] = useState<string>(UNITS_DATA[0].id);
+  const { isVocabUnitVisible, isGuestMode, siteConfig } = useAdmin();
+
+  const visibleUnits = useMemo(
+    () => UNITS_DATA.filter((u) => isVocabUnitVisible(u.id)),
+    [isVocabUnitVisible]
+  );
+
+  const displayUnits = useMemo(() => {
+    if (!isGuestMode) return visibleUnits;
+    const hiddenForMembers = Array.isArray(siteConfig.hiddenVocabUnitIds)
+      ? siteConfig.hiddenVocabUnitIds
+      : [];
+    return UNITS_DATA.filter((u) => !hiddenForMembers.includes(u.id));
+  }, [isGuestMode, visibleUnits, siteConfig.hiddenVocabUnitIds]);
+
+  const [unitId, setUnitId] = useState<string>(() => visibleUnits[0]?.id || UNITS_DATA[0].id);
+  const [lockedUnitPromptTitle, setLockedUnitPromptTitle] = useState<string | null>(null);
   const [mode, setMode] = useState<'flashcard' | 'recall'>('flashcard');
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -26,8 +45,17 @@ export const VocabFlashcardsSim: React.FC = () => {
   // Recall quiz state
   const [recallChoice, setRecallChoice] = useState<string | null>(null);
 
-  const unit = useMemo(() => UNITS_DATA.find((u) => u.id === unitId) || UNITS_DATA[0], [unitId]);
-  const vocabList = unit.vocabulary;
+  useEffect(() => {
+    if (visibleUnits.length > 0 && !visibleUnits.some((u) => u.id === unitId)) {
+      setUnitId(visibleUnits[0].id);
+    }
+  }, [visibleUnits, unitId]);
+
+  const unit = useMemo(
+    () => visibleUnits.find((u) => u.id === unitId) || visibleUnits[0] || null,
+    [unitId, visibleUnits]
+  );
+  const vocabList = unit ? unit.vocabulary : [];
 
   const orderedList = useMemo(() => {
     if (!shuffledOrder || shuffledOrder.length !== vocabList.length) return vocabList;
@@ -43,19 +71,22 @@ export const VocabFlashcardsSim: React.FC = () => {
     setRecallChoice(null);
   }, [unitId]);
 
-  const cardKey = `${unit.id}:${currentCard?.word || ''}`;
+  const cardKey = `${unit?.id || ''}:${currentCard?.word || ''}`;
 
-  const goTo = (nextIdx: number) => {
-    if (orderedList.length === 0) return;
-    const wrapped = (nextIdx + orderedList.length) % orderedList.length;
-    setIndex(wrapped);
-    setFlipped(false);
-    setRecallChoice(null);
-    soundService.playClick();
-  };
+  const goTo = useCallback(
+    (nextIdx: number) => {
+      if (orderedList.length === 0) return;
+      const wrapped = (nextIdx + orderedList.length) % orderedList.length;
+      setIndex(wrapped);
+      setFlipped(false);
+      setRecallChoice(null);
+      soundService.playClick();
+    },
+    [orderedList.length]
+  );
 
-  const markKnown = () => {
-    if (!currentCard) return;
+  const markKnown = useCallback(() => {
+    if (!currentCard || !unit) return;
     soundService.playCorrect();
     const nextKnown = knownWords.includes(cardKey) ? knownWords : [...knownWords, cardKey];
     setKnownWords(nextKnown);
@@ -67,21 +98,25 @@ export const VocabFlashcardsSim: React.FC = () => {
       awardBonusOnce(`sim-flashcards-${unit.id}`, 15, 10, `Thuộc từ vựng Unit ${unit.number}!`);
     }
     goTo(index + 1);
-  };
+  }, [awardBonusOnce, cardKey, currentCard, goTo, index, knownWords, unit, vocabList.length]);
 
-  const markReview = () => {
+  const markReview = useCallback(() => {
     if (!currentCard) return;
     soundService.playClick();
     setReviewWords((prev) => (prev.includes(cardKey) ? prev : [...prev, cardKey]));
     setKnownWords((prev) => prev.filter((k) => k !== cardKey));
     goTo(index + 1);
-  };
+  }, [cardKey, currentCard, goTo, index]);
 
   // Keyboard shortcuts for Flashcard mode: Space flip, Arrows prev/next, R listen, 1 review, 2 known
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (mode !== 'flashcard' || !currentCard) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === ' ') {
@@ -107,12 +142,13 @@ export const VocabFlashcardsSim: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [mode, currentCard, index, goTo, markReview, markKnown]);
 
-  // Deterministic 4 options for Recall quiz
+  // Deterministic 4 options for Recall quiz (prefer visible units first)
   const recallOptions = useMemo(() => {
     if (!currentCard) return [];
-    const others = UNITS_DATA.flatMap((u) => u.vocabulary)
+    const primaryPool = visibleUnits.flatMap((u) => u.vocabulary);
+    const others = (primaryPool.length >= 4 ? primaryPool : UNITS_DATA.flatMap((u) => u.vocabulary))
       .filter((v) => v.word !== currentCard.word && v.meaningVi !== currentCard.meaningVi)
       .slice(0, 30);
 
@@ -123,7 +159,20 @@ export const VocabFlashcardsSim: React.FC = () => {
       if (!picked.includes(candidate)) picked.push(candidate);
     }
     return picked.sort((a, b) => a.localeCompare(b));
-  }, [currentCard, index]);
+  }, [currentCard, index, visibleUnits]);
+
+  if (!unit) {
+    return (
+      <div className="p-6 text-center space-y-2">
+        <div className="text-base font-display font-extrabold text-slate-900">
+          Hiện chưa có Unit từ vựng nào đang mở cho chế độ hiện tại
+        </div>
+        <p className="text-xs font-semibold text-slate-600">
+          Hãy đăng nhập Thành viên hoặc liên hệ Admin Đội Chiến binh để mở khóa thêm Unit từ vựng nhé!
+        </p>
+      </div>
+    );
+  }
 
   const unitKnownCount = knownWords.filter((k) => k.startsWith(`${unit.id}:`)).length;
 
@@ -171,23 +220,33 @@ export const VocabFlashcardsSim: React.FC = () => {
       {/* Unit Selector Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
-          {UNITS_DATA.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                setUnitId(u.id);
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap ${
-                unitId === u.id
-                  ? 'bg-[#0284C7] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-              }`}
-            >
-              Unit {u.number}
-            </button>
-          ))}
+          {displayUnits.map((u) => {
+            const locked = isGuestMode && !isVocabUnitVisible(u.id);
+            return (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  if (locked) {
+                    setLockedUnitPromptTitle(`Thẻ Từ Vựng · Unit ${u.number}: ${u.title}`);
+                    return;
+                  }
+                  setUnitId(u.id);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap inline-flex items-center gap-1 ${
+                  unitId === u.id && !locked
+                    ? 'bg-[#0284C7] text-white'
+                    : locked
+                      ? 'bg-slate-100 text-slate-400 hover:bg-sky-50'
+                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                }`}
+              >
+                {locked && <Lock className="w-3 h-3 text-amber-600 shrink-0" />}
+                Unit {u.number}
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -437,6 +496,13 @@ export const VocabFlashcardsSim: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {lockedUnitPromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedUnitPromptTitle}
+          onClose={() => setLockedUnitPromptTitle(null)}
+        />
       )}
     </div>
   );

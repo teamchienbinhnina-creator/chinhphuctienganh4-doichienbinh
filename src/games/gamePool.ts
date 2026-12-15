@@ -25,6 +25,12 @@ export interface GameFilterConfig {
   unitId: string; // 'all' | 'unit-1' .. 'unit-10'
   skill: GameSkillFilter;
   difficulty: 'all' | DifficultyLevel;
+  allowedUnitIds?: string[];
+}
+
+function isUnitAllowed(unitId: string, allowedUnitIds?: string[]): boolean {
+  if (!allowedUnitIds) return true;
+  return allowedUnitIds.includes(unitId);
 }
 
 export interface MiniGameMeta {
@@ -628,6 +634,7 @@ function matchesSkillCategory(q: QuestionItem, skill: GameSkillFilter): boolean 
 function filterSharedPool(filter: GameFilterConfig): QuestionItem[] {
   const all = getAllSharedApprovedQuestions();
   return all.filter((q) => {
+    if (!isUnitAllowed(q.unitId, filter.allowedUnitIds)) return false;
     if (filter.unitId !== 'all' && q.unitId !== filter.unitId) return false;
     if (filter.difficulty !== 'all' && q.difficulty !== filter.difficulty) return false;
     if (!matchesSkillCategory(q, filter.skill)) return false;
@@ -964,8 +971,9 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
 
 export function countMatchingPool(filter: GameFilterConfig, gameId: MiniGameId): number {
   if (gameId === 'memory-cards') {
+    const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
     const units =
-      filter.unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === filter.unitId);
+      filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
     const seen = new Set<string>();
     for (const u of units) {
       for (const v of u.vocabulary) {
@@ -993,7 +1001,7 @@ export function buildArcadeRounds(
     .map(toArcadeChoiceRound)
     .filter((r): r is ArcadeRound => r !== null);
 
-  // If filter is very narrow, smoothly relax difficulty first, then skill, keeping selected unit
+  // If filter is very narrow, smoothly relax difficulty first, then skill, keeping selected & allowed units
   if (candidates.length < count && filter.difficulty !== 'all') {
     const relaxed = filterSharedPool({ ...filter, difficulty: 'all' })
       .map(toArcadeChoiceRound)
@@ -1008,7 +1016,12 @@ export function buildArcadeRounds(
   }
 
   if (candidates.length < count && filter.skill !== 'all') {
-    const relaxed = filterSharedPool({ unitId: filter.unitId, skill: 'all', difficulty: 'all' })
+    const relaxed = filterSharedPool({
+      unitId: filter.unitId,
+      skill: 'all',
+      difficulty: 'all',
+      allowedUnitIds: filter.allowedUnitIds,
+    })
       .map(toArcadeChoiceRound)
       .filter((r): r is ArcadeRound => r !== null);
     const seen = new Set(candidates.map((c) => c.sourceQuestion.id));
@@ -1022,6 +1035,7 @@ export function buildArcadeRounds(
 
   if (candidates.length < count) {
     const fallbackAll = getAllSharedApprovedQuestions()
+      .filter((q) => isUnitAllowed(q.unitId, filter.allowedUnitIds))
       .map(toArcadeChoiceRound)
       .filter((r): r is ArcadeRound => r !== null);
     const seen = new Set(candidates.map((c) => c.sourceQuestion.id));
@@ -1169,9 +1183,10 @@ export function buildWordPuzzleRounds(
     }
   }
 
-  // 1. Enrich with ALL 159 Global Success Grade 4 & Outline vocabulary items (including multi-word phrases!)
+  // 1. Enrich with Global Success Grade 4 & Outline vocabulary items strictly within allowed units
+  const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
   const targetUnits =
-    filter.unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === filter.unitId);
+    filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
 
   for (const u of targetUnits) {
     for (const v of u.vocabulary) {
@@ -1205,8 +1220,9 @@ export function buildWordPuzzleRounds(
     }
   }
 
-  // 2. Also include canonical spelling/letter-reorder words from shared Question Bank (if not already covered)
+  // 2. Also include canonical spelling/letter-reorder words from shared Question Bank (strictly within allowed units)
   const spellingQs = getAllSharedApprovedQuestions().filter((q) => {
+    if (!isUnitAllowed(q.unitId, filter.allowedUnitIds)) return false;
     if (filter.unitId !== 'all' && q.unitId !== filter.unitId) return false;
     if (filter.difficulty !== 'all' && q.difficulty !== filter.difficulty) return false;
     return (
@@ -1259,9 +1275,9 @@ export function buildWordPuzzleRounds(
     });
   }
 
-  // Fallback if narrow filter yields fewer than `count`
+  // Fallback if narrow filter yields fewer than `count` (strictly scoped to allowedUnits)
   if (allCandidates.length < count) {
-    for (const u of UNITS_DATA) {
+    for (const u of allowedUnits) {
       for (const v of u.vocabulary) {
         const displayWord = v.word.trim();
         const clean = displayWord.replace(/[^a-zA-Z]/g, '');
@@ -1285,7 +1301,7 @@ export function buildWordPuzzleRounds(
     }
   }
 
-  const bucketKey = `wp:${filter.unitId}:${filter.difficulty}`;
+  const bucketKey = `wp:${filter.unitId}:${filter.difficulty}:${filter.allowedUnitIds ? filter.allowedUnitIds.join(',') : 'all'}`;
   const picked = pickNonRepeating(allCandidates, count, (r) => r.word, bucketKey, recordHistory);
   // Freshly scramble tiles for every picked word on each replay
   return picked.map((r) => ({
@@ -1297,12 +1313,13 @@ export function buildWordPuzzleRounds(
 export function buildMemoryCardPairs(
   unitId: string,
   difficulty: 'all' | DifficultyLevel,
-  options?: { recordHistory?: boolean }
+  options?: { recordHistory?: boolean; allowedUnitIds?: string[] }
 ): MemoryCardPair[] {
   const recordHistory = options?.recordHistory ?? true;
   const pairCount = difficulty === 1 ? 6 : difficulty === 3 ? 10 : 8;
+  const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
   const targetUnits =
-    unitId === 'all' ? UNITS_DATA : UNITS_DATA.filter((u) => u.id === unitId);
+    unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === unitId);
 
   const pool: MemoryCardPair[] = [];
   const seenWords = new Set<string>();
@@ -1328,10 +1345,10 @@ export function buildMemoryCardPairs(
 
   collectFromUnits(targetUnits);
   if (pool.length < pairCount) {
-    collectFromUnits(UNITS_DATA);
+    collectFromUnits(allowedUnits);
   }
 
-  const bucketKey = `mem:${unitId}:${difficulty}`;
+  const bucketKey = `mem:${unitId}:${difficulty}:${options?.allowedUnitIds ? options.allowedUnitIds.join(',') : 'all'}`;
   return pickNonRepeating(pool, pairCount, (p) => p.word.toLowerCase(), bucketKey, recordHistory);
 }
 
@@ -1344,11 +1361,12 @@ export function buildBossQuestions(
   bossId: BossId,
   unitFilter: string,
   difficultyFilter: 'all' | DifficultyLevel,
-  options?: { recordHistory?: boolean }
+  options?: { recordHistory?: boolean; allowedUnitIds?: string[] }
 ): QuestionItem[] {
   const recordHistory = options?.recordHistory ?? true;
   const boss = BOSSES_CATALOG.find((b) => b.id === bossId) || BOSSES_CATALOG[0];
   const all = getAllSharedApprovedQuestions().filter((q) => {
+    if (!isUnitAllowed(q.unitId, options?.allowedUnitIds)) return false;
     // Exclude complex multi-picture boards that need huge full-page screens
     if (q.questionType === 'ImageNumbering' || q.questionType === 'ImageCompletion') return false;
     return true;
@@ -1405,7 +1423,7 @@ export function buildBossQuestions(
     }
   };
 
-  const bucketKey = `boss:${bossId}:${unitFilter}:${difficultyFilter}`;
+  const bucketKey = `boss:${bossId}:${unitFilter}:${difficultyFilter}:${options?.allowedUnitIds ? options.allowedUnitIds.join(',') : 'all'}`;
 
   // Special handling for Reading Wizard: keep passage groups intact & rotate passages across rematches
   if (bossId === 'reading-wizard') {
@@ -1431,7 +1449,7 @@ export function buildBossQuestions(
     return orderedGroups.flatMap(([, qs]) => qs).slice(0, boss.questionCount);
   }
 
-  // Special handling for Final Boss: balanced spread across Units 1–10 & mixed Official + Mock + Extended + Supplement
+  // Special handling for Final Boss: balanced spread across allowed units & mixed Official + Mock + Extended + Supplement
   if (bossId === 'final-boss') {
     const filtered = applyUserFilters(all);
     const pool = filtered.length >= boss.questionCount ? filtered : all;
@@ -1442,8 +1460,8 @@ export function buildBossQuestions(
     const picked: QuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    // Pick 1 from each unit 1..10 first (prioritizing unseen questions) for true Semester 1 coverage
-    for (const u of shuffleArray(UNITS_DATA)) {
+    const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
+    for (const u of shuffleArray(allowedUnits)) {
       const unitAll = standalonePool.filter((q) => q.unitId === u.id && !usedIds.has(q.id));
       const unitFresh = unitAll.filter((q) => !recentSet.has(q.id));
       const unitPool = unitFresh.length > 0 ? unitFresh : unitAll;

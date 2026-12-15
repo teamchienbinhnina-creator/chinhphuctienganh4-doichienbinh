@@ -49,7 +49,40 @@ import { StudentAccessGate } from './components/StudentAccessGate';
 import { GuestLockedFeatureModal } from './components/GuestLockedFeatureModal';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfflineIndicator } from './components/PWAInstallUI';
+import { getAnyQuestionById } from './data/questionLookup';
 import { soundService } from './services/soundService';
+
+const SIM_REQUIRED_UNIT_MAP: Partial<Record<string, string>> = {
+  'time-workshop': 'unit-2',
+  'birthday-party': 'unit-4',
+  'build-your-school': 'unit-6',
+  'timetable-builder': 'unit-7',
+  'holiday-adventure': 'unit-10',
+};
+
+function getRequiredFeatureForPracticeSource(
+  sourceMode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES' | 'EXTENDED'
+): SiteFeatureId {
+  switch (sourceMode) {
+    case 'EXTENDED':
+      return 'extended-practice';
+    case 'MISTAKES':
+      return 'mistakes';
+    case 'SKILL':
+      return 'skill-training';
+    case 'PART':
+    case 'UNIT':
+    default:
+      return 'official-review';
+  }
+}
+
+function formatUnitPromptLabel(unitId: string): string {
+  if (unitId === 'starter') return 'Bài Mở Đầu (Starter)';
+  if (unitId === 'review') return 'Review 1 & 2';
+  const m = unitId.match(/^unit-(\d+)$/);
+  return m ? `Unit ${m[1]}` : unitId;
+}
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -146,6 +179,10 @@ const AppShell: React.FC = () => {
     currentStudent,
     accessGateState,
     isFeatureVisible,
+    isUnitVisible,
+    isVocabUnitVisible,
+    isMiniGameVisible,
+    isBossVisible,
     verifySessionOnActivity,
     signInWithGoogle,
     exitGuestMode,
@@ -175,6 +212,8 @@ const AppShell: React.FC = () => {
 
   const navigate = (next: AppRoute) => {
     void verifySessionOnActivity();
+
+    // 1. Feature-level gate for all controllable pages
     if (isRouteControllableFeature(next.page) && !isFeatureVisible(next.page)) {
       if (isGuestMode) {
         const meta = SITE_FEATURE_CATALOG.find((item) => item.id === next.page);
@@ -185,7 +224,115 @@ const AppShell: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    setRoute(next);
+
+    // 2. PracticeRunner gate: validate sourceMode feature AND filter every question by unit visibility
+    if (next.page === 'practice') {
+      const requiredFeature = getRequiredFeatureForPracticeSource(next.sourceMode);
+      if (!isFeatureVisible(requiredFeature)) {
+        if (isGuestMode) {
+          const meta = SITE_FEATURE_CATALOG.find((item) => item.id === requiredFeature);
+          setLockedFeaturePromptTitle(meta?.labelVi || next.title || 'Khu vực luyện tập');
+        }
+        return;
+      }
+
+      const allowedQuestionIds = next.questionIds.filter((qid) => {
+        const q = getAnyQuestionById(qid);
+        if (!q) return false;
+        return isUnitVisible(q.unitId);
+      });
+
+      if (allowedQuestionIds.length === 0) {
+        if (isGuestMode) {
+          const meta = SITE_FEATURE_CATALOG.find((item) => item.id === requiredFeature);
+          setLockedFeaturePromptTitle(next.title || meta?.labelVi || 'Nội dung dành cho Thành viên');
+        }
+        return;
+      }
+
+      setRoute({
+        ...next,
+        questionIds: allowedQuestionIds,
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // 3. Sub-resource deep-link guards (Unit / Vocab Unit / MiniGame / Boss / Unit Lab)
+    let sanitizedNext: AppRoute = next;
+
+    if (next.page === 'vocab-grammar' && next.unitId && !isVocabUnitVisible(next.unitId)) {
+      if (isGuestMode) {
+        setLockedFeaturePromptTitle(
+          `Sổ Tay Từ Vựng · ${formatUnitPromptLabel(next.unitId)}`
+        );
+        return;
+      }
+      sanitizedNext = { page: 'vocab-grammar' };
+    } else if (
+      next.page === 'adventure-map' &&
+      next.selectedUnitId &&
+      !isUnitVisible(next.selectedUnitId)
+    ) {
+      if (isGuestMode) {
+        setLockedFeaturePromptTitle(
+          `Học Theo Unit · ${formatUnitPromptLabel(next.selectedUnitId)}`
+        );
+        return;
+      }
+      sanitizedNext = { page: 'adventure-map' };
+    } else if (
+      next.page === 'extended-practice' &&
+      next.unitId &&
+      !isUnitVisible(next.unitId)
+    ) {
+      if (isGuestMode) {
+        setLockedFeaturePromptTitle(
+          `Luyện Đề Mở Rộng · ${formatUnitPromptLabel(next.unitId)}`
+        );
+        return;
+      }
+      sanitizedNext = { page: 'extended-practice', difficulty: next.difficulty };
+    } else if (next.page === 'mini-games') {
+      if (next.gameId && !isMiniGameVisible(next.gameId)) {
+        if (isGuestMode) {
+          setLockedFeaturePromptTitle('Kho 8 Trò Chơi Ôn Tập');
+          return;
+        }
+        sanitizedNext = {
+          page: 'mini-games',
+          unitId: next.unitId && isUnitVisible(next.unitId) ? next.unitId : undefined,
+        };
+      } else if (next.unitId && next.unitId !== 'all' && !isUnitVisible(next.unitId)) {
+        sanitizedNext = { page: 'mini-games', gameId: next.gameId };
+      }
+    } else if (next.page === 'boss-battle') {
+      if (next.bossId && !isBossVisible(next.bossId)) {
+        if (isGuestMode) {
+          setLockedFeaturePromptTitle('Đấu Trường 6 Boss');
+          return;
+        }
+        sanitizedNext = {
+          page: 'boss-battle',
+          unitId: next.unitId && isUnitVisible(next.unitId) ? next.unitId : undefined,
+        };
+      } else if (next.unitId && next.unitId !== 'all' && !isUnitVisible(next.unitId)) {
+        sanitizedNext = { page: 'boss-battle', bossId: next.bossId };
+      }
+    } else if (next.page === 'interactive-lab' && next.simId) {
+      const reqUnit = SIM_REQUIRED_UNIT_MAP[next.simId];
+      if (reqUnit && !isUnitVisible(reqUnit)) {
+        if (isGuestMode) {
+          setLockedFeaturePromptTitle(
+            `Thực Hành Tương Tác · ${formatUnitPromptLabel(reqUnit)}`
+          );
+          return;
+        }
+        sanitizedNext = { page: 'interactive-lab' };
+      }
+    }
+
+    setRoute(sanitizedNext);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -217,8 +364,9 @@ const AppShell: React.FC = () => {
 
   const isCurrentRouteHidden =
     !isAdmin &&
-    isRouteControllableFeature(route.page) &&
-    !isFeatureVisible(route.page);
+    ((isRouteControllableFeature(route.page) && !isFeatureVisible(route.page)) ||
+      (route.page === 'practice' &&
+        !isFeatureVisible(getRequiredFeatureForPracticeSource(route.sourceMode))));
 
   const rawMobileNavItems: Array<{
     page: AppRoute['page'];
@@ -527,7 +675,14 @@ const AppShell: React.FC = () => {
                 questionIds={route.questionIds}
                 forceRestart={route.forceRestart}
                 shuffleQuestions={route.shuffleQuestions}
-                onExit={() => navigate({ page: route.returnTo })}
+                onExit={() => {
+                  const target = route.returnTo;
+                  if (isRouteControllableFeature(target) && !isFeatureVisible(target)) {
+                    navigate({ page: 'hub' });
+                    return;
+                  }
+                  navigate({ page: target });
+                }}
                 onStartMistakesOnly={(wrongIds) =>
                   navigate({
                     page: 'practice',

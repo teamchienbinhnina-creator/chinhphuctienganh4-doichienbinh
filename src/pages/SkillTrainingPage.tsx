@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -13,6 +13,7 @@ import {
   Languages,
   Layers,
   ListChecks,
+  Lock,
   Play,
   Puzzle,
   RotateCcw,
@@ -28,6 +29,7 @@ import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
 interface SkillTrainingPageProps {
@@ -220,11 +222,37 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
-  const { overlayVersion, isUnitVisible } = useAdmin();
-  const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>('OFFICIAL');
+  const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
+  const canUseOfficialBank = isFeatureVisible('official-review');
+  const canUseExtendedBank = isFeatureVisible('extended-practice');
+  const canUseMistakes = isFeatureVisible('mistakes');
+  const visibleUnits = useMemo(
+    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    [isUnitVisible]
+  );
+
+  const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>(() =>
+    !canUseOfficialBank && canUseExtendedBank ? 'EXTENDED' : 'OFFICIAL'
+  );
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<SkillGroupId>('all');
   const [sessionLimit, setSessionLimit] = useState<SessionLimit>(10);
+  const [lockedBankPromptTitle, setLockedBankPromptTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sourceBank === 'OFFICIAL' && !canUseOfficialBank && canUseExtendedBank) {
+      setSourceBank('EXTENDED');
+    } else if (sourceBank === 'EXTENDED' && !canUseExtendedBank && canUseOfficialBank) {
+      setSourceBank('OFFICIAL');
+      if (unitFilter === 'review') setUnitFilter('all');
+    }
+  }, [sourceBank, canUseOfficialBank, canUseExtendedBank, unitFilter]);
+
+  useEffect(() => {
+    if (unitFilter !== 'all' && !isUnitVisible(unitFilter)) {
+      setUnitFilter('all');
+    }
+  }, [unitFilter, isUnitVisible]);
 
   const liveApprovedOfficial = useMemo(() => {
     void overlayVersion;
@@ -448,41 +476,100 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
           </p>
         </div>
 
-        {/* Source Switcher */}
+        {/* Source Switcher (strictly respects Official / Extended permissions) */}
         <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setSourceBank('OFFICIAL');
-              if (unitFilter === 'review') setUnitFilter('all');
-              if (groupFilter === 'mistakes') setGroupFilter('all');
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-              sourceBank === 'OFFICIAL'
-                ? 'bg-[#0284C7] text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            Đề cương ({liveApprovedOfficial.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setSourceBank('EXTENDED');
-              if (groupFilter === 'mistakes') setGroupFilter('all');
-            }}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-              sourceBank === 'EXTENDED'
-                ? 'bg-[#7C3AED] text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            Mở rộng SGK ({liveApprovedExtended.length})
-          </button>
+          {(canUseOfficialBank || isGuestMode) && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                if (!canUseOfficialBank) {
+                  setLockedBankPromptTitle('Ôn Đề Cương HK1 (25 Phần)');
+                  return;
+                }
+                setSourceBank('OFFICIAL');
+                if (unitFilter === 'review') setUnitFilter('all');
+                if (groupFilter === 'mistakes') setGroupFilter('all');
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+                sourceBank === 'OFFICIAL' && canUseOfficialBank
+                  ? 'bg-[#0284C7] text-white'
+                  : !canUseOfficialBank
+                    ? 'text-slate-500 bg-slate-50 hover:bg-sky-50'
+                    : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {!canUseOfficialBank && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+              Đề cương ({liveApprovedOfficial.length})
+            </button>
+          )}
+          {(canUseExtendedBank || isGuestMode) && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                if (!canUseExtendedBank) {
+                  setLockedBankPromptTitle('Luyện Đề Mở Rộng (SGK)');
+                  return;
+                }
+                setSourceBank('EXTENDED');
+                if (groupFilter === 'mistakes') setGroupFilter('all');
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+                sourceBank === 'EXTENDED' && canUseExtendedBank
+                  ? 'bg-[#7C3AED] text-white'
+                  : !canUseExtendedBank
+                    ? 'text-slate-500 bg-slate-50 hover:bg-sky-50'
+                    : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {!canUseExtendedBank && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+              Mở rộng SGK ({liveApprovedExtended.length})
+            </button>
+          )}
         </div>
       </div>
+
+      {!canUseOfficialBank && !canUseExtendedBank ? (
+        <div className="quest-card p-8 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-display font-extrabold text-slate-900">
+            Nguồn câu hỏi Luyện theo dạng bài đang khóa với chế độ hiện tại
+          </h2>
+          <p className="text-sm font-semibold text-slate-600 max-w-lg mx-auto">
+            {isGuestMode
+              ? 'Cả nguồn Đề cương HK1 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
+              : 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Đề cương và Mở rộng SGK.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {isGuestMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setLockedBankPromptTitle('Nguồn đề Luyện theo Dạng bài');
+                }}
+                className="btn-3d btn-3d-sky px-4 py-2 text-sm"
+              >
+                Xem quyền Thành viên
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'hub' });
+              }}
+              className="btn-3d btn-3d-surface px-4 py-2 text-sm"
+            >
+              Quay lại Trang chủ
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* Unified Compact Control Bar: Row 1 = Skill Group + Session Limit; Row 2 = Unit Filter */}
       <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 space-y-2.5">
@@ -511,7 +598,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 </button>
               );
             })}
-            {categoriesWithMistakesCount > 0 && (
+            {categoriesWithMistakesCount > 0 && canUseMistakes && (
               <button
                 type="button"
                 onClick={() => {
@@ -579,7 +666,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
             >
               Tất cả Unit
             </button>
-            {UNITS_DATA.map((u) => {
+            {visibleUnits.map((u) => {
               const count = unitCounts[u.id] || 0;
               const active = unitFilter === u.id;
               return (
@@ -605,7 +692,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 </button>
               );
             })}
-            {sourceBank === 'EXTENDED' && (
+            {sourceBank === 'EXTENDED' && isUnitVisible('review') && (
               <button
                 type="button"
                 onClick={() => {
@@ -759,7 +846,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        {mistakeIds.length > 0 && (
+                        {mistakeIds.length > 0 && canUseMistakes && (
                           <button
                             type="button"
                             onClick={() => launchCategory(cat, mistakeIds, true)}
@@ -850,6 +937,15 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
             {emptyUnitCategories.map((c) => c.titleVi).join(' · ')}
           </span>
         </div>
+      )}
+        </>
+      )}
+
+      {lockedBankPromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedBankPromptTitle}
+          onClose={() => setLockedBankPromptTitle(null)}
+        />
       )}
     </div>
   );

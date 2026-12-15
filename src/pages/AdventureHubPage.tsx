@@ -25,6 +25,7 @@ import type { SiteFeatureId } from '../types/admin';
 import { GENERATED_IMAGES, HUB_SECTION_IMAGES } from '../data/assets';
 import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
+import { getAnyQuestionById } from '../data/questionLookup';
 import { OFFICIAL_PARTS } from '../data/parts';
 import {
   ACHIEVEMENT_CATALOG,
@@ -69,7 +70,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   onLockedFeatureClick,
 }) => {
   const { progress, claimDailyQuest } = useGame();
-  const { isGuestMode, isFeatureVisible, siteConfig, overlayVersion } = useAdmin();
+  const { isGuestMode, isFeatureVisible, isUnitVisible, siteConfig, overlayVersion } = useAdmin();
   const [heroImgError, setHeroImgError] = useState(false);
   const [failedToolImages, setFailedToolImages] = useState<Record<string, boolean>>({});
 
@@ -226,7 +227,24 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         (q) => q.current >= q.target && !progress.dailyQuest.claimedIds.includes(q.id)
       );
 
-  const activeSession = previewAsGuest ? undefined : Object.values(progress.activeSessions)[0];
+  const activeSession = useMemo(() => {
+    if (previewAsGuest) return undefined;
+    const sourceToFeature = (
+      mode: 'PART' | 'SKILL' | 'UNIT' | 'MISTAKES' | 'EXTENDED'
+    ): SiteFeatureId => {
+      if (mode === 'EXTENDED') return 'extended-practice';
+      if (mode === 'MISTAKES') return 'mistakes';
+      if (mode === 'SKILL') return 'skill-training';
+      return 'official-review';
+    };
+    return Object.values(progress.activeSessions).find((sess) => {
+      if (!effectiveIsFeatureVisible(sourceToFeature(sess.sourceMode))) return false;
+      return sess.questionOrder.some((qid) => {
+        const q = getAnyQuestionById(qid);
+        return Boolean(q && isUnitVisible(q.unitId));
+      });
+    });
+  }, [previewAsGuest, progress.activeSessions, guestAllowedSet, isFeatureVisible, isUnitVisible]);
 
   // Compact label for resuming active session right inside Hero CTA
   const activeSessionShortLabel = useMemo(() => {
@@ -270,7 +288,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     if (completedPartsCount < OFFICIAL_PARTS.length && effectiveIsFeatureVisible('official-review')) {
       return {
         kicker: 'Ưu tiên ôn thi Học kỳ I',
-        message: 'Luyện lần lượt 25 phần trong Cổng 01 · Ôn Đề Cương HK1.',
+        message: 'Luyện lần lượt 25 phần trong Cổng 03 · Ôn Đề Cương HK1.',
         onClick: () => {
           soundService.playClick();
           safeNavigate({ page: 'official-review' });

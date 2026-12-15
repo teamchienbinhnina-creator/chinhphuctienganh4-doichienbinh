@@ -175,7 +175,9 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
                 <span className="font-bold text-slate-500 truncate">
                   {selectedUnitMeta
                     ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
-                    : 'Toàn bộ Unit 1–10'}
+                    : visibleUnits.length === UNITS_DATA.length
+                      ? 'Toàn bộ Unit 1–10'
+                      : `Toàn bộ ${visibleUnits.length} Unit đang mở`}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">

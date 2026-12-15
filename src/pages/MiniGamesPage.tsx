@@ -19,6 +19,7 @@ import { WordPuzzleGame } from '../games/WordPuzzleGame';
 import { MemoryCardsGame } from '../games/MemoryCardsGame';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { UNITS_DATA } from '../data/units';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
@@ -40,6 +41,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     overlayVersion,
     isMiniGameVisible,
     isFeatureVisible,
+    isUnitVisible,
     isAdmin,
     isGuestMode,
     user,
@@ -47,6 +49,13 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     signInWithGoogle,
     exitGuestMode,
   } = useAdmin();
+
+  const allowedUnitIds = useMemo(() => {
+    const ids = UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    if (isUnitVisible('review')) ids.push('review');
+    return ids;
+  }, [isUnitVisible]);
+
   const visibleGames = useMemo(
     () => MINI_GAMES_CATALOG.filter((g) => isMiniGameVisible(g.id)),
     [isMiniGameVisible]
@@ -65,7 +74,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   const [selectedGameId, setSelectedGameId] = useState<MiniGameId | null>(initialAllowed);
   const [mode, setMode] = useState<StageMode>(initialAllowed ? 'setup' : 'gallery');
   const [filter, setFilter] = useState<GameFilterConfig>({
-    unitId: initialUnitId || 'all',
+    unitId: initialUnitId && isUnitVisible(initialUnitId) ? initialUnitId : 'all',
     skill: 'all',
     difficulty: 'all',
   });
@@ -88,23 +97,39 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     );
   }, [progress.awardedEventIds]);
 
+  const effectiveFilter = useMemo<GameFilterConfig>(
+    () => ({
+      ...filter,
+      unitId: filter.unitId !== 'all' && !isUnitVisible(filter.unitId) ? 'all' : filter.unitId,
+      allowedUnitIds,
+    }),
+    [filter, isUnitVisible, allowedUnitIds]
+  );
+
   const availablePoolCount = useMemo(() => {
     void overlayVersion;
     if (!selectedMeta) return 0;
-    return countMatchingPool(filter, selectedMeta.id);
-  }, [filter, selectedMeta, overlayVersion]);
+    return countMatchingPool(effectiveFilter, selectedMeta.id);
+  }, [effectiveFilter, selectedMeta, overlayVersion]);
 
   const launchGameSession = (gameId: MiniGameId, cfg: GameFilterConfig) => {
     const meta = MINI_GAMES_CATALOG.find((g) => g.id === gameId);
-    if (!meta) return;
+    if (!meta || !isMiniGameVisible(meta.id)) return;
+    const scopedCfg: GameFilterConfig = {
+      ...cfg,
+      unitId: cfg.unitId !== 'all' && !isUnitVisible(cfg.unitId) ? 'all' : cfg.unitId,
+      allowedUnitIds,
+    };
     soundService.playBoost();
 
     if (meta.engineType === 'word-puzzle') {
-      setWordRounds(buildWordPuzzleRounds(cfg, meta.defaultRounds));
+      setWordRounds(buildWordPuzzleRounds(scopedCfg, meta.defaultRounds));
     } else if (meta.engineType === 'memory-cards') {
-      setMemoryPairs(buildMemoryCardPairs(cfg.unitId, cfg.difficulty));
+      setMemoryPairs(
+        buildMemoryCardPairs(scopedCfg.unitId, scopedCfg.difficulty, { allowedUnitIds })
+      );
     } else {
-      setArcadeRounds(buildArcadeRounds(cfg, meta.defaultRounds, { gameId: meta.id }));
+      setArcadeRounds(buildArcadeRounds(scopedCfg, meta.defaultRounds, { gameId: meta.id }));
     }
     setRunKey((k) => k + 1);
     setMode('playing');

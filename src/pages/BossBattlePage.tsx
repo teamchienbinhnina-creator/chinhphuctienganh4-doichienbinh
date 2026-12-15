@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Crown,
   Flame,
+  Lock,
   RotateCcw,
   Shield,
   Sparkles,
@@ -21,6 +22,7 @@ import {
 } from '../games/gamePool';
 import { BossArenaArt, BossSprite, type BossVisualState } from '../games/GameArt';
 import { BOSS_ARENA_IMAGES } from '../data/assets';
+import { UNITS_DATA } from '../data/units';
 import { GameSetupPanel } from '../games/GameSetupPanel';
 import { QuestionRenderer } from '../question-engine/QuestionRenderer';
 import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-engine/grading';
@@ -74,7 +76,22 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   onNavigate,
 }) => {
   const { progress, recordQuestionResult, awardBonusOnce } = useGame();
-  const { overlayVersion, isBossVisible, isAdmin, siteConfig } = useAdmin();
+  const {
+    overlayVersion,
+    isBossVisible,
+    isUnitVisible,
+    isFeatureVisible,
+    isGuestMode,
+    isAdmin,
+    siteConfig,
+  } = useAdmin();
+
+  const allowedUnitIds = useMemo(() => {
+    const ids = UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    if (isUnitVisible('review')) ids.push('review');
+    return ids;
+  }, [isUnitVisible]);
+
   const visibleBosses = useMemo(
     () => BOSSES_CATALOG.filter((b) => isBossVisible(b.id)),
     [isBossVisible]
@@ -84,7 +101,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   const [selectedBossId, setSelectedBossId] = useState<BossId | null>(initialAllowedBoss);
   const [stage, setStage] = useState<BattleStage>(initialAllowedBoss ? 'setup' : 'select');
   const [filter, setFilter] = useState<GameFilterConfig>({
-    unitId: initialUnitId || 'all',
+    unitId: initialUnitId && isUnitVisible(initialUnitId) ? initialUnitId : 'all',
     skill: 'all',
     difficulty: 'all',
   });
@@ -116,31 +133,40 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     );
   }, [progress.awardedEventIds]);
 
+  const effectiveUnitFilter =
+    filter.unitId !== 'all' && !isUnitVisible(filter.unitId) ? 'all' : filter.unitId;
+
   const previewQuestionCount = useMemo(() => {
     void overlayVersion;
     if (!selectedBoss) return 0;
-    return buildBossQuestions(selectedBoss.id, filter.unitId, filter.difficulty, {
+    return buildBossQuestions(selectedBoss.id, effectiveUnitFilter, filter.difficulty, {
       recordHistory: false,
+      allowedUnitIds,
     }).length;
-  }, [filter.difficulty, filter.unitId, selectedBoss, overlayVersion]);
+  }, [filter.difficulty, effectiveUnitFilter, selectedBoss, overlayVersion, allowedUnitIds]);
 
-  const startBattle = useCallback((boss: BossMeta, cfg: GameFilterConfig) => {
-    const qs = buildBossQuestions(boss.id, cfg.unitId, cfg.difficulty);
-    setQuestions(qs);
-    setSessionId(`boss-${boss.id}-${Date.now()}`);
-    setCurrentIndex(0);
-    setDraftAnswer(null);
-    setCheckedResult(null);
-    setBossHp(boss.hp);
-    setPlayerShield(100);
-    setCombo(0);
-    setCorrectCount(0);
-    setBossVisual('idle');
-    setBattleLogVi(boss.battleTauntVi);
-    setRewardClaimedNow(false);
-    soundService.playBoost();
-    setStage('battle');
-  }, []);
+  const startBattle = useCallback(
+    (boss: BossMeta, cfg: GameFilterConfig) => {
+      const safeUnit = cfg.unitId !== 'all' && !isUnitVisible(cfg.unitId) ? 'all' : cfg.unitId;
+      const qs = buildBossQuestions(boss.id, safeUnit, cfg.difficulty, { allowedUnitIds });
+      if (qs.length === 0) return;
+      setQuestions(qs);
+      setSessionId(`boss-${boss.id}-${Date.now()}`);
+      setCurrentIndex(0);
+      setDraftAnswer(null);
+      setCheckedResult(null);
+      setBossHp(boss.hp);
+      setPlayerShield(100);
+      setCombo(0);
+      setCorrectCount(0);
+      setBossVisual('idle');
+      setBattleLogVi(boss.battleTauntVi);
+      setRewardClaimedNow(false);
+      soundService.playBoost();
+      setStage('battle');
+    },
+    [allowedUnitIds, isUnitVisible]
+  );
 
   const currentQuestion = questions[currentIndex];
   const currentPassage = useMemo(
@@ -398,13 +424,18 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
             >
               Chọn Boss khác
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'mistakes' })}
-              className="btn-3d btn-3d-surface px-4 py-2.5 text-sm"
-            >
-              Sổ tay câu sai
-            </button>
+            {(isFeatureVisible('mistakes') || isGuestMode) && (
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'mistakes' })}
+                className="btn-3d btn-3d-surface px-4 py-2.5 text-sm inline-flex items-center gap-1.5"
+              >
+                {!isFeatureVisible('mistakes') && (
+                  <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                )}
+                Sổ tay câu sai
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -701,17 +732,24 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
               <ArrowLeft className="w-4 h-4" />
               Quay lại Trang chủ
             </button>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate({ page: 'mini-games' });
-              }}
-              className="text-slate-600 hover:text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
-            >
-              Kho 8 Trò Chơi
-            </button>
+            {(isFeatureVisible('mini-games') || isGuestMode) && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    onNavigate({ page: 'mini-games' });
+                  }}
+                  className="text-slate-600 hover:text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+                >
+                  {!isFeatureVisible('mini-games') && (
+                    <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  )}
+                  Kho 8 Trò Chơi
+                </button>
+              </>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
             Đấu Trường 6 Boss

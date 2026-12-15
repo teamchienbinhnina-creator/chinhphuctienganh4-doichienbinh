@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  Lock,
   RotateCcw,
   Sparkles,
   Star,
@@ -22,6 +23,7 @@ import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
 import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
 import { QuestionRenderer } from './QuestionRenderer';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 import { ClockSVG } from './ClockSVG';
@@ -61,22 +63,25 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     clearActiveSession,
     finalizePartAttempt,
   } = useGame();
+  const { isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
 
   const [session, setSession] = useState<ActivePracticeSession>(() => {
+    const isAllowedQuestion = (id: string) => {
+      if (questionOverlayStore.isHidden(id)) return false;
+      const q = getAnyQuestionById(id);
+      return Boolean(q && isUnitVisible(q.unitId));
+    };
+
     const saved = !forceRestart ? progress.activeSessions[sessionKey] : undefined;
     if (saved && saved.questionOrder.length > 0) {
-      // Ensure saved IDs still exist in current bank and are not hidden by teacher
-      const validSavedOrder = saved.questionOrder.filter(
-        (id) => !questionOverlayStore.isHidden(id) && Boolean(getAnyQuestionById(id))
-      );
+      // Ensure saved IDs still exist in current bank, are not hidden by Admin, and belong to allowed units
+      const validSavedOrder = saved.questionOrder.filter(isAllowedQuestion);
       if (validSavedOrder.length === saved.questionOrder.length) {
         return saved;
       }
     }
 
-    const activeIds = questionIds.filter(
-      (id) => !questionOverlayStore.isHidden(id) && Boolean(getAnyQuestionById(id))
-    );
+    const activeIds = questionIds.filter(isAllowedQuestion);
     const orderedIds = shuffleQuestions ? shuffleArray(activeIds) : [...activeIds];
     const optionOrders: Record<string, string[]> = {};
     orderedIds.forEach((qid) => {
@@ -333,8 +338,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       .filter((q): q is QuestionItem => Boolean(q));
     const similarExtended =
       !isReviewOnlySession && wrongQuestions.length > 0
-        ? getSimilarExtendedQuestions(wrongQuestions, session.questionOrder, 5)
+        ? getSimilarExtendedQuestions(wrongQuestions, session.questionOrder, 10)
+            .filter((q) => isUnitVisible(q.unitId))
+            .slice(0, 5)
         : [];
+    const canOpenMistakes = isFeatureVisible('mistakes');
+    const canOpenExtended = isFeatureVisible('extended-practice');
 
     return (
       <div className="max-w-2xl mx-auto quest-card p-6 md:p-8 space-y-6 text-center">
@@ -459,30 +468,48 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         )}
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          {!isReviewOnlySession && wrongIds.length > 0 && onStartMistakesOnly && (
-            <button
-              type="button"
-              onClick={() => onStartMistakesOnly(wrongIds)}
-              className="btn-3d btn-3d-orange px-5 py-3 text-base"
-            >
-              Luyện lại {wrongIds.length} câu sai
-            </button>
-          )}
-          {similarExtended.length > 0 && onStartSimilarExtended && (
-            <button
-              type="button"
-              onClick={() =>
-                onStartSimilarExtended(
-                  similarExtended.map((q) => q.id),
-                  title
-                )
-              }
-              className="btn-3d btn-3d-green px-5 py-3 text-base"
-            >
-              <Sparkles className="w-4 h-4" />
-              Luyện thêm {similarExtended.length} câu tương tự (SGK)
-            </button>
-          )}
+          {!isReviewOnlySession &&
+            wrongIds.length > 0 &&
+            onStartMistakesOnly &&
+            (canOpenMistakes || isGuestMode) && (
+              <button
+                type="button"
+                onClick={() => onStartMistakesOnly(wrongIds)}
+                className={
+                  canOpenMistakes
+                    ? 'btn-3d btn-3d-orange px-5 py-3 text-base'
+                    : 'px-5 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-base inline-flex items-center gap-2 cursor-pointer'
+                }
+              >
+                {!canOpenMistakes && <Lock className="w-4 h-4 text-amber-600 shrink-0" />}
+                Luyện lại {wrongIds.length} câu sai
+              </button>
+            )}
+          {similarExtended.length > 0 &&
+            onStartSimilarExtended &&
+            (canOpenExtended || isGuestMode) && (
+              <button
+                type="button"
+                onClick={() =>
+                  onStartSimilarExtended(
+                    similarExtended.map((q) => q.id),
+                    title
+                  )
+                }
+                className={
+                  canOpenExtended
+                    ? 'btn-3d btn-3d-green px-5 py-3 text-base'
+                    : 'px-5 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-base inline-flex items-center gap-2 cursor-pointer'
+                }
+              >
+                {canOpenExtended ? (
+                  <Sparkles className="w-4 h-4" />
+                ) : (
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                )}
+                Luyện thêm {similarExtended.length} câu tương tự (SGK)
+              </button>
+            )}
           <button
             type="button"
             onClick={() => handleRestartFresh(Boolean(shuffleQuestions))}

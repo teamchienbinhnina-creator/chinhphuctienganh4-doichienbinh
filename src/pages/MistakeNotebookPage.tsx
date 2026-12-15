@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Lock,
   Play,
   RotateCcw,
   Sparkles,
@@ -22,16 +23,26 @@ interface MistakeNotebookPageProps {
 
 export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
-  const { overlayVersion } = useAdmin();
+  const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
   const [statusFilter, setStatusFilter] = useState<'unresolved' | 'resolved' | 'all'>('unresolved');
   const [unitFilter, setUnitFilter] = useState<string>('all');
+
+  const visibleUnits = useMemo(
+    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    [isUnitVisible]
+  );
+  const canOpenExtended = isFeatureVisible('extended-practice');
+  const canOpenOfficial = isFeatureVisible('official-review');
 
   const allMistakes = useMemo(() => {
     void overlayVersion;
     return Object.values(progress.mistakes)
-      .filter((m) => Boolean(getAnyQuestionById(m.questionId)))
+      .filter((m) => {
+        const q = getAnyQuestionById(m.questionId);
+        return Boolean(q && isUnitVisible(q.unitId));
+      })
       .sort((a, b) => b.lastPracticedAt - a.lastPracticedAt);
-  }, [progress.mistakes, overlayVersion]);
+  }, [progress.mistakes, overlayVersion, isUnitVisible]);
 
   const unresolvedMistakes = useMemo(
     () => allMistakes.filter((m) => !m.resolved),
@@ -224,12 +235,12 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             aria-label="Lọc theo Unit"
           >
             <option value="all">Tất cả Unit</option>
-            {UNITS_DATA.map((u) => (
+            {visibleUnits.map((u) => (
               <option key={u.id} value={u.id}>
                 Unit {u.number}: {u.title}
               </option>
             ))}
-            {(hasReviewMistakes || unitFilter === 'review') && (
+            {isUnitVisible('review') && (hasReviewMistakes || unitFilter === 'review') && (
               <option value="review">Review & Tổng hợp</option>
             )}
           </select>
@@ -281,16 +292,29 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                 Xem tất cả ({allMistakes.length} câu)
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate({ page: 'official-review' });
-              }}
-              className="btn-3d btn-3d-sky px-5 py-2.5 text-sm"
-            >
-              Mở Đề cương 25 Phần
-            </button>
+            {canOpenOfficial ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onNavigate({ page: 'official-review' });
+                }}
+                className="btn-3d btn-3d-sky px-5 py-2.5 text-sm"
+              >
+                Mở Đề cương 25 Phần
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onNavigate({ page: 'hub' });
+                }}
+                className="btn-3d btn-3d-sky px-5 py-2.5 text-sm"
+              >
+                Quay lại Trang chủ
+              </button>
+            )}
           </div>
         </div>
       ) : (
@@ -299,7 +323,9 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
             const unit = UNITS_DATA.find((u) => u.id === m.unitId);
-            const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4);
+            const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4).filter((sq) =>
+              isUnitVisible(sq.unitId)
+            );
 
             return (
               <div
@@ -365,7 +391,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
 
                 {/* Compact Action Row */}
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-100">
-                  {similarQuestions.length > 0 && (
+                  {similarQuestions.length > 0 && (canOpenExtended || isGuestMode) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -381,9 +407,17 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                           returnTo: 'mistakes',
                         });
                       }}
-                      className="btn-3d btn-3d-purple px-3 py-1.5 text-xs whitespace-nowrap"
+                      className={
+                        canOpenExtended
+                          ? 'btn-3d btn-3d-purple px-3 py-1.5 text-xs whitespace-nowrap'
+                          : 'px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:border-sky-300 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap'
+                      }
                     >
-                      <Target className="w-3.5 h-3.5" />
+                      {canOpenExtended ? (
+                        <Target className="w-3.5 h-3.5" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-amber-600" />
+                      )}
                       {similarQuestions.length} câu tương tự
                     </button>
                   )}
