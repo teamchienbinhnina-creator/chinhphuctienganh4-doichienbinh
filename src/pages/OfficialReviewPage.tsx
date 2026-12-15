@@ -79,22 +79,30 @@ function formatUnitLabels(unitIds: string[]): string {
 
 export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
-  const { overlayVersion } = useAdmin();
+  const { overlayVersion, isUnitVisible } = useAdmin();
   const [sectionTab, setSectionTab] = useState<'outline-25' | 'mock-exams'>('outline-25');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
   const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
 
+  const visibleOfficialParts = useMemo(
+    () =>
+      OFFICIAL_PARTS.filter(
+        (p) => p.unitIds.length === 0 || p.unitIds.some((uid) => isUnitVisible(uid))
+      ),
+    [isUnitVisible]
+  );
+
   const scoredParts = useMemo(() => {
     void overlayVersion;
-    return OFFICIAL_PARTS.filter((p) => getApprovedQuestionsByPart(p.partNumber).length > 0);
-  }, [overlayVersion]);
+    return visibleOfficialParts.filter((p) => getApprovedQuestionsByPart(p.partNumber).length > 0);
+  }, [overlayVersion, visibleOfficialParts]);
 
   const liveOfficialCount = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedOfficialQuestions().length;
-  }, [overlayVersion]);
+    return getLiveApprovedOfficialQuestions().filter((q) => isUnitVisible(q.unitId)).length;
+  }, [overlayVersion, isUnitVisible]);
 
   const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
   const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
@@ -135,10 +143,10 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       .map((m) => m.questionId);
   }, [progress.mistakes, overlayVersion]);
 
-  // Build normalized status entries for all 25 parts
+  // Build normalized status entries for visible official parts
   const partEntries = useMemo(() => {
     void overlayVersion;
-    return OFFICIAL_PARTS.map((part) => {
+    return visibleOfficialParts.map((part) => {
       const approvedQuestions = getApprovedQuestionsByPart(part.partNumber);
       const reviewQuestions = getReviewQuestionsByPart(part.partNumber);
       const isReviewOnlyPart = approvedQuestions.length === 0 && reviewQuestions.length > 0;
@@ -185,7 +193,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
         progressPct,
       };
     });
-  }, [progress.partProgress, progress.activeSessions, overlayVersion]);
+  }, [progress.partProgress, progress.activeSessions, overlayVersion, visibleOfficialParts]);
 
   // Default selected part: active session > next uncompleted part > Part 1
   const defaultSelectedPartNumber = useMemo(() => {

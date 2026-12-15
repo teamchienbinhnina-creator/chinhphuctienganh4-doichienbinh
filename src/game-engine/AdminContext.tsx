@@ -96,6 +96,7 @@ function getVisibleQuestionsHash(list: AdminQuestionRecord[], cfg: SiteConfigDat
 
 export type StudentAccessGateState =
   | 'OPEN'
+  | 'GUEST'
   | 'ADMIN'
   | 'APPROVED'
   | 'LOGIN_REQUIRED'
@@ -112,6 +113,7 @@ interface AdminContextValue {
   authReady: boolean;
   configLoaded: boolean;
   isAdmin: boolean;
+  isGuestMode: boolean;
   gmailConnected: boolean;
   siteConfig: SiteConfigData;
   adminQuestions: AdminQuestionRecord[];
@@ -125,6 +127,8 @@ interface AdminContextValue {
   studentLoadError: string | null;
   authError: string | null;
   clearAuthError: () => void;
+  enterGuestMode: () => void;
+  exitGuestMode: () => void;
   signInWithGoogle: () => Promise<boolean>;
   signInWithGoogleRedirect: () => Promise<void>;
   connectAdminGmail: () => Promise<string | null>;
@@ -134,6 +138,7 @@ interface AdminContextValue {
   verifySessionOnActivity: () => Promise<void>;
   isFeatureVisible: (featureId: SiteFeatureId) => boolean;
   isUnitVisible: (unitId: string) => boolean;
+  isVocabUnitVisible: (vocabUnitId: string) => boolean;
   isMiniGameVisible: (gameId: string) => boolean;
   isBossVisible: (bossId: string) => boolean;
   saveSiteConfig: (patch: Partial<SiteConfigData>) => Promise<void>;
@@ -143,6 +148,11 @@ interface AdminContextValue {
   refreshAdminDataFromCloud: () => Promise<void>;
   toggleFeatureHidden: (featureId: SiteFeatureId) => Promise<void>;
   toggleUnitHidden: (unitId: string) => Promise<void>;
+  toggleVocabUnitHidden: (vocabUnitId: string) => Promise<void>;
+  toggleGuestFeatureAllowed: (featureId: SiteFeatureId) => Promise<void>;
+  toggleGuestUnitAllowed: (unitId: string) => Promise<void>;
+  toggleGuestVocabUnitAllowed: (vocabUnitId: string) => Promise<void>;
+  toggleGuestMiniGameAllowed: (gameId: string) => Promise<void>;
   toggleMiniGameHidden: (gameId: string) => Promise<void>;
   toggleBossHidden: (bossId: string) => Promise<void>;
   saveQuestion: (
@@ -214,6 +224,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingBundleCount, setPendingBundleCount] = useState(0);
+  const [guestBrowseBypass, setGuestBrowseBypass] = useState(false);
 
   const currentDeviceId = useMemo(() => getCurrentDeviceId(), []);
   const currentDeviceLabel = useMemo(() => getCurrentDeviceLabel(), []);
@@ -412,29 +423,50 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [authReady]);
 
+  // Reset signed-in guest bypass whenever auth identity or guestAccessEnabled changes
+  useEffect(() => {
+    setGuestBrowseBypass(false);
+  }, [user?.uid, siteConfig.guestAccessEnabled]);
+
   const accessGateState = useMemo<StudentAccessGateState>(() => {
     if (isAdmin) return 'ADMIN';
-    if (!siteConfig.requireStudentLogin) {
-      if (currentStudent?.status === 'SUSPENDED') return 'SUSPENDED';
-      if (currentStudent?.status === 'ACTIVE' && isStudentAccountExpired(currentStudent)) {
-        return 'EXPIRED';
-      }
-      if (currentStudent?.status === 'ACTIVE' && deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
-      if (currentStudent?.status === 'ACTIVE' && sessionBlocked) return 'CONCURRENT_SESSION';
-      return 'OPEN';
+
+    const isActiveMember = Boolean(
+      currentStudent &&
+        currentStudent.status === 'ACTIVE' &&
+        !isStudentAccountExpired(currentStudent)
+    );
+    if (isActiveMember) {
+      if (deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
+      if (sessionBlocked) return 'CONCURRENT_SESSION';
+      return 'APPROVED';
     }
-    if (!user) return 'LOGIN_REQUIRED';
+
+    if (currentStudent?.status === 'SUSPENDED') return 'SUSPENDED';
+    if (currentStudent?.status === 'ACTIVE' && isStudentAccountExpired(currentStudent)) {
+      return 'EXPIRED';
+    }
+
+    if (!siteConfig.requireStudentLogin) {
+      return siteConfig.guestAccessEnabled ? 'GUEST' : 'OPEN';
+    }
+
+    if (!user) {
+      return siteConfig.guestAccessEnabled ? 'GUEST' : 'LOGIN_REQUIRED';
+    }
     if (studentLoadError) return 'NETWORK_ERROR';
-    if (!currentStudent) return 'NOT_ENROLLED';
-    if (currentStudent.status === 'PENDING') return 'PENDING_APPROVAL';
-    if (currentStudent.status === 'SUSPENDED') return 'SUSPENDED';
-    if (isStudentAccountExpired(currentStudent)) return 'EXPIRED';
-    if (deviceBlocked) return 'DEVICE_LIMIT_EXCEEDED';
-    if (sessionBlocked) return 'CONCURRENT_SESSION';
+    if (!currentStudent) {
+      return siteConfig.guestAccessEnabled && guestBrowseBypass ? 'GUEST' : 'NOT_ENROLLED';
+    }
+    if (currentStudent.status === 'PENDING') {
+      return siteConfig.guestAccessEnabled && guestBrowseBypass ? 'GUEST' : 'PENDING_APPROVAL';
+    }
     return 'APPROVED';
   }, [
     isAdmin,
     siteConfig.requireStudentLogin,
+    siteConfig.guestAccessEnabled,
+    guestBrowseBypass,
     user,
     studentLoadError,
     currentStudent,
@@ -442,10 +474,15 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     sessionBlocked,
   ]);
 
+  const isGuestMode = accessGateState === 'GUEST';
+
   const canLoadQuestions =
     authReady &&
     configLoaded &&
-    (accessGateState === 'ADMIN' || accessGateState === 'APPROVED' || accessGateState === 'OPEN');
+    (accessGateState === 'ADMIN' ||
+      accessGateState === 'APPROVED' ||
+      accessGateState === 'OPEN' ||
+      accessGateState === 'GUEST');
 
   // Free-Tier Optimization #1A (Admin Questions — Zero Realtime Listeners, 30-Min Session Cache):
   // - Never depends on siteConfig.contentVersion or bundleChunkCount, so Admin mutations NEVER trigger
@@ -764,31 +801,100 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const isFeatureVisible = useCallback(
     (featureId: SiteFeatureId): boolean => {
       if (isAdmin) return true;
-      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
-        return currentStudent.allowedFeatures.includes(featureId);
+      if (isGuestMode) {
+        const guestFeatures = Array.isArray(siteConfig.guestAllowedFeatures)
+          ? siteConfig.guestAllowedFeatures
+          : DEFAULT_SITE_CONFIG.guestAllowedFeatures;
+        return guestFeatures.includes(featureId);
       }
-      return !siteConfig.hiddenFeatures.includes(featureId);
+      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
+        return Array.isArray(currentStudent.allowedFeatures)
+          ? currentStudent.allowedFeatures.includes(featureId)
+          : true;
+      }
+      const hidden = Array.isArray(siteConfig.hiddenFeatures) ? siteConfig.hiddenFeatures : [];
+      return !hidden.includes(featureId);
     },
-    [isAdmin, currentStudent, siteConfig.hiddenFeatures]
+    [
+      isAdmin,
+      isGuestMode,
+      siteConfig.guestAllowedFeatures,
+      currentStudent,
+      siteConfig.hiddenFeatures,
+    ]
   );
 
   const isUnitVisible = useCallback(
     (unitId: string): boolean => {
       if (isAdmin) return true;
-      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
-        return currentStudent.allowedUnitIds.includes(unitId);
+      if (isGuestMode) {
+        const guestUnits = Array.isArray(siteConfig.guestAllowedUnitIds)
+          ? siteConfig.guestAllowedUnitIds
+          : DEFAULT_SITE_CONFIG.guestAllowedUnitIds;
+        return guestUnits.includes(unitId);
       }
-      return !siteConfig.hiddenUnitIds.includes(unitId);
+      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
+        return Array.isArray(currentStudent.allowedUnitIds)
+          ? currentStudent.allowedUnitIds.includes(unitId)
+          : true;
+      }
+      const hiddenUnits = Array.isArray(siteConfig.hiddenUnitIds) ? siteConfig.hiddenUnitIds : [];
+      return !hiddenUnits.includes(unitId);
     },
-    [isAdmin, currentStudent, siteConfig.hiddenUnitIds]
+    [
+      isAdmin,
+      isGuestMode,
+      siteConfig.guestAllowedUnitIds,
+      currentStudent,
+      siteConfig.hiddenUnitIds,
+    ]
+  );
+
+  const isVocabUnitVisible = useCallback(
+    (vocabUnitId: string): boolean => {
+      if (isAdmin) return true;
+      if (isGuestMode) {
+        const guestVocabUnits = Array.isArray(siteConfig.guestAllowedVocabUnitIds)
+          ? siteConfig.guestAllowedVocabUnitIds
+          : DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds;
+        return guestVocabUnits.includes(vocabUnitId);
+      }
+      const hiddenVocabUnits = Array.isArray(siteConfig.hiddenVocabUnitIds)
+        ? siteConfig.hiddenVocabUnitIds
+        : [];
+      if (hiddenVocabUnits.includes(vocabUnitId)) return false;
+      if (currentStudent && currentStudent.status === 'ACTIVE' && currentStudent.useCustomPermissions) {
+        if (!Array.isArray(currentStudent.allowedUnitIds)) return true;
+        return vocabUnitId === 'starter'
+          ? currentStudent.allowedUnitIds.includes('unit-1')
+          : currentStudent.allowedUnitIds.includes(vocabUnitId);
+      }
+      return true;
+    },
+    [
+      isAdmin,
+      isGuestMode,
+      siteConfig.guestAllowedVocabUnitIds,
+      siteConfig.hiddenVocabUnitIds,
+      currentStudent,
+    ]
   );
 
   const isMiniGameVisible = useCallback(
     (gameId: string): boolean => {
       if (isAdmin) return true;
-      return !siteConfig.hiddenMiniGameIds.includes(gameId);
+      if (isGuestMode) {
+        const guestGames = Array.isArray(siteConfig.guestAllowedMiniGameIds)
+          ? siteConfig.guestAllowedMiniGameIds
+          : DEFAULT_SITE_CONFIG.guestAllowedMiniGameIds;
+        return guestGames.includes(gameId);
+      }
+      const hiddenGames = Array.isArray(siteConfig.hiddenMiniGameIds)
+        ? siteConfig.hiddenMiniGameIds
+        : [];
+      return !hiddenGames.includes(gameId);
     },
-    [isAdmin, siteConfig.hiddenMiniGameIds]
+    [isAdmin, isGuestMode, siteConfig.guestAllowedMiniGameIds, siteConfig.hiddenMiniGameIds]
   );
 
   const isBossVisible = useCallback(
@@ -798,6 +904,16 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     [isAdmin, siteConfig.hiddenBossIds]
   );
+
+  const enterGuestMode = useCallback(() => {
+    if (siteConfigRef.current.guestAccessEnabled) {
+      setGuestBrowseBypass(true);
+    }
+  }, []);
+
+  const exitGuestMode = useCallback(() => {
+    setGuestBrowseBypass(false);
+  }, []);
 
   const saveSiteConfig = useCallback(async (patch: Partial<SiteConfigData>) => {
     const next: SiteConfigData = { ...siteConfigRef.current, ...patch };
@@ -998,9 +1114,76 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [saveSiteConfig]
   );
 
+  const toggleGuestFeatureAllowed = useCallback(
+    async (featureId: SiteFeatureId) => {
+      const current = Array.isArray(siteConfigRef.current.guestAllowedFeatures)
+        ? siteConfigRef.current.guestAllowedFeatures
+        : DEFAULT_SITE_CONFIG.guestAllowedFeatures;
+      const nextAllowed = current.includes(featureId)
+        ? current.filter((id) => id !== featureId)
+        : [...current, featureId];
+      await saveSiteConfig({ guestAllowedFeatures: nextAllowed });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleGuestUnitAllowed = useCallback(
+    async (unitId: string) => {
+      const current = Array.isArray(siteConfigRef.current.guestAllowedUnitIds)
+        ? siteConfigRef.current.guestAllowedUnitIds
+        : DEFAULT_SITE_CONFIG.guestAllowedUnitIds;
+      const nextAllowed = current.includes(unitId)
+        ? current.filter((id) => id !== unitId)
+        : [...current, unitId];
+      await saveSiteConfig({ guestAllowedUnitIds: nextAllowed });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleVocabUnitHidden = useCallback(
+    async (vocabUnitId: string) => {
+      const current = Array.isArray(siteConfigRef.current.hiddenVocabUnitIds)
+        ? siteConfigRef.current.hiddenVocabUnitIds
+        : [];
+      const nextHidden = current.includes(vocabUnitId)
+        ? current.filter((id) => id !== vocabUnitId)
+        : [...current, vocabUnitId];
+      await saveSiteConfig({ hiddenVocabUnitIds: nextHidden });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleGuestVocabUnitAllowed = useCallback(
+    async (vocabUnitId: string) => {
+      const current = Array.isArray(siteConfigRef.current.guestAllowedVocabUnitIds)
+        ? siteConfigRef.current.guestAllowedVocabUnitIds
+        : DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds;
+      const nextAllowed = current.includes(vocabUnitId)
+        ? current.filter((id) => id !== vocabUnitId)
+        : [...current, vocabUnitId];
+      await saveSiteConfig({ guestAllowedVocabUnitIds: nextAllowed });
+    },
+    [saveSiteConfig]
+  );
+
+  const toggleGuestMiniGameAllowed = useCallback(
+    async (gameId: string) => {
+      const current = Array.isArray(siteConfigRef.current.guestAllowedMiniGameIds)
+        ? siteConfigRef.current.guestAllowedMiniGameIds
+        : DEFAULT_SITE_CONFIG.guestAllowedMiniGameIds;
+      const nextAllowed = current.includes(gameId)
+        ? current.filter((id) => id !== gameId)
+        : [...current, gameId];
+      await saveSiteConfig({ guestAllowedMiniGameIds: nextAllowed });
+    },
+    [saveSiteConfig]
+  );
+
   const toggleMiniGameHidden = useCallback(
     async (gameId: string) => {
-      const current = siteConfigRef.current.hiddenMiniGameIds;
+      const current = Array.isArray(siteConfigRef.current.hiddenMiniGameIds)
+        ? siteConfigRef.current.hiddenMiniGameIds
+        : [];
       const nextHidden = current.includes(gameId)
         ? current.filter((id) => id !== gameId)
         : [...current, gameId];
@@ -1456,6 +1639,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       authReady,
       configLoaded,
       isAdmin,
+      isGuestMode,
       gmailConnected,
       siteConfig,
       adminQuestions,
@@ -1469,6 +1653,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       studentLoadError,
       authError,
       clearAuthError: () => setAuthError(null),
+      enterGuestMode,
+      exitGuestMode,
       signInWithGoogle,
       signInWithGoogleRedirect,
       connectAdminGmail,
@@ -1478,6 +1664,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       verifySessionOnActivity,
       isFeatureVisible,
       isUnitVisible,
+      isVocabUnitVisible,
       isMiniGameVisible,
       isBossVisible,
       saveSiteConfig,
@@ -1487,6 +1674,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshAdminDataFromCloud,
       toggleFeatureHidden,
       toggleUnitHidden,
+      toggleVocabUnitHidden,
+      toggleGuestFeatureAllowed,
+      toggleGuestUnitAllowed,
+      toggleGuestVocabUnitAllowed,
+      toggleGuestMiniGameAllowed,
       toggleMiniGameHidden,
       toggleBossHidden,
       saveQuestion,
@@ -1516,6 +1708,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       authReady,
       configLoaded,
       isAdmin,
+      isGuestMode,
       gmailConnected,
       siteConfig,
       adminQuestions,
@@ -1528,6 +1721,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       accessGateState,
       studentLoadError,
       authError,
+      enterGuestMode,
+      exitGuestMode,
       signInWithGoogle,
       signInWithGoogleRedirect,
       connectAdminGmail,
@@ -1537,6 +1732,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       verifySessionOnActivity,
       isFeatureVisible,
       isUnitVisible,
+      isVocabUnitVisible,
       isMiniGameVisible,
       isBossVisible,
       saveSiteConfig,
@@ -1546,6 +1742,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshAdminDataFromCloud,
       toggleFeatureHidden,
       toggleUnitHidden,
+      toggleVocabUnitHidden,
+      toggleGuestFeatureAllowed,
+      toggleGuestUnitAllowed,
+      toggleGuestVocabUnitAllowed,
+      toggleGuestMiniGameAllowed,
       toggleMiniGameHidden,
       toggleBossHidden,
       saveQuestion,

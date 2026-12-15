@@ -81,6 +81,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
     recheckStudentAccess,
     takeOverStudentSession,
     requestAccess,
+    enterGuestMode,
   } = useAdmin();
 
   const inAppBrowser = useMemo(() => detectInAppBrowser(), []);
@@ -813,17 +814,26 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                   hoạt nhé.
                 </p>
 
-                <div className="mt-5">
+                <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
                   <a
                     href={NEW_STUDENT_REGISTER_FORM_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full min-h-[48px] px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 shadow-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                    className="flex-1 min-h-[48px] px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 shadow-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                   >
                     <UserPlus className="w-4 h-4 shrink-0" />
                     <span>Mở phiếu đăng ký học sinh mới</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                   </a>
+                  {!isPreview && siteConfig.guestAccessEnabled && (
+                    <button
+                      type="button"
+                      onClick={enterGuestMode}
+                      className="min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <span>Học thử (Chế độ Khách)</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -988,6 +998,18 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                   <span>Đăng xuất</span>
                 </button>
               </div>
+
+              {!isPreview && siteConfig.guestAccessEnabled && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={enterGuestMode}
+                    className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <span>Vào học thử ngay trong lúc chờ duyệt (Chế độ Khách)</span>
+                  </button>
+                </div>
+              )}
 
               <hr className="my-6 border-slate-200/80" />
 

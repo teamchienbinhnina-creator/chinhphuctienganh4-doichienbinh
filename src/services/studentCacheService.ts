@@ -1,7 +1,12 @@
-import type { AdminQuestionRecord, SiteConfigData, StudentAccount } from '../types/admin';
+import {
+  DEFAULT_SITE_CONFIG,
+  type AdminQuestionRecord,
+  type SiteConfigData,
+  type StudentAccount,
+} from '../types/admin';
 import type { DailyQuotaSnapshot } from './quotaTrackerService';
 
-const SITE_CONFIG_SESSION_KEY = 'eq4_site_config_session_v1';
+const SITE_CONFIG_SESSION_KEY = 'eq4_site_config_session_v4';
 const QUESTION_BUNDLE_CACHE_KEY = 'eq4_question_bundle_cache_v1';
 const LOGIN_HEARTBEAT_CACHE_KEY = 'eq4_login_heartbeat_v1';
 const ADMIN_QUESTIONS_SESSION_KEY = 'eq4_admin_questions_session_v1';
@@ -65,7 +70,45 @@ export function readCachedSiteConfig(maxAgeMs = SITE_CONFIG_TTL_MS): SiteConfigD
     const parsed = JSON.parse(raw) as CachedSiteConfig;
     if (!parsed || typeof parsed.cachedAtMs !== 'number' || !parsed.config) return null;
     if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
-    return parsed.config;
+    const cfg = parsed.config;
+    return {
+      ...DEFAULT_SITE_CONFIG,
+      ...cfg,
+      hiddenFeatures: Array.isArray(cfg.hiddenFeatures)
+        ? cfg.hiddenFeatures
+        : [...DEFAULT_SITE_CONFIG.hiddenFeatures],
+      hiddenUnitIds: Array.isArray(cfg.hiddenUnitIds)
+        ? cfg.hiddenUnitIds
+        : [...DEFAULT_SITE_CONFIG.hiddenUnitIds],
+      hiddenQuestionIds: Array.isArray(cfg.hiddenQuestionIds)
+        ? cfg.hiddenQuestionIds
+        : [...DEFAULT_SITE_CONFIG.hiddenQuestionIds],
+      deletedQuestionIds: Array.isArray(cfg.deletedQuestionIds)
+        ? cfg.deletedQuestionIds
+        : [...DEFAULT_SITE_CONFIG.deletedQuestionIds],
+      hiddenMiniGameIds: Array.isArray(cfg.hiddenMiniGameIds)
+        ? cfg.hiddenMiniGameIds
+        : [...DEFAULT_SITE_CONFIG.hiddenMiniGameIds],
+      hiddenBossIds: Array.isArray(cfg.hiddenBossIds)
+        ? cfg.hiddenBossIds
+        : [...DEFAULT_SITE_CONFIG.hiddenBossIds],
+      hiddenVocabUnitIds: Array.isArray(cfg.hiddenVocabUnitIds)
+        ? cfg.hiddenVocabUnitIds
+        : [...DEFAULT_SITE_CONFIG.hiddenVocabUnitIds],
+      guestAccessEnabled: Boolean(cfg.guestAccessEnabled),
+      guestAllowedFeatures: Array.isArray(cfg.guestAllowedFeatures)
+        ? cfg.guestAllowedFeatures
+        : [...DEFAULT_SITE_CONFIG.guestAllowedFeatures],
+      guestAllowedUnitIds: Array.isArray(cfg.guestAllowedUnitIds)
+        ? cfg.guestAllowedUnitIds
+        : [...DEFAULT_SITE_CONFIG.guestAllowedUnitIds],
+      guestAllowedMiniGameIds: Array.isArray(cfg.guestAllowedMiniGameIds)
+        ? cfg.guestAllowedMiniGameIds
+        : [...DEFAULT_SITE_CONFIG.guestAllowedMiniGameIds],
+      guestAllowedVocabUnitIds: Array.isArray(cfg.guestAllowedVocabUnitIds)
+        ? cfg.guestAllowedVocabUnitIds
+        : [...DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds],
+    };
   } catch {
     return null;
   }

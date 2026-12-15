@@ -367,11 +367,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     },
     {
       id: 'features',
-      label: 'Hiển thị & Thông báo',
-      subtitle:
-        siteConfig.hiddenFeatures.length + siteConfig.hiddenUnitIds.length > 0
-          ? `Đang ẩn ${siteConfig.hiddenFeatures.length + siteConfig.hiddenUnitIds.length} mục`
-          : `${openFeaturesCount}/${SITE_FEATURE_CATALOG.length} khu vực mở`,
+      label: 'Phân quyền & Hiển thị',
+      subtitle: siteConfig.guestAccessEnabled
+        ? `Khách: ${siteConfig.guestAllowedFeatures.length} mục · TV: ${openFeaturesCount}/${SITE_FEATURE_CATALOG.length}`
+        : `Khách: Tắt · TV: ${openFeaturesCount}/${SITE_FEATURE_CATALOG.length}`,
       icon: <Sliders className="w-4 h-4 shrink-0" />,
       iconIdleClass: 'bg-indigo-100 text-indigo-700',
       iconActiveClass: 'bg-indigo-400/25 text-indigo-200',
@@ -678,19 +677,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-xs font-bold">Hiển thị &amp; Thông báo</span>
+                  <span className="text-xs font-bold">Phân quyền &amp; Hiển thị</span>
                   <Sliders className="w-4 h-4 text-indigo-600" />
                 </div>
                 <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
                   {openFeaturesCount}/{SITE_FEATURE_CATALOG.length}
                 </div>
                 <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  {siteConfig.hiddenUnitIds.length} Unit đang ẩn · Thông báo đầu trang:{' '}
-                  {siteConfig.announcementEnabled ? 'Đang bật' : 'Đang tắt'}
+                  Khách:{' '}
+                  {siteConfig.guestAccessEnabled
+                    ? `${siteConfig.guestAllowedFeatures.length} mục · ${siteConfig.guestAllowedUnitIds.length} Unit`
+                    : 'Đang tắt'}{' '}
+                  · TV ẩn {siteConfig.hiddenUnitIds.length} Unit
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Lộ trình học &amp; lời nhắn</span>
+                <span>Phân quyền Khách, TV &amp; lời nhắn</span>
                 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
             </button>

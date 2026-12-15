@@ -5,6 +5,7 @@
 
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
   Award,
   BarChart3,
   BookMarked,
@@ -15,6 +16,8 @@ import {
   Headphones,
   Home,
   Layers,
+  Lock,
+  LogIn,
   Map,
   Megaphone,
   MessageCircle,
@@ -22,6 +25,7 @@ import {
   ShieldCheck,
   Sparkles,
   Swords,
+  UserPlus,
   X,
 } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
@@ -133,7 +137,9 @@ const RouteLoadingFallback: React.FC = () => (
 const AppShell: React.FC = () => {
   const { isReady, progress } = useGame();
   const {
+    user,
     isAdmin,
+    isGuestMode,
     authReady,
     configLoaded,
     siteConfig,
@@ -141,6 +147,8 @@ const AppShell: React.FC = () => {
     accessGateState,
     isFeatureVisible,
     verifySessionOnActivity,
+    signInWithGoogle,
+    exitGuestMode,
   } = useAdmin();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
   const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
@@ -297,6 +305,51 @@ const AppShell: React.FC = () => {
     <div className="min-h-screen flex flex-col">
       <HeaderHUD route={route} onNavigate={navigate} isLocked={isBlockedByGate} />
 
+      {/* Slim Guest Mode Bar (Shown when visitor is studying in Guest Mode) */}
+      {!isBlockedByGate && isGuestMode && route.page !== 'practice' && route.page !== 'admin' && (
+        <div className="no-print bg-sky-50 border-b border-sky-200/90 px-4 py-2">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-sky-950">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-[#0284C7] shrink-0" />
+              <span className="leading-snug">
+                Đang học ở <strong className="text-[#0369A1]">Chế độ Khách</strong> (mở{' '}
+                <strong className="tabular-nums">{siteConfig.guestAllowedFeatures.length}</strong>{' '}
+                chức năng ·{' '}
+                <strong className="tabular-nums">{siteConfig.guestAllowedUnitIds.length}</strong>{' '}
+                Unit). Đăng nhập tài khoản thành viên để mở toàn bộ chương trình &amp; lưu tiến độ
+                Cloud.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  if (user) {
+                    exitGuestMode();
+                  } else {
+                    void signInWithGoogle();
+                  }
+                }}
+                className="min-h-[32px] px-3 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>{user ? 'Kiểm tra tài khoản' : 'Đăng nhập Thành viên'}</span>
+              </button>
+              <a
+                href="https://forms.gle/uVRgbZUb52yniW846"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+              >
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                <span>Đăng ký mới</span>
+                <ArrowUpRight className="w-3 h-3 shrink-0" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Admin Global Announcement Banner */}
       {!isBlockedByGate &&
         siteConfig.announcementEnabled &&
@@ -399,22 +452,52 @@ const AppShell: React.FC = () => {
         ) : isCurrentRouteHidden ? (
           <div className="max-w-lg mx-auto py-12">
             <div className="quest-card p-8 text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
-                <EyeOff className="w-7 h-7" />
+              <div
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto ${
+                  isGuestMode ? 'bg-sky-50 text-[#0284C7]' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {isGuestMode ? <Lock className="w-7 h-7" /> : <EyeOff className="w-7 h-7" />}
               </div>
               <h2 className="text-xl font-display font-extrabold text-slate-900">
-                Khu vực này hiện đang được Admin tạm ẩn
+                {isGuestMode
+                  ? 'Phần học dành riêng cho Thành viên đã đăng ký'
+                  : 'Khu vực này hiện đang được Admin tạm ẩn'}
               </h2>
               <p className="text-sm font-medium text-slate-600">
-                Em hãy quay lại Trang chủ để học các phần Admin Đội Chiến binh đang mở nhé.
+                {isGuestMode
+                  ? 'Chế độ Khách hiện chỉ mở các phần học thử do Admin chọn. Hãy đăng nhập tài khoản học sinh đã duyệt hoặc đăng ký mới để mở khóa toàn bộ chương trình nhé.'
+                  : 'Em hãy quay lại Trang chủ để học các phần Admin Đội Chiến binh đang mở nhé.'}
               </p>
-              <button
-                type="button"
-                onClick={() => navigate({ page: 'hub' })}
-                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm cursor-pointer"
-              >
-                Quay lại Trang chủ
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {isGuestMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (user) {
+                        exitGuestMode();
+                      } else {
+                        void signInWithGoogle();
+                      }
+                    }}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4 shrink-0" />
+                    <span>{user ? 'Kiểm tra tài khoản' : 'Đăng nhập Thành viên'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate({ page: 'hub' })}
+                  className={`min-h-[44px] px-6 py-2.5 rounded-xl font-extrabold text-sm cursor-pointer ${
+                    isGuestMode
+                      ? 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'
+                      : 'bg-sky-600 hover:bg-sky-700 text-white'
+                  }`}
+                >
+                  Quay lại Trang chủ
+                </button>
+              </div>
             </div>
           </div>
         ) : (

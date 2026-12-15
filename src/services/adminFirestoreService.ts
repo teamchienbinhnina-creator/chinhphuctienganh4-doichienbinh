@@ -16,7 +16,13 @@ import {
 import type { QuestionItem } from '../types/curriculum';
 import {
   ALL_FEATURE_IDS,
+  ALL_MINI_GAME_IDS,
   ALL_UNIT_IDS,
+  ALL_VOCAB_UNIT_IDS,
+  DEFAULT_GUEST_ALLOWED_FEATURES,
+  DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS,
+  DEFAULT_GUEST_ALLOWED_UNIT_IDS,
+  DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS,
   DEFAULT_SITE_CONFIG,
   sanitizeSupportContactUrl,
   type AdminQuestionRecord,
@@ -151,6 +157,27 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
     typeof raw.bundleChunkCount === 'number' && Number.isFinite(raw.bundleChunkCount)
       ? Math.max(0, Math.min(20, Math.floor(raw.bundleChunkCount)))
       : 0;
+  const guestAllowedFeatures = Array.isArray(raw.guestAllowedFeatures)
+    ? cleanStringArray(raw.guestAllowedFeatures, 30).filter((id): id is SiteFeatureId =>
+        (ALL_FEATURE_IDS as string[]).includes(id)
+      )
+    : [...DEFAULT_GUEST_ALLOWED_FEATURES];
+  const guestAllowedUnitIds = Array.isArray(raw.guestAllowedUnitIds)
+    ? cleanStringArray(raw.guestAllowedUnitIds, 20).filter((id) => ALL_UNIT_IDS.includes(id))
+    : [...DEFAULT_GUEST_ALLOWED_UNIT_IDS];
+  const guestAllowedMiniGameIds = Array.isArray(raw.guestAllowedMiniGameIds)
+    ? cleanStringArray(raw.guestAllowedMiniGameIds, 20).filter((id) =>
+        ALL_MINI_GAME_IDS.includes(id)
+      )
+    : [...DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS];
+  const hiddenVocabUnitIds = cleanStringArray(raw.hiddenVocabUnitIds, 20).filter((id) =>
+    ALL_VOCAB_UNIT_IDS.includes(id)
+  );
+  const guestAllowedVocabUnitIds = Array.isArray(raw.guestAllowedVocabUnitIds)
+    ? cleanStringArray(raw.guestAllowedVocabUnitIds, 20).filter((id) =>
+        ALL_VOCAB_UNIT_IDS.includes(id)
+      )
+    : [...DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS];
   return {
     hiddenFeatures,
     hiddenUnitIds,
@@ -158,8 +185,14 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
     deletedQuestionIds,
     hiddenMiniGameIds,
     hiddenBossIds,
+    hiddenVocabUnitIds,
     requireStudentLogin:
       typeof raw.requireStudentLogin === 'boolean' ? raw.requireStudentLogin : true,
+    guestAccessEnabled: Boolean(raw.guestAccessEnabled),
+    guestAllowedFeatures,
+    guestAllowedUnitIds,
+    guestAllowedMiniGameIds,
+    guestAllowedVocabUnitIds,
     allowSelfRequestAccess:
       typeof raw.allowSelfRequestAccess === 'boolean' ? raw.allowSelfRequestAccess : false,
     defaultMaxDevices,
@@ -200,9 +233,21 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
     hiddenUnitIds: Array.from(new Set(nextConfig.hiddenUnitIds)).slice(0, 20),
     hiddenQuestionIds: Array.from(new Set(nextConfig.hiddenQuestionIds)).slice(0, 1000),
     deletedQuestionIds: Array.from(new Set(nextConfig.deletedQuestionIds)).slice(0, 1000),
-    hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds)).slice(0, 20),
-    hiddenBossIds: Array.from(new Set(nextConfig.hiddenBossIds)).slice(0, 20),
+    hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds || [])).slice(0, 20),
+    hiddenBossIds: Array.from(new Set(nextConfig.hiddenBossIds || [])).slice(0, 20),
+    hiddenVocabUnitIds: Array.from(new Set(nextConfig.hiddenVocabUnitIds || [])).slice(0, 20),
     requireStudentLogin: Boolean(nextConfig.requireStudentLogin),
+    guestAccessEnabled: Boolean(nextConfig.guestAccessEnabled),
+    guestAllowedFeatures: Array.from(new Set(nextConfig.guestAllowedFeatures || [])).slice(0, 30),
+    guestAllowedUnitIds: Array.from(new Set(nextConfig.guestAllowedUnitIds || [])).slice(0, 20),
+    guestAllowedMiniGameIds: Array.from(new Set(nextConfig.guestAllowedMiniGameIds || [])).slice(
+      0,
+      20
+    ),
+    guestAllowedVocabUnitIds: Array.from(new Set(nextConfig.guestAllowedVocabUnitIds || [])).slice(
+      0,
+      20
+    ),
     allowSelfRequestAccess: Boolean(nextConfig.allowSelfRequestAccess),
     defaultMaxDevices: nextConfig.defaultMaxDevices === 1 ? 1 : 2,
     contentVersion: Math.max(0, Math.min(1_000_000_000, Math.floor(nextConfig.contentVersion || 0))),

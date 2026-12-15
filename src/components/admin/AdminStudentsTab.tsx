@@ -974,6 +974,23 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
             </span>
 
             <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span>Khách học thử:</span>
+              <strong
+                className={
+                  siteConfig.guestAccessEnabled ? 'text-[#0369A1]' : 'text-slate-500'
+                }
+              >
+                {siteConfig.guestAccessEnabled
+                  ? `Đang mở (${siteConfig.guestAllowedFeatures.length} mục · ${siteConfig.guestAllowedUnitIds.length} Unit)`
+                  : 'Đang tắt'}
+              </strong>
+            </span>
+
+            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
+              ·
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
               <Smartphone className="w-4 h-4 text-[#0284C7] shrink-0" />
               <span>
                 Tối đa <strong className="text-slate-900">{siteConfig.defaultMaxDevices} máy</strong>{' '}

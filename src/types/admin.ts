@@ -121,6 +121,31 @@ export const ALL_UNIT_IDS: string[] = [
   'review',
 ];
 
+export const ALL_VOCAB_UNIT_IDS: string[] = [
+  'starter',
+  'unit-1',
+  'unit-2',
+  'unit-3',
+  'unit-4',
+  'unit-5',
+  'unit-6',
+  'unit-7',
+  'unit-8',
+  'unit-9',
+  'unit-10',
+];
+
+export const ALL_MINI_GAME_IDS: string[] = [
+  'rabbit-harvest',
+  'english-racing',
+  'treasure-hunt',
+  'space-adventure',
+  'word-puzzle',
+  'golden-bell',
+  'memory-cards',
+  'balloon-pop',
+];
+
 export interface SiteConfigData {
   hiddenFeatures: SiteFeatureId[];
   hiddenUnitIds: string[];
@@ -128,7 +153,13 @@ export interface SiteConfigData {
   deletedQuestionIds: string[];
   hiddenMiniGameIds: string[];
   hiddenBossIds: string[];
+  hiddenVocabUnitIds: string[];
   requireStudentLogin: boolean;
+  guestAccessEnabled: boolean;
+  guestAllowedFeatures: SiteFeatureId[];
+  guestAllowedUnitIds: string[];
+  guestAllowedMiniGameIds: string[];
+  guestAllowedVocabUnitIds: string[];
   allowSelfRequestAccess: boolean;
   defaultMaxDevices: 1 | 2;
   contentVersion: number;
@@ -139,6 +170,18 @@ export interface SiteConfigData {
   supportContactUrl: string;
 }
 
+export const DEFAULT_GUEST_ALLOWED_FEATURES: SiteFeatureId[] = [
+  'vocab-grammar',
+  'adventure-map',
+  'interactive-lab',
+];
+
+export const DEFAULT_GUEST_ALLOWED_UNIT_IDS: string[] = ['unit-1', 'unit-2'];
+
+export const DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS: string[] = ['rabbit-harvest', 'memory-cards'];
+
+export const DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS: string[] = ['starter', 'unit-1', 'unit-2'];
+
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   hiddenFeatures: [],
   hiddenUnitIds: [],
@@ -146,7 +189,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   deletedQuestionIds: [],
   hiddenMiniGameIds: [],
   hiddenBossIds: [],
+  hiddenVocabUnitIds: [],
   requireStudentLogin: true,
+  guestAccessEnabled: false,
+  guestAllowedFeatures: [...DEFAULT_GUEST_ALLOWED_FEATURES],
+  guestAllowedUnitIds: [...DEFAULT_GUEST_ALLOWED_UNIT_IDS],
+  guestAllowedMiniGameIds: [...DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS],
+  guestAllowedVocabUnitIds: [...DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS],
   allowSelfRequestAccess: false,
   defaultMaxDevices: 2,
   contentVersion: 0,

@@ -68,6 +68,30 @@
           "type": "boolean",
           "description": "When true, students must sign in with an approved Google account to study."
         },
+        "guestAccessEnabled": {
+          "type": "boolean",
+          "description": "When true, unauthenticated visitors can study the specific features and units listed in guestAllowedFeatures and guestAllowedUnitIds without signing in."
+        },
+        "guestAllowedFeatures": {
+          "type": "array",
+          "description": "Allowed page/module feature IDs for guest visitors when guestAccessEnabled is true (max 30)."
+        },
+        "guestAllowedUnitIds": {
+          "type": "array",
+          "description": "Allowed unit IDs for guest visitors when guestAccessEnabled is true (max 20)."
+        },
+        "guestAllowedMiniGameIds": {
+          "type": "array",
+          "description": "Allowed mini-game IDs for guest visitors inside the 8 Mini-Games hub when guestAccessEnabled is true (max 20)."
+        },
+        "hiddenVocabUnitIds": {
+          "type": "array",
+          "description": "Hidden unit IDs (starter, unit-1..unit-10) specifically for registered members inside the Vocabulary, Phonics & Grammar Notebook (max 20)."
+        },
+        "guestAllowedVocabUnitIds": {
+          "type": "array",
+          "description": "Allowed unit IDs (starter, unit-1..unit-10) for guest visitors inside the Vocabulary, Phonics & Grammar Notebook when guestAccessEnabled is true (max 20)."
+        },
         "allowSelfRequestAccess": {
           "type": "boolean",
           "description": "When true, unauthenticated/unenrolled students may submit an in-app PENDING access request; when false, registration routes strictly through the official Google Form."

@@ -63,6 +63,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/siteConfig/global).data.requireStudentLogin == false;
     }
 
+    function isGuestAccessEnabled() {
+      return exists(/databases/$(database)/documents/siteConfig/global) &&
+        get(/databases/$(database)/documents/siteConfig/global).data.guestAccessEnabled == true;
+    }
+
     function isSelfRequestAllowed() {
       return exists(/databases/$(database)/documents/siteConfig/global) &&
         get(/databases/$(database)/documents/siteConfig/global).data.allowSelfRequestAccess == true;
@@ -214,6 +219,12 @@ service cloud.firestore {
           'hiddenMiniGameIds',
           'hiddenBossIds',
           'requireStudentLogin',
+          'guestAccessEnabled',
+          'guestAllowedFeatures',
+          'guestAllowedUnitIds',
+          'guestAllowedMiniGameIds',
+          'hiddenVocabUnitIds',
+          'guestAllowedVocabUnitIds',
           'allowSelfRequestAccess',
           'defaultMaxDevices',
           'contentVersion',
@@ -232,6 +243,12 @@ service cloud.firestore {
         isOptionalStringList(data, 'hiddenMiniGameIds', 20) &&
         isOptionalStringList(data, 'hiddenBossIds', 20) &&
         data.requireStudentLogin is bool &&
+        isOptionalBool(data, 'guestAccessEnabled') &&
+        isOptionalStringList(data, 'guestAllowedFeatures', 30) &&
+        isOptionalStringList(data, 'guestAllowedUnitIds', 20) &&
+        isOptionalStringList(data, 'guestAllowedMiniGameIds', 20) &&
+        isOptionalStringList(data, 'hiddenVocabUnitIds', 20) &&
+        isOptionalStringList(data, 'guestAllowedVocabUnitIds', 20) &&
         isOptionalBool(data, 'allowSelfRequestAccess') &&
         isOptionalIntRange(data, 'defaultMaxDevices', 1, 2) &&
         isOptionalIntRange(data, 'contentVersion', 0, 1000000000) &&
@@ -476,6 +493,12 @@ service cloud.firestore {
           'hiddenMiniGameIds',
           'hiddenBossIds',
           'requireStudentLogin',
+          'guestAccessEnabled',
+          'guestAllowedFeatures',
+          'guestAllowedUnitIds',
+          'guestAllowedMiniGameIds',
+          'hiddenVocabUnitIds',
+          'guestAllowedVocabUnitIds',
           'allowSelfRequestAccess',
           'defaultMaxDevices',
           'contentVersion',
@@ -491,9 +514,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. Published Question Bundles (Free-Tier Cache: 1-read chunks, gated to approved students)
+    // 3. Published Question Bundles (Free-Tier Cache: 1-read chunks, gated to approved students or guest/open mode)
     match /publishedBundles/{bundleId} {
-      allow get: if isValidId(bundleId) && (isAdmin() || isApprovedStudent() || isOpenAccessMode());
+      allow get: if isValidId(bundleId) && (isAdmin() || isApprovedStudent() || isOpenAccessMode() || isGuestAccessEnabled());
       allow list: if false;
       allow create: if isVerifiedUser() &&
         isValidId(bundleId) &&

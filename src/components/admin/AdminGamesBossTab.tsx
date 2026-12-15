@@ -6,6 +6,8 @@ import {
   Eye,
   EyeOff,
   Gamepad2,
+  Globe,
+  Lock,
   Swords,
   X,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
     overlayVersion,
     toggleFeatureHidden,
     toggleMiniGameHidden,
+    toggleGuestMiniGameAllowed,
     toggleBossHidden,
     saveSiteConfig,
   } = useAdmin();
@@ -43,6 +46,12 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
     setTimeout(() => setToast((prev) => (prev?.text === text ? null : prev)), 4000);
   };
 
+  const hiddenMiniGameIds = Array.isArray(siteConfig.hiddenMiniGameIds)
+    ? siteConfig.hiddenMiniGameIds
+    : [];
+  const guestAllowedMiniGameIds = Array.isArray(siteConfig.guestAllowedMiniGameIds)
+    ? siteConfig.guestAllowedMiniGameIds
+    : [];
   const gamesModuleHidden = siteConfig.hiddenFeatures.includes('mini-games');
   const bossModuleHidden = siteConfig.hiddenFeatures.includes('boss-battle');
 
@@ -61,7 +70,11 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
   }, [overlayVersion]);
 
   const activeGamesCount = MINI_GAMES_CATALOG.filter(
-    (g) => !siteConfig.hiddenMiniGameIds.includes(g.id)
+    (g) => !hiddenMiniGameIds.includes(g.id)
+  ).length;
+
+  const guestGamesCount = MINI_GAMES_CATALOG.filter((g) =>
+    guestAllowedMiniGameIds.includes(g.id)
   ).length;
 
   const activeBossesCount = BOSSES_CATALOG.filter(
@@ -71,16 +84,34 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
   const handleToggleGame = async (gameId: string, titleVi: string) => {
     setBusyId(`game:${gameId}`);
     try {
-      const wasHidden = siteConfig.hiddenMiniGameIds.includes(gameId);
+      const wasHidden = hiddenMiniGameIds.includes(gameId);
       await toggleMiniGameHidden(gameId);
       showToast(
         'ok',
         wasHidden
-          ? `Đã bật lại trò chơi "${titleVi}" cho học sinh.`
-          : `Đã ẩn trò chơi "${titleVi}" khỏi trang học sinh.`
+          ? `Đã bật lại trò chơi "${titleVi}" cho Thành viên.`
+          : `Đã ẩn trò chơi "${titleVi}" khỏi Thành viên.`
       );
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Không thể cập nhật trạng thái trò chơi.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleGuestGame = async (gameId: string, titleVi: string) => {
+    setBusyId(`guest-game:${gameId}`);
+    try {
+      const wasAllowed = guestAllowedMiniGameIds.includes(gameId);
+      await toggleGuestMiniGameAllowed(gameId);
+      showToast(
+        'ok',
+        wasAllowed
+          ? `Đã khóa trò chơi "${titleVi}" đối với Khách.`
+          : `Đã mở trò chơi "${titleVi}" cho Khách học thử.`
+      );
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Không thể cập nhật quyền Khách.');
     } finally {
       setBusyId(null);
     }
@@ -110,9 +141,26 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
       await saveSiteConfig({
         hiddenMiniGameIds: hideAll ? MINI_GAMES_CATALOG.map((g) => g.id) : [],
       });
-      showToast('ok', hideAll ? 'Đã ẩn cả 8 trò chơi.' : 'Đã bật mở cả 8 trò chơi.');
+      showToast('ok', hideAll ? 'Đã ẩn cả 8 trò chơi với Thành viên.' : 'Đã mở cả 8 trò chơi cho Thành viên.');
     } catch (err) {
       showToast('err', err instanceof Error ? err.message : 'Không thể cập nhật hàng loạt.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleBulkGuestGames = async (allowAll: boolean) => {
+    setBusyId('bulk-guest-games');
+    try {
+      await saveSiteConfig({
+        guestAllowedMiniGameIds: allowAll ? MINI_GAMES_CATALOG.map((g) => g.id) : [],
+      });
+      showToast(
+        'ok',
+        allowAll ? 'Đã mở cả 8 trò chơi cho Khách.' : 'Đã khóa cả 8 trò chơi đối với Khách.'
+      );
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Không thể cập nhật quyền Khách.');
     } finally {
       setBusyId(null);
     }
@@ -233,8 +281,16 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
         {subTab === 'games' && (
           <div className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs sm:text-sm font-medium text-slate-600">
-                Ẩn hoặc mở từng trò chơi riêng lẻ, hoặc ẩn tạm toàn bộ khu vực Kho Trò Chơi trong tuần thi.
+              <p className="text-xs sm:text-sm font-medium text-slate-600 tabular-nums">
+                Phân quyền từng trò chơi cho{' '}
+                <strong className="text-[#0369A1]">
+                  Khách ({guestGamesCount}/{MINI_GAMES_CATALOG.length})
+                </strong>{' '}
+                và{' '}
+                <strong className="text-emerald-700">
+                  Thành viên ({activeGamesCount}/{MINI_GAMES_CATALOG.length})
+                </strong>
+                .
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +305,23 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                   }`}
                 >
                   {gamesModuleHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  <span>{gamesModuleHidden ? 'Khu vực đang ẩn với HS' : 'Khu vực đang mở'}</span>
+                  <span>{gamesModuleHidden ? 'Kho game đang ẩn (TV)' : 'Kho game đang mở (TV)'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkGuestGames(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 hover:bg-sky-100 text-[#0369A1] text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Mở hết Khách
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => void handleBulkGuestGames(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  Khóa hết Khách
                 </button>
                 <button
                   type="button"
@@ -257,7 +329,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                   onClick={() => void handleBulkGames(false)}
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
-                  Mở hết 8
+                  Mở hết TV
                 </button>
                 <button
                   type="button"
@@ -265,14 +337,15 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                   onClick={() => void handleBulkGames(true)}
                   className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
-                  Ẩn hết 8
+                  Ẩn hết TV
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {MINI_GAMES_CATALOG.map((game) => {
-                const isHidden = siteConfig.hiddenMiniGameIds.includes(game.id);
+                const isHidden = hiddenMiniGameIds.includes(game.id);
+                const guestAllowed = guestAllowedMiniGameIds.includes(game.id);
                 const poolCount = livePoolSummary.gameCounts[game.id] ?? 0;
                 const poolUnitLabel =
                   game.engineType === 'memory-cards'
@@ -285,8 +358,8 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                   <div
                     key={game.id}
                     className={`rounded-xl border overflow-hidden flex flex-col justify-between transition-colors ${
-                      isHidden
-                        ? 'bg-slate-50 border-slate-200 opacity-80'
+                      isHidden && !guestAllowed
+                        ? 'bg-slate-50 border-slate-200 opacity-85'
                         : 'bg-white border-slate-200 hover:border-sky-300'
                     }`}
                   >
@@ -295,18 +368,9 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                         <MiniGameIconArt gameId={game.id} fill />
                       </div>
                       <div className="p-3.5 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug truncate">
-                            {game.titleVi}
-                          </h3>
-                          <span
-                            className={`text-xs font-bold shrink-0 ${
-                              isHidden ? 'text-rose-700' : 'text-emerald-700'
-                            }`}
-                          >
-                            {isHidden ? 'Đang ẩn' : 'Đang mở'}
-                          </span>
-                        </div>
+                        <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug truncate">
+                          {game.titleVi}
+                        </h3>
                         <p className="text-xs font-medium text-slate-500 leading-snug line-clamp-2">
                           {game.taglineVi}
                         </p>
@@ -322,19 +386,43 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                       </div>
                     </div>
 
-                    <div className="px-3.5 py-2.5 border-t border-slate-100 flex items-center gap-2">
+                    <div className="px-3 py-2.5 border-t border-slate-100 grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyId === `guest-game:${game.id}`}
+                        onClick={() => void handleToggleGuestGame(game.id, game.titleVi)}
+                        className={`min-h-[34px] px-2 py-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${
+                          guestAllowed
+                            ? siteConfig.guestAccessEnabled
+                              ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
+                              : 'bg-sky-100 hover:bg-sky-200 border border-sky-300 text-[#0369A1]'
+                            : 'bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-600'
+                        }`}
+                      >
+                        {guestAllowed ? (
+                          <Globe className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{guestAllowed ? 'Khách: Mở' : 'Khách: Khóa'}</span>
+                      </button>
+
                       <button
                         type="button"
                         disabled={busyId === `game:${game.id}`}
                         onClick={() => void handleToggleGame(game.id, game.titleVi)}
-                        className={`flex-1 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`min-h-[34px] px-2 py-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${
                           isHidden
-                            ? 'bg-[#059669] hover:bg-[#047857] text-white'
-                            : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'
+                            ? 'bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                         }`}
                       >
-                        {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-slate-500" />}
-                        <span>{isHidden ? 'Bật lại' : 'Ẩn game'}</span>
+                        {isHidden ? (
+                          <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{isHidden ? 'TV: Ẩn' : 'TV: Mở'}</span>
                       </button>
                     </div>
                   </div>

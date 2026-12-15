@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Play, Sparkles, Swords, Trophy } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Lock, LogIn, Play, Sparkles, Swords, Trophy } from 'lucide-react';
 import type { AppRoute, MiniGameId } from '../types/curriculum';
 import {
   buildArcadeRounds,
@@ -35,11 +35,30 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
-  const { overlayVersion, isMiniGameVisible, isAdmin, siteConfig } = useAdmin();
+  const {
+    overlayVersion,
+    isMiniGameVisible,
+    isFeatureVisible,
+    isAdmin,
+    isGuestMode,
+    user,
+    siteConfig,
+    signInWithGoogle,
+    exitGuestMode,
+  } = useAdmin();
   const visibleGames = useMemo(
     () => MINI_GAMES_CATALOG.filter((g) => isMiniGameVisible(g.id)),
     [isMiniGameVisible]
   );
+  const lockedGuestGames = useMemo(() => {
+    if (!isGuestMode) return [];
+    const hiddenForMembers = Array.isArray(siteConfig.hiddenMiniGameIds)
+      ? siteConfig.hiddenMiniGameIds
+      : [];
+    return MINI_GAMES_CATALOG.filter(
+      (g) => !isMiniGameVisible(g.id) && !hiddenForMembers.includes(g.id)
+    );
+  }, [isGuestMode, isMiniGameVisible, siteConfig.hiddenMiniGameIds]);
 
   const initialAllowed = initialGameId && isMiniGameVisible(initialGameId) ? initialGameId : null;
   const [selectedGameId, setSelectedGameId] = useState<MiniGameId | null>(initialAllowed);
@@ -208,29 +227,53 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
             <Trophy className="w-4 h-4 text-amber-500" />
             Đã chinh phục: {visibleGames.filter((g) => wonGameIds.has(g.id)).length}/{visibleGames.length}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'boss-battle' });
-            }}
-            className="btn-3d btn-3d-orange px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-          >
-            <Swords className="w-4 h-4" />
-            Đấu Trường Boss →
-          </button>
+          {isFeatureVisible('boss-battle') && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onNavigate({ page: 'boss-battle' });
+              }}
+              className="btn-3d btn-3d-orange px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+            >
+              <Swords className="w-4 h-4" />
+              Đấu Trường Boss →
+            </button>
+          )}
         </div>
       </div>
 
       {/* Balanced 4x2 Compact 3D Showcase Grid (Fits ~1 Desktop Screen) */}
-      {visibleGames.length === 0 ? (
-        <div className="quest-card p-8 text-center space-y-2">
+      {visibleGames.length === 0 && lockedGuestGames.length === 0 ? (
+        <div className="quest-card p-8 text-center space-y-3">
           <p className="text-lg font-display font-extrabold text-slate-900">
-            Kho trò chơi đang tạm đóng theo lịch học của Admin Đội Chiến binh
+            {isGuestMode
+              ? 'Kho trò chơi dành riêng cho Thành viên đã đăng ký'
+              : 'Kho trò chơi đang tạm đóng theo lịch học của Admin Đội Chiến binh'}
           </p>
           <p className="text-sm font-semibold text-slate-600">
-            Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!
+            {isGuestMode
+              ? 'Hãy đăng nhập tài khoản học sinh để mở khóa toàn bộ trò chơi ôn tập!'
+              : 'Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!'}
           </p>
+          {isGuestMode && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (user) {
+                    exitGuestMode();
+                  } else {
+                    void signInWithGoogle();
+                  }
+                }}
+                className="btn-3d btn-3d-blue px-5 py-2.5 text-sm inline-flex items-center gap-2"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{user ? 'Xem trạng thái tài khoản' : 'Đăng nhập Thành viên'}</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -312,6 +355,51 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
               </button>
             );
           })}
+
+          {lockedGuestGames.map((game) => (
+            <button
+              key={game.id}
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                if (user) {
+                  exitGuestMode();
+                } else {
+                  void signInWithGoogle();
+                }
+              }}
+              className="group rounded-2xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-sky-300 shadow-xs transition-all duration-200 text-left flex flex-col justify-between cursor-pointer opacity-85 hover:opacity-100"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-800">
+                <MiniGameIconArt gameId={game.id} fill className="grayscale-[55%] opacity-70" />
+                <div className="absolute inset-0 bg-slate-950/35 flex items-center justify-center">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-950/85 text-amber-200 text-xs font-extrabold shadow-sm border border-white/15">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    Dành cho Thành viên
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-slate-50">
+                <div className="space-y-1">
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-700 leading-snug">
+                    {game.titleVi}
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-500 leading-snug line-clamp-2">
+                    {game.taglineVi}
+                  </p>
+                </div>
+
+                <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-xs font-extrabold text-[#0369A1]">
+                  <span className="text-slate-500">Khóa với Khách</span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <LogIn className="w-3.5 h-3.5 shrink-0" />
+                    {user ? 'Xem tài khoản' : 'Đăng nhập mở'}
+                  </span>
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       )}
     </div>
