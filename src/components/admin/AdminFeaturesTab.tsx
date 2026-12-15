@@ -33,6 +33,7 @@ import {
 import { STARTER_UNIT_DATA, UNITS_DATA } from '../../data/units';
 import { MINI_GAMES_CATALOG } from '../../games/gamePool';
 import { useAdmin } from '../../game-engine/AdminContext';
+import { EntryScreenPreviewModal, type EntryPreviewMode } from './EntryScreenPreviewModal';
 
 export const AdminFeaturesTab: React.FC = () => {
   const {
@@ -57,6 +58,7 @@ export const AdminFeaturesTab: React.FC = () => {
   const [supportUrl, setSupportUrl] = useState(siteConfig.supportContactUrl || '');
   const [supportError, setSupportError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
 
   useEffect(() => {
     setBannerText(siteConfig.announcementText);
@@ -432,28 +434,67 @@ export const AdminFeaturesTab: React.FC = () => {
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={savingKey === 'guest-master'}
-            onClick={() => void handleToggleGuestAccess()}
-            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-60 ${
-              siteConfig.guestAccessEnabled
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                : 'bg-[#0F1E3F] hover:bg-[#1E3A8A] text-white'
-            }`}
-          >
-            {siteConfig.guestAccessEnabled ? (
-              <>
-                <Globe className="w-4 h-4 shrink-0" />
-                <span>Chế độ Khách: ĐANG BẬT (Nhấn để tắt)</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-4 h-4 text-[#FCD34D] shrink-0" />
-                <span>Bật chế độ Khách học thử</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setEntryPreviewMode(siteConfig.guestAccessEnabled ? 'GUEST_ON' : 'GUEST_OFF')
+              }
+              className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-[#0369A1] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Eye className="w-4 h-4 shrink-0" />
+              <span>Xem màn hình vào web</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={savingKey === 'guest-master'}
+              onClick={() => void handleToggleGuestAccess()}
+              className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-60 ${
+                siteConfig.guestAccessEnabled
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  : 'bg-[#0F1E3F] hover:bg-[#1E3A8A] text-white'
+              }`}
+            >
+              {siteConfig.guestAccessEnabled ? (
+                <>
+                  <Globe className="w-4 h-4 shrink-0" />
+                  <span>Chế độ Khách: ĐANG BẬT (Nhấn để tắt)</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4 text-[#FCD34D] shrink-0" />
+                  <span>Bật chế độ Khách học thử</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Direct Visual Comparison Bar: Guest ON vs Guest OFF Entry Screens */}
+        <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <Eye className="w-4 h-4 text-[#0284C7] shrink-0" />
+            <span>Xem trước màn hình hiển thị ngay khi người mới mở website:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEntryPreviewMode('GUEST_ON')}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-300 text-[#0369A1] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0" />
+              <span>Khi BẬT Chế độ Khách</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEntryPreviewMode('GUEST_OFF')}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0 text-slate-600" />
+              <span>Khi KHÔNG BẬT Chế độ Khách</span>
+            </button>
+          </div>
         </div>
 
         {/* Two Side-by-Side Role Summary Cards */}
@@ -1337,6 +1378,13 @@ export const AdminFeaturesTab: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {entryPreviewMode && (
+        <EntryScreenPreviewModal
+          initialMode={entryPreviewMode}
+          onClose={() => setEntryPreviewMode(null)}
+        />
+      )}
     </div>
   );
 };

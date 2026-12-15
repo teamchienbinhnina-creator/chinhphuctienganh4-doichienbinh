@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Headphones,
   Layers,
+  Lock,
   Map,
   NotebookPen,
   Play,
@@ -43,6 +44,8 @@ import { soundService } from '../services/soundService';
 
 interface AdventureHubPageProps {
   onNavigate: (route: AppRoute) => void;
+  previewAsGuest?: boolean;
+  onLockedFeatureClick?: (featureId: SiteFeatureId, featureTitle: string) => void;
 }
 
 interface PortalWorldCard {
@@ -60,11 +63,59 @@ interface PortalWorldCard {
   route: AppRoute;
 }
 
-export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }) => {
+export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
+  onNavigate,
+  previewAsGuest = false,
+  onLockedFeatureClick,
+}) => {
   const { progress, claimDailyQuest } = useGame();
-  const { isFeatureVisible, overlayVersion } = useAdmin();
+  const { isGuestMode, isFeatureVisible, siteConfig, overlayVersion } = useAdmin();
   const [heroImgError, setHeroImgError] = useState(false);
   const [failedToolImages, setFailedToolImages] = useState<Record<string, boolean>>({});
+
+  const effectiveGuestMode = previewAsGuest || isGuestMode;
+  const hiddenFeaturesSet = useMemo(
+    () => new Set(Array.isArray(siteConfig.hiddenFeatures) ? siteConfig.hiddenFeatures : []),
+    [siteConfig.hiddenFeatures]
+  );
+  const guestAllowedSet = useMemo(
+    () =>
+      new Set(
+        Array.isArray(siteConfig.guestAllowedFeatures) ? siteConfig.guestAllowedFeatures : []
+      ),
+    [siteConfig.guestAllowedFeatures]
+  );
+
+  const effectiveIsFeatureVisible = (featureId: SiteFeatureId) =>
+    previewAsGuest ? guestAllowedSet.has(featureId) : isFeatureVisible(featureId);
+
+  const shouldDisplayFeatureOnHub = (featureId: SiteFeatureId) => {
+    if (effectiveGuestMode) {
+      return !hiddenFeaturesSet.has(featureId) || guestAllowedSet.has(featureId);
+    }
+    return effectiveIsFeatureVisible(featureId);
+  };
+
+  const isFeatureLockedForGuest = (featureId: SiteFeatureId) =>
+    effectiveGuestMode && !effectiveIsFeatureVisible(featureId);
+
+  const safeNavigate = (target: AppRoute) => {
+    if (previewAsGuest) return;
+    onNavigate(target);
+  };
+
+  const handleOpenFeature = (featureId: SiteFeatureId, title: string, target: AppRoute) => {
+    soundService.playClick();
+    if (isFeatureLockedForGuest(featureId)) {
+      if (onLockedFeatureClick) {
+        onLockedFeatureClick(featureId, title);
+      } else {
+        onNavigate(target);
+      }
+      return;
+    }
+    safeNavigate(target);
+  };
 
   const liveOfficialCount = useMemo(() => {
     void overlayVersion;
@@ -76,83 +127,106 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     return getLiveApprovedExtendedQuestions().length;
   }, [overlayVersion]);
 
-  const lvl = getLevelInfo(progress.xp);
-  const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
+  const lvl = getLevelInfo(previewAsGuest ? 0 : progress.xp);
+  const completedPartsCount = useMemo(
+    () => (previewAsGuest ? 0 : getCompletedOfficialPartsCount(progress)),
+    [previewAsGuest, progress]
+  );
   const unresolvedMistakesCount = useMemo(
-    () => Object.values(progress.mistakes).filter((m) => !m.resolved).length,
-    [progress.mistakes]
+    () =>
+      previewAsGuest
+        ? 0
+        : Object.values(progress.mistakes).filter((m) => !m.resolved).length,
+    [previewAsGuest, progress.mistakes]
   );
 
   const officialMistakesCount = useMemo(
     () =>
-      Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber > 0).length,
-    [progress.mistakes]
+      previewAsGuest
+        ? 0
+        : Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber > 0).length,
+    [previewAsGuest, progress.mistakes]
   );
   const extendedMistakesCount = useMemo(
     () =>
-      Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber === 0).length,
-    [progress.mistakes]
+      previewAsGuest
+        ? 0
+        : Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber === 0).length,
+    [previewAsGuest, progress.mistakes]
   );
 
   const extendedCorrectCount = useMemo(
-    () => getUniqueExtendedCorrectCount(progress),
-    [progress]
+    () => (previewAsGuest ? 0 : getUniqueExtendedCorrectCount(progress)),
+    [previewAsGuest, progress]
   );
-  const exploredLabsCount = useMemo(() => getExploredSimLabsCount(progress), [progress]);
+  const exploredLabsCount = useMemo(
+    () => (previewAsGuest ? 0 : getExploredSimLabsCount(progress)),
+    [previewAsGuest, progress]
+  );
   const completedUnitsCount = useMemo(
-    () => getUnitCompletionStats(progress).filter((u) => u.isCompleted).length,
-    [progress]
+    () => (previewAsGuest ? 0 : getUnitCompletionStats(progress).filter((u) => u.isCompleted).length),
+    [previewAsGuest, progress]
   );
 
   const wonMiniGamesCount = useMemo(
     () =>
-      new Set(
-        progress.awardedEventIds
-          .filter((e) => e.startsWith('minigame-win:'))
-          .map((e) => e.split(':')[1])
-      ).size,
-    [progress.awardedEventIds]
+      previewAsGuest
+        ? 0
+        : new Set(
+            progress.awardedEventIds
+              .filter((e) => e.startsWith('minigame-win:'))
+              .map((e) => e.split(':')[1])
+          ).size,
+    [previewAsGuest, progress.awardedEventIds]
   );
 
   const defeatedBossesCount = useMemo(
     () =>
-      new Set(
-        progress.awardedEventIds
-          .filter((e) => e.startsWith('boss-win:'))
-          .map((e) => e.split(':')[1])
-      ).size,
-    [progress.awardedEventIds]
+      previewAsGuest
+        ? 0
+        : new Set(
+            progress.awardedEventIds
+              .filter((e) => e.startsWith('boss-win:'))
+              .map((e) => e.split(':')[1])
+          ).size,
+    [previewAsGuest, progress.awardedEventIds]
   );
 
   const unlockedBadgesCount = useMemo(
     () =>
-      ACHIEVEMENT_CATALOG.filter(
-        (ach) =>
-          ach.getProgress(progress) >= ach.target ||
-          progress.unlockedAchievementIds.includes(ach.id)
-      ).length,
-    [progress]
+      previewAsGuest
+        ? 0
+        : ACHIEVEMENT_CATALOG.filter(
+            (ach) =>
+              ach.getProgress(progress) >= ach.target ||
+              progress.unlockedAchievementIds.includes(ach.id)
+          ).length,
+    [previewAsGuest, progress]
   );
 
   const dailyQuests = DAILY_QUEST_CATALOG.slice(0, 3).map((q) => ({
     id: q.id,
     title: q.titleVi.replace(/^[^:]+:\s*/, ''),
-    current: q.getCurrent(progress),
+    current: previewAsGuest ? 0 : q.getCurrent(progress),
     target: q.target,
     xp: q.xp,
     gold: q.gold,
     gems: q.gems,
   }));
 
-  const completedDailyCount = dailyQuests.filter(
-    (q) => q.current >= q.target || progress.dailyQuest.claimedIds.includes(q.id)
-  ).length;
+  const completedDailyCount = previewAsGuest
+    ? 0
+    : dailyQuests.filter(
+        (q) => q.current >= q.target || progress.dailyQuest.claimedIds.includes(q.id)
+      ).length;
 
-  const readyDailyQuest = dailyQuests.find(
-    (q) => q.current >= q.target && !progress.dailyQuest.claimedIds.includes(q.id)
-  );
+  const readyDailyQuest = previewAsGuest
+    ? undefined
+    : dailyQuests.find(
+        (q) => q.current >= q.target && !progress.dailyQuest.claimedIds.includes(q.id)
+      );
 
-  const activeSession = Object.values(progress.activeSessions)[0];
+  const activeSession = previewAsGuest ? undefined : Object.values(progress.activeSessions)[0];
 
   // Compact label for resuming active session right inside Hero CTA
   const activeSessionShortLabel = useMemo(() => {
@@ -182,34 +256,58 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       };
     }
 
-    if (unresolvedMistakesCount > 0) {
+    if (unresolvedMistakesCount > 0 && effectiveIsFeatureVisible('mistakes')) {
       return {
         kicker: `Gợi ý ôn tập · ${unresolvedMistakesCount} câu cần sửa`,
         message: `Ôn lại ${unresolvedMistakesCount} câu làm nhầm để nhận +5 XP mỗi câu.`,
         onClick: () => {
           soundService.playClick();
-          onNavigate({ page: 'mistakes' });
+          safeNavigate({ page: 'mistakes' });
         },
       };
     }
 
-    if (completedPartsCount < OFFICIAL_PARTS.length) {
+    if (completedPartsCount < OFFICIAL_PARTS.length && effectiveIsFeatureVisible('official-review')) {
       return {
         kicker: 'Ưu tiên ôn thi Học kỳ I',
         message: 'Luyện lần lượt 25 phần trong Cổng 01 · Ôn Đề Cương HK1.',
         onClick: () => {
           soundService.playClick();
-          onNavigate({ page: 'official-review' });
+          safeNavigate({ page: 'official-review' });
+        },
+      };
+    }
+
+    if (effectiveIsFeatureVisible('vocab-grammar')) {
+      return {
+        kicker: 'Bắt đầu học thử ngay',
+        message: 'Mở Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp theo từng Unit HK1.',
+        onClick: () => {
+          soundService.playClick();
+          safeNavigate({ page: 'vocab-grammar' });
+        },
+      };
+    }
+
+    if (effectiveIsFeatureVisible('mini-games')) {
+      return {
+        kicker: 'Vừa chơi vừa ôn bài',
+        message: 'Khám phá Kho 8 Trò Chơi Ôn Tập giúp nhớ từ vựng cực nhanh.',
+        onClick: () => {
+          soundService.playClick();
+          safeNavigate({ page: 'mini-games' });
         },
       };
     }
 
     return {
-      kicker: `Chiến binh xuất sắc · Cấp ${lvl.level}`,
-      message: 'Đã hoàn thành đề cương — thử sức Đấu Trường 6 Boss ngay!',
+      kicker: `Chiến binh Tiếng Anh · Cấp ${lvl.level}`,
+      message: 'Khám phá ngay các khu vực đang mở bên dưới để bắt đầu học!',
       onClick: () => {
         soundService.playClick();
-        onNavigate({ page: 'boss-battle' });
+        if (effectiveIsFeatureVisible('boss-battle')) {
+          safeNavigate({ page: 'boss-battle' });
+        }
       },
     };
   }, [
@@ -218,15 +316,44 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
     completedPartsCount,
     lvl.level,
     claimDailyQuest,
+    previewAsGuest,
+    guestAllowedSet,
+    isFeatureVisible,
     onNavigate,
   ]);
 
-  // 6 Main Conquest Gates — 01. Ôn Đề Cương HK1 prioritized first for Semester 1 exam prep
+  // 6 Main Conquest Gates — ordered along Grade 4 pedagogical progression (Learn -> Practice -> Review/Test -> Play/Challenge)
   const mainWorldPortals: PortalWorldCard[] = (
     [
       {
+        id: 'adventure-map',
+        kingdomTag: 'Cổng 01 · Học theo bài SGK',
+        title: 'Học Theo 10 Unit',
+        countLabel: '10 Unit',
+        purposeLine: 'Chọn bất kỳ Unit 1–10 nào để ôn trọn gói Từ vựng, Ngữ pháp & bài tập.',
+        progressPercent: Math.round((completedUnitsCount / 10) * 100),
+        accentText: 'text-[#15803D]',
+        progressBarColor: 'bg-gradient-to-r from-[#16A34A] to-[#4ADE80]',
+        footerLeftText: `Hoàn thành ${completedUnitsCount}/10 Unit`,
+        cornerIcon: <Map className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'adventure-map' },
+      },
+      {
+        id: 'interactive-lab',
+        kingdomTag: 'Cổng 02 · Thực hành trực quan',
+        title: 'Thực Hành Tương Tác',
+        countLabel: '10 góc',
+        purposeLine: 'Xoay kim đồng hồ, xếp toa tàu câu, soi lỗi ngữ pháp và luyện nghe nói.',
+        progressPercent: Math.min(100, Math.round((exploredLabsCount / 10) * 100)),
+        accentText: 'text-[#BE185D]',
+        progressBarColor: 'bg-gradient-to-r from-[#DB2777] to-[#F472B6]',
+        footerLeftText: `Khám phá ${exploredLabsCount}/10 góc`,
+        cornerIcon: <Headphones className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'interactive-lab' },
+      },
+      {
         id: 'official-review',
-        kingdomTag: 'Cổng 01 · Trọng tâm thi',
+        kingdomTag: 'Cổng 03 · Trọng tâm kiểm tra',
         title: 'Ôn Đề Cương HK1',
         countLabel: `${liveOfficialCount} câu`,
         purposeLine: 'Trọn bộ 25 phần bài tập sát đề thi HK1, chấm điểm & giải thích ngay.',
@@ -240,7 +367,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       },
       {
         id: 'extended-practice',
-        kingdomTag: 'Cổng 02 · Làm thêm bài mới',
+        kingdomTag: 'Cổng 04 · Làm thêm nâng cao',
         title: 'Luyện Đề Mở Rộng',
         countLabel: `${liveExtendedCount} câu`,
         purposeLine: 'Tạo đề mới 10–30 câu theo mức Dễ/Vừa/Khó, có bài nghe và đọc hiểu.',
@@ -255,63 +382,48 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
         cornerIcon: <Sparkles className="w-4 h-4 text-[#FDE047]" />,
         route: { page: 'extended-practice' },
       },
-    {
-      id: 'adventure-map',
-      kingdomTag: 'Cổng 03 · Theo bài SGK',
-      title: 'Học Theo 10 Unit',
-      countLabel: '10 Unit',
-      purposeLine: 'Chọn bất kỳ Unit 1–10 nào để ôn trọn gói Từ vựng, Ngữ pháp & bài tập.',
-      progressPercent: Math.round((completedUnitsCount / 10) * 100),
-      accentText: 'text-[#15803D]',
-      progressBarColor: 'bg-gradient-to-r from-[#16A34A] to-[#4ADE80]',
-      footerLeftText: `Hoàn thành ${completedUnitsCount}/10 Unit`,
-      cornerIcon: <Map className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'adventure-map' },
-    },
-    {
-      id: 'interactive-lab',
-      kingdomTag: 'Cổng 04 · Thực hành trực quan',
-      title: 'Thực Hành Tương Tác',
-      countLabel: '10 góc',
-      purposeLine: 'Xoay kim đồng hồ, xếp toa tàu câu, soi lỗi ngữ pháp và luyện nghe nói.',
-      progressPercent: Math.min(100, Math.round((exploredLabsCount / 10) * 100)),
-      accentText: 'text-[#BE185D]',
-      progressBarColor: 'bg-gradient-to-r from-[#DB2777] to-[#F472B6]',
-      footerLeftText: `Khám phá ${exploredLabsCount}/10 góc`,
-      cornerIcon: <Headphones className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'interactive-lab' },
-    },
-    {
-      id: 'mini-games',
-      kingdomTag: 'Cổng 05 · Vừa chơi vừa học',
-      title: 'Kho 8 Trò Chơi',
-      countLabel: '8 trò chơi',
-      purposeLine: 'Đua xe, Bắn bóng bay, Lật thẻ từ, Rung Chuông Vàng giúp nhớ bài cực nhanh.',
-      progressPercent: Math.round((wonMiniGamesCount / 8) * 100),
-      accentText: 'text-[#C2410C]',
-      progressBarColor: 'bg-gradient-to-r from-[#EA580C] to-[#FBBF24]',
-      footerLeftText: `Chinh phục ${wonMiniGamesCount}/8 trò`,
-      cornerIcon: <Gamepad2 className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'mini-games' },
-    },
-    {
-      id: 'boss-battle',
-      kingdomTag: 'Cổng 06 · Thử thách tổng hợp',
-      title: 'Đấu Trường 6 Boss',
-      countLabel: '6 Boss',
-      purposeLine: 'Đánh bại 6 Thủ lĩnh theo kỹ năng để kiểm tra sức mạnh và nhận +200 XP.',
-      progressPercent: Math.round((defeatedBossesCount / 6) * 100),
-      accentText: 'text-[#6D28D9]',
-      progressBarColor: 'bg-gradient-to-r from-[#6D28D9] to-[#A78BFA]',
-      footerLeftText: `Đánh bại ${defeatedBossesCount}/6 Boss`,
-      cornerIcon: <Swords className="w-4 h-4 text-[#FDE047]" />,
-      route: { page: 'boss-battle' },
-    },
-  ] as PortalWorldCard[]
-  ).filter((card) => isFeatureVisible(card.id as SiteFeatureId));
+      {
+        id: 'mini-games',
+        kingdomTag: 'Cổng 05 · Vừa chơi vừa nhớ bài',
+        title: 'Kho 8 Trò Chơi',
+        countLabel: '8 trò chơi',
+        purposeLine: 'Đua xe, Bắn bóng bay, Lật thẻ từ, Rung Chuông Vàng giúp nhớ bài cực nhanh.',
+        progressPercent: Math.round((wonMiniGamesCount / 8) * 100),
+        accentText: 'text-[#C2410C]',
+        progressBarColor: 'bg-gradient-to-r from-[#EA580C] to-[#FBBF24]',
+        footerLeftText: `Chinh phục ${wonMiniGamesCount}/8 trò`,
+        cornerIcon: <Gamepad2 className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'mini-games' },
+      },
+      {
+        id: 'boss-battle',
+        kingdomTag: 'Cổng 06 · Thử thách tổng hợp',
+        title: 'Đấu Trường 6 Boss',
+        countLabel: '6 Boss',
+        purposeLine: 'Đánh bại 6 Thủ lĩnh theo kỹ năng để kiểm tra sức mạnh và nhận +200 XP.',
+        progressPercent: Math.round((defeatedBossesCount / 6) * 100),
+        accentText: 'text-[#6D28D9]',
+        progressBarColor: 'bg-gradient-to-r from-[#6D28D9] to-[#A78BFA]',
+        footerLeftText: `Đánh bại ${defeatedBossesCount}/6 Boss`,
+        cornerIcon: <Swords className="w-4 h-4 text-[#FDE047]" />,
+        route: { page: 'boss-battle' },
+      },
+    ] as PortalWorldCard[]
+  ).filter((card) => shouldDisplayFeatureOnHub(card.id as SiteFeatureId));
 
-  // Tier 4: Compact horizontal cards for daily study & lookup tools
+  // Tier 4: Compact horizontal cards for daily study & lookup tools (Vocab -> Skill Training -> Mistakes)
   const studyTools = [
+    {
+      id: 'vocab-grammar',
+      title: 'Từ vựng, Ngữ âm & Ngữ pháp',
+      meta: 'Starter & Unit 1–10 · IPA',
+      description: 'Tra nhanh từ vựng cả 10 Unit, Flashcard, Phonics và công thức câu.',
+      image: HUB_SECTION_IMAGES['vocab-grammar'],
+      accentText: 'text-[#C2410C]',
+      fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
+      icon: <BookMarked className="w-5 h-5 text-white" />,
+      route: { page: 'vocab-grammar' } as AppRoute,
+    },
     {
       id: 'skill-training',
       title: 'Luyện theo Dạng bài',
@@ -322,17 +434,6 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       fallbackGradient: 'from-[#4F46E5] to-[#0EA5E9]',
       icon: <Layers className="w-5 h-5 text-white" />,
       route: { page: 'skill-training' } as AppRoute,
-    },
-    {
-      id: 'vocab-grammar',
-      title: 'Từ vựng & Ngữ pháp',
-      meta: 'Unit 1–10 · IPA & phát âm',
-      description: 'Tra nhanh từ vựng cả 10 Unit, Flashcard, Phonics và công thức câu.',
-      image: HUB_SECTION_IMAGES['vocab-grammar'],
-      accentText: 'text-[#C2410C]',
-      fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
-      icon: <BookMarked className="w-5 h-5 text-white" />,
-      route: { page: 'vocab-grammar' } as AppRoute,
     },
     {
       id: 'mistakes',
@@ -348,27 +449,31 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       icon: <NotebookPen className="w-5 h-5 text-white" />,
       route: { page: 'mistakes' } as AppRoute,
     },
-  ].filter((tool) => isFeatureVisible(tool.id as SiteFeatureId));
+  ].filter((tool) => shouldDisplayFeatureOnHub(tool.id as SiteFeatureId));
 
-  // Tier 5: Slim bottom utility shortcuts (already accessible via top-right Avatar menu)
+  // Tier 5: Slim bottom utility shortcuts (Reports -> Avatar & Pet -> Settings)
   const utilityShortcuts = [
-    {
-      id: 'avatar-pet',
-      featureId: 'avatar-pet' as SiteFeatureId,
-      title: 'Nhân vật & Thú cưng',
-      meta: `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} món`,
-      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
-      iconBg: 'bg-emerald-50 border-emerald-200/80',
-      route: { page: 'avatar-pet' } as AppRoute,
-    },
     {
       id: 'reports',
       featureId: 'reports' as SiteFeatureId,
       title: 'Báo cáo Học tập',
-      meta: `${progress.attemptsHistory.length} lượt làm bài đã lưu`,
+      meta: previewAsGuest
+        ? '0 lượt làm bài đã lưu'
+        : `${progress.attemptsHistory.length} lượt làm bài đã lưu`,
       icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
       iconBg: 'bg-sky-50 border-sky-200/80',
       route: { page: 'reports' } as AppRoute,
+    },
+    {
+      id: 'avatar-pet',
+      featureId: 'avatar-pet' as SiteFeatureId,
+      title: 'Nhân vật & Thú cưng',
+      meta: previewAsGuest
+        ? `0 Vàng · 0/${INVENTORY_CATALOG.length} món`
+        : `${progress.gold} Vàng · ${progress.ownedItemIds.length}/${INVENTORY_CATALOG.length} món`,
+      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
+      iconBg: 'bg-emerald-50 border-emerald-200/80',
+      route: { page: 'avatar-pet' } as AppRoute,
     },
     {
       id: 'settings',
@@ -379,7 +484,70 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
       iconBg: 'bg-indigo-50 border-indigo-200/80',
       route: { page: 'settings' } as AppRoute,
     },
-  ].filter((item) => !item.featureId || isFeatureVisible(item.featureId));
+  ].filter((item) => !item.featureId || shouldDisplayFeatureOnHub(item.featureId));
+
+  // Smart Hero CTA candidates prioritized along the pedagogical flow (always matching unlocked features)
+  const rawHeroCtaOptions: Array<{
+    featureId: SiteFeatureId;
+    label: string;
+    route: AppRoute;
+    icon: React.ReactNode;
+  }> = [
+    {
+      featureId: 'adventure-map',
+      label: 'Học Theo 10 Unit',
+      route: { page: 'adventure-map' },
+      icon: <Compass className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'vocab-grammar',
+      label: 'Sổ Tay Từ Vựng',
+      route: { page: 'vocab-grammar' },
+      icon: <BookMarked className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'interactive-lab',
+      label: 'Thực Hành Tương Tác',
+      route: { page: 'interactive-lab' },
+      icon: <Headphones className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'official-review',
+      label: 'Ôn Đề Cương HK1',
+      route: { page: 'official-review' },
+      icon: <BookOpenCheck className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'extended-practice',
+      label: 'Luyện Đề Mở Rộng',
+      route: { page: 'extended-practice' },
+      icon: <Sparkles className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'skill-training',
+      label: 'Luyện theo Dạng bài',
+      route: { page: 'skill-training' },
+      icon: <Layers className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'mini-games',
+      label: 'Kho 8 Trò Chơi',
+      route: { page: 'mini-games' },
+      icon: <Gamepad2 className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+    {
+      featureId: 'boss-battle',
+      label: 'Đấu Trường 6 Boss',
+      route: { page: 'boss-battle' },
+      icon: <Swords className="w-4 h-4 text-[#7DD3FC]" />,
+    },
+  ];
+  const heroCtaOptions = rawHeroCtaOptions.filter((cta) =>
+    effectiveIsFeatureVisible(cta.featureId)
+  );
+
+  const primaryHeroCta = heroCtaOptions[0];
+  const secondaryHeroCta = heroCtaOptions[1];
 
   const handleResumeSession = () => {
     if (!activeSession) return;
@@ -422,7 +590,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
               Chiến binh Tiếng Anh Lớp 4
             </h1>
             <p className="text-xs sm:text-sm text-slate-100 font-semibold leading-snug">
-              Ôn trọn bộ 25 phần đề cương, 10 Unit SGK và luyện đề mở rộng có chấm điểm ngay.
+              Học từ vựng &amp; 10 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -437,42 +605,48 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
                     Tiếp tục {activeSessionShortLabel} ({activeSession.currentIndex + 1}/
                     {activeSession.questionOrder.length})
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      onNavigate({ page: 'official-review' });
-                    }}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <BookOpenCheck className="w-4 h-4 text-[#7DD3FC]" />
-                    Ôn Đề Cương HK1
-                  </button>
+                  {primaryHeroCta && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        safeNavigate(primaryHeroCta.route);
+                      }}
+                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {primaryHeroCta.icon}
+                      {primaryHeroCta.label}
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      onNavigate({ page: 'official-review' });
-                    }}
-                    className="btn-3d btn-3d-gold px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
-                  >
-                    <Play className="w-4 h-4 fill-current" />
-                    Ôn Đề Cương HK1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      onNavigate({ page: 'adventure-map' });
-                    }}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Compass className="w-4 h-4 text-[#7DD3FC]" />
-                    Học Theo 10 Unit
-                  </button>
+                  {primaryHeroCta && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        safeNavigate(primaryHeroCta.route);
+                      }}
+                      className="btn-3d btn-3d-gold px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      {primaryHeroCta.label}
+                    </button>
+                  )}
+                  {secondaryHeroCta && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        safeNavigate(secondaryHeroCta.route);
+                      }}
+                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {secondaryHeroCta.icon}
+                      {secondaryHeroCta.label}
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -503,26 +677,36 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate({ page: 'official-review' });
-              }}
+              onClick={() =>
+                handleOpenFeature('official-review', 'Ôn Đề Cương HK1', {
+                  page: 'official-review',
+                })
+              }
               className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 px-3 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
-              <span className="text-xs font-semibold text-slate-300">Đề cương</span>
+              <span className="text-xs font-semibold text-slate-300 inline-flex items-center gap-1">
+                {isFeatureLockedForGuest('official-review') && (
+                  <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                )}
+                <span>Đề cương</span>
+              </span>
               <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums">
                 {completedPartsCount}/{OFFICIAL_PARTS.length}
               </span>
             </button>
             <button
               type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate({ page: 'mistakes' });
-              }}
+              onClick={() =>
+                handleOpenFeature('mistakes', 'Sổ tay Câu sai', { page: 'mistakes' })
+              }
               className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/12 px-3 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
-              <span className="text-xs font-semibold text-slate-300">Câu cần sửa</span>
+              <span className="text-xs font-semibold text-slate-300 inline-flex items-center gap-1">
+                {isFeatureLockedForGuest('mistakes') && (
+                  <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                )}
+                <span>Câu cần sửa</span>
+              </span>
               <span
                 className={`font-display text-sm sm:text-base font-extrabold tabular-nums ${
                   unresolvedMistakesCount > 0 ? 'text-[#FCD34D]' : 'text-emerald-300'
@@ -575,21 +759,27 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate({ page: 'hall-of-fame' });
-            }}
-            className="lg:hidden text-xs font-extrabold text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap"
-          >
-            Huy hiệu →
-          </button>
+          {shouldDisplayFeatureOnHub('hall-of-fame') && (
+            <button
+              type="button"
+              onClick={() =>
+                handleOpenFeature('hall-of-fame', 'Đại sảnh Vinh danh', {
+                  page: 'hall-of-fame',
+                })
+              }
+              className={`lg:hidden text-xs font-extrabold inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap ${
+                isFeatureLockedForGuest('hall-of-fame') ? 'text-amber-700' : 'text-[#0284C7]'
+              }`}
+            >
+              {isFeatureLockedForGuest('hall-of-fame') && <Lock className="w-3 h-3 shrink-0" />}
+              <span>Huy hiệu →</span>
+            </button>
+          )}
         </div>
 
         <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2">
           {dailyQuests.map((q) => {
-            const claimed = progress.dailyQuest.claimedIds.includes(q.id);
+            const claimed = previewAsGuest ? false : progress.dailyQuest.claimedIds.includes(q.id);
             const ready = q.current >= q.target && !claimed;
             const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
             return (
@@ -644,223 +834,301 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({ onNavigate }
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            onNavigate({ page: 'hall-of-fame' });
-          }}
-          className="hidden lg:inline-flex text-xs font-extrabold text-[#0284C7] hover:text-[#0369A1] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          Huy hiệu →
-        </button>
+        {shouldDisplayFeatureOnHub('hall-of-fame') && (
+          <button
+            type="button"
+            onClick={() =>
+              handleOpenFeature('hall-of-fame', 'Đại sảnh Vinh danh', { page: 'hall-of-fame' })
+            }
+            className={`hidden lg:inline-flex items-center gap-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              isFeatureLockedForGuest('hall-of-fame')
+                ? 'text-amber-700 hover:text-amber-800'
+                : 'text-[#0284C7] hover:text-[#0369A1]'
+            }`}
+          >
+            {isFeatureLockedForGuest('hall-of-fame') && <Lock className="w-3.5 h-3.5 shrink-0" />}
+            <span>Huy hiệu →</span>
+          </button>
+        )}
       </section>
 
-      {/* TIER 3: PRIMARY FOCAL POINT — 6 CONQUEST GATES (Visible Above the Fold!) */}
-      <section className="space-y-3.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
-            {mainWorldPortals.length} Cổng Chinh Phục Tiếng Anh 4
-          </h2>
-          <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
-            {liveOfficialCount + liveExtendedCount} câu hỏi · 10 Unit HK1
+      {/* TIER 3: PRIMARY FOCAL POINT — CONQUEST GATES */}
+      {mainWorldPortals.length > 0 && (
+        <section className="space-y-3.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
+              {mainWorldPortals.length} Cổng Chinh Phục Tiếng Anh 4
+            </h2>
+            <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
+              {liveOfficialCount + liveExtendedCount} câu hỏi · 10 Unit HK1
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {mainWorldPortals.map((card) => (
-            <div
-              key={card.id}
-              onClick={() => {
-                soundService.playClick();
-                onNavigate(card.route);
-              }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  soundService.playClick();
-                  onNavigate(card.route);
-                }
-              }}
-              className="portal-card flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 hover:border-[#24437E]/50"
-            >
-              {/* Crisp 16:8 3D Gate Banner */}
-              <div className="relative aspect-[16/8] w-full overflow-hidden bg-[#0F1E3F]">
-                <div className="w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04]">
-                  <IslandPortalArt variant={card.id} />
-                </div>
-
-                <div className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#0F1E3F]/90 shadow-md border border-amber-300/65 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                  {card.cornerIcon}
-                </div>
-
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#09142B]/94 via-[#09142B]/55 to-transparent" />
-
-                <div className="absolute inset-x-3.5 bottom-2.5 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-[#FEF08A] drop-shadow-sm truncate">
-                      {card.kingdomTag}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {mainWorldPortals.map((card) => {
+              const lockedForGuest = isFeatureLockedForGuest(card.id as SiteFeatureId);
+              return (
+                <div
+                  key={card.id}
+                  onClick={() =>
+                    handleOpenFeature(card.id as SiteFeatureId, card.title, card.route)
+                  }
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleOpenFeature(card.id as SiteFeatureId, card.title, card.route);
+                    }
+                  }}
+                  className={`portal-card flex flex-col cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                    lockedForGuest
+                      ? 'hover:border-amber-400/80'
+                      : 'hover:border-[#24437E]/50'
+                  }`}
+                >
+                  {/* Crisp 16:8 3D Gate Banner */}
+                  <div className="relative aspect-[16/8] w-full overflow-hidden bg-[#0F1E3F]">
+                    <div
+                      className={`w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04] ${
+                        lockedForGuest ? 'grayscale-[40%] opacity-80' : ''
+                      }`}
+                    >
+                      <IslandPortalArt variant={card.id} />
                     </div>
-                    <h3 className="font-display text-xl font-extrabold text-white leading-tight drop-shadow-sm truncate">
-                      {card.title}
-                    </h3>
-                  </div>
-                  <div className="text-xs sm:text-sm font-extrabold text-sky-100 tabular-nums whitespace-nowrap shrink-0 drop-shadow-sm">
-                    {card.countLabel}
-                  </div>
-                </div>
-              </div>
 
-              {/* Compact Single-Sentence Card Body */}
-              <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
-                <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug line-clamp-2">
-                  {card.purposeLine}
-                </p>
-
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${card.progressBarColor}`}
-                        style={{ width: `${card.progressPercent}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
-                      {card.progressPercent}%
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold">
-                    {card.mistakesCount && card.mistakesCount > 0 ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          soundService.playClick();
-                          onNavigate({ page: 'mistakes' });
-                        }}
-                        className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        Ôn {card.mistakesCount} câu sai
-                      </button>
+                    {lockedForGuest ? (
+                      <div className="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-[#0F1E3F]/95 shadow-md border border-amber-300/80 text-[#FCD34D] inline-flex items-center gap-1.5 text-xs font-extrabold">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Thành viên</span>
+                      </div>
                     ) : (
-                      <span className="text-xs font-semibold text-slate-500 truncate tabular-nums">
-                        {card.footerLeftText}
-                      </span>
+                      <div className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#0F1E3F]/90 shadow-md border border-amber-300/65 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                        {card.cornerIcon}
+                      </div>
                     )}
 
-                    <span
-                      className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${card.accentText}`}
-                    >
-                      Mở cổng
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#09142B]/94 via-[#09142B]/55 to-transparent" />
+
+                    <div className="absolute inset-x-3.5 bottom-2.5 flex items-end justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-[#FEF08A] drop-shadow-sm truncate">
+                          {card.kingdomTag}
+                        </div>
+                        <h3 className="font-display text-xl font-extrabold text-white leading-tight drop-shadow-sm truncate">
+                          {card.title}
+                        </h3>
+                      </div>
+                      <div className="text-xs sm:text-sm font-extrabold text-sky-100 tabular-nums whitespace-nowrap shrink-0 drop-shadow-sm">
+                        {card.countLabel}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Compact Single-Sentence Card Body */}
+                  <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug line-clamp-2">
+                      {card.purposeLine}
+                    </p>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              lockedForGuest ? 'bg-slate-300' : card.progressBarColor
+                            }`}
+                            style={{ width: `${card.progressPercent}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
+                          {card.progressPercent}%
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold">
+                        {lockedForGuest ? (
+                          <span className="text-xs font-semibold text-slate-500 truncate">
+                            Đăng ký để mở khóa toàn bộ
+                          </span>
+                        ) : card.mistakesCount && card.mistakesCount > 0 ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenFeature('mistakes', 'Sổ tay Câu sai', { page: 'mistakes' });
+                            }}
+                            className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 cursor-pointer whitespace-nowrap"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Ôn {card.mistakesCount} câu sai
+                          </button>
+                        ) : (
+                          <span className="text-xs font-semibold text-slate-500 truncate tabular-nums">
+                            {card.footerLeftText}
+                          </span>
+                        )}
+
+                        {lockedForGuest ? (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-amber-700">
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <span>Khóa</span>
+                          </span>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${card.accentText}`}
+                          >
+                            Mở cổng
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* TIER 4: COMPACT HORIZONTAL STUDY & LOOKUP TOOLS */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
-            Rèn kỹ năng & Sổ tay tra cứu nhanh
-          </h2>
-          <span className="text-xs font-semibold text-slate-500">
-            Củng cố đúng kỹ năng còn yếu và sửa lỗi sai
-          </span>
-        </div>
+      {studyTools.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
+              Rèn kỹ năng & Sổ tay tra cứu nhanh
+            </h2>
+            <span className="text-xs font-semibold text-slate-500">
+              Củng cố đúng kỹ năng còn yếu và sửa lỗi sai
+            </span>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {studyTools.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                onNavigate(tool.route);
-              }}
-              className="rounded-2xl bg-white border border-slate-200/90 hover:border-sky-300 shadow-sm hover:shadow-md p-3.5 flex items-center gap-3.5 text-left transition-all duration-200 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <div
-                className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${tool.fallbackGradient} flex items-center justify-center`}
-              >
-                {!failedToolImages[tool.id] ? (
-                  <img
-                    src={tool.image}
-                    alt={`Minh họa ${tool.title}`}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    onError={() =>
-                      setFailedToolImages((prev) => ({ ...prev, [tool.id]: true }))
-                    }
-                    className="w-full h-full object-cover select-none transition-transform duration-300 ease-out group-hover:scale-105"
-                  />
-                ) : (
-                  tool.icon
-                )}
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {studyTools.map((tool) => {
+              const lockedForGuest = isFeatureLockedForGuest(tool.id as SiteFeatureId);
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() =>
+                    handleOpenFeature(tool.id as SiteFeatureId, tool.title, tool.route)
+                  }
+                  className={`rounded-2xl bg-white border shadow-sm hover:shadow-md p-3.5 flex items-center gap-3.5 text-left transition-all duration-200 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                    lockedForGuest
+                      ? 'border-slate-200/90 hover:border-amber-300'
+                      : 'border-slate-200/90 hover:border-sky-300'
+                  }`}
+                >
+                  <div
+                    className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${tool.fallbackGradient} flex items-center justify-center`}
+                  >
+                    {!failedToolImages[tool.id] ? (
+                      <img
+                        src={tool.image}
+                        alt={`Minh họa ${tool.title}`}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        onError={() =>
+                          setFailedToolImages((prev) => ({ ...prev, [tool.id]: true }))
+                        }
+                        className={`w-full h-full object-cover select-none transition-transform duration-300 ease-out group-hover:scale-105 ${
+                          lockedForGuest ? 'grayscale-[45%] opacity-75' : ''
+                        }`}
+                      />
+                    ) : (
+                      tool.icon
+                    )}
+                    {lockedForGuest && (
+                      <div className="absolute inset-0 bg-[#0F1E3F]/55 flex items-center justify-center">
+                        <Lock className="w-5 h-5 text-[#FCD34D]" />
+                      </div>
+                    )}
+                  </div>
 
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className={`text-xs font-extrabold truncate tabular-nums ${tool.accentText}`}>
-                  {tool.meta}
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-extrabold text-slate-900 leading-snug truncate">
-                    {tool.title}
-                  </h3>
-                  <ArrowRight
-                    className={`w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform ${tool.accentText}`}
-                  />
-                </div>
-                <p className="text-xs font-medium text-slate-600 leading-snug line-clamp-2">
-                  {tool.description}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div
+                      className={`text-xs font-extrabold truncate tabular-nums ${
+                        lockedForGuest ? 'text-amber-700' : tool.accentText
+                      }`}
+                    >
+                      {lockedForGuest ? 'Dành cho Thành viên' : tool.meta}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-extrabold text-slate-900 leading-snug truncate">
+                        {tool.title}
+                      </h3>
+                      {lockedForGuest ? (
+                        <Lock className="w-4 h-4 shrink-0 text-amber-600" />
+                      ) : (
+                        <ArrowRight
+                          className={`w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform ${tool.accentText}`}
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs font-medium text-slate-600 leading-snug line-clamp-2">
+                      {tool.description}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-      {/* STUDENT APP INSTALLATION AREA (auto-hides when running as installed standalone app) */}
-      <PWAInstallSection variant="hub" />
+      {/* STUDENT APP INSTALLATION AREA (auto-hides when running as installed standalone app or in preview) */}
+      {!previewAsGuest && <PWAInstallSection variant="hub" />}
 
       {/* TIER 5: SLIM BOTTOM UTILITY SHORTCUT STRIP */}
       <section className="rounded-2xl bg-white border border-slate-200/90 p-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
-        {utilityShortcuts.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              onNavigate(item.route);
-            }}
-            className="rounded-xl px-3 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.iconBg}`}
-              >
-                {item.icon}
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold text-slate-900 leading-tight truncate">
-                  {item.title}
+        {utilityShortcuts.map((item) => {
+          const lockedForGuest = item.featureId
+            ? isFeatureLockedForGuest(item.featureId)
+            : false;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (item.featureId) {
+                  handleOpenFeature(item.featureId, item.title, item.route);
+                } else {
+                  soundService.playClick();
+                  safeNavigate(item.route);
+                }
+              }}
+              className="rounded-xl px-3 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer group"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                    lockedForGuest ? 'bg-amber-50 border-amber-200 text-amber-700' : item.iconBg
+                  }`}
+                >
+                  {lockedForGuest ? <Lock className="w-4 h-4" /> : item.icon}
                 </div>
-                <div className="text-xs font-semibold text-slate-600 truncate tabular-nums">
-                  {item.meta}
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-slate-900 leading-tight truncate">
+                    {item.title}
+                  </div>
+                  <div
+                    className={`text-xs font-semibold truncate tabular-nums ${
+                      lockedForGuest ? 'text-amber-700' : 'text-slate-600'
+                    }`}
+                  >
+                    {lockedForGuest ? 'Dành cho Thành viên' : item.meta}
+                  </div>
                 </div>
               </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </button>
-        ))}
+              {lockedForGuest ? (
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+              ) : (
+                <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#0284C7] group-hover:translate-x-0.5 transition-all shrink-0" />
+              )}
+            </button>
+          );
+        })}
       </section>
     </div>
   );

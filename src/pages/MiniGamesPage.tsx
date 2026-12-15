@@ -19,6 +19,7 @@ import { WordPuzzleGame } from '../games/WordPuzzleGame';
 import { MemoryCardsGame } from '../games/MemoryCardsGame';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
 interface MiniGamesPageProps {
@@ -72,6 +73,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   const [arcadeRounds, setArcadeRounds] = useState<ArcadeRound[]>([]);
   const [wordRounds, setWordRounds] = useState<WordPuzzleRound[]>([]);
   const [memoryPairs, setMemoryPairs] = useState<MemoryCardPair[]>([]);
+  const [lockedGamePromptTitle, setLockedGamePromptTitle] = useState<string | null>(null);
 
   const selectedMeta = useMemo(
     () => visibleGames.find((g) => g.id === selectedGameId) || null,
@@ -362,11 +364,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
               type="button"
               onClick={() => {
                 soundService.playClick();
-                if (user) {
-                  exitGuestMode();
-                } else {
-                  void signInWithGoogle();
-                }
+                setLockedGamePromptTitle(`Trò chơi: ${game.titleVi}`);
               }}
               className="group rounded-2xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-sky-300 shadow-xs transition-all duration-200 text-left flex flex-col justify-between cursor-pointer opacity-85 hover:opacity-100"
             >
@@ -393,14 +391,21 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
                 <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-xs font-extrabold text-[#0369A1]">
                   <span className="text-slate-500">Khóa với Khách</span>
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <LogIn className="w-3.5 h-3.5 shrink-0" />
-                    {user ? 'Xem tài khoản' : 'Đăng nhập mở'}
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    Mở cho Thành viên
                   </span>
                 </div>
               </div>
             </button>
           ))}
         </div>
+      )}
+
+      {lockedGamePromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedGamePromptTitle}
+          onClose={() => setLockedGamePromptTitle(null)}
+        />
       )}
     </div>
   );

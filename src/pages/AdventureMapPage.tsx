@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Gamepad2,
+  Lock,
   Play,
   Sparkles,
   Star,
@@ -25,6 +26,7 @@ import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
 import { BOSSES_CATALOG, getBossForUnit } from '../games/gamePool';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { UnitSceneArt } from '../components/UnitSceneArt';
 import { soundService } from '../services/soundService';
 
@@ -160,16 +162,25 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
-  const { overlayVersion, isUnitVisible } = useAdmin();
+  const { overlayVersion, isUnitVisible, isGuestMode, siteConfig } = useAdmin();
   const [activeModalUnitId, setActiveModalUnitId] = useState<string | null>(
-    initialUnitId || null
+    initialUnitId && isUnitVisible(initialUnitId) ? initialUnitId : null
   );
   const [modalTab, setModalTab] = useState<ModalTabId>('missions');
+  const [lockedUnitPromptTitle, setLockedUnitPromptTitle] = useState<string | null>(null);
 
   const visibleUnits = useMemo(
     () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
     [isUnitVisible]
   );
+
+  const displayUnits = useMemo(() => {
+    if (!isGuestMode) return visibleUnits;
+    const hiddenForMembers = Array.isArray(siteConfig.hiddenUnitIds)
+      ? siteConfig.hiddenUnitIds
+      : [];
+    return UNITS_DATA.filter((u) => !hiddenForMembers.includes(u.id));
+  }, [isGuestMode, visibleUnits, siteConfig.hiddenUnitIds]);
 
   useEffect(() => {
     if (initialUnitId && isUnitVisible(initialUnitId)) {
@@ -195,12 +206,15 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     ? visibleUnits.findIndex((u) => u.id === activeModalUnit.id)
     : -1;
 
-  const handleStepModalUnit = (delta: -1 | 1) => {
-    if (modalUnitIndex < 0 || visibleUnits.length === 0) return;
-    const nextIdx = (modalUnitIndex + delta + visibleUnits.length) % visibleUnits.length;
-    soundService.playClick();
-    setActiveModalUnitId(visibleUnits[nextIdx].id);
-  };
+  const handleStepModalUnit = useCallback(
+    (delta: -1 | 1) => {
+      if (modalUnitIndex < 0 || visibleUnits.length === 0) return;
+      const nextIdx = (modalUnitIndex + delta + visibleUnits.length) % visibleUnits.length;
+      soundService.playClick();
+      setActiveModalUnitId(visibleUnits[nextIdx].id);
+    },
+    [modalUnitIndex, visibleUnits]
+  );
 
   // Keyboard support inside modal: Escape closes, ArrowLeft/ArrowRight switches Unit
   useEffect(() => {
@@ -225,7 +239,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  });
+  }, [activeModalUnitId, handleStepModalUnit]);
 
   const unitStatsByUnitId = useMemo(() => {
     void overlayVersion;
@@ -254,23 +268,24 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     return map;
   }, [progress.attemptsHistory, overlayVersion]);
 
-  const totalMasteredUnits = UNITS_DATA.filter(
+  const totalVisibleUnits = visibleUnits.length;
+  const totalMasteredUnits = visibleUnits.filter(
     (u) => (unitStatsByUnitId[u.id]?.mastered || 0) >= 6
   ).length;
-  const totalUnitStars = UNITS_DATA.reduce(
+  const totalUnitStars = visibleUnits.reduce(
     (acc, u) => acc + (unitStatsByUnitId[u.id]?.stars || 0),
     0
   );
-  const totalQuestionsAcrossUnits = UNITS_DATA.reduce(
+  const totalQuestionsAcrossUnits = visibleUnits.reduce(
     (acc, u) => acc + (unitStatsByUnitId[u.id]?.total || 0),
     0
   );
-  const totalMasteredQuestions = UNITS_DATA.reduce(
+  const totalMasteredQuestions = visibleUnits.reduce(
     (acc, u) => acc + (unitStatsByUnitId[u.id]?.mastered || 0),
     0
   );
   const overallPercent = Math.round(
-    (totalMasteredUnits / Math.max(1, UNITS_DATA.length)) * 100
+    (totalMasteredUnits / Math.max(1, totalVisibleUnits)) * 100
   );
 
   const modalQuestions = useMemo(() => {
@@ -359,7 +374,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             <div>
               <div className="text-xs font-bold text-slate-500">Đã chinh phục</div>
               <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                {totalMasteredUnits}/10{' '}
+                {totalMasteredUnits}/{totalVisibleUnits}{' '}
                 <span className="text-xs font-bold text-[#0284C7]">Unit</span>
               </div>
             </div>
@@ -367,9 +382,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             <div className="h-8 w-px bg-slate-200 hidden sm:block" />
 
             <div>
-              <div className="text-xs font-bold text-slate-500">Sao 10 Unit</div>
+              <div className="text-xs font-bold text-slate-500">Sao đang mở</div>
               <div className="text-lg font-display font-extrabold text-amber-600 tabular-nums inline-flex items-center gap-1">
-                {totalUnitStars}/30
+                {totalUnitStars}/{totalVisibleUnits * 3}
                 <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
               </div>
             </div>
@@ -400,24 +415,83 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="text-sm font-extrabold text-slate-800">
-            Lộ trình Học kỳ I · Unit 1 → Unit 10 (tự do chọn bài, không khóa)
+            {isGuestMode
+              ? `Lộ trình Học kỳ I · Đang mở học thử ${totalVisibleUnits}/${displayUnits.length} Unit`
+              : 'Lộ trình Học kỳ I · Unit 1 → Unit 10 (tự do chọn bài, không khóa)'}
           </div>
           <div className="text-xs font-bold text-slate-500">
             Bấm vào 1 Unit để mở cửa sổ nhiệm vụ
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {visibleUnits.map((unit) => (
-            <UnitCard
-              key={unit.id}
-              unit={unit}
-              stats={unitStatsByUnitId[unit.id]}
-              isActive={activeModalUnitId === unit.id}
-              onSelect={handleOpenUnit}
-            />
-          ))}
-        </div>
+        {displayUnits.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-2">
+            <div className="font-display font-extrabold text-base text-slate-800">
+              Hiện chưa có Unit nào đang mở cho tài khoản này
+            </div>
+            <p className="text-xs font-semibold text-slate-500">
+              Hãy quay lại Trang chủ hoặc liên hệ Admin Đội Chiến binh để mở khóa thêm bài học nhé!
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {displayUnits.map((unit) => {
+              const lockedForGuest = isGuestMode && !isUnitVisible(unit.id);
+              if (lockedForGuest) {
+                return (
+                  <button
+                    key={unit.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setLockedUnitPromptTitle(`Unit ${unit.number}: ${unit.title}`);
+                    }}
+                    className="group relative w-full text-left rounded-3xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-sky-300 shadow-xs transition-all duration-200 cursor-pointer opacity-85 hover:opacity-100"
+                    aria-label={`Unit ${unit.number}: ${unit.title} — Dành cho Thành viên`}
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
+                      <UnitTopicImage unit={unit} className="grayscale-[55%] opacity-75" />
+                      <div className="absolute inset-0 bg-slate-950/35 flex items-center justify-center">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/85 text-amber-200 text-xs font-extrabold shadow-sm border border-white/15">
+                          <Lock className="w-3.5 h-3.5 shrink-0" />
+                          Thành viên
+                        </span>
+                      </div>
+                      <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-slate-800/85 text-white text-xs font-display font-extrabold shadow-md border border-white/25 whitespace-nowrap">
+                        Unit {unit.number}
+                      </div>
+                    </div>
+
+                    <div className="px-3.5 py-3 bg-slate-50 space-y-1">
+                      <div className="font-display font-extrabold text-[15px] sm:text-base text-slate-700 leading-snug truncate">
+                        {unit.title}
+                      </div>
+                      <div className="text-xs font-semibold text-slate-500 truncate">
+                        {unit.summaryVi}
+                      </div>
+                      <div className="pt-1 flex items-center justify-between gap-2 text-xs font-bold">
+                        <span className="text-slate-400">Khóa với Khách</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-extrabold text-[#0369A1]">
+                          <Lock className="w-3 h-3" />
+                          Mở khóa
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              }
+              return (
+                <UnitCard
+                  key={unit.id}
+                  unit={unit}
+                  stats={unitStatsByUnitId[unit.id]}
+                  isActive={activeModalUnitId === unit.id}
+                  onSelect={handleOpenUnit}
+                />
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* COMPACT ZERO-SCROLL UNIT MISSION MODAL (2 Tabs: Lộ trình 4 bước | Từ vựng & Ngữ pháp) */}
@@ -756,6 +830,13 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {lockedUnitPromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedUnitPromptTitle}
+          onClose={() => setLockedUnitPromptTitle(null)}
+        />
       )}
     </div>
   );

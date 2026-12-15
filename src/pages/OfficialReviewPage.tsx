@@ -96,8 +96,10 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
   const scoredParts = useMemo(() => {
     void overlayVersion;
-    return visibleOfficialParts.filter((p) => getApprovedQuestionsByPart(p.partNumber).length > 0);
-  }, [overlayVersion, visibleOfficialParts]);
+    return visibleOfficialParts.filter(
+      (p) => getApprovedQuestionsByPart(p.partNumber).some((q) => isUnitVisible(q.unitId))
+    );
+  }, [overlayVersion, visibleOfficialParts, isUnitVisible]);
 
   const liveOfficialCount = useMemo(() => {
     void overlayVersion;
@@ -120,15 +122,13 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   const officialMistakeIds = useMemo(() => {
     void overlayVersion;
     return Object.values(progress.mistakes)
-      .filter(
-        (m) =>
-          !m.resolved &&
-          m.partNumber >= 1 &&
-          m.partNumber <= 25 &&
-          Boolean(getAnyQuestionById(m.questionId))
-      )
+      .filter((m) => {
+        if (m.resolved || m.partNumber < 1 || m.partNumber > 25) return false;
+        const q = getAnyQuestionById(m.questionId);
+        return Boolean(q && isUnitVisible(q.unitId));
+      })
       .map((m) => m.questionId);
-  }, [progress.mistakes, overlayVersion]);
+  }, [progress.mistakes, overlayVersion, isUnitVisible]);
 
   const mockExamMistakeIds = useMemo(() => {
     void overlayVersion;
@@ -143,57 +143,63 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       .map((m) => m.questionId);
   }, [progress.mistakes, overlayVersion]);
 
-  // Build normalized status entries for visible official parts
+  // Build normalized status entries for visible official parts (filtering questions by visible Units)
   const partEntries = useMemo(() => {
     void overlayVersion;
-    return visibleOfficialParts.map((part) => {
-      const approvedQuestions = getApprovedQuestionsByPart(part.partNumber);
-      const reviewQuestions = getReviewQuestionsByPart(part.partNumber);
-      const isReviewOnlyPart = approvedQuestions.length === 0 && reviewQuestions.length > 0;
-      const importedCount = isReviewOnlyPart ? reviewQuestions.length : approvedQuestions.length;
+    return visibleOfficialParts
+      .map((part) => {
+        const approvedQuestions = getApprovedQuestionsByPart(part.partNumber).filter((q) =>
+          isUnitVisible(q.unitId)
+        );
+        const reviewQuestions = getReviewQuestionsByPart(part.partNumber).filter((q) =>
+          isUnitVisible(q.unitId)
+        );
+        const isReviewOnlyPart = approvedQuestions.length === 0 && reviewQuestions.length > 0;
+        const importedCount = isReviewOnlyPart ? reviewQuestions.length : approvedQuestions.length;
 
-      const prog = progress.partProgress[part.partNumber];
-      const sessionKey = isReviewOnlyPart
-        ? `part-${part.partNumber}-review`
-        : `part-${part.partNumber}`;
-      const activeSession = progress.activeSessions[sessionKey];
+        const prog = progress.partProgress[part.partNumber];
+        const sessionKey = isReviewOnlyPart
+          ? `part-${part.partNumber}-review`
+          : `part-${part.partNumber}`;
+        const activeSession = progress.activeSessions[sessionKey];
 
-      const answeredCount = prog?.answeredIds.length || 0;
-      const correctCount = prog?.correctIds.length || 0;
-      const wrongCount = prog?.wrongIds.length || 0;
-      const attemptsCount = prog?.attemptsCount || 0;
+        const answeredCount = prog?.answeredIds.length || 0;
+        const correctCount = prog?.correctIds.length || 0;
+        const wrongCount = prog?.wrongIds.length || 0;
+        const attemptsCount = prog?.attemptsCount || 0;
 
-      const isCompleted = !isReviewOnlyPart && prog?.status === 'COMPLETED';
-      const isInProgress =
-        !isCompleted && (Boolean(activeSession) || (!isReviewOnlyPart && answeredCount > 0));
-      const isNotStarted = !isCompleted && !isInProgress;
-      const hasMistakes = !isReviewOnlyPart && wrongCount > 0;
+        const isCompleted = !isReviewOnlyPart && prog?.status === 'COMPLETED';
+        const isInProgress =
+          !isCompleted && (Boolean(activeSession) || (!isReviewOnlyPart && answeredCount > 0));
+        const isNotStarted = !isCompleted && !isInProgress;
+        const hasMistakes = !isReviewOnlyPart && wrongCount > 0;
 
-      const progressPct =
-        !isReviewOnlyPart && importedCount > 0
-          ? Math.min(100, Math.round((answeredCount / importedCount) * 100))
-          : 0;
+        const progressPct =
+          !isReviewOnlyPart && importedCount > 0
+            ? Math.min(100, Math.round((answeredCount / importedCount) * 100))
+            : 0;
 
-      return {
-        part,
-        approvedQuestions,
-        reviewQuestions,
-        isReviewOnlyPart,
-        importedCount,
-        prog,
-        activeSession,
-        answeredCount,
-        correctCount,
-        wrongCount,
-        attemptsCount,
-        isCompleted,
-        isInProgress,
-        isNotStarted,
-        hasMistakes,
-        progressPct,
-      };
-    });
-  }, [progress.partProgress, progress.activeSessions, overlayVersion, visibleOfficialParts]);
+        return {
+          part,
+          approvedQuestions,
+          reviewQuestions,
+          isReviewOnlyPart,
+          importedCount,
+          prog,
+          activeSession,
+          answeredCount,
+          correctCount,
+          wrongCount,
+          attemptsCount,
+          isCompleted,
+          isInProgress,
+          isNotStarted,
+          hasMistakes,
+          progressPct,
+        };
+      })
+      .filter((entry) => entry.importedCount > 0);
+  }, [progress.partProgress, progress.activeSessions, overlayVersion, visibleOfficialParts, isUnitVisible]);
 
   // Default selected part: active session > next uncompleted part > Part 1
   const defaultSelectedPartNumber = useMemo(() => {
@@ -257,8 +263,12 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     part: PartMeta,
     mode: 'start' | 'continue' | 'restart' | 'mistakes' | 'review-only'
   ) => {
-    const approved = getApprovedQuestionsByPart(part.partNumber);
-    const reviewOnly = getReviewQuestionsByPart(part.partNumber);
+    const approved = getApprovedQuestionsByPart(part.partNumber).filter((q) =>
+      isUnitVisible(q.unitId)
+    );
+    const reviewOnly = getReviewQuestionsByPart(part.partNumber).filter((q) =>
+      isUnitVisible(q.unitId)
+    );
 
     let questionIds: string[] = [];
     let sessionKey = `part-${part.partNumber}`;
@@ -347,17 +357,22 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   );
 
   const sel = selectedEntry;
-  const selTypeVi = QUESTION_TYPE_VI[sel.part.primaryQuestionType] || sel.part.primaryQuestionType;
-  const selUnitLabel = formatUnitLabels(sel.part.unitIds);
-  const selCountLabel =
-    sel.part.partNumber === 12
+  const selTypeVi = sel
+    ? QUESTION_TYPE_VI[sel.part.primaryQuestionType] || sel.part.primaryQuestionType
+    : '';
+  const selUnitLabel = sel ? formatUnitLabels(sel.part.unitIds) : '';
+  const selCountLabel = sel
+    ? sel.part.partNumber === 12
       ? '1 bảng nối (5 cặp)'
       : sel.part.partNumber === 22
         ? '1 bảng đánh số (16 tranh)'
-        : `${sel.importedCount} câu${sel.part.exampleCount > 0 ? ` · ${sel.part.exampleCount} ví dụ` : ''}`;
-  const selHasProgress =
-    !sel.isReviewOnlyPart &&
-    (Boolean(sel.activeSession) || sel.answeredCount > 0 || sel.attemptsCount > 0);
+        : `${sel.importedCount} câu${sel.part.exampleCount > 0 ? ` · ${sel.part.exampleCount} ví dụ` : ''}`
+    : '';
+  const selHasProgress = Boolean(
+    sel &&
+      !sel.isReviewOnlyPart &&
+      (Boolean(sel.activeSession) || sel.answeredCount > 0 || sel.attemptsCount > 0)
+  );
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
@@ -1041,37 +1056,57 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           ref={detailPanelRef}
           className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 sm:p-6 space-y-5"
         >
-          {/* Quick Prev / Next Part Switcher */}
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <span className="text-xs font-extrabold text-[#0284C7] truncate">
-              {selTypeVi} · {selUnitLabel} · {sel.part.sourcePage}
-            </span>
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                disabled={sel.part.partNumber <= 1}
-                onClick={() => handleSelectPart(sel.part.partNumber - 1)}
-                className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Xem phần trước"
-                title="Phần trước"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1.5">
-                {sel.part.partNumber}/25
-              </span>
-              <button
-                type="button"
-                disabled={sel.part.partNumber >= 25}
-                onClick={() => handleSelectPart(sel.part.partNumber + 1)}
-                className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Xem phần tiếp theo"
-                title="Phần tiếp theo"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+          {!sel ? (
+            <div className="py-10 text-center space-y-2">
+              <div className="font-display font-extrabold text-base text-slate-800">
+                Chưa có phần đề cương nào đang mở
+              </div>
+              <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                Hiện các Unit thuộc Đề cương đang được Admin giới hạn. Hãy chuyển sang khu vực khác
+                hoặc đăng nhập tài khoản Thành viên nhé!
+              </p>
             </div>
-          </div>
+          ) : (
+            <>
+          {/* Quick Prev / Next Part Switcher */}
+          {(() => {
+            const selIdx = partEntries.findIndex((e) => e.part.partNumber === sel.part.partNumber);
+            const prevEntry = selIdx > 0 ? partEntries[selIdx - 1] : null;
+            const nextEntry =
+              selIdx >= 0 && selIdx < partEntries.length - 1 ? partEntries[selIdx + 1] : null;
+            return (
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <span className="text-xs font-extrabold text-[#0284C7] truncate">
+                  {selTypeVi} · {selUnitLabel} · {sel.part.sourcePage}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={!prevEntry}
+                    onClick={() => prevEntry && handleSelectPart(prevEntry.part.partNumber)}
+                    className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                    aria-label="Xem phần trước"
+                    title="Phần trước"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1.5">
+                    {selIdx + 1}/{partEntries.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!nextEntry}
+                    onClick={() => nextEntry && handleSelectPart(nextEntry.part.partNumber)}
+                    className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                    aria-label="Xem phần tiếp theo"
+                    title="Phần tiếp theo"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Part Heading & Description */}
           <div className="space-y-1.5">
@@ -1270,6 +1305,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               </>
             )}
           </div>
+            </>
+          )}
         </div>
       </section>
       )}

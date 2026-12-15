@@ -5,7 +5,6 @@
 
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
   Award,
   BarChart3,
   BookMarked,
@@ -25,13 +24,13 @@ import {
   ShieldCheck,
   Sparkles,
   Swords,
-  UserPlus,
   X,
 } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
 import {
   isRouteControllableFeature,
   sanitizeSupportContactUrl,
+  SITE_FEATURE_CATALOG,
   type SiteFeatureId,
 } from './types/admin';
 import {
@@ -47,6 +46,7 @@ import { LevelUpModal } from './components/LevelUpModal';
 import { AchievementUnlockModal } from './components/AchievementUnlockModal';
 import { Footer } from './components/Footer';
 import { StudentAccessGate } from './components/StudentAccessGate';
+import { GuestLockedFeatureModal } from './components/GuestLockedFeatureModal';
 import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfflineIndicator } from './components/PWAInstallUI';
 import { soundService } from './services/soundService';
@@ -152,6 +152,7 @@ const AppShell: React.FC = () => {
   } = useAdmin();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
   const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
+  const [lockedFeaturePromptTitle, setLockedFeaturePromptTitle] = useState<string | null>(null);
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved
   ).length;
@@ -175,6 +176,11 @@ const AppShell: React.FC = () => {
   const navigate = (next: AppRoute) => {
     void verifySessionOnActivity();
     if (isRouteControllableFeature(next.page) && !isFeatureVisible(next.page)) {
+      if (isGuestMode) {
+        const meta = SITE_FEATURE_CATALOG.find((item) => item.id === next.page);
+        setLockedFeaturePromptTitle(meta?.labelVi || 'Khu vực học tập');
+        return;
+      }
       setRoute({ page: 'hub' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -222,22 +228,10 @@ const AppShell: React.FC = () => {
   }> = [
     { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
     {
-      page: 'official-review',
-      featureId: 'official-review',
-      label: 'Đề cương',
-      icon: <BookOpenCheck className="w-4 h-4" />,
-    },
-    {
-      page: 'extended-practice',
-      featureId: 'extended-practice',
-      label: 'Luyện đề',
-      icon: <Sparkles className="w-4 h-4" />,
-    },
-    {
-      page: 'skill-training',
-      featureId: 'skill-training',
-      label: 'Dạng bài',
-      icon: <Layers className="w-4 h-4" />,
+      page: 'vocab-grammar',
+      featureId: 'vocab-grammar',
+      label: 'Từ vựng',
+      icon: <BookMarked className="w-4 h-4" />,
     },
     {
       page: 'adventure-map',
@@ -252,10 +246,22 @@ const AppShell: React.FC = () => {
       icon: <Headphones className="w-4 h-4" />,
     },
     {
-      page: 'vocab-grammar',
-      featureId: 'vocab-grammar',
-      label: 'Từ vựng',
-      icon: <BookMarked className="w-4 h-4" />,
+      page: 'skill-training',
+      featureId: 'skill-training',
+      label: 'Dạng bài',
+      icon: <Layers className="w-4 h-4" />,
+    },
+    {
+      page: 'official-review',
+      featureId: 'official-review',
+      label: 'Đề cương',
+      icon: <BookOpenCheck className="w-4 h-4" />,
+    },
+    {
+      page: 'extended-practice',
+      featureId: 'extended-practice',
+      label: 'Luyện đề',
+      icon: <Sparkles className="w-4 h-4" />,
     },
     {
       page: 'mistakes',
@@ -276,16 +282,16 @@ const AppShell: React.FC = () => {
       icon: <Swords className="w-4 h-4" />,
     },
     {
-      page: 'hall-of-fame',
-      featureId: 'hall-of-fame',
-      label: 'Vinh danh',
-      icon: <Award className="w-4 h-4" />,
-    },
-    {
       page: 'reports',
       featureId: 'reports',
       label: 'Báo cáo',
       icon: <BarChart3 className="w-4 h-4" />,
+    },
+    {
+      page: 'hall-of-fame',
+      featureId: 'hall-of-fame',
+      label: 'Vinh danh',
+      icon: <Award className="w-4 h-4" />,
     },
     ...(isAdmin
       ? [
@@ -297,58 +303,17 @@ const AppShell: React.FC = () => {
         ]
       : []),
   ];
-  const mobileNavItems = rawMobileNavItems.filter(
-    (item) => !item.featureId || isFeatureVisible(item.featureId)
-  );
+  const mobileNavItems = rawMobileNavItems.filter((item) => {
+    if (!item.featureId) return true;
+    if (isGuestMode) {
+      return !siteConfig.hiddenFeatures.includes(item.featureId) || isFeatureVisible(item.featureId);
+    }
+    return isFeatureVisible(item.featureId);
+  });
 
   return (
     <div className="min-h-screen flex flex-col">
       <HeaderHUD route={route} onNavigate={navigate} isLocked={isBlockedByGate} />
-
-      {/* Slim Guest Mode Bar (Shown when visitor is studying in Guest Mode) */}
-      {!isBlockedByGate && isGuestMode && route.page !== 'practice' && route.page !== 'admin' && (
-        <div className="no-print bg-sky-50 border-b border-sky-200/90 px-4 py-2">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-sky-950">
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-[#0284C7] shrink-0" />
-              <span className="leading-snug">
-                Đang học ở <strong className="text-[#0369A1]">Chế độ Khách</strong> (mở{' '}
-                <strong className="tabular-nums">{siteConfig.guestAllowedFeatures.length}</strong>{' '}
-                chức năng ·{' '}
-                <strong className="tabular-nums">{siteConfig.guestAllowedUnitIds.length}</strong>{' '}
-                Unit). Đăng nhập tài khoản thành viên để mở toàn bộ chương trình &amp; lưu tiến độ
-                Cloud.
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (user) {
-                    exitGuestMode();
-                  } else {
-                    void signInWithGoogle();
-                  }
-                }}
-                className="min-h-[32px] px-3 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-              >
-                <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>{user ? 'Kiểm tra tài khoản' : 'Đăng nhập Thành viên'}</span>
-              </button>
-              <a
-                href="https://forms.gle/uVRgbZUb52yniW846"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[32px] px-3 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
-              >
-                <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>Đăng ký mới</span>
-                <ArrowUpRight className="w-3 h-3 shrink-0" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Admin Global Announcement Banner */}
       {!isBlockedByGate &&
@@ -417,6 +382,9 @@ const AppShell: React.FC = () => {
           <div className="flex items-center gap-2 min-w-max">
             {mobileNavItems.map((item) => {
               const active = route.page === item.page;
+              const lockedGuest = Boolean(
+                item.featureId && isGuestMode && !isFeatureVisible(item.featureId)
+              );
               return (
                 <button
                   key={item.page}
@@ -428,10 +396,12 @@ const AppShell: React.FC = () => {
                   className={`min-h-[40px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                      : lockedGuest
+                      ? 'bg-amber-50/80 text-slate-700 border border-amber-200/80 hover:bg-amber-100/70'
                       : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
                   }`}
                 >
-                  {item.icon}
+                  {lockedGuest ? <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" /> : item.icon}
                   {item.label}
                 </button>
               );
@@ -502,7 +472,12 @@ const AppShell: React.FC = () => {
           </div>
         ) : (
           <Suspense fallback={<RouteLoadingFallback />}>
-            {route.page === 'hub' && <AdventureHubPage onNavigate={navigate} />}
+            {route.page === 'hub' && (
+              <AdventureHubPage
+                onNavigate={navigate}
+                onLockedFeatureClick={(_id, title) => setLockedFeaturePromptTitle(title)}
+              />
+            )}
             {route.page === 'official-review' && <OfficialReviewPage onNavigate={navigate} />}
             {route.page === 'extended-practice' && (
               <ExtendedPracticePage
@@ -588,6 +563,12 @@ const AppShell: React.FC = () => {
       <OfflineIndicator />
       <LevelUpModal />
       <AchievementUnlockModal onNavigate={navigate} />
+      {lockedFeaturePromptTitle && (
+        <GuestLockedFeatureModal
+          featureTitle={lockedFeaturePromptTitle}
+          onClose={() => setLockedFeaturePromptTitle(null)}
+        />
+      )}
     </div>
   );
 };

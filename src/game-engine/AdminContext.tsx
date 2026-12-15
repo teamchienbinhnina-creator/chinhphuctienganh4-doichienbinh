@@ -574,8 +574,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let result: { ok: boolean; items: AdminQuestionRecord[] } = { ok: true, items: [] };
       if (expectedChunks > 0) {
         result = await fetchPublishedQuestionBundles(expectedChunks);
-      } else if (expectedVersion === 0) {
-        // Legacy fallback before first bundle publish
+      } else if (expectedVersion === 0 && !isGuestMode) {
+        // Legacy fallback before first bundle publish (authenticated members only; Guests only read publishedBundles)
         result = await fetchLegacyVisibleAdminQuestionsOnce();
       }
       if (!cancelled) {
@@ -590,7 +590,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       cancelled = true;
     };
-  }, [canLoadQuestions, isAdmin, siteConfig.contentVersion, siteConfig.bundleChunkCount]);
+  }, [canLoadQuestions, isAdmin, isGuestMode, siteConfig.contentVersion, siteConfig.bundleChunkCount]);
 
   // Sync Firestore overrides, hidden IDs, and deleted IDs into QuestionOverlayStore
   useEffect(() => {

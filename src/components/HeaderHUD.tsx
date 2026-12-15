@@ -7,6 +7,7 @@ import {
   Flame,
   Gamepad2,
   Layers,
+  Lock,
   LogIn,
   LogOut,
   RefreshCw,
@@ -44,12 +45,24 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
   const {
     user,
     isAdmin,
+    isGuestMode,
     siteConfig,
     isFeatureVisible,
     signInWithGoogle,
     signOutUser,
     recheckStudentAccess,
+    exitGuestMode,
   } = useAdmin();
+
+  const shouldShowFeatureInNav = (featureId: SiteFeatureId) => {
+    if (isGuestMode) {
+      return !siteConfig.hiddenFeatures.includes(featureId) || isFeatureVisible(featureId);
+    }
+    return isFeatureVisible(featureId);
+  };
+
+  const isLockedForGuest = (featureId?: SiteFeatureId) =>
+    Boolean(featureId && isGuestMode && !isFeatureVisible(featureId));
   const lvl = getLevelInfo(progress.xp);
   const [openMenu, setOpenMenu] = useState<OpenMenuId>(null);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -109,14 +122,6 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     icon: React.ReactNode;
   }> = [
     {
-      label: 'Luyện Đề Mở Rộng',
-      desc: 'Đề mới 10–30 câu theo mức Dễ · Vừa · Khó',
-      pageId: 'extended-practice',
-      featureId: 'extended-practice',
-      target: { page: 'extended-practice' },
-      icon: <Sparkles className="w-4 h-4 text-[#0D9488]" />,
-    },
-    {
       label: 'Luyện theo Dạng bài',
       desc: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp...)',
       pageId: 'skill-training',
@@ -124,8 +129,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
       target: { page: 'skill-training' },
       icon: <Layers className="w-4 h-4 text-[#7C3AED]" />,
     },
+    {
+      label: 'Luyện Đề Mở Rộng',
+      desc: 'Đề mới 10–30 câu theo mức Dễ · Vừa · Khó',
+      pageId: 'extended-practice',
+      featureId: 'extended-practice',
+      target: { page: 'extended-practice' },
+      icon: <Sparkles className="w-4 h-4 text-[#0D9488]" />,
+    },
   ];
-  const practiceMenuItems = allPracticeMenuItems.filter((item) => isFeatureVisible(item.featureId));
+  const practiceMenuItems = allPracticeMenuItems.filter((item) =>
+    shouldShowFeatureInNav(item.featureId)
+  );
 
   const allPlayMenuItems: Array<{
     label: string;
@@ -152,7 +167,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
       icon: <Swords className="w-4 h-4 text-[#E11D48]" />,
     },
   ];
-  const playMenuItems = allPlayMenuItems.filter((item) => isFeatureVisible(item.featureId));
+  const playMenuItems = allPlayMenuItems.filter((item) =>
+    shouldShowFeatureInNav(item.featureId)
+  );
 
   const allProfileMenuItems: Array<{
     label: string;
@@ -164,12 +181,12 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     badge?: string;
   }> = [
     {
-      label: 'Nhân vật & Thú cưng',
-      desc: 'Trang bị Chiến binh 3D & thú đồng hành',
-      pageId: 'avatar-pet',
-      featureId: 'avatar-pet',
-      target: { page: 'avatar-pet' },
-      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
+      label: 'Báo cáo Học tập',
+      desc: 'Thống kê điểm mạnh, tiến độ & kỹ năng',
+      pageId: 'reports',
+      featureId: 'reports',
+      target: { page: 'reports' },
+      icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
     },
     {
       label: 'Đại sảnh Vinh danh',
@@ -181,12 +198,12 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
       badge: unclaimedBadgesCount > 0 ? `+${unclaimedBadgesCount}` : undefined,
     },
     {
-      label: 'Báo cáo Học tập',
-      desc: 'Thống kê điểm mạnh, tiến độ & kỹ năng',
-      pageId: 'reports',
-      featureId: 'reports',
-      target: { page: 'reports' },
-      icon: <BarChart3 className="w-4 h-4 text-[#0284C7]" />,
+      label: 'Nhân vật & Thú cưng',
+      desc: 'Trang bị Chiến binh 3D & thú đồng hành',
+      pageId: 'avatar-pet',
+      featureId: 'avatar-pet',
+      target: { page: 'avatar-pet' },
+      icon: <UserCheck className="w-4 h-4 text-[#16A34A]" />,
     },
     {
       label: 'Cài đặt & Bảo vệ mắt',
@@ -197,7 +214,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     },
   ];
   const profileMenuItems = allProfileMenuItems.filter(
-    (item) => !item.featureId || isFeatureVisible(item.featureId)
+    (item) => !item.featureId || shouldShowFeatureInNav(item.featureId)
   );
 
   const handleSelectNav = (target: AppRoute) => {
@@ -219,26 +236,36 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     countBadge?: number,
     featureId?: SiteFeatureId
   ) => {
-    if (featureId && !isFeatureVisible(featureId)) return null;
+    if (featureId && !shouldShowFeatureInNav(featureId)) return null;
     const active = activePage === pageId;
+    const lockedGuest = isLockedForGuest(featureId);
     const hiddenForStudents =
       isAdmin && featureId && siteConfig.hiddenFeatures.includes(featureId);
     return (
       <button
         key={pageId}
         type="button"
-        title={hiddenForStudents ? `${title} (Đang ẩn với học sinh)` : title}
+        title={
+          lockedGuest
+            ? `${title} (Khu vực dành cho Thành viên)`
+            : hiddenForStudents
+            ? `${title} (Đang ẩn với học sinh)`
+            : title
+        }
         onClick={() => handleSelectNav(target)}
         className={`relative h-full flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
           active
             ? 'text-[#FCD34D]'
+            : lockedGuest
+            ? 'text-slate-300/90 hover:text-[#FCD34D]'
             : hiddenForStudents
             ? 'text-slate-400 hover:text-slate-200'
             : 'text-slate-100 hover:text-white'
         }`}
       >
         <span>{label}</span>
-        {typeof countBadge === 'number' && countBadge > 0 && (
+        {lockedGuest && <Lock className="w-3.5 h-3.5 text-[#FCD34D]/90 shrink-0" />}
+        {!lockedGuest && typeof countBadge === 'number' && countBadge > 0 && (
           <span className="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold leading-none tabular-nums">
             {countBadge}
           </span>
@@ -283,191 +310,202 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             className="hidden lg:flex items-center gap-2.5 xl:gap-4 h-full text-sm xl:text-[15px] font-bold"
           >
             {renderDirectLink('hub', 'Trang chủ', 'Đại bản doanh học tập', { page: 'hub' })}
-          {renderDirectLink(
-            'official-review',
-            'Đề cương',
-            'Ôn Đề Cương HK1 (25 phần sát đề thi)',
-            { page: 'official-review' },
-            undefined,
-            'official-review'
-          )}
+            {renderDirectLink(
+              'vocab-grammar',
+              'Từ vựng',
+              'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Starter & Unit 1–10)',
+              { page: 'vocab-grammar' },
+              undefined,
+              'vocab-grammar'
+            )}
+            {renderDirectLink(
+              'adventure-map',
+              '10 Unit',
+              'Học trọn gói theo 10 Unit SGK',
+              { page: 'adventure-map' },
+              undefined,
+              'adventure-map'
+            )}
+            {renderDirectLink(
+              'interactive-lab',
+              'Thực hành',
+              'Thực hành tương tác: đồng hồ, ghép câu, nghe nói',
+              { page: 'interactive-lab' },
+              undefined,
+              'interactive-lab'
+            )}
+            {renderDirectLink(
+              'official-review',
+              'Đề cương',
+              'Ôn Đề Cương HK1 (25 phần sát đề thi)',
+              { page: 'official-review' },
+              undefined,
+              'official-review'
+            )}
 
-          {/* Dropdown: Luyện đề (Mở rộng + Theo dạng bài) */}
-          {practiceMenuItems.length > 0 && (
-            <div className="relative h-full flex items-center">
-              <button
-                type="button"
-                onClick={() => toggleMenu('practice')}
-                aria-expanded={openMenu === 'practice'}
-                aria-haspopup="menu"
-                className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  isPracticeGroupActive || openMenu === 'practice'
-                    ? 'text-[#FCD34D]'
-                    : 'text-slate-100 hover:text-white'
-                }`}
-              >
-                <span>Luyện đề</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    openMenu === 'practice' ? 'rotate-180' : ''
+            {/* Dropdown: Luyện đề (Theo dạng bài + Mở rộng) */}
+            {practiceMenuItems.length > 0 && (
+              <div className="relative h-full flex items-center">
+                <button
+                  type="button"
+                  onClick={() => toggleMenu('practice')}
+                  aria-expanded={openMenu === 'practice'}
+                  aria-haspopup="menu"
+                  className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isPracticeGroupActive || openMenu === 'practice'
+                      ? 'text-[#FCD34D]'
+                      : 'text-slate-100 hover:text-white'
                   }`}
-                />
-                {isPracticeGroupActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
-                )}
-              </button>
-
-              {openMenu === 'practice' && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
                 >
-                  {practiceMenuItems.map((sub) => {
-                    const subActive = activePage === sub.pageId;
-                    const hiddenForStudents =
-                      isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
-                    return (
-                      <button
-                        key={sub.pageId}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleSelectNav(sub.target)}
-                        className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                          subActive
-                            ? 'bg-sky-50 text-[#0369A1]'
-                            : 'hover:bg-slate-50 text-slate-800'
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                          {sub.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
-                            <span>{sub.label}</span>
-                            {hiddenForStudents && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
-                                Ẩn HS
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs font-medium text-slate-500 truncate">
-                            {sub.desc}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+                  <span>Luyện đề</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      openMenu === 'practice' ? 'rotate-180' : ''
+                    }`}
+                  />
+                  {isPracticeGroupActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+                  )}
+                </button>
 
-          {renderDirectLink(
-            'adventure-map',
-            '10 Unit',
-            'Học trọn gói theo 10 Unit SGK',
-            { page: 'adventure-map' },
-            undefined,
-            'adventure-map'
-          )}
-          {renderDirectLink(
-            'interactive-lab',
-            'Thực hành',
-            'Thực hành tương tác: đồng hồ, ghép câu, nghe nói',
-            { page: 'interactive-lab' },
-            undefined,
-            'interactive-lab'
-          )}
+                {openMenu === 'practice' && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
+                  >
+                    {practiceMenuItems.map((sub) => {
+                      const subActive = activePage === sub.pageId;
+                      const lockedGuest = isLockedForGuest(sub.featureId);
+                      const hiddenForStudents =
+                        isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
+                      return (
+                        <button
+                          key={sub.pageId}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleSelectNav(sub.target)}
+                          className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                            subActive
+                              ? 'bg-sky-50 text-[#0369A1]'
+                              : 'hover:bg-slate-50 text-slate-800'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            {lockedGuest ? <Lock className="w-4 h-4 text-amber-600" /> : sub.icon}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
+                              <span>{sub.label}</span>
+                              {lockedGuest && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold shrink-0">
+                                  Thành viên
+                                </span>
+                              )}
+                              {hiddenForStudents && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
+                                  Ẩn HS
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-medium text-slate-500 truncate">
+                              {sub.desc}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* Dropdown: Chơi & Boss */}
-          {playMenuItems.length > 0 && (
-            <div className="relative h-full flex items-center">
-              <button
-                type="button"
-                onClick={() => toggleMenu('play')}
-                aria-expanded={openMenu === 'play'}
-                aria-haspopup="menu"
-                className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  isPlayGroupActive || openMenu === 'play'
-                    ? 'text-[#FCD34D]'
-                    : 'text-slate-100 hover:text-white'
-                }`}
-              >
-                <span>Chơi &amp; Boss</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    openMenu === 'play' ? 'rotate-180' : ''
+            {renderDirectLink(
+              'mistakes',
+              'Câu sai',
+              unresolvedMistakesCount > 0
+                ? `Sổ Tay Câu Sai (${unresolvedMistakesCount} câu cần ôn lại)`
+                : 'Sổ Tay Câu Sai',
+              { page: 'mistakes' },
+              unresolvedMistakesCount,
+              'mistakes'
+            )}
+
+            {/* Dropdown: Chơi & Boss */}
+            {playMenuItems.length > 0 && (
+              <div className="relative h-full flex items-center">
+                <button
+                  type="button"
+                  onClick={() => toggleMenu('play')}
+                  aria-expanded={openMenu === 'play'}
+                  aria-haspopup="menu"
+                  className={`relative h-full flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isPlayGroupActive || openMenu === 'play'
+                      ? 'text-[#FCD34D]'
+                      : 'text-slate-100 hover:text-white'
                   }`}
-                />
-                {isPlayGroupActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
-                )}
-              </button>
-
-              {openMenu === 'play' && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
                 >
-                  {playMenuItems.map((sub) => {
-                    const subActive = activePage === sub.pageId;
-                    const hiddenForStudents =
-                      isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
-                    return (
-                      <button
-                        key={sub.pageId}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleSelectNav(sub.target)}
-                        className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                          subActive
-                            ? 'bg-sky-50 text-[#0369A1]'
-                            : 'hover:bg-slate-50 text-slate-800'
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                          {sub.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
-                            <span>{sub.label}</span>
-                            {hiddenForStudents && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
-                                Ẩn HS
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs font-medium text-slate-500 truncate">
-                            {sub.desc}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+                  <span>Chơi &amp; Boss</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      openMenu === 'play' ? 'rotate-180' : ''
+                    }`}
+                  />
+                  {isPlayGroupActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+                  )}
+                </button>
 
-          {renderDirectLink(
-            'vocab-grammar',
-            'Từ vựng',
-            'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Unit 1–10)',
-            { page: 'vocab-grammar' },
-            undefined,
-            'vocab-grammar'
-          )}
-          {renderDirectLink(
-            'mistakes',
-            'Câu sai',
-            unresolvedMistakesCount > 0
-              ? `Sổ Tay Câu Sai (${unresolvedMistakesCount} câu cần ôn lại)`
-              : 'Sổ Tay Câu Sai',
-            { page: 'mistakes' },
-            unresolvedMistakesCount,
-            'mistakes'
-          )}
-        </nav>
+                {openMenu === 'play' && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-[calc(100%+6px)] w-72 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_18px_40px_rgba(15,23,42,0.22)] p-2 space-y-1 text-slate-800 z-50 animate-badge-pop"
+                  >
+                    {playMenuItems.map((sub) => {
+                      const subActive = activePage === sub.pageId;
+                      const lockedGuest = isLockedForGuest(sub.featureId);
+                      const hiddenForStudents =
+                        isAdmin && siteConfig.hiddenFeatures.includes(sub.featureId);
+                      return (
+                        <button
+                          key={sub.pageId}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleSelectNav(sub.target)}
+                          className={`w-full px-2.5 py-2.5 rounded-xl text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                            subActive
+                              ? 'bg-sky-50 text-[#0369A1]'
+                              : 'hover:bg-slate-50 text-slate-800'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            {lockedGuest ? <Lock className="w-4 h-4 text-amber-600" /> : sub.icon}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
+                              <span>{sub.label}</span>
+                              {lockedGuest && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold shrink-0">
+                                  Thành viên
+                                </span>
+                              )}
+                              {hiddenForStudents && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">
+                                  Ẩn HS
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-medium text-slate-500 truncate">
+                              {sub.desc}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </nav>
         )}
 
         {/* Zone 3: Install App + Player Profile Menu + Stars + Sound */}
@@ -529,6 +567,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                 </div>
                 {profileMenuItems.map((sub) => {
                   const subActive = activePage === sub.pageId;
+                  const lockedGuest = isLockedForGuest(sub.featureId);
                   return (
                     <button
                       key={sub.pageId}
@@ -542,17 +581,22 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                       }`}
                     >
                       <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                        {sub.icon}
+                        {lockedGuest ? <Lock className="w-4 h-4 text-amber-600" /> : sub.icon}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-extrabold leading-tight truncate">
-                          {sub.label}
+                        <div className="text-sm font-extrabold leading-tight truncate flex items-center gap-1.5">
+                          <span>{sub.label}</span>
+                          {lockedGuest && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold shrink-0">
+                              Thành viên
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs font-medium text-slate-600 truncate">
                           {sub.desc}
                         </div>
                       </div>
-                      {sub.badge && (
+                      {!lockedGuest && sub.badge && (
                         <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold tabular-nums shrink-0">
                           {sub.badge}
                         </span>
@@ -663,6 +707,26 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
               </div>
             )}
           </div>
+          )}
+
+          {/* Compact Member Sign-In Shortcut for Guest Mode */}
+          {!isLocked && isGuestMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                if (user) {
+                  exitGuestMode();
+                } else {
+                  void signInWithGoogle();
+                }
+              }}
+              className="h-9 px-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              title="Đăng nhập tài khoản Thành viên để mở toàn bộ chương trình"
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>{user ? 'Tài khoản' : 'Đăng nhập'}</span>
+            </button>
           )}
 
           {/* Direct Admin Shortcut Pill for signed-in Admins */}

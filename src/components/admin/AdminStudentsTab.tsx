@@ -55,6 +55,7 @@ import {
   getDefaultStudyUrl,
 } from '../../services/gmailApprovalService';
 import { StudentAccessGate, type GatePreviewMode } from '../StudentAccessGate';
+import { EntryScreenPreviewModal, type EntryPreviewMode } from './EntryScreenPreviewModal';
 import { AdminStudentProgressModal } from './AdminStudentProgressModal';
 import type { AdminStudentProgressResult } from '../../services/studentProgressService';
 
@@ -321,6 +322,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [gatePreviewTab, setGatePreviewTab] = useState<GatePreviewMode | null>(null);
+  const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
   const [settingsExpanded, setSettingsExpanded] = useState(false);
   const [progressModalStudent, setProgressModalStudent] = useState<StudentAccount | null>(null);
   const progressCacheRef = useRef<Map<string, AdminStudentProgressResult>>(new Map());
@@ -2422,6 +2424,16 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                   {item.label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setGatePreviewTab(null);
+                  setEntryPreviewMode('GUEST_ON');
+                }}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap bg-sky-50 hover:bg-sky-100 border border-sky-300 text-[#0369A1]"
+              >
+                Vào web (Bật Chế độ Khách)
+              </button>
             </div>
 
             <div className="p-4 sm:p-7 max-h-[82vh] overflow-y-auto">
@@ -2429,6 +2441,13 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
             </div>
           </div>
         </div>
+      )}
+
+      {entryPreviewMode && (
+        <EntryScreenPreviewModal
+          initialMode={entryPreviewMode}
+          onClose={() => setEntryPreviewMode(null)}
+        />
       )}
 
       {/* Delete Confirmation Modal */}

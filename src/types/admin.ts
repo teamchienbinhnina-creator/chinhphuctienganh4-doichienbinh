@@ -32,21 +32,9 @@ export interface SiteFeatureMeta {
 
 export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   {
-    id: 'official-review',
-    labelVi: 'Đề Cương HK1 & 5 Đề Thi Thử',
-    descriptionVi: '25 phần Đề cương chính thức và 5 mã đề thi có file nghe gốc',
-    group: 'study',
-  },
-  {
-    id: 'extended-practice',
-    labelVi: 'Luyện Đề Mở Rộng SGK',
-    descriptionVi: 'Ngân hàng câu hỏi mở rộng theo Unit và mức độ Dễ · Vừa · Khó',
-    group: 'study',
-  },
-  {
-    id: 'skill-training',
-    labelVi: 'Luyện theo Dạng bài',
-    descriptionVi: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp, Điền từ...)',
+    id: 'vocab-grammar',
+    labelVi: 'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp',
+    descriptionVi: 'Từ vựng có hình & phát âm, Flashcard, Luyện từ vựng, Ngữ âm & Ngữ pháp',
     group: 'study',
   },
   {
@@ -62,9 +50,21 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
     group: 'study',
   },
   {
-    id: 'vocab-grammar',
-    labelVi: 'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp',
-    descriptionVi: 'Từ vựng có hình & phát âm, Flashcard, Luyện từ vựng, Ngữ âm & Ngữ pháp',
+    id: 'skill-training',
+    labelVi: 'Luyện theo Dạng bài',
+    descriptionVi: 'Rèn riêng từng kỹ năng (Nghe, Đồng hồ, Sắp xếp, Điền từ...)',
+    group: 'study',
+  },
+  {
+    id: 'official-review',
+    labelVi: 'Đề Cương HK1 & 5 Đề Thi Thử',
+    descriptionVi: '25 phần Đề cương chính thức và 5 mã đề thi có file nghe gốc',
+    group: 'study',
+  },
+  {
+    id: 'extended-practice',
+    labelVi: 'Luyện Đề Mở Rộng SGK',
+    descriptionVi: 'Ngân hàng câu hỏi mở rộng theo Unit và mức độ Dễ · Vừa · Khó',
     group: 'study',
   },
   {
@@ -86,6 +86,12 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
     group: 'play',
   },
   {
+    id: 'reports',
+    labelVi: 'Báo Cáo Học Tập',
+    descriptionVi: 'Thống kê tiến độ, độ thành thạo theo 10 Unit và 25 Part',
+    group: 'profile',
+  },
+  {
     id: 'hall-of-fame',
     labelVi: 'Đại Sảnh Vinh Danh & Huy Hiệu',
     descriptionVi: 'Bảng nhiệm vụ ngày, huy hiệu thành tích và huy chương 10 Unit',
@@ -95,12 +101,6 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
     id: 'avatar-pet',
     labelVi: 'Nhân Vật & Thú Cưng',
     descriptionVi: 'Tùy chỉnh chiến binh 3D, trang bị và thú cưng đồng hành',
-    group: 'profile',
-  },
-  {
-    id: 'reports',
-    labelVi: 'Báo Cáo Học Tập',
-    descriptionVi: 'Thống kê tiến độ, độ thành thạo theo 10 Unit và 25 Part',
     group: 'profile',
   },
 ];

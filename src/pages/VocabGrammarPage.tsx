@@ -30,6 +30,10 @@ import {
 } from '../data/units';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { VocabPracticeLab } from '../components/VocabPracticeLab';
+import {
+  GuestLockedFeatureModal,
+  MEMBER_REGISTER_FORM_URL,
+} from '../components/GuestLockedFeatureModal';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
 
@@ -374,7 +378,15 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               : 'Em hãy quay lại Trang chủ để học các phần đang mở nhé!'}
           </p>
           {isGuestMode && (
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+              <a
+                href={MEMBER_REGISTER_FORM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d btn-3d-emerald px-5 py-2.5 text-sm inline-flex items-center gap-2"
+              >
+                <span>Đăng ký Thành viên</span>
+              </a>
               <button
                 type="button"
                 onClick={() => {
@@ -478,41 +490,12 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
           </div>
         </div>
 
-        {/* Guest Member-Only Unit Lock Banner */}
+        {/* Guest Member-Only Unit Lock Modal */}
         {isGuestMode && lockedUnitNotice && (
-          <div className="px-4 sm:px-5 py-3 bg-sky-50 border-b border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-sky-950">
-              <Lock className="w-4 h-4 text-[#0284C7] shrink-0" />
-              <span>
-                <strong>{lockedUnitNotice}</strong> dành riêng cho Thành viên đã đăng ký. Đăng nhập
-                để mở khóa đầy đủ Từ vựng, Flashcard, Ngữ âm &amp; Ngữ pháp!
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (user) {
-                    exitGuestMode();
-                  } else {
-                    void signInWithGoogle();
-                  }
-                }}
-                className="min-h-[32px] px-3 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>{user ? 'Xem tài khoản' : 'Đăng nhập Thành viên'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLockedUnitNotice(null)}
-                aria-label="Đóng thông báo"
-                className="p-1 rounded-lg text-sky-700 hover:bg-sky-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          <GuestLockedFeatureModal
+            featureTitle={`Sổ Tay Từ Vựng · ${lockedUnitNotice}`}
+            onClose={() => setLockedUnitNotice(null)}
+          />
         )}
 
         {/* Bottom rail (hidden while searching): Unit summary + Logical 5-tab bar */}
