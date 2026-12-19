@@ -22,9 +22,10 @@ import {
 } from '../games/gamePool';
 import { BossArenaArt, BossSprite, type BossVisualState } from '../games/GameArt';
 import { BOSS_ARENA_IMAGES } from '../data/assets';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { GameSetupPanel } from '../games/GameSetupPanel';
 import { QuestionRenderer } from '../question-engine/QuestionRenderer';
+import { getNormalizedQuestionPrompt } from '../question-engine/englishPromptNormalizer';
 import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-engine/grading';
 import { getAnyPassageById } from '../data/questionLookup';
 import { useGame } from '../game-engine/GameContext';
@@ -39,30 +40,6 @@ interface BossBattlePageProps {
 }
 
 type BattleStage = 'select' | 'setup' | 'battle' | 'summary';
-
-const QUESTION_TYPE_LABELS_VI: Record<string, string> = {
-  MultipleChoice: 'Trắc nghiệm',
-  MultipleAcceptedChoice: 'Trắc nghiệm',
-  TrueFalse: 'Đúng / Sai',
-  ReadingTrueFalse: 'Đọc hiểu Đúng / Sai',
-  ListeningChoice: 'Nghe chọn đáp án',
-  ListeningDictation: 'Nghe chép chính tả',
-  LetterReorder: 'Ghép chữ cái',
-  WordReorder: 'Sắp xếp câu',
-  FillMissingLetters: 'Điền chữ cái',
-  MultipleBlanks: 'Điền nhiều chỗ trống',
-  WordBankCompletion: 'Chọn từ điền câu',
-  WordForm: 'Biến đổi từ loại',
-  ImageCompletion: 'Nhìn tranh điền từ',
-  ImageNumbering: 'Đánh số tranh',
-  ClockReading: 'Đọc giờ đồng hồ',
-  ClockSetting: 'Chỉnh kim đồng hồ',
-  Matching: 'Nối câu tương ứng',
-  ErrorCorrection: 'Tìm & sửa lỗi sai',
-  ReadingComprehension: 'Đọc hiểu',
-  FillBlank: 'Điền từ vào chỗ trống',
-  Translation: 'Dịch câu Tiếng Anh',
-};
 
 function formatUnitLabel(unitId: string): string {
   if (unitId === 'review') return 'Review SGK';
@@ -87,8 +64,10 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   } = useAdmin();
 
   const allowedUnitIds = useMemo(() => {
-    const ids = UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
-    if (isUnitVisible('review')) ids.push('review');
+    const ids = ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    for (const extraId of ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4']) {
+      if (isUnitVisible(extraId)) ids.push(extraId);
+    }
     return ids;
   }, [isUnitVisible]);
 
@@ -581,13 +560,13 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
 
         {/* Authentic Multi-Type Question Card */}
         <div className="quest-card p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-            <span className="text-[#0284C7] font-extrabold tabular-nums">
-              {formatUnitLabel(currentQuestion.unitId)} ·{' '}
-              {QUESTION_TYPE_LABELS_VI[currentQuestion.questionType] || 'Thử thách'} · Mức{' '}
-              {currentQuestion.difficulty}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <p className="text-sm sm:text-base font-extrabold text-[#0369A1]">
+              {getNormalizedQuestionPrompt(currentQuestion).instructionEn}
+            </p>
+            <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
+              {formatUnitLabel(currentQuestion.unitId)} · Mức {currentQuestion.difficulty}
             </span>
-            <span className="text-slate-500">{currentQuestion.instruction}</span>
           </div>
 
           {currentPassage && (
@@ -614,11 +593,14 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                 type="button"
                 disabled={!canCheck}
                 onClick={handleCheckAttack}
-                className="btn-3d btn-3d-orange px-6 py-3 text-base"
+                className={`px-6 py-3 text-base font-display font-extrabold rounded-2xl inline-flex items-center justify-center gap-2 transition-all ${
+                  canCheck
+                    ? 'btn-3d btn-3d-orange cursor-pointer'
+                    : 'bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed'
+                }`}
               >
                 <Swords className="w-5 h-5" />
                 Tung đòn tấn công!
-                <span className="hidden sm:inline text-xs opacity-80 font-bold ml-1">[Enter]</span>
               </button>
             </div>
           ) : (

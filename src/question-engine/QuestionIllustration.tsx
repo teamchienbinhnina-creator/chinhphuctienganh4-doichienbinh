@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, ZoomIn } from 'lucide-react';
+import { hasWorkbookArt, WorkbookColorArt } from './WorkbookColorArt';
 
 interface QuestionIllustrationProps {
   imageId: string;
@@ -37,6 +38,10 @@ export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
       : size === 'lg'
         ? 'w-56 h-40 rounded-3xl'
         : 'w-44 h-36 rounded-2xl';
+
+  if (hasWorkbookArt(imageId)) {
+    return <WorkbookColorArt assetId={imageId} className={className || boxClass} />;
+  }
 
   if (isRasterImageAsset(imageId)) {
     return (

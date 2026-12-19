@@ -29,6 +29,16 @@ import {
 } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
+import {
+  getUnitDisplayLabel,
+  getUnitShortLabel,
+  WORKBOOK_PART_LABELS,
+  WORKBOOK_UNIT_MAP,
+  WORKBOOK_UNITS,
+  type WorkbookPartKey,
+  type WorkbookSemester,
+} from '../data/workbookBank';
+import { ALL_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
@@ -66,13 +76,22 @@ type SessionSizeOption = 10 | 20 | 30 | 'all';
 const UNIFIED_SKILL_OPTIONS: Array<{ id: UnifiedSkillId; label: string; skills: string[] }> = [
   { id: 'all', label: 'Tất cả kỹ năng', skills: [] },
   { id: 'listening', label: 'Luyện Nghe', skills: ['listening'] },
-  { id: 'phonics', label: 'Ngữ âm Phonics', skills: ['phonics'] },
+  { id: 'phonics', label: 'Ngữ âm (Phonetics)', skills: ['phonics'] },
   { id: 'vocab-spelling', label: 'Từ vựng & Ghép chữ', skills: ['vocabulary', 'spelling'] },
   { id: 'grammar', label: 'Ngữ pháp & Dạng từ', skills: ['grammar', 'word-form', 'word-bank'] },
-  { id: 'reading', label: 'Đọc hiểu SGK', skills: ['reading'] },
-  { id: 'order-matching', label: 'Sắp xếp câu & Nối cặp', skills: ['sentence-order', 'matching'] },
-  { id: 'clock', label: 'Đọc & Kéo đồng hồ', skills: ['clock'] },
+  { id: 'reading', label: 'Đọc hiểu', skills: ['reading'] },
+  { id: 'order-matching', label: 'Viết, Sắp xếp & Nối cặp', skills: ['sentence-order', 'matching'] },
+  { id: 'clock', label: 'Đọc & Kéo đồng hồ', skills: ['clock', 'time-clock'] },
   { id: 'error-translation', label: 'Sửa lỗi & Dịch câu', skills: ['error-correction', 'translation'] },
+];
+
+const WORKBOOK_PART_ORDER: WorkbookPartKey[] = [
+  'phonetics',
+  'vocabulary',
+  'grammar',
+  'reading',
+  'writing',
+  'review',
 ];
 
 const DIFFICULTY_OPTIONS: Array<{ id: 'all' | DifficultyLevel; label: string; sub: string }> = [
@@ -107,8 +126,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const { overlayVersion, isUnitVisible, isFeatureVisible, isVocabUnitVisible, isGuestMode } =
     useAdmin();
 
-  const visibleUnits = useMemo(
-    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+  const visibleAllUnitIds = useMemo(
+    () => ALL_UNIT_IDS.filter((id) => isUnitVisible(id)),
     [isUnitVisible]
   );
 
@@ -129,8 +148,13 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     'not-mastered'
   );
 
-  // Tab 2 (10 Units & Review) selected unit state
+  // Tab 2 (Units & Reviews across HK1 & HK2) selected unit + part filter state
+  const [semesterTab, setSemesterTab] = useState<WorkbookSemester>(() => {
+    if (initialUnitId && WORKBOOK_UNIT_MAP[initialUnitId]?.semester === 'hk2') return 'hk2';
+    return 'hk1';
+  });
   const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
+  const [selectedWorkbookPart, setSelectedWorkbookPart] = useState<'all' | WorkbookPartKey>('all');
   const unitDetailRef = useRef<HTMLDivElement | null>(null);
 
   // Tab 3 (Custom builder) filter state
@@ -211,8 +235,14 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     return liveExtendedQuestions.filter((q) => {
       if (unitFilter !== 'all' && q.unitId !== unitFilter) return false;
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
-      if (skillDef && skillDef.skills.length > 0 && !skillDef.skills.includes(q.skillId)) {
-        return false;
+      if (skillDef && skillDef.skills.length > 0) {
+        if (skillDef.id === 'phonics') {
+          if (q.skillId !== 'phonics' && q.workbookPart !== 'phonetics') return false;
+        } else if (skillDef.id === 'vocab-spelling') {
+          if (q.workbookPart === 'phonetics' || !skillDef.skills.includes(q.skillId)) return false;
+        } else if (!skillDef.skills.includes(q.skillId)) {
+          return false;
+        }
       }
 
       const cCount = masteryStats.correctCount[q.id] || 0;
@@ -259,12 +289,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     if (similar.length === 0) return null;
 
     const unitNames = Array.from(
-      new Set(
-        unresolvedMistakeQuestions.map((q) => {
-          const u = UNITS_DATA.find((x) => x.id === q.unitId);
-          return u ? `Unit ${u.number}` : 'Review';
-        })
-      )
+      new Set(unresolvedMistakeQuestions.map((q) => getUnitShortLabel(q.unitId)))
     ).slice(0, 3);
 
     return {
@@ -273,26 +298,48 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     };
   }, [progress.mistakes, masteryStats.masteredStrongQuestions, isUnitVisible]);
 
-  // 11 Unit & Review entries for Tab 2
-  const unitCards = useMemo(() => {
-    const items = [
-      ...UNITS_DATA.map((u) => ({
-        id: u.id,
-        shortLabel: `Unit ${u.number}`,
-        label: `Unit ${u.number}`,
-        title: u.title,
-        subtitle: u.islandName,
-        accent: u.accentColor,
-      })),
-      {
-        id: 'review',
-        shortLabel: 'Review 1–2',
-        label: 'Review 1 & 2',
-        title: 'Tổng ôn SGK Tập 1',
-        subtitle: 'SGK tr. 40–43 & 74–77',
-        accent: '#7C3AED',
-      },
-    ];
+  // All Unit & Review entries across HK1 & HK2 for Tab 2
+  const allUnitCards = useMemo(() => {
+    const hk1Workbook = WORKBOOK_UNITS.filter((w) => w.semester === 'hk1').map((w) => {
+      const sgk = UNITS_DATA.find((u) => u.id === w.id);
+      return {
+        id: w.id,
+        shortLabel: w.code,
+        label: w.code,
+        title: w.titleEn,
+        subtitle: sgk ? `${w.titleVi} · ${w.pageRange}` : `${w.titleVi} · ${w.pageRange}`,
+        accent: w.accentColor,
+        semester: 'hk1' as WorkbookSemester,
+        isReview: Boolean(w.isReview),
+        hasVocabUnit: w.id === 'starter' || Boolean(sgk),
+      };
+    });
+
+    const hk1SgkReview = {
+      id: 'review',
+      shortLabel: 'Review SGK',
+      label: 'Review 1 & 2 (SGK)',
+      title: 'Tổng ôn SGK Tập 1',
+      subtitle: 'SGK tr. 40–43 & 74–77',
+      accent: '#7C3AED',
+      semester: 'hk1' as WorkbookSemester,
+      isReview: true,
+      hasVocabUnit: false,
+    };
+
+    const hk2Workbook = WORKBOOK_UNITS.filter((w) => w.semester === 'hk2').map((w) => ({
+      id: w.id,
+      shortLabel: w.code,
+      label: w.code,
+      title: w.titleEn,
+      subtitle: `${w.titleVi} · ${w.pageRange}`,
+      accent: w.accentColor,
+      semester: 'hk2' as WorkbookSemester,
+      isReview: Boolean(w.isReview),
+      hasVocabUnit: false,
+    }));
+
+    const items = [...hk1Workbook, hk1SgkReview, ...hk2Workbook];
 
     return items
       .filter((item) => isUnitVisible(item.id))
@@ -306,6 +353,13 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
         const hasSession = Boolean(progress.activeSessions[`ext-unit-${item.id}`]);
         const pct = qs.length > 0 ? Math.round((correctOnceCount / qs.length) * 100) : 0;
 
+        const partCounts: Partial<Record<WorkbookPartKey, number>> = {};
+        for (const q of qs) {
+          if (q.workbookPart) {
+            partCounts[q.workbookPart] = (partCounts[q.workbookPart] || 0) + 1;
+          }
+        }
+
         return {
           ...item,
           questions: qs,
@@ -314,8 +368,10 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           listeningCount,
           hasSession,
           pct,
+          partCounts,
         };
-      });
+      })
+      .filter((item) => item.questions.length > 0);
   }, [
     masteryStats.correctCount,
     masteryStats.unresolvedMistakes,
@@ -324,15 +380,44 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     isUnitVisible,
   ]);
 
+  const hk1Cards = useMemo(() => allUnitCards.filter((c) => c.semester === 'hk1'), [allUnitCards]);
+  const hk2Cards = useMemo(() => allUnitCards.filter((c) => c.semester === 'hk2'), [allUnitCards]);
+
+  const activeSemester: WorkbookSemester =
+    semesterTab === 'hk2' && hk2Cards.length > 0
+      ? 'hk2'
+      : hk1Cards.length > 0
+        ? 'hk1'
+        : 'hk2';
+
+  const unitCards = activeSemester === 'hk2' ? hk2Cards : hk1Cards;
+
   const selectedUnitIndex = Math.max(
     0,
     unitCards.findIndex((u) => u.id === selectedUnitId)
   );
   const selectedUnit = unitCards[selectedUnitIndex] || unitCards[0];
 
+  const availablePartsForSelected = useMemo(() => {
+    if (!selectedUnit) return [];
+    return WORKBOOK_PART_ORDER.filter((part) => (selectedUnit.partCounts[part] || 0) > 0);
+  }, [selectedUnit]);
+
+  const effectiveSelectedPart: 'all' | WorkbookPartKey =
+    selectedWorkbookPart !== 'all' && availablePartsForSelected.includes(selectedWorkbookPart)
+      ? selectedWorkbookPart
+      : 'all';
+
+  const selectedUnitActiveQuestions = useMemo(() => {
+    if (!selectedUnit) return [];
+    if (effectiveSelectedPart === 'all') return selectedUnit.questions;
+    return selectedUnit.questions.filter((q) => q.workbookPart === effectiveSelectedPart);
+  }, [selectedUnit, effectiveSelectedPart]);
+
   const handleSelectUnit = (id: string, scrollOnMobile = false) => {
     soundService.playClick();
     setSelectedUnitId(id);
+    setSelectedWorkbookPart('all');
     if (scrollOnMobile && window.innerWidth < 1024) {
       setTimeout(() => {
         unitDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -373,11 +458,9 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       sessionKey: `ext-filter-${unitFilter}-${difficultyFilter}-${skillFilter}-${masteryFilter}-${sessionSize}-${Date.now()}`,
       title:
         unitFilter === 'all'
-          ? 'Luyện mở rộng SGK Global Success 4'
-          : unitFilter === 'review'
-            ? 'Luyện mở rộng: Review 1 & 2 (SGK)'
-            : `Luyện mở rộng: ${UNITS_DATA.find((u) => u.id === unitFilter)?.title || unitFilter}`,
-      subtitle: 'Ngân hàng SGK mở rộng',
+          ? 'Luyện mở rộng Tiếng Anh 4 Global Success'
+          : `Luyện mở rộng: ${getUnitDisplayLabel(unitFilter)}`,
+      subtitle: 'Ngân hàng SGK & Bài tập Global Success 4',
       limit: sessionSize,
       shuffle: shuffleEnabled,
       forceRestart: true,
@@ -393,20 +476,16 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
   const quickSizeLabel = sessionSize === 'all' ? 20 : sessionSize;
 
-  const selectedUnitUnseenOrWeak = (selectedUnit?.questions ?? []).filter(
+  const selectedUnitUnseenOrWeak = selectedUnitActiveQuestions.filter(
     (q) => (masteryStats.correctCount[q.id] || 0) === 0
   );
   const selectedUnitQuick10 =
     selectedUnitUnseenOrWeak.length >= 10
       ? selectedUnitUnseenOrWeak
-      : (selectedUnit?.questions ?? []);
+      : selectedUnitActiveQuestions;
 
   const activeUnitLabel =
-    unitFilter === 'all'
-      ? 'Tất cả Unit'
-      : unitFilter === 'review'
-        ? 'Review 1 & 2'
-        : `Unit ${UNITS_DATA.find((u) => u.id === unitFilter)?.number || ''}`;
+    unitFilter === 'all' ? 'Tất cả Unit & Review' : getUnitShortLabel(unitFilter);
   const activeSkillLabel =
     UNIFIED_SKILL_OPTIONS.find((s) => s.id === skillFilter)?.label || 'Tất cả kỹ năng';
   const activeDiffLabel =
@@ -432,10 +511,10 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               Quay lại Trang chủ
             </button>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Luyện Đề Mở Rộng – {liveExtendedQuestions.length} Câu SGK
+              Ngân Hàng Bài Tập Mở Rộng – {liveExtendedQuestions.length} Câu
             </h1>
             <p className="text-sm font-semibold text-slate-600">
-              Câu hỏi mới bám sát 10 Unit SGK Tập 1 ({EXTENDED_BANK_STATUS.totalPassages} bài đọc, nghe hiểu, Phonics) — không trùng 25 phần Đề cương.
+              Trọn bộ SGK &amp; Bài tập Global Success Lớp 4 (HK1 &amp; HK2: Starter, Unit 1–20, Review 1–4 · {EXTENDED_BANK_STATUS.totalPassages} bài đọc có hình minh họa màu).
             </p>
           </div>
 
@@ -545,7 +624,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               },
               {
                 id: 'units',
-                label: '2. Theo 10 Unit & Review',
+                label: '2. Theo từng Unit & Review',
                 icon: <Compass className="w-4 h-4" />,
               },
               {
@@ -623,7 +702,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                 Khám phá câu hỏi mới
               </h2>
               <p className="text-sm font-semibold text-slate-600 leading-relaxed">
-                Ưu tiên các câu em chưa từng thử qua 10 Unit & Review 1–2.
+                Ưu tiên các câu em chưa từng thử qua Starter, Unit 1–20 &amp; Review 1–4.
               </p>
             </div>
             <button
@@ -804,23 +883,64 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
         </section>
       )}
 
-      {/* TAB 2: COMPACT 2-COLUMN UNIT & REVIEW MASTER–DETAIL BOARD (Zero Long Scrolling) */}
-      {activeTab === 'units' && (
+      {/* TAB 2: COMPACT 2-COLUMN UNIT & REVIEW MASTER–DETAIL BOARD (HK1 & HK2 + Workbook Part Filters) */}
+      {activeTab === 'units' && selectedUnit && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left 7 Cols: Compact 11-Unit Overview Grid */}
+          {/* Left 7 Cols: Semester Switcher + Compact Unit Overview Grid */}
           <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-slate-900">
-                  Bảng 10 Unit & Review (30 câu/chặng)
+                  Bài tập phân loại theo Unit &amp; Review
                 </h2>
                 <p className="text-xs font-semibold text-slate-500">
-                  Chọn 1 chặng bên dưới để luyện nhanh 10 câu hoặc làm trọn 30 câu.
+                  Chọn Học kỳ và Unit để luyện trọn bộ hoặc tách riêng Ngữ âm, Từ vựng, Ngữ pháp, Đọc, Viết.
                 </p>
               </div>
-              <span className="text-xs font-extrabold text-[#7C3AED] tabular-nums whitespace-nowrap">
-                11 chặng
-              </span>
+              {hk1Cards.length > 0 && hk2Cards.length > 0 ? (
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSemesterTab('hk1');
+                      if (hk1Cards[0]) {
+                        setSelectedUnitId(hk1Cards[0].id);
+                        setSelectedWorkbookPart('all');
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                      activeSemester === 'hk1'
+                        ? 'bg-[#0284C7] text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    Học kỳ 1 ({hk1Cards.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSemesterTab('hk2');
+                      if (hk2Cards[0]) {
+                        setSelectedUnitId(hk2Cards[0].id);
+                        setSelectedWorkbookPart('all');
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                      activeSemester === 'hk2'
+                        ? 'bg-[#7C3AED] text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    Học kỳ 2 ({hk2Cards.length})
+                  </button>
+                </div>
+              ) : (
+                <span className="text-xs font-extrabold text-[#7C3AED] tabular-nums whitespace-nowrap">
+                  {unitCards.length} chặng
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -841,7 +961,9 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                           ? 'bg-emerald-50/70 border-emerald-300 hover:border-emerald-400'
                           : card.hasSession
                             ? 'bg-sky-50/70 border-sky-300 hover:border-sky-400'
-                            : 'bg-slate-50/70 border-slate-200 hover:border-sky-300 hover:bg-sky-50/30'
+                            : card.isReview
+                              ? 'bg-amber-50/60 border-amber-200 hover:border-amber-400'
+                              : 'bg-slate-50/70 border-slate-200 hover:border-sky-300 hover:bg-sky-50/30'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -886,10 +1008,10 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             </div>
           </div>
 
-          {/* Right 5 Cols: Selected Unit Action Panel */}
+          {/* Right 5 Cols: Selected Unit Action Panel + Workbook Part Selector */}
           <div
             ref={unitDetailRef}
-            className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 sm:p-6 space-y-5"
+            className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <span
@@ -928,9 +1050,56 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                 {selectedUnit.label}: {selectedUnit.title}
               </h3>
               <p className="text-sm font-semibold text-slate-600">
-                {selectedUnit.questions.length} câu từ cơ bản đến nâng cao · {selectedUnit.listeningCount} câu Nghe · Đọc hiểu · Sửa lỗi & Dịch câu.
+                {selectedUnit.questions.length} câu hỏi chuẩn theo dạng đề
+                {selectedUnit.listeningCount > 0 ? ` · ${selectedUnit.listeningCount} câu Nghe` : ''} · Có hình minh họa màu đầy đủ.
               </p>
             </div>
+
+            {/* Workbook Part Filter (Phonetics / Vocabulary / Grammar / Reading / Writing / Review) */}
+            {availablePartsForSelected.length > 1 && (
+              <div className="space-y-2 pt-1">
+                <div className="text-xs font-extrabold text-slate-500 uppercase tracking-wide">
+                  Chọn phần bài tập trong {selectedUnit.shortLabel}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSelectedWorkbookPart('all');
+                    }}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors tabular-nums ${
+                      effectiveSelectedPart === 'all'
+                        ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                        : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                    }`}
+                  >
+                    Tất cả ({selectedUnit.questions.length})
+                  </button>
+                  {availablePartsForSelected.map((part) => {
+                    const active = effectiveSelectedPart === part;
+                    const cnt = selectedUnit.partCounts[part] || 0;
+                    return (
+                      <button
+                        key={part}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setSelectedWorkbookPart(part);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors tabular-nums ${
+                          active
+                            ? 'bg-[#0284C7] text-white'
+                            : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                        }`}
+                      >
+                        {WORKBOOK_PART_LABELS[part].labelVi} ({cnt})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-sm font-bold tabular-nums">
@@ -955,10 +1124,14 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             <div className="space-y-2.5">
               <button
                 type="button"
+                disabled={selectedUnitActiveQuestions.length === 0}
                 onClick={() =>
                   launchPool(selectedUnitQuick10, {
-                    sessionKey: `ext-unit-10-${selectedUnit.id}-${Date.now()}`,
-                    title: `Luyện nhanh 10 câu – ${selectedUnit.label}`,
+                    sessionKey: `ext-unit-10-${selectedUnit.id}-${effectiveSelectedPart}-${Date.now()}`,
+                    title:
+                      effectiveSelectedPart === 'all'
+                        ? `Luyện nhanh 10 câu – ${selectedUnit.label}`
+                        : `${selectedUnit.label} · ${WORKBOOK_PART_LABELS[effectiveSelectedPart].labelVi}`,
                     subtitle: `${selectedUnit.title} · Ưu tiên câu chưa đúng`,
                     limit: 10,
                     shuffle: true,
@@ -967,21 +1140,28 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                 className="btn-3d btn-3d-sky w-full py-3 text-base whitespace-nowrap"
               >
                 <Zap className="w-5 h-5" />
-                Luyện nhanh 10 câu (ưu tiên câu mới)
+                Luyện nhanh {Math.min(10, selectedUnitActiveQuestions.length)} câu (ưu tiên câu mới)
               </button>
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
+                  disabled={selectedUnitActiveQuestions.length === 0}
                   onClick={() => {
                     soundService.playClick();
+                    const partSuffix =
+                      effectiveSelectedPart === 'all' ? '' : `-${effectiveSelectedPart}`;
+                    const partTitle =
+                      effectiveSelectedPart === 'all'
+                        ? `Mở rộng ${selectedUnit.label}: ${selectedUnit.title}`
+                        : `${selectedUnit.label} – ${WORKBOOK_PART_LABELS[effectiveSelectedPart].labelVi}`;
                     onNavigate({
                       page: 'practice',
-                      sessionKey: `ext-unit-${selectedUnit.id}`,
-                      title: `Mở rộng ${selectedUnit.label}: ${selectedUnit.title}`,
-                      subtitle: `Ngân hàng SGK Global Success 4 · Trọn bộ ${selectedUnit.questions.length} câu`,
+                      sessionKey: `ext-unit-${selectedUnit.id}${partSuffix}`,
+                      title: partTitle,
+                      subtitle: `Global Success 4 · Trọn bộ ${selectedUnitActiveQuestions.length} câu`,
                       sourceMode: 'EXTENDED',
-                      questionIds: selectedUnit.questions.map((q) => q.id),
+                      questionIds: selectedUnitActiveQuestions.map((q) => q.id),
                       forceRestart: false,
                       shuffleQuestions: false,
                       returnTo: 'extended-practice',
@@ -990,12 +1170,12 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                   className="btn-3d btn-3d-purple flex-1 py-2.5 text-sm whitespace-nowrap"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  {selectedUnit.hasSession
-                    ? 'Tiếp tục bộ 30 câu'
-                    : `Làm trọn ${selectedUnit.questions.length} câu`}
+                  {effectiveSelectedPart === 'all' && selectedUnit.hasSession
+                    ? `Tiếp tục bộ ${selectedUnitActiveQuestions.length} câu`
+                    : `Làm trọn ${selectedUnitActiveQuestions.length} câu`}
                 </button>
 
-                {selectedUnit.id !== 'review' &&
+                {selectedUnit.hasVocabUnit &&
                   (isFeatureVisible('vocab-grammar') && isVocabUnitVisible(selectedUnit.id) ? (
                     <button
                       type="button"
@@ -1006,7 +1186,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       className="btn-3d btn-3d-surface px-4 py-2.5 text-sm whitespace-nowrap"
                     >
                       <BookOpen className="w-4 h-4" />
-                      Từ vựng & Ngữ pháp
+                      Từ vựng &amp; Ngữ pháp
                     </button>
                   ) : isGuestMode ? (
                     <button
@@ -1018,7 +1198,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       className="px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Lock className="w-4 h-4 text-amber-600" />
-                      Từ vựng & Ngữ pháp
+                      Từ vựng &amp; Ngữ pháp
                     </button>
                   ) : null)}
               </div>
@@ -1052,39 +1232,30 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                 >
                   Tất cả
                 </button>
-                {visibleUnits.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setUnitFilter(u.id);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                      unitFilter === u.id
-                        ? 'bg-[#0284C7] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                    }`}
-                  >
-                    Unit {u.number}
-                  </button>
-                ))}
-                {isUnitVisible('review') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setUnitFilter('review');
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                      unitFilter === 'review'
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                    }`}
-                  >
-                    Review 1 & 2
-                  </button>
-                )}
+                {visibleAllUnitIds.map((uid) => {
+                  const isRev = uid.startsWith('review');
+                  return (
+                    <button
+                      key={uid}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setUnitFilter(uid);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+                        unitFilter === uid
+                          ? isRev
+                            ? 'bg-[#7C3AED] text-white'
+                            : 'bg-[#0284C7] text-white'
+                          : isRev
+                            ? 'bg-purple-50 text-purple-800 hover:bg-purple-100'
+                            : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      {getUnitShortLabel(uid)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

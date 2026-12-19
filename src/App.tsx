@@ -384,7 +384,7 @@ const AppShell: React.FC = () => {
     {
       page: 'adventure-map',
       featureId: 'adventure-map',
-      label: '10 Unit',
+      label: 'Theo Unit',
       icon: <Map className="w-4 h-4" />,
     },
     {

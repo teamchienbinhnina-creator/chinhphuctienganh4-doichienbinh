@@ -9,8 +9,9 @@ import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { MOCK_EXAM_QUESTIONS } from '../data/mockExams';
 import { OUTLINE_SUPPLEMENT_QUESTIONS } from '../data/outlineSupplementQuestions';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { questionOverlayStore } from '../services/questionOverlayStore';
+import { getNormalizedQuestionPrompt } from '../question-engine/englishPromptNormalizer';
 
 export type GameSkillFilter =
   | 'all'
@@ -22,7 +23,7 @@ export type GameSkillFilter =
   | 'spelling';
 
 export interface GameFilterConfig {
-  unitId: string; // 'all' | 'unit-1' .. 'unit-10'
+  unitId: string; // 'all' | 'unit-1' .. 'unit-20'
   skill: GameSkillFilter;
   difficulty: 'all' | DifficultyLevel;
   allowedUnitIds?: string[];
@@ -302,7 +303,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
     secondaryColor: '#047857',
     hp: 100,
     questionCount: 10,
-    skillsVi: 'Ghép chữ cái, điền chữ còn thiếu & từ vựng Unit 1–10',
+    skillsVi: 'Ghép chữ cái, điền chữ còn thiếu & từ vựng Unit 1–20',
     rulesVi: [
       'Thủ lĩnh có 100 HP — mỗi câu trả lời đúng gây sát thương mạnh lên Quái Vật Từ Vựng.',
       'Chuỗi đúng liên tiếp kích hoạt đòn Siêu Tấn Công giúp trừ thêm HP.',
@@ -421,26 +422,47 @@ export const BOSSES_CATALOG: BossMeta[] = [
     id: 'final-boss',
     nameEn: 'Sky Kingdom Final Boss',
     nameVi: 'Đại Thủ Lĩnh Đảo Bay',
-    titleVi: 'Trùm Cuối Tổng Hợp HK1 (Unit 1–10)',
+    titleVi: 'Trùm Cuối Tổng Hợp (Unit 1–20)',
     arenaNameVi: 'Đỉnh Cao Đảo Tri Thức',
     accentColor: '#F59E0B',
     secondaryColor: '#B45309',
     hp: 150,
     questionCount: 15,
-    skillsVi: 'Tổng hợp toàn bộ Unit 1–10: Từ vựng, Giờ giấc, Ghép câu, Sửa lỗi, Đọc hiểu & Nghe',
+    skillsVi: 'Tổng hợp toàn bộ Unit 1–20: Từ vựng, Giờ giấc, Ghép câu, Sửa lỗi, Đọc hiểu & Nghe',
     rulesVi: [
-      'Thử thách tối thượng gồm 15 câu đa dạng kỹ năng trải đều từ Unit 1 đến Unit 10.',
+      'Thử thách tối thượng gồm 15 câu đa dạng kỹ năng trải đều từ Unit 1 đến Unit 20.',
       'Đánh bại Đại Thủ Lĩnh Đảo Bay nhận phần thưởng lớn +200 XP & +10 Ngọc!',
       'Không bao giờ bắt làm lại từ đầu khi sai — hãy tự tin chinh phục trọn vẹn 15 câu!',
     ],
-    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh 4 Global Success HK1 để hạ gục Đại Thủ Lĩnh Đảo Bay!',
+    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh 4 Global Success để hạ gục Đại Thủ Lĩnh Đảo Bay!',
     objectiveVi: 'Đạt ít nhất 9/15 câu trả lời đúng để lên ngôi Huyền Thoại Đảo Bay!',
     rewardXp: 200,
     rewardGold: 120,
     rewardGems: 10,
-    recommendedUnits: ['unit-1', 'unit-2', 'unit-3', 'unit-4', 'unit-5', 'unit-6', 'unit-7', 'unit-8', 'unit-9', 'unit-10'],
-    battleTauntVi: 'Chào mừng Chiến Binh! Hãy chứng minh em đã làm chủ trọn vẹn 10 hòn đảo Tiếng Anh 4!',
-    victoryLineVi: 'VINH QUANG! Em đã chính thức chinh phục toàn bộ Học kỳ 1 Tiếng Anh 4 Global Success!',
+    recommendedUnits: [
+      'unit-1',
+      'unit-2',
+      'unit-3',
+      'unit-4',
+      'unit-5',
+      'unit-6',
+      'unit-7',
+      'unit-8',
+      'unit-9',
+      'unit-10',
+      'unit-11',
+      'unit-12',
+      'unit-13',
+      'unit-14',
+      'unit-15',
+      'unit-16',
+      'unit-17',
+      'unit-18',
+      'unit-19',
+      'unit-20',
+    ],
+    battleTauntVi: 'Chào mừng Chiến Binh! Hãy chứng minh em đã làm chủ trọn vẹn 20 Unit Tiếng Anh 4!',
+    victoryLineVi: 'VINH QUANG! Em đã chính thức chinh phục thử thách Tiếng Anh 4 Global Success!',
   },
 ];
 
@@ -451,15 +473,25 @@ export function getBossForUnit(unitId: string): BossId {
     case 'unit-1':
     case 'unit-4':
     case 'unit-5':
+    case 'unit-11':
+    case 'unit-13':
+    case 'unit-19':
       return 'word-monster';
     case 'unit-3':
     case 'unit-8':
+    case 'unit-14':
+    case 'unit-17':
+    case 'unit-20':
       return 'sentence-dragon';
     case 'unit-6':
     case 'unit-7':
     case 'unit-9':
+    case 'unit-12':
+    case 'unit-16':
+    case 'unit-18':
       return 'grammar-giant';
     case 'unit-10':
+    case 'unit-15':
       return 'reading-wizard';
     default:
       return 'final-boss';
@@ -811,9 +843,9 @@ function buildDistractorsForAnswer(
 
   // 3. Fallback to same-unit vocabulary, then general curriculum vocabulary
   if (unique.length < 3) {
-    const unitObj = UNITS_DATA.find((u) => u.id === unitId);
+    const unitObj = ALL_20_UNITS.find((u) => u.id === unitId);
     const unitWords = unitObj ? unitObj.vocabulary.map((v) => v.word) : [];
-    const allUnitWords = UNITS_DATA.flatMap((u) => u.vocabulary.map((v) => v.word));
+    const allUnitWords = ALL_20_UNITS.flatMap((u) => u.vocabulary.map((v) => v.word));
     const pool = [...unitWords, ...DISTRACTOR_FALLBACK_WORDS, ...allUnitWords];
 
     for (const candidate of shuffleArray(pool)) {
@@ -881,11 +913,12 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
       new Set(options.filter((o) => o.isCorrect).map((o) => o.text))
     ).join(' / ');
 
+    const norm = getNormalizedQuestionPrompt(q);
     return {
       id: `arcade-${q.id}`,
       sourceQuestion: q,
-      prompt: q.questionText,
-      instruction: q.instruction,
+      prompt: norm.questionTextEn || norm.instructionEn,
+      instruction: norm.instructionEn,
       passageId: q.passageId,
       audioScript: q.audioScript,
       options,
@@ -898,6 +931,7 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
 
   // 2. True/False or ReadingTrueFalse without explicit options
   if (q.questionType === 'TrueFalse' || q.questionType === 'ReadingTrueFalse') {
+    const norm = getNormalizedQuestionPrompt(q);
     const accepted = (q.acceptedAnswers?.[0] || q.correctOptionIds?.[0] || 'true').toLowerCase();
     const isTrue =
       accepted === 'true' ||
@@ -907,8 +941,8 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
     return {
       id: `arcade-${q.id}`,
       sourceQuestion: q,
-      prompt: q.questionText,
-      instruction: q.instruction,
+      prompt: norm.questionTextEn || norm.instructionEn,
+      instruction: norm.instructionEn,
       passageId: q.passageId,
       audioScript: q.audioScript,
       options: [
@@ -936,25 +970,26 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
   ) {
     const distractors = buildDistractorsForAnswer(answer, q.unitId, q);
     if (distractors.length >= 3) {
+      const norm = getNormalizedQuestionPrompt(q);
       const raw = shuffleArray([
         { id: 'correct', text: answer, isCorrect: true },
         ...distractors.map((d, i) => ({ id: `dist-${i}`, text: d, isCorrect: false })),
       ]);
       const labels = ['A', 'B', 'C', 'D'];
-      let prompt = q.questionText;
+      let prompt = norm.questionTextEn || norm.instructionEn;
       if (q.questionType === 'ClockReading' && q.clockData) {
-        prompt = `${q.questionText} (${q.clockData.hour}:${String(q.clockData.minute).padStart(2, '0')})`;
+        prompt = `What time is it? (${q.clockData.hour}:${String(q.clockData.minute).padStart(2, '0')})`;
       } else if (q.questionType === 'LetterReorder' && q.letterTiles?.length) {
-        prompt = `${q.questionText} [ ${q.letterTiles.join(' · ')} ]`;
+        prompt = `${norm.instructionEn} [ ${q.letterTiles.join(' · ')} ]`;
       } else if (q.questionType === 'FillMissingLetters' && q.missingLetterTemplate) {
-        prompt = `${q.questionText} "${q.missingLetterTemplate}"`;
+        prompt = `${norm.instructionEn} "${q.missingLetterTemplate}"`;
       }
 
       return {
         id: `arcade-${q.id}`,
         sourceQuestion: q,
         prompt,
-        instruction: q.instruction,
+        instruction: norm.instructionEn,
         passageId: q.passageId,
         audioScript: q.audioScript,
         options: raw.map((r, idx) => ({ ...r, label: labels[idx] })),
@@ -971,7 +1006,7 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
 
 export function countMatchingPool(filter: GameFilterConfig, gameId: MiniGameId): number {
   if (gameId === 'memory-cards') {
-    const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
+    const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
     const units =
       filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
     const seen = new Set<string>();
@@ -1174,9 +1209,9 @@ export function buildWordPuzzleRounds(
   const allCandidates: WordPuzzleRound[] = [];
   const usedWords = new Set<string>();
 
-  // Build quick lookup from UNITS_DATA for category/illustration metadata
+  // Build quick lookup from ALL_20_UNITS for category/illustration metadata
   const vocabMetaByWord = new Map<string, VocabItem>();
-  for (const u of UNITS_DATA) {
+  for (const u of ALL_20_UNITS) {
     for (const v of u.vocabulary) {
       const key = v.word.replace(/[^a-zA-Z]/g, '').toLowerCase();
       if (!vocabMetaByWord.has(key)) vocabMetaByWord.set(key, v);
@@ -1184,7 +1219,7 @@ export function buildWordPuzzleRounds(
   }
 
   // 1. Enrich with Global Success Grade 4 & Outline vocabulary items strictly within allowed units
-  const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
+  const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
   const targetUnits =
     filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
 
@@ -1246,7 +1281,7 @@ export function buildWordPuzzleRounds(
       matchedMeta?.meaningVi ||
       standaloneOverride?.meaningVi ||
       extractSafeVietnameseMeaning(q.explanationVi, rawWord, clean);
-    const unitObj = UNITS_DATA.find((u) => u.id === q.unitId);
+    const unitObj = ALL_20_UNITS.find((u) => u.id === q.unitId);
     const rawHint = q.questionText || '';
     const isGenericDrillPrompt = /điền chữ cái còn thiếu|ghép chữ cái|sắp xếp/i.test(rawHint);
     const hintLeaks =
@@ -1317,14 +1352,14 @@ export function buildMemoryCardPairs(
 ): MemoryCardPair[] {
   const recordHistory = options?.recordHistory ?? true;
   const pairCount = difficulty === 1 ? 6 : difficulty === 3 ? 10 : 8;
-  const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
+  const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
   const targetUnits =
     unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === unitId);
 
   const pool: MemoryCardPair[] = [];
   const seenWords = new Set<string>();
 
-  const collectFromUnits = (units: typeof UNITS_DATA) => {
+  const collectFromUnits = (units: typeof ALL_20_UNITS) => {
     for (const u of units) {
       for (const v of u.vocabulary) {
         const key = v.word.trim().toLowerCase();
@@ -1460,7 +1495,7 @@ export function buildBossQuestions(
     const picked: QuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    const allowedUnits = UNITS_DATA.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
+    const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
     for (const u of shuffleArray(allowedUnits)) {
       const unitAll = standalonePool.filter((q) => q.unitId === u.id && !usedIds.has(q.id));
       const unitFresh = unitAll.filter((q) => !recentSet.has(q.id));

@@ -237,7 +237,7 @@ service cloud.firestore {
           'updatedByUid'
         ]) &&
         isBoundedStringList(data.hiddenFeatures, 30) &&
-        isBoundedStringList(data.hiddenUnitIds, 20) &&
+        isBoundedStringList(data.hiddenUnitIds, 40) &&
         isBoundedStringList(data.hiddenQuestionIds, 1000) &&
         isOptionalStringList(data, 'deletedQuestionIds', 1000) &&
         isOptionalStringList(data, 'hiddenMiniGameIds', 20) &&
@@ -245,7 +245,7 @@ service cloud.firestore {
         data.requireStudentLogin is bool &&
         isOptionalBool(data, 'guestAccessEnabled') &&
         isOptionalStringList(data, 'guestAllowedFeatures', 30) &&
-        isOptionalStringList(data, 'guestAllowedUnitIds', 20) &&
+        isOptionalStringList(data, 'guestAllowedUnitIds', 40) &&
         isOptionalStringList(data, 'guestAllowedMiniGameIds', 20) &&
         isOptionalStringList(data, 'hiddenVocabUnitIds', 20) &&
         isOptionalStringList(data, 'guestAllowedVocabUnitIds', 20) &&
@@ -435,7 +435,7 @@ service cloud.firestore {
         isOptionalDevicesList(data) &&
         data.useCustomPermissions is bool &&
         isBoundedStringList(data.allowedFeatures, 30) &&
-        isBoundedStringList(data.allowedUnitIds, 20) &&
+        isBoundedStringList(data.allowedUnitIds, 40) &&
         data.note is string && data.note.size() <= 400 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&

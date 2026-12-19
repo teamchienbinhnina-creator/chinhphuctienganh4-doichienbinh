@@ -16,6 +16,38 @@ import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrection
 import { ClockSVG } from './ClockSVG';
 import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
 import { soundService } from '../services/soundService';
+import { getNormalizedQuestionPrompt, type NormalizedQuestionPrompt } from './englishPromptNormalizer';
+
+export function stripFormattingTags(text: string): string {
+  return (text || '').replace(/\[\/?(?:u|b)\]/gi, '');
+}
+
+export function renderFormattedText(text: string): React.ReactNode {
+  if (!text || (!text.includes('[u]') && !text.includes('[b]'))) return text;
+  const tokens = text.split(/(\[u\][\s\S]*?\[\/u\]|\[b\][\s\S]*?\[\/b\])/gi);
+  return tokens.map((tok, i) => {
+    const uMatch = /^\[u\]([\s\S]*?)\[\/u\]$/i.exec(tok);
+    if (uMatch) {
+      return (
+        <u
+          key={i}
+          className="underline decoration-[2.5px] decoration-[#0284C7] underline-offset-4 font-black text-[#0369A1]"
+        >
+          {uMatch[1]}
+        </u>
+      );
+    }
+    const bMatch = /^\[b\]([\s\S]*?)\[\/b\]$/i.exec(tok);
+    if (bMatch) {
+      return (
+        <strong key={i} className="font-black text-[#0369A1]">
+          {bMatch[1]}
+        </strong>
+      );
+    }
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+}
 
 const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
   imageId,
@@ -23,6 +55,14 @@ const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
 }) => {
   if (!imageId) return null;
   const isRaster = isRasterImageAsset(imageId);
+  const isWideScene = imageId.startsWith('wb-scene-');
+  if (isWideScene) {
+    return (
+      <div className="w-full">
+        <QuestionIllustration imageId={imageId} alt={alt} className="w-full" />
+      </div>
+    );
+  }
   return (
     <div className="flex justify-center">
       <div
@@ -41,6 +81,39 @@ const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
   );
 };
 
+const QuestionStem: React.FC<{
+  prompt: NormalizedQuestionPrompt;
+  centered?: boolean;
+  speakerTone?: 'sky' | 'purple';
+  className?: string;
+}> = ({ prompt, centered = false, speakerTone = 'sky', className = '' }) => {
+  if (!prompt.questionTextEn) return null;
+  const btnCls =
+    speakerTone === 'purple'
+      ? 'bg-purple-100 text-[#7C3AED] hover:bg-purple-200'
+      : 'bg-sky-100 text-[#0284C7] hover:bg-sky-200';
+  return (
+    <div
+      className={`flex items-start gap-2.5 ${centered ? 'justify-center text-center' : ''} ${className}`}
+    >
+      {prompt.showSpeaker && prompt.ttsText && (
+        <button
+          type="button"
+          onClick={() => soundService.speakEnglish(prompt.ttsText)}
+          className={`shrink-0 w-9 h-9 rounded-xl ${btnCls} flex items-center justify-center transition-colors cursor-pointer mt-0.5`}
+          title="Nghe đọc câu hỏi"
+          aria-label="Nghe đọc câu hỏi"
+        >
+          <Volume2 className="w-4 h-4" />
+        </button>
+      )}
+      <p className="text-[20px] sm:text-[24px] font-bold text-slate-900 leading-snug whitespace-pre-line">
+        {renderFormattedText(prompt.questionTextEn)}
+      </p>
+    </div>
+  );
+};
+
 interface QuestionRendererProps {
   question: QuestionItem;
   optionOrder?: string[];
@@ -50,15 +123,20 @@ interface QuestionRendererProps {
   onTriggerCheck?: () => void;
 }
 
-const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
 
-// Distinct high-contrast pair styles for Matching (paired with numeric tags for colorblind safety)
+// Distinct high-contrast pair styles for Matching (up to 10 pairs, paired with numeric tags for colorblind safety)
 const PAIR_COLORS = [
   { bg: 'bg-sky-100', border: 'border-sky-500', text: 'text-sky-900', badge: 'bg-sky-600 text-white' },
   { bg: 'bg-purple-100', border: 'border-purple-500', text: 'text-purple-900', badge: 'bg-purple-600 text-white' },
   { bg: 'bg-amber-100', border: 'border-amber-500', text: 'text-amber-900', badge: 'bg-amber-600 text-white' },
   { bg: 'bg-emerald-100', border: 'border-emerald-500', text: 'text-emerald-900', badge: 'bg-emerald-600 text-white' },
   { bg: 'bg-rose-100', border: 'border-rose-500', text: 'text-rose-900', badge: 'bg-rose-600 text-white' },
+  { bg: 'bg-cyan-100', border: 'border-cyan-500', text: 'text-cyan-900', badge: 'bg-cyan-600 text-white' },
+  { bg: 'bg-indigo-100', border: 'border-indigo-500', text: 'text-indigo-900', badge: 'bg-indigo-600 text-white' },
+  { bg: 'bg-orange-100', border: 'border-orange-500', text: 'text-orange-900', badge: 'bg-orange-600 text-white' },
+  { bg: 'bg-teal-100', border: 'border-teal-500', text: 'text-teal-900', badge: 'bg-teal-600 text-white' },
+  { bg: 'bg-fuchsia-100', border: 'border-fuchsia-500', text: 'text-fuchsia-900', badge: 'bg-fuchsia-600 text-white' },
 ];
 
 export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
@@ -70,6 +148,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   onTriggerCheck,
 }) => {
   const locked = Boolean(checkedResult);
+  const prompt = useMemo(() => getNormalizedQuestionPrompt(question), [question]);
 
   // Ordered options (shuffled on fresh start if provided, preserved across reloads)
   const orderedOptions = useMemo<QuestionOption[]>(() => {
@@ -205,12 +284,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         onChange({ hour: clockVal.hour, minute: (clockVal.minute + 55) % 60 });
       } else if (e.key.toUpperCase() === 'R') {
         e.preventDefault();
-        soundService.speakEnglish(question.questionText);
+        soundService.speakEnglish(prompt.ttsText || question.questionText);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [locked, question.questionType, question.clockData, question.questionText, value, onChange]);
+  }, [locked, question.questionType, question.clockData, question.questionText, prompt.ttsText, value, onChange]);
 
   // Keyboard shortcut 1/2 for Part 23 was/were quick select when not typing
   useEffect(() => {
@@ -248,25 +327,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const isListening = question.questionType === 'ListeningChoice';
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
 
         {isListening && (question.audioScript || question.audioAsset) && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                  <Headphones className="w-6 h-6" />
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Headphones className="w-5 h-5" />
                 </div>
-                <div>
-                  <div className="text-sm font-extrabold text-slate-900">
-                    {question.audioAsset
-                      ? `Bài nghe chuẩn Mã đề ${question.originalPart} (Nhấn phát file gốc hoặc nghe từng câu)`
-                      : 'Bài nghe Tiếng Anh (Nhấn để nghe lại không giới hạn)'}
-                  </div>
-                  <div className="text-xs font-semibold text-slate-600">
-                    Lời thoại chỉ hiển thị sau khi em kiểm tra đáp án để rèn kỹ năng nghe thật.
-                  </div>
+                <div className="text-sm font-extrabold text-slate-900">
+                  {question.audioAsset ? `Audio · Part ${question.originalPart}` : 'Listening Audio'}
                 </div>
               </div>
               {question.audioScript && (
@@ -274,15 +346,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   <button
                     type="button"
                     onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                    className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-sky px-3.5 py-2 text-sm whitespace-nowrap"
                   >
                     <Volume2 className="w-4 h-4" />
-                    {question.audioAsset ? 'Nghe riêng câu này' : 'Nghe chuẩn'}
+                    Nghe chuẩn
                   </button>
                   <button
                     type="button"
                     onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                    className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-surface px-3 py-2 text-sm whitespace-nowrap"
                     title="Nghe chậm 0.78x"
                   >
                     <Gauge className="w-4 h-4 text-[#7C3AED]" />
@@ -293,9 +365,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             </div>
 
             {question.audioAsset && (
-              <div className="rounded-xl bg-white/90 border border-sky-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="rounded-xl bg-white/90 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc Đề {question.originalPart} (.wav):
+                  File nghe gốc (.wav):
                 </span>
                 <audio
                   key={question.audioAsset}
@@ -309,22 +381,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
-            {question.questionText}
-          </p>
-          {!isListening && (
-            <button
-              type="button"
-              onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-              className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center transition-colors cursor-pointer"
-              title="Nghe đọc câu hỏi"
-              aria-label="Nghe đọc câu hỏi"
-            >
-              <Volume2 className="w-5 h-5" />
-            </button>
-          )}
-        </div>
+        <QuestionStem prompt={prompt} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {orderedOptions.map((opt, idx) => {
@@ -377,27 +434,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 >
                   {isTickCross ? (isTickOpt ? '✓' : '×') : OPTION_LETTERS[idx]}
                 </span>
-                <span className="text-[19px] md:text-[21px] font-bold flex-1">{opt.text}</span>
-                {!locked && (
-                  <span className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-extrabold tabular-nums">
-                    {idx + 1}
-                  </span>
-                )}
+                <span className="text-[19px] md:text-[21px] font-bold flex-1">
+                  {renderFormattedText(opt.text)}
+                </span>
                 {locked && isCorrectOpt && <Check className="w-6 h-6 text-emerald-600 shrink-0" />}
                 {locked && isSelected && !isCorrectOpt && <X className="w-6 h-6 text-rose-600 shrink-0" />}
               </button>
             );
           })}
         </div>
-        {!locked && (
-          <p className="text-xs text-slate-500 font-medium">
-            Mẹo bàn phím: Nhấn phím 1–{orderedOptions.length} hoặc A–{OPTION_LETTERS[orderedOptions.length - 1]}
-            {question.questionType === 'TrueFalse' || question.questionType === 'ReadingTrueFalse'
-              ? ' (hoặc T / F)'
-              : ''}
-            {isListening ? ', phím R để nghe lại' : ''} để chọn nhanh, Enter để kiểm tra.
-          </p>
-        )}
       </div>
     );
   }
@@ -407,6 +452,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <LetterReorderBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -419,6 +465,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <WordReorderBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -431,6 +478,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <FillMissingLettersBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -471,51 +519,35 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.questionType === 'WordForm') {
     const textVal = typeof value === 'string' ? value : '';
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
-            {question.questionText}
-          </p>
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-            className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center cursor-pointer"
-            aria-label="Nghe đọc câu"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
-        </div>
+        <QuestionStem prompt={prompt} />
 
         {question.wordFormBase && (
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 border border-purple-200 text-sm font-bold text-purple-800">
-            <span>Từ gốc trong ngoặc:</span>
-            <span className="font-display text-lg text-[#7C3AED] font-extrabold">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-sm font-bold text-purple-800">
+            <span>Word:</span>
+            <span className="font-display text-base text-[#7C3AED] font-extrabold">
               ({question.wordFormBase})
             </span>
           </div>
         )}
 
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-slate-600">
-            Nhập dạng đúng của danh từ (số ít hoặc số nhiều):
-          </label>
-          <input
-            ref={singleInputRef}
-            type="text"
-            disabled={locked}
-            value={textVal}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
-                e.preventDefault();
-                onTriggerCheck();
-              }
-            }}
-            placeholder="Nhập dạng đúng của từ..."
-            className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
-          />
-        </div>
+        <input
+          ref={singleInputRef}
+          type="text"
+          disabled={locked}
+          value={textVal}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+              e.preventDefault();
+              onTriggerCheck();
+            }
+          }}
+          aria-label="Type the correct form"
+          placeholder="Type the correct form..."
+          className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
+        />
       </div>
     );
   }
@@ -524,43 +556,26 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.questionType === 'ImageCompletion') {
     const textVal = typeof value === 'string' ? value : '';
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
+        <QuestionStem prompt={prompt} />
 
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
-            {question.questionText}
-          </p>
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-            className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center cursor-pointer"
-            aria-label="Nghe đọc câu"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-slate-600">
-            Quan sát tranh và điền từ / cụm từ còn thiếu vào chỗ trống:
-          </label>
-          <input
-            ref={singleInputRef}
-            type="text"
-            disabled={locked}
-            value={textVal}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
-                e.preventDefault();
-                onTriggerCheck();
-              }
-            }}
-            placeholder="Nhập từ hoặc cụm từ tiếng Anh phù hợp với tranh..."
-            className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
-          />
-        </div>
+        <input
+          ref={singleInputRef}
+          type="text"
+          disabled={locked}
+          value={textVal}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+              e.preventDefault();
+              onTriggerCheck();
+            }
+          }}
+          aria-label="Type your answer"
+          placeholder="Type your answer..."
+          className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+        />
       </div>
     );
   }
@@ -583,15 +598,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const textVal = typeof value === 'string' ? value : '';
     const hasInvalidNumeric = containsDigitOrNumericTime(textVal);
     return (
-      <div className="space-y-5">
-        <p className="text-[22px] md:text-[25px] font-bold text-slate-900 text-center">
-          {question.questionText}
-        </p>
+      <div className="space-y-4">
+        <QuestionStem prompt={prompt} centered />
         <ClockSVG hour={question.clockData.hour} minute={question.clockData.minute} interactive={false} size={220} />
         <div className="max-w-md mx-auto space-y-2">
-          <label className="block text-sm font-bold text-slate-600">
-            Nhập giờ hiển thị trên đồng hồ bằng chữ Tiếng Anh (không điền dạng số):
-          </label>
           <input
             ref={singleInputRef}
             type="text"
@@ -604,7 +614,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 onTriggerCheck();
               }
             }}
-            placeholder="Nhập giờ bằng chữ Tiếng Anh..."
+            aria-label="Write the time in words"
+            placeholder="e.g. eight thirty"
             className={`w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 focus:outline-none disabled:bg-slate-100 ${
               hasInvalidNumeric && !locked
                 ? 'border-rose-400 bg-rose-50/50 focus:border-rose-500'
@@ -630,22 +641,19 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         : { hour: 12, minute: 0 };
 
     return (
-      <div className="space-y-5">
-        <div className="flex flex-col items-center gap-2">
-          <span className="text-sm font-bold text-slate-500">Chỉnh đồng hồ chỉ đúng giờ sau:</span>
-          <div className="flex items-center gap-3">
-            <p className="text-3xl md:text-4xl font-display font-extrabold text-[#7C3AED]">
-              {question.questionText}
-            </p>
-            <button
-              type="button"
-              onClick={() => soundService.speakEnglish(question.questionText)}
-              className="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center cursor-pointer"
-              aria-label="Nghe đọc giờ"
-            >
-              <Volume2 className="w-5 h-5" />
-            </button>
-          </div>
+      <div className="space-y-4">
+        <div className="flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => soundService.speakEnglish(prompt.ttsText || question.questionText)}
+            className="w-9 h-9 rounded-xl bg-purple-100 text-[#7C3AED] hover:bg-purple-200 flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="Nghe đọc giờ"
+          >
+            <Volume2 className="w-4 h-4" />
+          </button>
+          <p className="text-3xl md:text-4xl font-display font-extrabold text-[#7C3AED]">
+            {prompt.questionTextEn || question.questionText}
+          </p>
         </div>
         <ClockSVG
           hour={clockVal.hour}
@@ -655,11 +663,6 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           onChange={(h, m) => onChange({ hour: h, minute: m })}
           size={240}
         />
-        {!locked && (
-          <p className="text-xs text-slate-500 font-medium text-center">
-            Mẹo bàn phím: Dùng phím ↑ / ↓ chỉnh giờ, ← / → chỉnh 5 phút, phím R nghe lại, Enter để kiểm tra.
-          </p>
-        )}
       </div>
     );
   }
@@ -669,6 +672,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <MatchingBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -696,62 +700,45 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const isLongOpenAnswer = question.gradingPolicy === 'SELF_REVIEW';
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[22px] md:text-[25px] font-bold text-slate-900 leading-snug">
-            {question.questionText}
-          </p>
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-            className="shrink-0 w-11 h-11 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center cursor-pointer"
-            aria-label="Nghe đọc câu hỏi"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
-        </div>
+        <QuestionStem prompt={prompt} speakerTone="purple" />
 
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-slate-600">
-            {isLongOpenAnswer
-              ? 'Viết câu trả lời đầy đủ dựa vào đoạn văn bên cạnh (Enter để kiểm tra, Shift+Enter để xuống dòng):'
-              : 'Điền từ / cụm từ chính xác từ đoạn văn vào chỗ trống:'}
-          </label>
-          {isLongOpenAnswer ? (
-            <textarea
-              ref={openTextareaRef}
-              rows={3}
-              disabled={locked}
-              value={textVal}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !locked && textVal.trim() && onTriggerCheck) {
-                  e.preventDefault();
-                  onTriggerCheck();
-                }
-              }}
-              placeholder="Nhập câu trả lời đầy đủ bằng Tiếng Anh..."
-              className="w-full px-4 py-3 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
-            />
-          ) : (
-            <input
-              ref={singleInputRef}
-              type="text"
-              disabled={locked}
-              value={textVal}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
-                  e.preventDefault();
-                  onTriggerCheck();
-                }
-              }}
-              placeholder="Nhập từ còn thiếu từ bài đọc..."
-              className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
-            />
-          )}
-        </div>
+        {isLongOpenAnswer ? (
+          <textarea
+            ref={openTextareaRef}
+            rows={3}
+            disabled={locked}
+            value={textVal}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !locked && textVal.trim() && onTriggerCheck) {
+                e.preventDefault();
+                onTriggerCheck();
+              }
+            }}
+            aria-label="Write your answer in English"
+            placeholder="Write your answer in English..."
+            className="w-full px-4 py-3 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
+          />
+        ) : (
+          <input
+            ref={singleInputRef}
+            type="text"
+            disabled={locked}
+            value={textVal}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+                e.preventDefault();
+                onTriggerCheck();
+              }
+            }}
+            aria-label="Type the missing word"
+            placeholder="Type the missing word..."
+            className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
+          />
+        )}
       </div>
     );
   }
@@ -760,24 +747,17 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.questionType === 'ListeningDictation') {
     const textVal = typeof value === 'string' ? value : '';
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
         {(question.audioScript || question.audioAsset) && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                  <Headphones className="w-6 h-6" />
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Headphones className="w-5 h-5" />
                 </div>
-                <div>
-                  <div className="text-sm font-extrabold text-slate-900">
-                    Nghe và điền 1 từ còn thiếu vào chỗ trống
-                  </div>
-                  <div className="text-xs font-semibold text-slate-600">
-                    {question.audioAsset
-                      ? `Nghe file gốc Mã đề ${question.originalPart} hoặc nghe riêng từng câu rồi gõ từ nghe được.`
-                      : 'Nhấn “Nghe chuẩn” hoặc “Nghe chậm” rồi gõ từ nghe được vào ô bên dưới.'}
-                  </div>
+                <div className="text-sm font-extrabold text-slate-900">
+                  {question.audioAsset ? `Audio · Part ${question.originalPart}` : 'Listening Audio'}
                 </div>
               </div>
               {question.audioScript && (
@@ -785,15 +765,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                   <button
                     type="button"
                     onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                    className="btn-3d btn-3d-sky px-4 py-2 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-sky px-3.5 py-2 text-sm whitespace-nowrap"
                   >
                     <Volume2 className="w-4 h-4" />
-                    {question.audioAsset ? 'Nghe riêng câu này' : 'Nghe chuẩn'}
+                    Nghe chuẩn
                   </button>
                   <button
                     type="button"
                     onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                    className="btn-3d btn-3d-surface px-3.5 py-2 text-sm whitespace-nowrap"
+                    className="btn-3d btn-3d-surface px-3 py-2 text-sm whitespace-nowrap"
                   >
                     <Gauge className="w-4 h-4 text-[#7C3AED]" />
                     Nghe chậm
@@ -803,9 +783,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             </div>
 
             {question.audioAsset && (
-              <div className="rounded-xl bg-white/90 border border-sky-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="rounded-xl bg-white/90 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc Đề {question.originalPart} (.wav):
+                  File nghe gốc (.wav):
                 </span>
                 <audio
                   key={question.audioAsset}
@@ -819,89 +799,8 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           </div>
         )}
 
-        <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
-          {question.questionText}
-        </p>
+        <QuestionStem prompt={prompt} />
 
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-slate-600">
-            Nhập từ / cụm từ nghe được vào chỗ trống:
-          </label>
-          <input
-            ref={singleInputRef}
-            type="text"
-            disabled={locked}
-            value={textVal}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
-                e.preventDefault();
-                onTriggerCheck();
-              }
-            }}
-            placeholder="Nhập đáp án nghe được..."
-            className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // ===================== 15. FILL BLANK / TRANSLATION =====================
-  const textVal = typeof value === 'string' ? value : '';
-  const isPart23WasWere = question.originalPart === 23 && question.questionType === 'FillBlank';
-
-  return (
-    <div className="space-y-5">
-      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-snug">
-          {question.questionText}
-        </p>
-        {question.questionType !== 'Translation' && (
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, 'blank'))}
-            className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center cursor-pointer"
-            aria-label="Nghe đọc câu"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
-        )}
-      </div>
-
-      {isPart23WasWere && (
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-sm font-bold text-slate-600">Chọn nhanh (phím 1 / 2):</span>
-          {['was', 'were'].map((word, idx) => (
-            <button
-              key={word}
-              type="button"
-              disabled={locked}
-              onClick={() => {
-                soundService.playClick();
-                onChange(word);
-              }}
-              className={`min-h-[42px] px-5 py-1.5 rounded-xl font-display font-extrabold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-2 ${
-                textVal.trim().toLowerCase() === word
-                  ? 'bg-[#0284C7] text-white shadow-[0_3px_0_#0369A1]'
-                  : 'bg-white border-2 border-sky-300 text-sky-900 hover:bg-sky-50'
-              }`}
-            >
-              <span className="text-xs opacity-70">[{idx + 1}]</span>
-              {word}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="space-y-2">
-        <label className="block text-sm font-bold text-slate-600">
-          {question.questionType === 'Translation'
-            ? 'Nhập câu dịch Tiếng Anh (hỗ trợ cả dạng viết tắt như I’m, He’s, She’s):'
-            : 'Nhập từ còn thiếu vào chỗ trống (nhấn Enter để kiểm tra):'}
-        </label>
         <input
           ref={singleInputRef}
           type="text"
@@ -914,14 +813,68 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               onTriggerCheck();
             }
           }}
-          placeholder={
-            question.questionType === 'Translation'
-              ? 'Nhập câu dịch Tiếng Anh của em...'
-              : 'Nhập từ hoặc cụm từ còn thiếu...'
-          }
-          className="w-full min-h-[56px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+          aria-label="Type the missing word"
+          placeholder="Type the missing word..."
+          className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
         />
       </div>
+    );
+  }
+
+  // ===================== 15. FILL BLANK / TRANSLATION =====================
+  const textVal = typeof value === 'string' ? value : '';
+  const isPart23WasWere = question.originalPart === 23 && question.questionType === 'FillBlank';
+
+  return (
+    <div className="space-y-4">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
+      <QuestionStem prompt={prompt} />
+
+      {isPart23WasWere && (
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {['was', 'were'].map((word) => (
+            <button
+              key={word}
+              type="button"
+              disabled={locked}
+              onClick={() => {
+                soundService.playClick();
+                onChange(word);
+              }}
+              className={`min-h-[42px] px-5 py-1.5 rounded-xl font-display font-extrabold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center ${
+                textVal.trim().toLowerCase() === word
+                  ? 'bg-[#0284C7] text-white shadow-[0_3px_0_#0369A1]'
+                  : 'bg-white border-2 border-sky-300 text-sky-900 hover:bg-sky-50'
+              }`}
+            >
+              {word}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <input
+        ref={singleInputRef}
+        type="text"
+        disabled={locked}
+        value={textVal}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !locked && textVal.trim() && onTriggerCheck) {
+            e.preventDefault();
+            onTriggerCheck();
+          }
+        }}
+        aria-label={
+          question.questionType === 'Translation' ? 'Write the English translation' : 'Type your answer'
+        }
+        placeholder={
+          question.questionType === 'Translation'
+            ? 'Write the English translation...'
+            : 'Type your answer...'
+        }
+        className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+      />
     </div>
   );
 };
@@ -936,10 +889,11 @@ interface LetterTile {
 
 const LetterReorderBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
-}> = ({ question, value, onChange, locked }) => {
+}> = ({ question, prompt, value, onChange, locked }) => {
   const allTiles = useMemo<LetterTile[]>(
     () => (question.letterTiles || []).map((char, idx) => ({ id: `${question.id}-lt-${idx}`, char })),
     [question.id, question.letterTiles]
@@ -1026,9 +980,9 @@ const LetterReorderBlock: React.FC<{
   const assembledPreview = placed.map((t) => t.char).join('');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-      <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
+      <QuestionStem prompt={prompt} />
 
       {/* Answer slot board with clear individual numbered slots */}
       <div
@@ -1075,7 +1029,7 @@ const LetterReorderBlock: React.FC<{
 
         <div className="text-center text-sm sm:text-base font-semibold text-slate-600 min-h-[24px]">
           {placed.length === 0 ? (
-            <span>Nhấn, kéo chữ cái bên dưới (hoặc gõ phím) để xếp lần lượt vào các ô số.</span>
+            <span>Chạm từng chữ cái bên dưới để ghép từ.</span>
           ) : (
             <span>
               Từ em đang ghép:{' '}
@@ -1155,10 +1109,11 @@ interface WordTile {
 
 const WordReorderBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
-}> = ({ question, value, onChange, locked }) => {
+}> = ({ question, prompt, value, onChange, locked }) => {
   const allTokens = useMemo<WordTile[]>(
     () => (question.wordTokens || []).map((word, idx) => ({ id: `${question.id}-wt-${idx}`, word })),
     [question.id, question.wordTokens]
@@ -1223,9 +1178,9 @@ const WordReorderBlock: React.FC<{
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-      <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
+      <QuestionStem prompt={prompt} />
 
       {/* Sentence Builder Train Track */}
       <div
@@ -1294,11 +1249,11 @@ const WordReorderBlock: React.FC<{
       {/* Word Bank Pool */}
       <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-wrap items-center gap-2.5 min-h-[76px]">
         {pool.length === 0 ? (
-          <span className="text-sm font-semibold text-emerald-600">
-            Tuyệt vời! Bạn đã xếp đủ tất cả thẻ từ. Nhấn Enter hoặc nút Kiểm tra bên dưới nhé.
+          <span className="text-sm font-semibold text-emerald-700">
+            Đã xếp đủ thẻ từ! Nhấn Kiểm tra đáp án bên dưới nhé.
           </span>
         ) : (
-          pool.map((tile, poolIdx) => (
+          pool.map((tile) => (
             <button
               key={tile.id}
               type="button"
@@ -1306,23 +1261,13 @@ const WordReorderBlock: React.FC<{
               onDragStart={(e) => e.dataTransfer.setData('text/plain', tile.id)}
               disabled={locked}
               onClick={() => placeWord(tile)}
-              className="min-h-[46px] px-4 py-2 rounded-xl bg-white border-2 border-sky-300 text-slate-900 font-bold text-lg md:text-xl shadow-[0_4px_0_#38BDF8] hover:bg-sky-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing inline-flex items-center gap-2"
+              className="min-h-[46px] px-4 py-2 rounded-xl bg-white border-2 border-sky-300 text-slate-900 font-bold text-lg md:text-xl shadow-[0_4px_0_#38BDF8] hover:bg-sky-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing inline-flex items-center"
             >
-              {!locked && poolIdx < 10 && (
-                <span className="text-xs font-extrabold text-[#0284C7] bg-sky-100 px-1.5 py-0.5 rounded-md tabular-nums">
-                  {poolIdx === 9 ? '0' : poolIdx + 1}
-                </span>
-              )}
               <span>{tile.word}</span>
             </button>
           ))
         )}
       </div>
-      {!locked && (
-        <p className="text-xs text-slate-500 font-medium">
-          Mẹo bàn phím: Nhấn phím số 1–{Math.min(9, allTokens.length)} để chọn nhanh thẻ từ, Backspace hoàn tác, Esc xếp lại, Enter kiểm tra.
-        </p>
-      )}
     </div>
   );
 };
@@ -1332,16 +1277,16 @@ const WordReorderBlock: React.FC<{
 // ============================================================================
 const FillMissingLettersBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
   checkedResult?: GradeResult;
   onTriggerCheck?: () => void;
-}> = ({ question, value, onChange, locked, checkedResult, onTriggerCheck }) => {
+}> = ({ question, prompt, value, onChange, locked, checkedResult, onTriggerCheck }) => {
   const map = (value && typeof value === 'object' ? (value as Record<string, string>) : {}) || {};
   const template = question.missingLetterTemplate || '';
   const blanks = question.blanks || [];
-  const hasMultiCharBlank = blanks.some((b) => (b.expectedLength || 1) > 1);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -1366,9 +1311,9 @@ const FillMissingLettersBlock: React.FC<{
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <QuestionImageBanner imageId={question.imageAssets?.[0]} />
-      <p className="text-[22px] md:text-[25px] font-bold text-slate-900">{question.questionText}</p>
+      <QuestionStem prompt={prompt} />
       <div className="p-6 rounded-2xl bg-sky-50/70 border-2 border-sky-200 flex flex-wrap items-center justify-center gap-1.5">
         {parts.map((part, idx) => {
           if (part.type === 'text') {
@@ -1405,7 +1350,7 @@ const FillMissingLettersBlock: React.FC<{
               disabled={locked}
               value={val}
               aria-label={`Ô trống ${part.blankId}`}
-              placeholder={isWide ? `${part.expectedLength} chữ` : ''}
+              placeholder={isWide ? `${part.expectedLength} letters` : ''}
               onChange={(e) => {
                 const raw = e.target.value;
                 const cleaned = isWide ? raw.slice(0, part.expectedLength) : raw.slice(-1);
@@ -1440,11 +1385,6 @@ const FillMissingLettersBlock: React.FC<{
           );
         })}
       </div>
-      <p className="text-sm text-slate-500 font-medium text-center">
-        {hasMultiCharBlank
-          ? 'Nhập chữ cái còn thiếu vào mỗi ô (tự động nhảy sang ô tiếp theo, nhấn Enter để kiểm tra).'
-          : 'Gõ chữ cái vào từng ô (tự động nhảy sang ô kế tiếp, Backspace để lùi ô, Enter để kiểm tra).'}
-      </p>
     </div>
   );
 };
@@ -1501,7 +1441,8 @@ const MultipleBlanksBlock: React.FC<{
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
       {isPart15 && (
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-sm text-amber-900">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -1568,9 +1509,9 @@ const MultipleBlanksBlock: React.FC<{
       {isPart15 && !locked && (
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-sm font-bold text-slate-600">
-            Chạm hoặc nhấn 1–4 để điền vào Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}:
+            Điền nhanh vào Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}:
           </span>
-          {['is', "isn't", 'are', "aren't"].map((choice, cIdx) => (
+          {['is', "isn't", 'are', "aren't"].map((choice) => (
             <button
               key={choice}
               type="button"
@@ -1582,12 +1523,38 @@ const MultipleBlanksBlock: React.FC<{
                   setActiveBlankId(blanks[curIdx + 1].id);
                 }
               }}
-              className="min-h-[42px] px-4 py-1.5 rounded-xl bg-white border-2 border-purple-300 text-purple-900 font-display font-extrabold text-lg shadow-[0_3px_0_#A855F7] hover:bg-purple-50 active:translate-y-0.5 cursor-pointer inline-flex items-center gap-1.5"
+              className="min-h-[42px] px-4 py-1.5 rounded-xl bg-white border-2 border-purple-300 text-purple-900 font-display font-extrabold text-lg shadow-[0_3px_0_#A855F7] hover:bg-purple-50 active:translate-y-0.5 cursor-pointer inline-flex items-center"
             >
-              <span className="text-xs font-extrabold text-purple-500">[{cIdx + 1}]</span>
               {choice}
             </button>
           ))}
+        </div>
+      )}
+      {/* Quick choice chips for non-Part15 MultipleBlanks when wordBank is provided */}
+      {!isPart15 && !locked && question.wordBank && question.wordBank.length > 0 && (
+        <div className="p-3.5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2">
+          <div className="text-xs font-extrabold text-amber-800 uppercase tracking-wide">
+            Word Bank · Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {question.wordBank.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setBlankValue(activeBlankId, choice);
+                  const curIdx = blanks.findIndex((b) => b.id === activeBlankId);
+                  if (curIdx >= 0 && curIdx + 1 < blanks.length) {
+                    setActiveBlankId(blanks[curIdx + 1].id);
+                  }
+                }}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border-2 border-amber-300 text-slate-900 font-bold text-base shadow-[0_2px_0_#F59E0B] hover:bg-amber-100/60 cursor-pointer"
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -1629,14 +1596,15 @@ const WordBankCompletionBlock: React.FC<{
   }, [locked, bank, onChange]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} />
       {/* Official Word Bank box */}
       <div className="p-4 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2.5">
-        <div className="text-xs font-extrabold text-amber-800">
-          KHUNG TỪ CHO SẴN (Chạm chọn hoặc nhấn phím 1–{Math.min(9, bank.length)}, Enter để kiểm tra)
+        <div className="text-xs font-extrabold text-amber-800 uppercase tracking-wide">
+          Word Bank
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {bank.map((word, idx) => {
+          {bank.map((word) => {
             const isPicked = selectedWord.trim().toLowerCase() === word.toLowerCase();
             return (
               <button
@@ -1647,21 +1615,12 @@ const WordBankCompletionBlock: React.FC<{
                   soundService.playClick();
                   onChange(word);
                 }}
-                className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-2 ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl font-bold text-lg transition-all cursor-pointer disabled:cursor-default inline-flex items-center ${
                   isPicked
                     ? 'bg-[#7C3AED] text-white shadow-[0_3px_0_#5B21B6]'
                     : 'bg-white border-2 border-amber-300 text-slate-900 shadow-[0_3px_0_#F59E0B] hover:bg-amber-100/60'
                 }`}
               >
-                {!locked && idx < 9 && (
-                  <span
-                    className={`text-xs font-extrabold px-1.5 py-0.5 rounded-md tabular-nums ${
-                      isPicked ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {idx + 1}
-                  </span>
-                )}
                 <span>{word}</span>
               </button>
             );
@@ -1670,22 +1629,22 @@ const WordBankCompletionBlock: React.FC<{
       </div>
 
       {/* Sentence preview */}
-      <div className="p-5 rounded-2xl bg-white border-2 border-sky-200 flex items-center justify-between gap-3">
-        <p className="text-[22px] md:text-[26px] font-bold text-slate-900 leading-relaxed">
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-200 flex items-start gap-2.5">
+        <button
+          type="button"
+          onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, selectedWord || 'blank'))}
+          className="shrink-0 w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center cursor-pointer mt-1"
+          aria-label="Nghe đọc câu"
+        >
+          <Volume2 className="w-4 h-4" />
+        </button>
+        <p className="text-[20px] sm:text-[24px] font-bold text-slate-900 leading-relaxed">
           {parts[0]}
-          <span className="inline-block min-w-[110px] mx-1.5 px-3 py-0.5 text-center rounded-xl border-b-4 border-[#0284C7] bg-sky-50 text-[#0284C7] font-display font-extrabold">
+          <span className="inline-block min-w-[100px] mx-1.5 px-3 py-0.5 text-center rounded-xl border-b-4 border-[#0284C7] bg-sky-50 text-[#0284C7] font-display font-extrabold">
             {selectedWord || '_____'}
           </span>
           {parts[1] || ''}
         </p>
-        <button
-          type="button"
-          onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, selectedWord || 'blank'))}
-          className="shrink-0 w-11 h-11 rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 flex items-center justify-center cursor-pointer"
-          aria-label="Nghe đọc câu"
-        >
-          <Volume2 className="w-5 h-5" />
-        </button>
       </div>
 
       {/* Direct typing fallback */}
@@ -1700,8 +1659,9 @@ const WordBankCompletionBlock: React.FC<{
             onTriggerCheck();
           }
         }}
-        placeholder="Hoặc gõ trực tiếp từ em chọn vào đây..."
-        className="w-full min-h-[52px] px-4 py-2.5 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
+        aria-label="Or type your answer"
+        placeholder="Or type your answer..."
+        className="w-full min-h-[50px] px-4 py-2.5 text-lg font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
       />
     </div>
   );
@@ -1932,19 +1892,20 @@ const ImageNumberingBlock: React.FC<{
 // ============================================================================
 const MatchingBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
   checkedResult?: GradeResult;
-}> = ({ question, value, onChange, locked, checkedResult }) => {
+}> = ({ question, prompt, value, onChange, locked, checkedResult }) => {
   const pairs = question.matchingPairs || [];
   const assignments = (value && typeof value === 'object' ? (value as Record<string, string>) : {}) || {};
   const [activeLeftId, setActiveLeftId] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
-  // Display right column in fixed non-trivial order matching PDF (A, B, C, D, E)
+  // Display right column in fixed non-trivial order matching PDF (A..K)
   const rightItems = useMemo(() => {
-    const order = ['R-A', 'R-B', 'R-C', 'R-D', 'R-E'];
+    const order = ['R-A', 'R-B', 'R-C', 'R-D', 'R-E', 'R-F', 'R-G', 'R-H', 'R-I', 'R-J', 'R-K'];
     return [...pairs].sort((a, b) => {
       const ia = order.indexOf(a.rightId);
       const ib = order.indexOf(b.rightId);
@@ -2031,8 +1992,18 @@ const MatchingBlock: React.FC<{
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[20px] md:text-[23px] font-bold text-slate-900">{question.questionText}</p>
-        <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          {prompt.questionTextEn ? (
+            <QuestionStem prompt={prompt} />
+          ) : (
+            <p className="text-sm font-semibold text-slate-600">
+              {activeLeftId
+                ? 'Đã chọn cột trái — chạm mục tương ứng ở cột phải để nối.'
+                : `Chạm 1 mục ở Cột A rồi chạm mục ghép ở Cột B (Đã nối ${pairedCount}/${pairs.length}).`}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             disabled={locked || history.length === 0}
@@ -2054,15 +2025,19 @@ const MatchingBlock: React.FC<{
         </div>
       </div>
 
-      <p className="text-sm font-semibold text-slate-600">
-        {activeLeftId
-          ? 'Đang chọn câu hỏi bên trái — nhấn cột phải (hoặc phím A–E) để nối!'
-          : `Bước 1: Nhấn chọn câu hỏi cột trái (phím 1–${pairs.length}). Bước 2: Nhấn câu trả lời cột phải (phím A–${OPTION_LETTERS[rightItems.length - 1] || 'E'}). (Đã nối ${pairedCount}/${pairs.length})`}
-      </p>
+      {prompt.questionTextEn && (
+        <p className="text-sm font-semibold text-slate-600">
+          {activeLeftId
+            ? 'Đã chọn cột trái — chạm mục tương ứng ở cột phải để nối.'
+            : `Chạm 1 mục ở Cột A rồi chạm mục ghép ở Cột B (Đã nối ${pairedCount}/${pairs.length}).`}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2.5">
-          <div className="text-xs font-extrabold text-slate-500">Cột A — Câu hỏi (Phím 1–{pairs.length})</div>
+          <div className="text-xs font-extrabold text-slate-500">
+            Cột A — {pairs.some((p) => p.leftImageAsset) ? 'Hình ảnh' : 'Câu hỏi'} (1–{pairs.length})
+          </div>
           {pairs.map((p, idx) => {
             const isSelected = activeLeftId === p.leftId;
             const assignedRight = assignments[p.leftId];
@@ -2086,11 +2061,17 @@ const MatchingBlock: React.FC<{
                 type="button"
                 disabled={locked}
                 onClick={() => handleSelectLeft(p.leftId)}
-                className={`w-full min-h-[54px] px-4 py-3 rounded-2xl text-left flex items-center justify-between gap-2 font-bold text-base md:text-lg transition-all cursor-pointer disabled:cursor-default ${cls}`}
+                className={`w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2.5 font-bold text-base md:text-lg transition-all cursor-pointer disabled:cursor-default ${cls}`}
               >
-                <span>
-                  <strong className="mr-2 font-display text-sky-700">{idx + 1}.</strong>
-                  {p.leftText}
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <strong className="font-display text-sky-700 shrink-0">{idx + 1}.</strong>
+                  {p.leftImageAsset && (
+                    <QuestionIllustration
+                      imageId={p.leftImageAsset}
+                      className="w-20 h-14 rounded-xl shrink-0"
+                    />
+                  )}
+                  {p.leftText && <span className="leading-snug">{renderFormattedText(p.leftText)}</span>}
                 </span>
                 {assignedRight && (
                   <span
@@ -2107,7 +2088,9 @@ const MatchingBlock: React.FC<{
         </div>
 
         <div className="space-y-2.5">
-          <div className="text-xs font-extrabold text-slate-500">Cột B — Câu trả lời</div>
+          <div className="text-xs font-extrabold text-slate-500">
+            Cột B — {rightItems.some((p) => p.rightImageAsset) ? 'Hình ảnh' : 'Đáp án ghép'}
+          </div>
           {rightItems.map((item, rIdx) => {
             const matchedLeftEntry = Object.entries(assignments).find(([, rId]) => rId === item.rightId);
             const matchedLeftIdx = matchedLeftEntry
@@ -2133,11 +2116,17 @@ const MatchingBlock: React.FC<{
                 type="button"
                 disabled={locked || !activeLeftId}
                 onClick={() => handleSelectRight(item.rightId)}
-                className={`w-full min-h-[54px] px-4 py-3 rounded-2xl text-left flex items-center justify-between gap-2 font-bold text-base md:text-lg transition-all cursor-pointer disabled:cursor-default ${cls}`}
+                className={`w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl text-left flex items-center justify-between gap-2.5 font-bold text-base md:text-lg transition-all cursor-pointer disabled:cursor-default ${cls}`}
               >
-                <span>
-                  <strong className="mr-2 font-display">{OPTION_LETTERS[rIdx]}.</strong>
-                  {item.rightText}
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <strong className="font-display shrink-0">{OPTION_LETTERS[rIdx]}.</strong>
+                  {item.rightImageAsset && (
+                    <QuestionIllustration
+                      imageId={item.rightImageAsset}
+                      className="w-20 h-14 rounded-xl shrink-0"
+                    />
+                  )}
+                  {item.rightText && <span className="leading-snug">{renderFormattedText(item.rightText)}</span>}
                 </span>
                 {matchedLeftIdx >= 0 && (
                   <span
@@ -2230,10 +2219,10 @@ const ErrorCorrectionBlock: React.FC<{
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="space-y-2">
         <p className="text-sm font-bold text-slate-600">
-          Bước 1: Nhấn chọn từ bị sai trong câu sau (hoặc dùng phím ← / →, số 1–{Math.min(9, ec.sentenceTokens.length)}):
+          Bước 1: Chạm vào từ bị sai trong câu:
         </p>
         <div className="p-5 rounded-2xl bg-amber-50/70 border-2 border-amber-200 flex flex-wrap items-center gap-2.5">
           {ec.sentenceTokens.map((token, idx) => {
@@ -2257,11 +2246,8 @@ const ErrorCorrectionBlock: React.FC<{
                 type="button"
                 disabled={locked}
                 onClick={() => selectToken(idx, true)}
-                className={`min-h-[46px] px-3.5 py-2 rounded-xl font-bold text-xl md:text-2xl transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-1.5 ${cls}`}
+                className={`min-h-[46px] px-3.5 py-2 rounded-xl font-bold text-xl md:text-2xl transition-all cursor-pointer disabled:cursor-default inline-flex items-center ${cls}`}
               >
-                {!locked && idx < 9 && (
-                  <span className="text-xs font-extrabold text-amber-700/70 tabular-nums">{idx + 1}.</span>
-                )}
                 <span>{token}</span>
               </button>
             );
@@ -2276,7 +2262,7 @@ const ErrorCorrectionBlock: React.FC<{
             <span className="text-rose-600 font-extrabold">
               &ldquo;{ec.sentenceTokens[current.selectedTokenIndex]}&rdquo;
             </span>{' '}
-            thành từ đúng (hoặc nhấn phím Delete để xóa từ thừa, Enter để kiểm tra):
+            thành từ đúng:
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">

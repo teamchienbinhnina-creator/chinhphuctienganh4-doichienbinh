@@ -12,7 +12,7 @@ export type PortalIslandVariant =
 const PORTAL_ALT_VI: Record<PortalIslandVariant, string> = {
   'official-review': 'Chiến binh Ánh Sao cùng Cú Mèo ôn tập Đề cương 25 Phần với thẻ hình từ vựng, khối chữ ABC, dấu tích xanh, cuộn đề cương và 3 ngôi sao vàng',
   'extended-practice': 'Nữ Chiến binh đeo tai nghe cùng Rồng Con khám phá kho bài đọc, nghe hiểu và ngữ âm Global Success',
-  'adventure-map': 'Chiến binh cầm ống nhòm cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 10 Unit với các cột mốc ngôi sao',
+  'adventure-map': 'Chiến binh cầm ống nhòm cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 20 Unit với các cột mốc ngôi sao',
   'interactive-lab': 'Chiến binh xoay kim đồng hồ tương tác bên đoàn tàu mảnh ghép biểu tượng và Robot mini luyện phát âm qua micro',
   'mini-games': 'Quảng trường 8 Mini Games với Thỏ Con ôm cà rốt, xe đua tốc độ, tên lửa vũ trụ, Chuông Vàng và rương kho báu',
   'boss-battle': 'Chiến binh và Rồng Con so tài cùng Robot Đồng Hồ, Rồng Ghép Câu và Quái Vật Từ Vựng tại Đấu Trường Danh Dự',

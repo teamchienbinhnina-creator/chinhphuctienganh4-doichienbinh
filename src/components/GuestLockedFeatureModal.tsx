@@ -85,7 +85,7 @@ export const GuestLockedFeatureModal: React.FC<GuestLockedFeatureModalProps> = (
               <span className="font-extrabold text-slate-900">Thành viên đã đăng ký</span>.
             </p>
             <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-              Bạn có muốn đăng ký Thành viên để mở khóa toàn bộ đề cương, 10 Unit, kho trò chơi và
+              Bạn có muốn đăng ký Thành viên để mở khóa toàn bộ đề cương, 20 Unit, kho trò chơi và
               lưu tiến độ học tập trên Cloud không?
             </p>
           </div>

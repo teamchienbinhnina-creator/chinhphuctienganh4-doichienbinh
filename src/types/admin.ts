@@ -39,8 +39,8 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   },
   {
     id: 'adventure-map',
-    labelVi: 'Hành Trình 10 Unit (Bản đồ Đảo)',
-    descriptionVi: 'Bản đồ học trọn gói theo từng Unit 1–10 Global Success',
+    labelVi: 'Học Theo Unit (20 Unit HK1 & HK2)',
+    descriptionVi: 'Bản đồ học trọn gói theo từng Unit 1–20 Global Success (HK1 & HK2)',
     group: 'study',
   },
   {
@@ -108,17 +108,32 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
 export const ALL_FEATURE_IDS: SiteFeatureId[] = SITE_FEATURE_CATALOG.map((f) => f.id);
 
 export const ALL_UNIT_IDS: string[] = [
+  'starter',
   'unit-1',
   'unit-2',
   'unit-3',
   'unit-4',
   'unit-5',
+  'review-1',
   'unit-6',
   'unit-7',
   'unit-8',
   'unit-9',
   'unit-10',
+  'review-2',
   'review',
+  'unit-11',
+  'unit-12',
+  'unit-13',
+  'unit-14',
+  'unit-15',
+  'review-3',
+  'unit-16',
+  'unit-17',
+  'unit-18',
+  'unit-19',
+  'unit-20',
+  'review-4',
 ];
 
 export const ALL_VOCAB_UNIT_IDS: string[] = [

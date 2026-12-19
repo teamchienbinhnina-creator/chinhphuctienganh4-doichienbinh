@@ -66,8 +66,8 @@ export const EntryScreenPreviewModal: React.FC<EntryScreenPreviewModalProps> = (
   }
   if (showInGuestNav('adventure-map')) {
     guestHeaderItems.push({
-      label: '10 Unit',
-      title: 'Học Theo 10 Unit',
+      label: 'Theo Unit',
+      title: 'Học Theo Unit',
       locked: !hasGuestFeature('adventure-map'),
     });
   }

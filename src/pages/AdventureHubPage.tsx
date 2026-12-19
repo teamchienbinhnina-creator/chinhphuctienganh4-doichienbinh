@@ -27,6 +27,7 @@ import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { OFFICIAL_PARTS } from '../data/parts';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import {
   ACHIEVEMENT_CATALOG,
   DAILY_QUEST_CATALOG,
@@ -34,7 +35,6 @@ import {
   getCompletedOfficialPartsCount,
   getExploredSimLabsCount,
   getUniqueExtendedCorrectCount,
-  getUnitCompletionStats,
 } from '../data/gamificationCatalog';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
@@ -118,15 +118,18 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     safeNavigate(target);
   };
 
-  const liveOfficialCount = useMemo(() => {
+  const liveOfficialQuestions = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedOfficialQuestions().length;
+    return getLiveApprovedOfficialQuestions();
   }, [overlayVersion]);
 
-  const liveExtendedCount = useMemo(() => {
+  const liveExtendedQuestions = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedExtendedQuestions().length;
+    return getLiveApprovedExtendedQuestions();
   }, [overlayVersion]);
+
+  const liveOfficialCount = liveOfficialQuestions.length;
+  const liveExtendedCount = liveExtendedQuestions.length;
 
   const lvl = getLevelInfo(previewAsGuest ? 0 : progress.xp);
   const completedPartsCount = useMemo(
@@ -164,10 +167,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     () => (previewAsGuest ? 0 : getExploredSimLabsCount(progress)),
     [previewAsGuest, progress]
   );
-  const completedUnitsCount = useMemo(
-    () => (previewAsGuest ? 0 : getUnitCompletionStats(progress).filter((u) => u.isCompleted).length),
-    [previewAsGuest, progress]
-  );
+  const totalUnitsCount = ALL_20_UNITS.length;
+  const completedUnitsCount = useMemo(() => {
+    if (previewAsGuest) return 0;
+    return ALL_20_UNITS.filter((unit) => {
+      if ((progress.completedUnitIds || []).includes(unit.id)) return true;
+      const mastered = new Set(
+        progress.attemptsHistory
+          .filter((a) => a.unitId === unit.id && a.isCorrect)
+          .map((a) => a.questionId)
+      ).size;
+      return mastered >= 6;
+    }).length;
+  }, [previewAsGuest, progress.completedUnitIds, progress.attemptsHistory]);
 
   const wonMiniGamesCount = useMemo(
     () =>
@@ -346,13 +358,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
       {
         id: 'adventure-map',
         kingdomTag: 'Cổng 01 · Học theo bài SGK',
-        title: 'Học Theo 10 Unit',
-        countLabel: '10 Unit',
-        purposeLine: 'Chọn bất kỳ Unit 1–10 nào để ôn trọn gói Từ vựng, Ngữ pháp & bài tập.',
-        progressPercent: Math.round((completedUnitsCount / 10) * 100),
+        title: 'Học Theo Unit',
+        countLabel: `${totalUnitsCount} Unit`,
+        purposeLine:
+          'Chọn bất kỳ Unit 1–20 (HK1 & HK2) để ôn trọn gói Từ vựng, Ngữ pháp & bài tập.',
+        progressPercent: Math.round((completedUnitsCount / Math.max(1, totalUnitsCount)) * 100),
         accentText: 'text-[#15803D]',
         progressBarColor: 'bg-gradient-to-r from-[#16A34A] to-[#4ADE80]',
-        footerLeftText: `Hoàn thành ${completedUnitsCount}/10 Unit`,
+        footerLeftText: `Hoàn thành ${completedUnitsCount}/${totalUnitsCount} Unit`,
         cornerIcon: <Map className="w-4 h-4 text-[#FDE047]" />,
         route: { page: 'adventure-map' },
       },
@@ -513,7 +526,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   }> = [
     {
       featureId: 'adventure-map',
-      label: 'Học Theo 10 Unit',
+      label: 'Học Theo Unit',
       route: { page: 'adventure-map' },
       icon: <Compass className="w-4 h-4 text-[#7DD3FC]" />,
     },
@@ -602,13 +615,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
           <div className="relative z-10 space-y-2.5 max-w-xl">
             <div className="text-xs font-extrabold tracking-wide text-[#7DD3FC]">
-              Global Success 4 · Ôn thi Học kỳ I
+              Global Success 4 · 20 Unit (HK1 &amp; HK2)
             </div>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance">
               Chiến binh Tiếng Anh Lớp 4
             </h1>
             <p className="text-xs sm:text-sm text-slate-100 font-semibold leading-snug">
-              Học từ vựng &amp; 10 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.
+              Học từ vựng &amp; 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -878,7 +891,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
               {mainWorldPortals.length} Cổng Chinh Phục Tiếng Anh 4
             </h2>
             <div className="text-xs sm:text-sm font-bold text-slate-500 tabular-nums">
-              {liveOfficialCount + liveExtendedCount} câu hỏi · 10 Unit HK1
+              {liveOfficialCount + liveExtendedCount} câu hỏi · 20 Unit (HK1 &amp; HK2)
             </div>
           </div>
 

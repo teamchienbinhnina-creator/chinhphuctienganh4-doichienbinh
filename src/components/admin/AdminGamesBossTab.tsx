@@ -522,7 +522,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                             onClick={() => onOpenUnitQuestions('all')}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer"
                           >
-                            Câu hỏi Unit 1–10 →
+                            Câu hỏi Unit 1–20 →
                           </button>
                         ) : (
                           recUnits.map((u) => (

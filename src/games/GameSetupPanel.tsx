@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, Gamepad2, Play, Target } from 'lucide-react';
 import type { DifficultyLevel } from '../types/curriculum';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { GAME_SKILL_OPTIONS, type GameFilterConfig, type GameSkillFilter } from './gamePool';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
@@ -60,7 +60,7 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
 
   const { isUnitVisible } = useAdmin();
   const visibleUnits = React.useMemo(
-    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
     [isUnitVisible]
   );
 
@@ -175,8 +175,8 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
                 <span className="font-bold text-slate-500 truncate">
                   {selectedUnitMeta
                     ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
-                    : visibleUnits.length === UNITS_DATA.length
-                      ? 'Toàn bộ Unit 1–10'
+                    : visibleUnits.length === ALL_20_UNITS.length
+                      ? 'Toàn bộ Unit 1–20'
                       : `Toàn bộ ${visibleUnits.length} Unit đang mở`}
                 </span>
               </div>

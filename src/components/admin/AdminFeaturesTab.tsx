@@ -31,6 +31,7 @@ import {
   type SiteFeatureId,
 } from '../../types/admin';
 import { STARTER_UNIT_DATA, UNITS_DATA } from '../../data/units';
+import { getUnitShortLabel, WORKBOOK_UNIT_MAP } from '../../data/workbookBank';
 import { MINI_GAMES_CATALOG } from '../../games/gamePool';
 import { useAdmin } from '../../game-engine/AdminContext';
 import { EntryScreenPreviewModal, type EntryPreviewMode } from './EntryScreenPreviewModal';
@@ -303,7 +304,7 @@ export const AdminFeaturesTab: React.FC = () => {
           break;
         case 'guest_units_all':
           await saveSiteConfig({ guestAllowedUnitIds: [...ALL_UNIT_IDS] });
-          flashNotice('Đã mở toàn bộ 10 Unit & Review cho Khách.');
+          flashNotice('Đã mở toàn bộ 20 Unit & Review cho Khách.');
           break;
         case 'guest_units_none':
           await saveSiteConfig({ guestAllowedUnitIds: [] });
@@ -311,7 +312,7 @@ export const AdminFeaturesTab: React.FC = () => {
           break;
         case 'member_units_all':
           await saveSiteConfig({ hiddenUnitIds: [] });
-          flashNotice('Đã mở lại toàn bộ 10 Unit & Review cho Thành viên.');
+          flashNotice('Đã mở lại toàn bộ 20 Unit & Review cho Thành viên.');
           break;
       }
     } finally {
@@ -1125,7 +1126,7 @@ export const AdminFeaturesTab: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-display font-extrabold text-slate-900">
-              Phân quyền từng Unit cho Đề thi, Bài tập &amp; Bản đồ (Unit 1–10 &amp; Review)
+              Phân quyền từng Unit cho Đề thi, Bài tập &amp; Học theo Unit (Unit 1–20 &amp; Review)
             </h3>
             <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
               Ví dụ: mở Unit 1–2 cho Khách học thử và mở toàn bộ hoặc theo tuần học cho Thành viên
@@ -1180,6 +1181,15 @@ export const AdminFeaturesTab: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {ALL_UNIT_IDS.map((uid) => {
             const unitMeta = UNITS_DATA.find((u) => u.id === uid);
+            const wbMeta = WORKBOOK_UNIT_MAP[uid];
+            const unitLabel =
+              uid === 'review' ? 'Review HK1 (SGK)' : getUnitShortLabel(uid);
+            const unitSubtitle =
+              uid === 'review'
+                ? 'Ôn tập tổng hợp HK1 (SGK)'
+                : wbMeta
+                  ? `${wbMeta.titleEn} · ${wbMeta.semester === 'hk1' ? 'HK1' : 'HK2'}`
+                  : unitMeta?.title || '';
             const guestAllowed = guestAllowedUnitIds.includes(uid);
             const memberAllowed = !hiddenUnitIds.includes(uid);
             const busyGuest = savingKey === `guest-unit-${uid}`;
@@ -1192,10 +1202,10 @@ export const AdminFeaturesTab: React.FC = () => {
               >
                 <div className="min-w-0">
                   <div className="font-display font-extrabold text-sm text-slate-900">
-                    {uid === 'review' ? 'Review HK1' : `Unit ${unitMeta?.number}`}
+                    {unitLabel}
                   </div>
                   <div className="text-xs font-medium text-slate-500 truncate mt-0.5">
-                    {uid === 'review' ? 'Ôn tập tổng hợp HK1' : unitMeta?.title}
+                    {unitSubtitle}
                   </div>
                 </div>
 

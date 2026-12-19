@@ -1,13 +1,20 @@
 import type { DifficultyLevel, PassageItem, QuestionItem } from '../types/curriculum';
 import extendedJson from './extendedQuestions.json';
+import { WORKBOOK_PASSAGES_RECORD, WORKBOOK_QUESTIONS, WORKBOOK_SOURCE_DOC } from './workbookBank';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
-// Strictly separated Extended Practice Question Bank loaded from extendedQuestions.json.
+// Strictly separated Extended Practice Question Bank loaded from extendedQuestions.json
+// + digitized Bài tập Tiếng Anh Lớp 4 – Global Success (HK1 & HK2: Starter, Units 1–20, Reviews 1–4).
 // Never mixed with officialQuestions.json.
-export const EXTENDED_PASSAGES: Record<string, PassageItem> =
-  extendedJson.passages as Record<string, PassageItem>;
+export const EXTENDED_PASSAGES: Record<string, PassageItem> = {
+  ...(extendedJson.passages as Record<string, PassageItem>),
+  ...WORKBOOK_PASSAGES_RECORD,
+};
 
-export const EXTENDED_QUESTIONS: QuestionItem[] = extendedJson.questions as QuestionItem[];
+export const EXTENDED_QUESTIONS: QuestionItem[] = [
+  ...(extendedJson.questions as QuestionItem[]),
+  ...WORKBOOK_QUESTIONS,
+];
 
 export const APPROVED_EXTENDED_QUESTIONS: QuestionItem[] = EXTENDED_QUESTIONS.filter(
   (q) => !q.isExample && q.reviewStatus === 'APPROVED'
@@ -17,10 +24,11 @@ export const EXTENDED_BANK_STATUS = {
   totalImported: EXTENDED_QUESTIONS.length,
   totalApproved: APPROVED_EXTENDED_QUESTIONS.length,
   totalPassages: Object.keys(EXTENDED_PASSAGES).length,
-  targetGoal: extendedJson.targetGoal,
-  phase: 'Phase 3',
+  totalWorkbookQuestions: WORKBOOK_QUESTIONS.length,
+  targetGoal: EXTENDED_QUESTIONS.length,
+  phase: 'Phase 4',
   sgkLoaded: extendedJson.sgkLoaded,
-  sourceDocument: extendedJson.sourceDocument,
+  sourceDocument: `${extendedJson.sourceDocument} + ${WORKBOOK_SOURCE_DOC}`,
   noteVi: extendedJson.noteVi,
 };
 

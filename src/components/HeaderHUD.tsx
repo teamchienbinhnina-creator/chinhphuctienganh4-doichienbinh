@@ -320,8 +320,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             )}
             {renderDirectLink(
               'adventure-map',
-              '10 Unit',
-              'Học trọn gói theo 10 Unit SGK',
+              'Theo Unit',
+              'Học trọn gói theo 20 Unit (HK1 & HK2)',
               { page: 'adventure-map' },
               undefined,
               'adventure-map'

@@ -16,6 +16,7 @@ import { useGame } from '../game-engine/GameContext';
 import { soundService } from '../services/soundService';
 import { MiniGameIconArt } from './GameArt';
 import { PetBadge } from '../components/AvatarPetArt';
+import { renderFormattedText, stripFormattingTags } from '../question-engine/QuestionRenderer';
 
 interface ArcadeMiniGameEngineProps {
   meta: MiniGameMeta;
@@ -498,7 +499,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
               title="Loại bỏ 2 phương án sai"
             >
               <Lightbulb className="w-4 h-4 text-violet-600" />
-              50/50 ({lifelinesLeft}) [H]
+              50/50 ({lifelinesLeft})
             </button>
           )}
           <button
@@ -516,11 +517,13 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
 
       {/* Question Card */}
       <div className="quest-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">
-            {currentRound.unitId.toUpperCase()} · Level {currentRound.difficulty}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <p className="text-sm sm:text-base font-extrabold text-[#0369A1]">
+            {currentRound.instruction}
+          </p>
+          <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
+            {currentRound.unitId.toUpperCase()} · Mức {currentRound.difficulty}
           </span>
-          <span className="text-xs font-bold text-slate-500">{currentRound.instruction}</span>
         </div>
 
         {passage && (
@@ -530,22 +533,30 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
           </div>
         )}
 
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
-            {currentRound.prompt}
-          </h3>
-          <button
-            type="button"
-            onClick={() =>
-              soundService.speakEnglish(currentRound.audioScript || currentRound.prompt)
-            }
-            className="btn-3d btn-3d-sky px-3.5 py-2 text-xs shrink-0"
-            aria-label="Nghe câu hỏi bằng tiếng Anh"
-          >
-            <Volume2 className="w-4 h-4" />
-            Nghe
-          </button>
-        </div>
+        {(currentRound.prompt !== currentRound.instruction || currentRound.audioScript) && (
+          <div className="flex items-start gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                soundService.speakEnglish(
+                  stripFormattingTags(currentRound.audioScript || currentRound.prompt).replace(
+                    /_+/g,
+                    'blank'
+                  )
+                )
+              }
+              className="shrink-0 w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center transition-colors cursor-pointer mt-0.5"
+              aria-label="Nghe câu hỏi bằng tiếng Anh"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+            {currentRound.prompt !== currentRound.instruction && (
+              <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                {renderFormattedText(currentRound.prompt)}
+              </h3>
+            )}
+          </div>
+        )}
 
         {/* Options: Balloon Pop renders floating colorful SVG balloons; other games render tactile 3D choice cards */}
         {meta.id === 'balloon-pop' ? (
@@ -598,10 +609,10 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                       }}
                     >
                       <span className="text-xs font-black opacity-90 mb-0.5">
-                        [{idx + 1}] {opt.label}
+                        {opt.label}
                       </span>
                       <span className="font-display font-extrabold text-sm sm:text-base leading-tight break-words">
-                        {opt.text}
+                        {renderFormattedText(opt.text)}
                       </span>
                     </div>
                     <div className="w-0.5 h-6 bg-slate-400/70" />
@@ -612,7 +623,7 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {currentRound.options.map((opt, idx) => {
+            {currentRound.options.map((opt) => {
               const isEliminated = eliminatedIds.includes(opt.id);
               const isSelected = selectedOptionId === opt.id;
               const revealed = selectedOptionId !== null;
@@ -647,21 +658,13 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                   >
                     {opt.label}
                   </span>
-                  <span className="font-bold text-base leading-snug flex-1">{opt.text}</span>
-                  <span className="text-xs font-extrabold text-slate-600 hidden sm:inline">
-                    [{idx + 1}]
+                  <span className="font-bold text-base leading-snug flex-1">
+                    {renderFormattedText(opt.text)}
                   </span>
                 </button>
               );
             })}
           </div>
-        )}
-
-        {selectedOptionId === null && (
-          <p className="text-xs text-slate-500 font-medium">
-            Mẹo bàn phím: Nhấn phím 1–{currentRound.options.length} hoặc A–D để chọn nhanh, R nghe câu hỏi
-            {lifelinesLeft > 0 && currentRound.options.length > 2 ? ', H dùng trợ giúp 50/50' : ''}.
-          </p>
         )}
 
         {/* Immediate Right/Wrong Feedback & Always-Allow-Next */}

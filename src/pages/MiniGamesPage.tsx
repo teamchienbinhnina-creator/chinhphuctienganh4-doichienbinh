@@ -19,7 +19,7 @@ import { WordPuzzleGame } from '../games/WordPuzzleGame';
 import { MemoryCardsGame } from '../games/MemoryCardsGame';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
@@ -51,8 +51,10 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   } = useAdmin();
 
   const allowedUnitIds = useMemo(() => {
-    const ids = UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
-    if (isUnitVisible('review')) ids.push('review');
+    const ids = ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    for (const extraId of ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4']) {
+      if (isUnitVisible(extraId)) ids.push(extraId);
+    }
     return ids;
   }, [isUnitVisible]);
 
@@ -239,7 +241,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
             className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            {returnToMap ? 'Quay lại 10 Unit' : 'Quay lại Trang chủ'}
+            {returnToMap ? 'Quay lại Học theo Unit' : 'Quay lại Trang chủ'}
           </button>
           <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
             Kho 8 Trò Chơi Học Tập

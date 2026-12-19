@@ -191,7 +191,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   : 'Trung tâm điều hành lớp học Tiếng Anh 4'}
               </h1>
               <p className="text-sm sm:text-[15px] font-medium text-slate-200/95 leading-relaxed max-w-[34ch]">
-                Quản lý ngân hàng câu hỏi 10 Unit, 8 Game &amp; 6 Boss, hiển thị lộ trình và duyệt
+                Quản lý ngân hàng câu hỏi 20 Unit, 8 Game &amp; 6 Boss, hiển thị lộ trình và duyệt
                 học sinh đồng bộ trực tiếp Cloud.
               </p>
             </div>
@@ -352,7 +352,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     {
       id: 'questions',
       label: 'Ngân hàng câu hỏi',
-      subtitle: `${questionStats.total} câu · 10 Unit`,
+      subtitle: `${questionStats.total} câu · 20 Unit`,
       icon: <Database className="w-4 h-4 shrink-0" />,
       iconIdleClass: 'bg-sky-100 text-[#0284C7]',
       iconActiveClass: 'bg-sky-400/20 text-sky-200',
@@ -639,7 +639,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Quản lý 10 Unit &amp; Word/PDF</span>
+                <span>Quản lý 20 Unit &amp; Word/PDF</span>
                 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
             </button>

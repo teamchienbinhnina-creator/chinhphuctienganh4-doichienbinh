@@ -141,7 +141,7 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
   const hiddenFeatures = cleanStringArray(raw.hiddenFeatures, 30).filter((id): id is SiteFeatureId =>
     (ALL_FEATURE_IDS as string[]).includes(id)
   );
-  const hiddenUnitIds = cleanStringArray(raw.hiddenUnitIds, 20).filter((id) =>
+  const hiddenUnitIds = cleanStringArray(raw.hiddenUnitIds, 40).filter((id) =>
     ALL_UNIT_IDS.includes(id)
   );
   const hiddenQuestionIds = cleanStringArray(raw.hiddenQuestionIds, 1000);
@@ -163,7 +163,7 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
       )
     : [...DEFAULT_GUEST_ALLOWED_FEATURES];
   const guestAllowedUnitIds = Array.isArray(raw.guestAllowedUnitIds)
-    ? cleanStringArray(raw.guestAllowedUnitIds, 20).filter((id) => ALL_UNIT_IDS.includes(id))
+    ? cleanStringArray(raw.guestAllowedUnitIds, 40).filter((id) => ALL_UNIT_IDS.includes(id))
     : [...DEFAULT_GUEST_ALLOWED_UNIT_IDS];
   const guestAllowedMiniGameIds = Array.isArray(raw.guestAllowedMiniGameIds)
     ? cleanStringArray(raw.guestAllowedMiniGameIds, 20).filter((id) =>
@@ -230,7 +230,7 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
   const path = 'siteConfig/global';
   const payload = {
     hiddenFeatures: Array.from(new Set(nextConfig.hiddenFeatures)).slice(0, 30),
-    hiddenUnitIds: Array.from(new Set(nextConfig.hiddenUnitIds)).slice(0, 20),
+    hiddenUnitIds: Array.from(new Set(nextConfig.hiddenUnitIds)).slice(0, 40),
     hiddenQuestionIds: Array.from(new Set(nextConfig.hiddenQuestionIds)).slice(0, 1000),
     deletedQuestionIds: Array.from(new Set(nextConfig.deletedQuestionIds)).slice(0, 1000),
     hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds || [])).slice(0, 20),
@@ -239,7 +239,7 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
     requireStudentLogin: Boolean(nextConfig.requireStudentLogin),
     guestAccessEnabled: Boolean(nextConfig.guestAccessEnabled),
     guestAllowedFeatures: Array.from(new Set(nextConfig.guestAllowedFeatures || [])).slice(0, 30),
-    guestAllowedUnitIds: Array.from(new Set(nextConfig.guestAllowedUnitIds || [])).slice(0, 20),
+    guestAllowedUnitIds: Array.from(new Set(nextConfig.guestAllowedUnitIds || [])).slice(0, 40),
     guestAllowedMiniGameIds: Array.from(new Set(nextConfig.guestAllowedMiniGameIds || [])).slice(
       0,
       20
@@ -1107,7 +1107,7 @@ export function parseStudentDoc(raw: Record<string, unknown>): StudentAccount | 
     allowedFeatures: cleanStringArray(raw.allowedFeatures, 30).filter((id): id is SiteFeatureId =>
       (ALL_FEATURE_IDS as string[]).includes(id)
     ),
-    allowedUnitIds: cleanStringArray(raw.allowedUnitIds, 20).filter((id) =>
+    allowedUnitIds: cleanStringArray(raw.allowedUnitIds, 40).filter((id) =>
       ALL_UNIT_IDS.includes(id)
     ),
     note: typeof raw.note === 'string' ? raw.note : '',
@@ -1442,7 +1442,7 @@ export async function upsertStudentByAdmin(input: {
   const path = `students/${studentKey}`;
 
   const cleanAllowedFeatures = Array.from(new Set(input.allowedFeatures)).slice(0, 30);
-  const cleanAllowedUnits = Array.from(new Set(input.allowedUnitIds)).slice(0, 20);
+  const cleanAllowedUnits = Array.from(new Set(input.allowedUnitIds)).slice(0, 40);
 
   try {
     const snap = await getDoc(docRef);

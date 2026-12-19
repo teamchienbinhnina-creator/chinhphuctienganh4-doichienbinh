@@ -27,6 +27,8 @@ import {
 } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
+import { getUnitDisplayLabel, getUnitShortLabel } from '../data/workbookBank';
+import { ALL_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
@@ -230,6 +232,10 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
     () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
     [isUnitVisible]
   );
+  const visibleExtendedUnitIds = useMemo(
+    () => ALL_UNIT_IDS.filter((id) => isUnitVisible(id)),
+    [isUnitVisible]
+  );
 
   const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>(() =>
     !canUseOfficialBank && canUseExtendedBank ? 'EXTENDED' : 'OFFICIAL'
@@ -244,7 +250,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       setSourceBank('EXTENDED');
     } else if (sourceBank === 'EXTENDED' && !canUseExtendedBank && canUseOfficialBank) {
       setSourceBank('OFFICIAL');
-      if (unitFilter === 'review') setUnitFilter('all');
+      if (!UNITS_DATA.some((u) => u.id === unitFilter)) setUnitFilter('all');
     }
   }, [sourceBank, canUseOfficialBank, canUseExtendedBank, unitFilter]);
 
@@ -666,56 +672,66 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
             >
               Tất cả Unit
             </button>
-            {visibleUnits.map((u) => {
-              const count = unitCounts[u.id] || 0;
-              const active = unitFilter === u.id;
-              return (
-                <button
-                  key={u.id}
-                  type="button"
-                  title={`Unit ${u.number}: ${u.title} (${count} câu)`}
-                  onClick={() => {
-                    soundService.playClick();
-                    setUnitFilter(u.id);
-                  }}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
-                    active
-                      ? sourceBank === 'EXTENDED'
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'bg-[#0284C7] text-white'
-                      : count === 0
-                        ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
-                        : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                  }`}
-                >
-                  U{u.number}
-                </button>
-              );
-            })}
-            {sourceBank === 'EXTENDED' && isUnitVisible('review') && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setUnitFilter('review');
-                }}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                  unitFilter === 'review'
-                    ? 'bg-[#7C3AED] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                }`}
-              >
-                Review
-              </button>
-            )}
+            {sourceBank === 'OFFICIAL'
+              ? visibleUnits.map((u) => {
+                  const count = unitCounts[u.id] || 0;
+                  const active = unitFilter === u.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      title={`Unit ${u.number}: ${u.title} (${count} câu)`}
+                      onClick={() => {
+                        soundService.playClick();
+                        setUnitFilter(u.id);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                        active
+                          ? 'bg-[#0284C7] text-white'
+                          : count === 0
+                            ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                            : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      U{u.number}
+                    </button>
+                  );
+                })
+              : visibleExtendedUnitIds.map((uid) => {
+                  const count = unitCounts[uid] || 0;
+                  const active = unitFilter === uid;
+                  const shortText = uid.startsWith('unit-')
+                    ? `U${uid.replace('unit-', '')}`
+                    : getUnitShortLabel(uid);
+                  return (
+                    <button
+                      key={uid}
+                      type="button"
+                      title={`${getUnitDisplayLabel(uid)} (${count} câu)`}
+                      onClick={() => {
+                        soundService.playClick();
+                        setUnitFilter(uid);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                        active
+                          ? 'bg-[#7C3AED] text-white'
+                          : count === 0
+                            ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                            : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+                      }`}
+                    >
+                      {shortText}
+                    </button>
+                  );
+                })}
           </div>
 
           <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
             <span className="tabular-nums">
               {selectedUnitMeta
                 ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title} · `
-                : unitFilter === 'review'
-                  ? 'Review 1–2 · '
+                : unitFilter !== 'all'
+                  ? `${getUnitDisplayLabel(unitFilter)} · `
                   : ''}
               <strong className="text-slate-900">
                 {primaryCategories.length + selfReviewCategories.length}
@@ -733,11 +749,11 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                     sessionKey: `skill-unit-all-${sourceBank.toLowerCase()}-${unitFilter}-${sessionLimit}`,
                     title: selectedUnitMeta
                       ? `Luyện tổng hợp Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
-                      : 'Luyện tổng hợp Review 1–2',
+                      : `Luyện tổng hợp ${getUnitDisplayLabel(unitFilter)}`,
                     subtitle:
                       sourceBank === 'OFFICIAL'
                         ? 'Tổng hợp các dạng bài trong Đề cương chính thức'
-                        : 'Tổng hợp các dạng bài trong Mở rộng SGK',
+                        : 'Tổng hợp các dạng bài trong Mở rộng & Bài tập Global Success 4',
                     sourceMode: sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
                     questionIds: chosen,
                     forceRestart: true,

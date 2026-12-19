@@ -35,6 +35,7 @@ import type {
 } from '../../types/curriculum';
 import { ALL_UNIT_IDS } from '../../types/admin';
 import { UNITS_DATA } from '../../data/units';
+import { getUnitDisplayLabel, getUnitShortLabel } from '../../data/workbookBank';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { MOCK_EXAMS } from '../../data/mockExams';
 import { useAdmin } from '../../game-engine/AdminContext';
@@ -536,9 +537,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   const bulkEditSummaryLabels = useMemo(() => {
     const labels: string[] = [];
     if (bulkEditForm.unitId !== '__KEEP__') {
-      labels.push(
-        `Unit → ${bulkEditForm.unitId === 'review' ? 'Review' : bulkEditForm.unitId.replace('unit-', 'Unit ')}`
-      );
+      labels.push(`Unit → ${getUnitShortLabel(bulkEditForm.unitId)}`);
     }
     if (bulkEditForm.sourceType !== '__KEEP__') {
       labels.push(
@@ -919,7 +918,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               <span>
                 {unitFilter === 'all'
                   ? 'Nhập PDF / Word / Ảnh'
-                  : `Nhập PDF/Word/Ảnh (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
+                  : `Nhập PDF/Word/Ảnh (${getUnitShortLabel(unitFilter)})`}
               </span>
             </button>
 
@@ -939,7 +938,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               <span>
                 {unitFilter === 'all'
                   ? 'Thêm câu hỏi'
-                  : `Thêm câu (${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'U')})`}
+                  : `Thêm câu (${getUnitShortLabel(unitFilter)})`}
               </span>
             </button>
           </div>
@@ -964,17 +963,20 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
               Tất cả ({unitCounts.all?.active ?? 0})
             </button>
 
-            {UNITS_DATA.map((u) => {
-              const active = unitFilter === u.id;
-              const cnt = unitCounts[u.id]?.active ?? 0;
-              const uHidden = siteConfig.hiddenUnitIds.includes(u.id);
+            {ALL_UNIT_IDS.map((uid) => {
+              const active = unitFilter === uid;
+              const cnt = unitCounts[uid]?.active ?? 0;
+              const uHidden = siteConfig.hiddenUnitIds.includes(uid);
+              const shortText = uid.startsWith('unit-')
+                ? `U${uid.replace('unit-', '')}`
+                : getUnitShortLabel(uid);
               return (
                 <button
-                  key={u.id}
+                  key={uid}
                   type="button"
-                  title={`Unit ${u.number}: ${u.title}${uHidden ? ' (Đang ẩn với học sinh)' : ''}`}
+                  title={`${getUnitDisplayLabel(uid)}${uHidden ? ' (Đang ẩn với học sinh)' : ''}`}
                   onClick={() => {
-                    setUnitFilter(u.id);
+                    setUnitFilter(uid);
                     setPage(1);
                     setSelectedIds(new Set());
                   }}
@@ -986,50 +988,25 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <span>U{u.number}</span>
+                  <span>{shortText}</span>
                   <span className={active ? 'text-sky-100' : 'text-slate-400'}>({cnt})</span>
                   {uHidden && <EyeOff className="w-3 h-3 shrink-0" />}
                 </button>
               );
             })}
-
-            <button
-              type="button"
-              onClick={() => {
-                setUnitFilter('review');
-                setPage(1);
-                setSelectedIds(new Set());
-              }}
-              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
-                unitFilter === 'review'
-                  ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              <span>Review</span>
-              <span className={unitFilter === 'review' ? 'text-sky-100' : 'text-slate-400'}>
-                ({unitCounts.review?.active ?? 0})
-              </span>
-            </button>
           </div>
 
           {unitFilter !== 'all' && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
               <span>
-                {activeUnitMeta ? (
-                  <>
-                    <strong className="text-slate-900">
-                      Unit {activeUnitMeta.number}: {activeUnitMeta.title}
-                    </strong>{' '}
-                    · {unitCounts[activeUnitMeta.id]?.active ?? 0} câu (
-                    {unitCounts[activeUnitMeta.id]?.custom ?? 0} tự thêm,{' '}
-                    {unitCounts[activeUnitMeta.id]?.hidden ?? 0} đang ẩn)
-                  </>
-                ) : (
-                  <strong className="text-slate-900">
-                    Ôn tập tổng hợp HK1 (Review) · {unitCounts.review?.active ?? 0} câu
-                  </strong>
-                )}
+                <strong className="text-slate-900">
+                  {activeUnitMeta
+                    ? `Unit ${activeUnitMeta.number}: ${activeUnitMeta.title}`
+                    : getUnitDisplayLabel(unitFilter)}
+                </strong>{' '}
+                · {unitCounts[unitFilter]?.active ?? 0} câu (
+                {unitCounts[unitFilter]?.custom ?? 0} tự thêm,{' '}
+                {unitCounts[unitFilter]?.hidden ?? 0} đang ẩn)
               </span>
 
               <button
@@ -1041,8 +1018,8 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     showToast(
                       'ok',
                       isSelectedUnitHidden
-                        ? `Đã hiện lại ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} cho học sinh.`
-                        : `Đã ẩn ${unitFilter === 'review' ? 'Review' : unitFilter.replace('unit-', 'Unit ')} khỏi giao diện học sinh.`
+                        ? `Đã hiện lại ${getUnitShortLabel(unitFilter)} cho học sinh.`
+                        : `Đã ẩn ${getUnitShortLabel(unitFilter)} khỏi giao diện học sinh.`
                     );
                   } finally {
                     setBusyMsg(null);
@@ -1326,8 +1303,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
           pagedItems.map((entry) => {
             const q = entry.question;
             const isChecked = selectedIds.has(q.id);
-            const unitLabel =
-              q.unitId === 'review' ? 'Review' : q.unitId.replace('unit-', 'Unit ');
+            const unitLabel = getUnitShortLabel(q.unitId);
             const typeLabelVi = QUESTION_TYPE_SHORT_VI[q.questionType] ?? q.questionType;
             return (
               <div
@@ -1744,7 +1720,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 >
                   {ALL_UNIT_IDS.map((u) => (
                     <option key={u} value={u}>
-                      {u === 'review' ? 'Review' : u.replace('unit-', 'Unit ')}
+                      {getUnitDisplayLabel(u)}
                     </option>
                   ))}
                 </select>
@@ -1821,7 +1797,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   }
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
                 >
-                  <option value={0}>Chung theo Unit (xuất hiện ở Bản đồ 10 Unit, Luyện kỹ năng, Game &amp; Boss)</option>
+                  <option value={0}>Chung theo Unit (xuất hiện ở Học theo Unit (20 Unit), Luyện kỹ năng, Game &amp; Boss)</option>
                   <optgroup label="25 Phần Đề Cương HK1">
                     {OFFICIAL_PARTS.map((p) => (
                       <option key={p.partNumber} value={p.partNumber}>
@@ -2224,7 +2200,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   <option value="__KEEP__">— Giữ nguyên Unit hiện tại —</option>
                   {ALL_UNIT_IDS.map((u) => (
                     <option key={u} value={u}>
-                      {u === 'review' ? 'Review (Ôn tập HK1)' : u.replace('unit-', 'Unit ')}
+                      {getUnitDisplayLabel(u)}
                     </option>
                   ))}
                 </select>

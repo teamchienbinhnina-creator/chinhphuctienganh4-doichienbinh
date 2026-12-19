@@ -57,8 +57,10 @@ export interface MatchingPair {
   id: string;
   leftId: string;
   leftText: string;
+  leftImageAsset?: string;
   rightId: string;
   rightText: string;
+  rightImageAsset?: string;
 }
 
 export interface ImageNumberingPicture {
@@ -135,6 +137,8 @@ export interface QuestionItem {
   gradingPolicy: GradingPolicy;
   reviewStatus: ReviewStatus;
   proposedCorrection?: ProposedCorrection;
+  workbookPart?: 'phonetics' | 'vocabulary' | 'grammar' | 'reading' | 'writing' | 'review';
+  exerciseLabel?: string;
   version: string;
 }
 
@@ -145,6 +149,7 @@ export interface PassageItem {
   sourcePage: number;
   originalPart: number;
   content: string;
+  imageAsset?: string;
 }
 
 export interface PartMeta {

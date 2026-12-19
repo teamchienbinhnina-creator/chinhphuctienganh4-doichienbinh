@@ -29,6 +29,7 @@ import type {
   SourceType,
 } from '../../types/curriculum';
 import { ALL_UNIT_IDS, type ParsedImportQuestion } from '../../types/admin';
+import { getUnitDisplayLabel, getUnitShortLabel } from '../../data/workbookBank';
 import {
   buildExistingBankFingerprintSet,
   buildQuestionFingerprint,
@@ -661,7 +662,7 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
               >
                 {ALL_UNIT_IDS.map((u) => (
                   <option key={u} value={u}>
-                    {u === 'review' ? 'Review / Tổng hợp HK1' : u.replace('unit-', 'Unit ')}
+                    {getUnitDisplayLabel(u)}
                   </option>
                 ))}
               </select>
@@ -1187,7 +1188,7 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
                       >
                         {ALL_UNIT_IDS.map((u) => (
                           <option key={u} value={u}>
-                            {u === 'review' ? 'Review' : u.replace('unit-', 'Unit ')}
+                            {getUnitShortLabel(u)}
                           </option>
                         ))}
                       </select>

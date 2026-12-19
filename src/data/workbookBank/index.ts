@@ -1,0 +1,59 @@
+import type { PassageItem, QuestionItem } from '../../types/curriculum';
+import { WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
+import { HK1_PART1_PASSAGES, HK1_PART1_QUESTIONS } from './hk1Part1';
+import { HK1_PART2_PASSAGES, HK1_PART2_QUESTIONS } from './hk1Part2';
+import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
+import { HK2_PART2_PASSAGES, HK2_PART2_QUESTIONS } from './hk2Part2';
+
+export * from './catalog';
+
+export const WORKBOOK_PASSAGES: PassageItem[] = [
+  ...HK1_PART1_PASSAGES,
+  ...HK1_PART2_PASSAGES,
+  ...HK2_PART1_PASSAGES,
+  ...HK2_PART2_PASSAGES,
+];
+
+export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
+  WORKBOOK_PASSAGES.map((p) => [p.id, p])
+);
+
+export const WORKBOOK_QUESTIONS: QuestionItem[] = [
+  ...HK1_PART1_QUESTIONS,
+  ...HK1_PART2_QUESTIONS,
+  ...HK2_PART1_QUESTIONS,
+  ...HK2_PART2_QUESTIONS,
+];
+
+const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
+  WORKBOOK_QUESTIONS.map((q) => [q.id, q])
+);
+
+const WORKBOOK_PASSAGE_MAP = new Map<string, PassageItem>(
+  WORKBOOK_PASSAGES.map((p) => [p.id, p])
+);
+
+export function getWorkbookQuestionById(id: string): QuestionItem | undefined {
+  return WORKBOOK_QUESTION_MAP.get(id);
+}
+
+export function getWorkbookPassageById(id: string): PassageItem | undefined {
+  return WORKBOOK_PASSAGE_MAP.get(id);
+}
+
+export function getWorkbookQuestionsByUnit(unitId: string): QuestionItem[] {
+  return WORKBOOK_QUESTIONS.filter((q) => q.unitId === unitId);
+}
+
+export function getWorkbookQuestionsByUnitAndPart(
+  unitId: string,
+  part?: WorkbookPartKey | 'all'
+): QuestionItem[] {
+  const unitItems = WORKBOOK_QUESTIONS.filter((q) => q.unitId === unitId);
+  if (!part || part === 'all') return unitItems;
+  return unitItems.filter((q) => q.workbookPart === part);
+}
+
+export function isWorkbookQuestion(q: QuestionItem): boolean {
+  return Boolean(q.workbookPart) || q.sourceDocument === WORKBOOK_SOURCE_DOC;
+}

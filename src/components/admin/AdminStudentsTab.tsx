@@ -58,20 +58,7 @@ import { StudentAccessGate, type GatePreviewMode } from '../StudentAccessGate';
 import { EntryScreenPreviewModal, type EntryPreviewMode } from './EntryScreenPreviewModal';
 import { AdminStudentProgressModal } from './AdminStudentProgressModal';
 import type { AdminStudentProgressResult } from '../../services/studentProgressService';
-
-const UNIT_SHORT_LABELS: Record<string, string> = {
-  'unit-1': 'Unit 1',
-  'unit-2': 'Unit 2',
-  'unit-3': 'Unit 3',
-  'unit-4': 'Unit 4',
-  'unit-5': 'Unit 5',
-  'unit-6': 'Unit 6',
-  'unit-7': 'Unit 7',
-  'unit-8': 'Unit 8',
-  'unit-9': 'Unit 9',
-  'unit-10': 'Unit 10',
-  review: 'Ôn tập HK1',
-};
+import { getUnitShortLabel } from '../../data/workbookBank';
 
 const GoogleGIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
@@ -2338,7 +2325,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                                   : 'bg-white border-slate-200 text-slate-600'
                               }`}
                             >
-                              {UNIT_SHORT_LABELS[uid] ?? uid}
+                              {getUnitShortLabel(uid)}
                             </button>
                           );
                         })}
