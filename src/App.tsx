@@ -58,6 +58,9 @@ const SIM_REQUIRED_UNIT_MAP: Partial<Record<string, string>> = {
   'build-your-school': 'unit-6',
   'timetable-builder': 'unit-7',
   'holiday-adventure': 'unit-10',
+  'city-directions': 'unit-17',
+  'shopping-centre': 'unit-18',
+  'summer-camp': 'unit-20',
 };
 
 function getRequiredFeatureForPracticeSource(
@@ -118,6 +121,9 @@ const ExtendedPracticePage = lazyWithRetry(() =>
 );
 const InteractiveLabPage = lazyWithRetry(() =>
   import('./pages/InteractiveLabPage').then((m) => ({ default: m.InteractiveLabPage }))
+);
+const PhonicsStudioPage = lazyWithRetry(() =>
+  import('./pages/PhonicsStudioPage').then((m) => ({ default: m.PhonicsStudioPage }))
 );
 const MiniGamesPage = lazyWithRetry(() =>
   import('./pages/MiniGamesPage').then((m) => ({ default: m.MiniGamesPage }))
@@ -213,10 +219,16 @@ const AppShell: React.FC = () => {
   const navigate = (next: AppRoute) => {
     void verifySessionOnActivity();
 
-    // 1. Feature-level gate for all controllable pages
-    if (isRouteControllableFeature(next.page) && !isFeatureVisible(next.page)) {
+    // 1. Feature-level gate for all controllable pages (+ phonics-studio mapped to interactive-lab)
+    const effectiveFeatureId: SiteFeatureId | null =
+      next.page === 'phonics-studio'
+        ? 'interactive-lab'
+        : isRouteControllableFeature(next.page)
+        ? next.page
+        : null;
+    if (effectiveFeatureId && !isFeatureVisible(effectiveFeatureId)) {
       if (isGuestMode) {
-        const meta = SITE_FEATURE_CATALOG.find((item) => item.id === next.page);
+        const meta = SITE_FEATURE_CATALOG.find((item) => item.id === effectiveFeatureId);
         setLockedFeaturePromptTitle(meta?.labelVi || 'Khu vực học tập');
         return;
       }
@@ -227,7 +239,9 @@ const AppShell: React.FC = () => {
 
     // 2. PracticeRunner gate: validate sourceMode feature AND filter every question by unit visibility
     if (next.page === 'practice') {
-      const requiredFeature = getRequiredFeatureForPracticeSource(next.sourceMode);
+      const requiredFeature = next.sessionKey.startsWith('phonics-studio-')
+        ? 'interactive-lab'
+        : getRequiredFeatureForPracticeSource(next.sourceMode);
       if (!isFeatureVisible(requiredFeature)) {
         if (isGuestMode) {
           const meta = SITE_FEATURE_CATALOG.find((item) => item.id === requiredFeature);
@@ -364,9 +378,14 @@ const AppShell: React.FC = () => {
 
   const isCurrentRouteHidden =
     !isAdmin &&
-    ((isRouteControllableFeature(route.page) && !isFeatureVisible(route.page)) ||
+    ((route.page === 'phonics-studio' && !isFeatureVisible('interactive-lab')) ||
+      (isRouteControllableFeature(route.page) && !isFeatureVisible(route.page)) ||
       (route.page === 'practice' &&
-        !isFeatureVisible(getRequiredFeatureForPracticeSource(route.sourceMode))));
+        !isFeatureVisible(
+          route.sessionKey.startsWith('phonics-studio-')
+            ? 'interactive-lab'
+            : getRequiredFeatureForPracticeSource(route.sourceMode)
+        )));
 
   const rawMobileNavItems: Array<{
     page: AppRoute['page'];
@@ -388,9 +407,9 @@ const AppShell: React.FC = () => {
       icon: <Map className="w-4 h-4" />,
     },
     {
-      page: 'interactive-lab',
+      page: 'phonics-studio',
       featureId: 'interactive-lab',
-      label: 'Thực hành',
+      label: 'Ngữ âm',
       icon: <Headphones className="w-4 h-4" />,
     },
     {
@@ -631,6 +650,13 @@ const AppShell: React.FC = () => {
               <ExtendedPracticePage
                 initialUnitId={route.unitId}
                 initialDifficulty={route.difficulty}
+                onNavigate={navigate}
+              />
+            )}
+            {route.page === 'phonics-studio' && (
+              <PhonicsStudioPage
+                initialTab={route.tab}
+                initialUnitId={route.unitId}
                 onNavigate={navigate}
               />
             )}

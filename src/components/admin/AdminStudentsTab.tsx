@@ -10,6 +10,7 @@ import {
   Clock,
   Download,
   Eye,
+  FileSpreadsheet,
   Laptop,
   Lock,
   LockOpen,
@@ -57,6 +58,7 @@ import {
 import { StudentAccessGate, type GatePreviewMode } from '../StudentAccessGate';
 import { EntryScreenPreviewModal, type EntryPreviewMode } from './EntryScreenPreviewModal';
 import { AdminStudentProgressModal } from './AdminStudentProgressModal';
+import { AdminClassGradebookModal } from './AdminClassGradebookModal';
 import type { AdminStudentProgressResult } from '../../services/studentProgressService';
 import { getUnitShortLabel } from '../../data/workbookBank';
 
@@ -312,6 +314,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
   const [settingsExpanded, setSettingsExpanded] = useState(false);
   const [progressModalStudent, setProgressModalStudent] = useState<StudentAccount | null>(null);
+  const [gradebookModalOpen, setGradebookModalOpen] = useState(false);
   const progressCacheRef = useRef<Map<string, AdminStudentProgressResult>>(new Map());
 
   useEffect(() => {
@@ -1303,13 +1306,23 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
             </button>
             <button
               type="button"
+              onClick={() => setGradebookModalOpen(true)}
+              disabled={filteredStudents.length === 0}
+              title="Tổng hợp và xuất Bảng điểm lớp (XP, Unit, Đề cương & 8 mã đề thi) sang Google Sheets hoặc CSV"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+              <span>Bảng điểm (Sheets/CSV)</span>
+            </button>
+            <button
+              type="button"
               onClick={handleExportCsv}
               disabled={filteredStudents.length === 0}
               title="Xuất danh sách học sinh theo bộ lọc hiện tại ra file CSV mở bằng Excel"
               className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
             >
               <Download className="w-4 h-4 text-[#0284C7]" />
-              <span>Xuất CSV</span>
+              <span>Xuất DS CSV</span>
             </button>
             <button
               type="button"
@@ -2479,6 +2492,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
           cache={progressCacheRef.current}
           onSelectStudent={setProgressModalStudent}
           onClose={() => setProgressModalStudent(null)}
+        />
+      )}
+
+      {/* Class Gradebook Export Modal (Google Sheets / CSV) */}
+      {gradebookModalOpen && (
+        <AdminClassGradebookModal
+          students={filteredStudents}
+          scopeLabel={classFilter !== 'ALL' ? `Lớp ${classFilter}` : 'Tất cả lớp'}
+          cache={progressCacheRef.current}
+          onClose={() => setGradebookModalOpen(false)}
+          onNotify={showToast}
         />
       )}
     </div>

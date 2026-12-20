@@ -45,8 +45,8 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   },
   {
     id: 'interactive-lab',
-    labelVi: '10 Mô Phỏng Thực Hành Tương Tác',
-    descriptionVi: 'Xưởng đồng hồ, Đoàn tàu câu, Xây trường học, Thời khóa biểu, Nghe nói...',
+    labelVi: 'Phòng Phonics – Ngữ Âm, Trọng Âm & 8 Mô Phỏng',
+    descriptionVi: 'Cặp âm Unit 1–15, Trọng âm Unit 16–20, Luyện nói & 8 mô phỏng ngữ cảnh HK1–HK2',
     group: 'study',
   },
   {

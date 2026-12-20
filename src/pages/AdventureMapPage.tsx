@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  AudioWaveform,
   BookMarked,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Gamepad2,
   Lock,
   Play,
@@ -15,7 +17,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { AppRoute, UnitMeta } from '../types/curriculum';
+import type { AppRoute, SimulationId, UnitMeta } from '../types/curriculum';
 import { ALL_20_UNITS } from '../data/hk2Units';
 import { UNIT_ISLAND_IMAGES } from '../data/assets';
 import {
@@ -37,6 +39,51 @@ interface AdventureMapPageProps {
 
 type ModalTabId = 'missions' | 'vocab';
 type SemesterFilter = 'all' | 'hk1' | 'hk2';
+
+const UNIT_SIMULATION_MAP: Partial<
+  Record<string, { simId: SimulationId; titleVi: string; descVi: string }>
+> = {
+  'unit-2': {
+    simId: 'time-workshop',
+    titleVi: 'Xưởng đồng hồ kim',
+    descVi: 'Xoay kim giờ – kim phút và viết giờ sinh hoạt chuẩn tiếng Anh.',
+  },
+  'unit-4': {
+    simId: 'birthday-party',
+    titleVi: 'Tiệc sinh nhật gọi món',
+    descVi: 'Nghe mẫu câu “I want some...” và bày món ăn, thức uống lên bàn tiệc.',
+  },
+  'unit-6': {
+    simId: 'build-your-school',
+    titleVi: 'Xây dựng trường học',
+    descVi: 'Dựng phòng học, sân chơi và thực hành danh từ số ít – số nhiều.',
+  },
+  'unit-7': {
+    simId: 'timetable-builder',
+    titleVi: 'Sắp xếp thời khóa biểu',
+    descVi: 'Nghe gợi ý tiếng Anh và xếp đúng môn học vào bảng Thứ 2–Thứ 6.',
+  },
+  'unit-10': {
+    simId: 'holiday-adventure',
+    titleVi: 'Phiêu lưu kỳ nghỉ hè',
+    descVi: 'Ghim địa điểm trên bản đồ và luyện quá khứ was/were với on/at/in.',
+  },
+  'unit-17': {
+    simId: 'city-directions',
+    titleVi: 'Bản đồ Thành phố & Biển báo',
+    descVi: 'Đọc biển báo giao thông và bấm nút chỉ đường đến đúng cửa hàng.',
+  },
+  'unit-18': {
+    simId: 'shopping-centre',
+    titleVi: 'Trung tâm Mua sắm & Thu ngân',
+    descVi: 'Định vị cửa hàng với near/behind/opposite/between và trả tiền VND.',
+  },
+  'unit-20': {
+    simId: 'summer-camp',
+    titleVi: 'Trại Hè & Hiện tại Tiếp diễn',
+    descVi: 'Chọn hoạt động cắm trại và ghép chuẩn câu is/are + V-ing.',
+  },
+};
 
 interface UnitTopicImageProps {
   unit: UnitMeta;
@@ -413,6 +460,13 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     !canModalMiniGames &&
     !hiddenFeaturesSet.has('mini-games') &&
     hasAnyMemberMiniGame;
+
+  const canModalInteractiveLab = isFeatureVisible('interactive-lab');
+  const showModalInteractiveLabLocked =
+    isGuestMode && !canModalInteractiveLab && !hiddenFeaturesSet.has('interactive-lab');
+  const activeModalSimulation = activeModalUnit
+    ? UNIT_SIMULATION_MAP[activeModalUnit.id] || null
+    : null;
 
   useEffect(() => {
     if (modalTab === 'vocab' && !canModalVocab) {
@@ -1203,6 +1257,116 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         </span>
                       )}
                     </button>
+                  )}
+
+                  {/* Option A Embedded Strips: Unit Contextual Simulation + Unit Phonics/Stress Studio */}
+                  {(canModalInteractiveLab || showModalInteractiveLabLocked) && (
+                    <div
+                      className={`grid grid-cols-1 ${
+                        activeModalSimulation ? 'sm:grid-cols-2' : ''
+                      } gap-2.5`}
+                    >
+                      {activeModalSimulation && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            if (!canModalInteractiveLab) {
+                              setLockedUnitPromptTitle(
+                                `Mô phỏng Unit ${activeModalUnit.number}: ${activeModalSimulation.titleVi}`
+                              );
+                              return;
+                            }
+                            setActiveModalUnitId(null);
+                            onNavigate({
+                              page: 'interactive-lab',
+                              simId: activeModalSimulation.simId,
+                            });
+                          }}
+                          className={`w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                            canModalInteractiveLab
+                              ? 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50'
+                              : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                canModalInteractiveLab
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : 'bg-slate-200 text-slate-500'
+                              }`}
+                            >
+                              <Compass className="w-5 h-5" />
+                            </div>
+                            <div className="text-left min-w-0">
+                              <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                                Mô phỏng: {activeModalSimulation.titleVi}
+                              </div>
+                              <div className="text-xs font-semibold text-slate-600 line-clamp-1">
+                                {activeModalSimulation.descVi}
+                              </div>
+                            </div>
+                          </div>
+                          {canModalInteractiveLab ? (
+                            <ArrowRight className="w-4 h-4 text-emerald-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                          ) : (
+                            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                          )}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          if (!canModalInteractiveLab) {
+                            setLockedUnitPromptTitle('Phòng Phonics – Ngữ âm & Trọng âm');
+                            return;
+                          }
+                          setActiveModalUnitId(null);
+                          onNavigate({
+                            page: 'phonics-studio',
+                            unitId: activeModalUnit.id,
+                            tab: activeModalUnit.number >= 16 ? 'stress' : 'pairs',
+                          });
+                        }}
+                        className={`w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                          canModalInteractiveLab
+                            ? 'bg-pink-50/50 border-pink-200 hover:border-pink-400 hover:bg-pink-50'
+                            : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                              canModalInteractiveLab
+                                ? 'bg-pink-100 text-[#BE185D]'
+                                : 'bg-slate-200 text-slate-500'
+                            }`}
+                          >
+                            <AudioWaveform className="w-5 h-5" />
+                          </div>
+                          <div className="text-left min-w-0">
+                            <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                              {activeModalUnit.number >= 16
+                                ? `Trọng âm & Âm tiết Unit ${activeModalUnit.number}`
+                                : `Luyện Phonics & Cặp âm Unit ${activeModalUnit.number}`}
+                            </div>
+                            <div className="text-xs font-semibold text-slate-600 line-clamp-1">
+                              {activeModalUnit.number >= 16
+                                ? 'Đếm nhịp vỗ tay, bấm ô trọng âm & nghe mẫu IPA'
+                                : 'So sánh cặp âm, khẩu hình & thử thách Tai thính'}
+                            </div>
+                          </div>
+                        </div>
+                        {canModalInteractiveLab ? (
+                          <ArrowRight className="w-4 h-4 text-[#BE185D] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                        ) : (
+                          <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                    </div>
                   )}
 
                   {!canModalVocab &&

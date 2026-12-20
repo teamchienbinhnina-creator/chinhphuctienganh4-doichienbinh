@@ -390,7 +390,10 @@ export type SimulationId =
   | 'build-your-school'
   | 'holiday-adventure'
   | 'vocab-flashcards'
-  | 'listening-speaking';
+  | 'listening-speaking'
+  | 'city-directions'
+  | 'shopping-centre'
+  | 'summer-camp';
 
 export type MiniGameId =
   | 'rabbit-harvest'
@@ -414,6 +417,7 @@ export type AppRoute =
   | { page: 'hub' }
   | { page: 'official-review' }
   | { page: 'extended-practice'; unitId?: string; difficulty?: DifficultyLevel }
+  | { page: 'phonics-studio'; tab?: 'pairs' | 'stress' | 'speaking' | 'practice'; unitId?: string }
   | { page: 'interactive-lab'; simId?: SimulationId }
   | { page: 'mini-games'; gameId?: MiniGameId; unitId?: string }
   | { page: 'boss-battle'; bossId?: BossId; unitId?: string }
@@ -439,6 +443,7 @@ export type AppRoute =
       returnTo:
         | 'official-review'
         | 'extended-practice'
+        | 'phonics-studio'
         | 'interactive-lab'
         | 'mini-games'
         | 'boss-battle'

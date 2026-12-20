@@ -237,7 +237,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     featureId?: SiteFeatureId
   ) => {
     if (featureId && !shouldShowFeatureInNav(featureId)) return null;
-    const active = activePage === pageId;
+    const active =
+      activePage === pageId ||
+      (pageId === 'phonics-studio' && activePage === 'interactive-lab');
     const lockedGuest = isLockedForGuest(featureId);
     const hiddenForStudents =
       isAdmin && featureId && siteConfig.hiddenFeatures.includes(featureId);
@@ -327,10 +329,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
               'adventure-map'
             )}
             {renderDirectLink(
-              'interactive-lab',
-              'Thực hành',
-              'Thực hành tương tác: đồng hồ, ghép câu, nghe nói',
-              { page: 'interactive-lab' },
+              'phonics-studio',
+              'Ngữ âm',
+              'Phòng Phonics – Cặp âm Unit 1–15, Trọng âm Unit 16–20 & Luyện nói',
+              { page: 'phonics-studio' },
               undefined,
               'interactive-lab'
             )}

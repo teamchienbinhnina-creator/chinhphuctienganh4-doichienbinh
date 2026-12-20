@@ -409,6 +409,14 @@ export function getExploredSimLabsCount(p: PlayerProgressData): number {
     if (ev.startsWith('q:sim-')) {
       const parts = ev.split(':');
       if (parts[1]) labs.add(parts[1]);
+    } else if (ev.startsWith('sim-city-directions-')) {
+      labs.add('sim-city-directions');
+    } else if (ev.startsWith('sim-shopping-centre-')) {
+      labs.add('sim-shopping-centre');
+    } else if (ev.startsWith('sim-summer-camp-')) {
+      labs.add('sim-summer-camp');
+    } else if (ev.startsWith('phonics-studio-')) {
+      labs.add('phonics-studio');
     } else if (ev.startsWith('sim-flashcards-')) {
       labs.add('sim-vocab-flashcards');
     } else if (ev.startsWith('sim-speak-')) {
