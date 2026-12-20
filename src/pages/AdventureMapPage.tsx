@@ -1,23 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   AudioWaveform,
   BookMarked,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Compass,
+  ExternalLink,
   Gamepad2,
+  Link2,
   Lock,
+  Maximize2,
+  Minimize2,
+  Pencil,
   Play,
+  Save,
   Sparkles,
   Star,
   Swords,
+  Trash2,
   Volume2,
   X,
 } from 'lucide-react';
 import type { AppRoute, SimulationId, UnitMeta } from '../types/curriculum';
+import { sanitizeHeyzineUrl } from '../types/admin';
 import { ALL_20_UNITS } from '../data/hk2Units';
 import { UNIT_ISLAND_IMAGES } from '../data/assets';
 import {
@@ -37,7 +47,7 @@ interface AdventureMapPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type ModalTabId = 'missions' | 'vocab';
+type ModalTabId = 'missions' | 'heyzine' | 'vocab';
 type SemesterFilter = 'all' | 'hk1' | 'hk2';
 
 const UNIT_SIMULATION_MAP: Partial<
@@ -123,10 +133,17 @@ interface UnitCardProps {
   unit: UnitMeta;
   stats: { total: number; mastered: number; officialCount: number; extendedCount: number };
   isActive: boolean;
+  hasHeyzine?: boolean;
   onSelect: (unitId: string) => void;
 }
 
-const UnitCard: React.FC<UnitCardProps> = ({ unit, stats, isActive, onSelect }) => {
+const UnitCard: React.FC<UnitCardProps> = ({
+  unit,
+  stats,
+  isActive,
+  hasHeyzine = false,
+  onSelect,
+}) => {
   const stars =
     stats.mastered >= 12 ? 3 : stats.mastered >= 6 ? 2 : stats.mastered >= 2 ? 1 : 0;
   const isCompleted = stars >= 2;
@@ -188,11 +205,14 @@ const UnitCard: React.FC<UnitCardProps> = ({ unit, stats, isActive, onSelect }) 
           {unit.summaryVi}
         </div>
         <div className="pt-1 flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
-          <span className="text-slate-500">
+          <span className="text-slate-500 truncate">
             {stats.mastered}/{stats.total} câu đạt
+            {hasHeyzine && (
+              <span className="text-indigo-600 font-extrabold"> · Sách Heyzine</span>
+            )}
           </span>
           <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap font-extrabold ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap font-extrabold shrink-0 ${
               isCompleted ? 'text-emerald-600' : 'text-[#0284C7] group-hover:underline'
             }`}
           >
@@ -212,6 +232,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   const { progress } = useGame();
   const {
     overlayVersion,
+    isAdmin,
     isFeatureVisible,
     isUnitVisible,
     isVocabUnitVisible,
@@ -219,6 +240,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     isBossVisible,
     isGuestMode,
     siteConfig,
+    saveSiteConfig,
   } = useAdmin();
 
   const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>(() => {
@@ -232,6 +254,13 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   );
   const [modalTab, setModalTab] = useState<ModalTabId>('missions');
   const [lockedUnitPromptTitle, setLockedUnitPromptTitle] = useState<string | null>(null);
+  const [heyzineFullscreen, setHeyzineFullscreen] = useState(false);
+  const [heyzineIframeLoaded, setHeyzineIframeLoaded] = useState(false);
+  const [editingHeyzine, setEditingHeyzine] = useState(false);
+  const [heyzineDraft, setHeyzineDraft] = useState('');
+  const [heyzineError, setHeyzineError] = useState<string | null>(null);
+  const [heyzineSaving, setHeyzineSaving] = useState(false);
+  const [heyzineSavedNotice, setHeyzineSavedNotice] = useState<string | null>(null);
 
   const visibleUnits = useMemo(
     () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
@@ -291,7 +320,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     [modalUnitIndex, visibleUnits]
   );
 
-  // Keyboard support inside modal: Escape closes, ArrowLeft/ArrowRight switches Unit
+  // Keyboard support inside modal: Escape exits fullscreen first then closes modal; ArrowLeft/Right switches Unit
   useEffect(() => {
     if (!activeModalUnitId) return;
 
@@ -300,8 +329,19 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActiveModalUnitId(null);
-      } else if (event.key === 'ArrowLeft') {
+        if (heyzineFullscreen) {
+          setHeyzineFullscreen(false);
+        } else {
+          setActiveModalUnitId(null);
+        }
+        return;
+      }
+      if (heyzineFullscreen) return;
+      const targetTag = (event.target as HTMLElement | null)?.tagName;
+      if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT') {
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
         event.preventDefault();
         handleStepModalUnit(-1);
       } else if (event.key === 'ArrowRight') {
@@ -314,7 +354,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeModalUnitId, handleStepModalUnit]);
+  }, [activeModalUnitId, handleStepModalUnit, heyzineFullscreen]);
 
   const unitStatsByUnitId = useMemo(() => {
     void overlayVersion;
@@ -468,11 +508,102 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     ? UNIT_SIMULATION_MAP[activeModalUnit.id] || null
     : null;
 
+  const activeHeyzineUrl = useMemo(() => {
+    if (!activeModalUnit) return '';
+    return sanitizeHeyzineUrl(siteConfig.unitHeyzineLinks?.[activeModalUnit.id]);
+  }, [activeModalUnit, siteConfig.unitHeyzineLinks]);
+
+  const showHeyzineTab = Boolean(activeHeyzineUrl) || isAdmin;
+
+  useEffect(() => {
+    setHeyzineFullscreen(false);
+    setHeyzineIframeLoaded(false);
+    setEditingHeyzine(false);
+    setHeyzineError(null);
+    setHeyzineSavedNotice(null);
+    setHeyzineDraft(activeHeyzineUrl);
+  }, [activeModalUnitId, activeHeyzineUrl]);
+
   useEffect(() => {
     if (modalTab === 'vocab' && !canModalVocab) {
       setModalTab('missions');
+    } else if (modalTab === 'heyzine' && !showHeyzineTab) {
+      setModalTab('missions');
     }
-  }, [modalTab, canModalVocab]);
+  }, [modalTab, canModalVocab, showHeyzineTab]);
+
+  const handleSaveInlineHeyzine = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeModalUnit || !isAdmin) return;
+    setHeyzineError(null);
+    setHeyzineSavedNotice(null);
+
+    const raw = heyzineDraft.trim();
+    const cleaned = sanitizeHeyzineUrl(raw);
+    if (raw && !cleaned) {
+      setHeyzineError(
+        'Link chưa hợp lệ. Hãy dán đường dẫn Heyzine (https://doichienbinh.aflip.in/... hoặc https://heyzine.com/...) hoặc mã nhúng <iframe>.'
+      );
+      return;
+    }
+
+    setHeyzineSaving(true);
+    try {
+      const nextLinks: Record<string, string> = { ...(siteConfig.unitHeyzineLinks || {}) };
+      if (cleaned) {
+        nextLinks[activeModalUnit.id] = cleaned;
+      } else {
+        delete nextLinks[activeModalUnit.id];
+      }
+      await saveSiteConfig({ unitHeyzineLinks: nextLinks });
+      setHeyzineDraft(cleaned);
+      setEditingHeyzine(false);
+      setHeyzineIframeLoaded(false);
+      setHeyzineSavedNotice(
+        cleaned
+          ? `Đã lưu sách bài học Heyzine cho Unit ${activeModalUnit.number}.`
+          : `Đã gỡ link Heyzine của Unit ${activeModalUnit.number}.`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Missing or insufficient permissions')) {
+        setHeyzineError(
+          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lưu lại.'
+        );
+      } else {
+        setHeyzineError('Không thể lưu link Heyzine lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
+      }
+    } finally {
+      setHeyzineSaving(false);
+    }
+  };
+
+  const handleClearInlineHeyzine = async () => {
+    if (!activeModalUnit || !isAdmin) return;
+    setHeyzineError(null);
+    setHeyzineSavedNotice(null);
+    setHeyzineSaving(true);
+    try {
+      const nextLinks: Record<string, string> = { ...(siteConfig.unitHeyzineLinks || {}) };
+      delete nextLinks[activeModalUnit.id];
+      await saveSiteConfig({ unitHeyzineLinks: nextLinks });
+      setHeyzineDraft('');
+      setEditingHeyzine(false);
+      setHeyzineFullscreen(false);
+      setHeyzineSavedNotice(`Đã gỡ link Heyzine của Unit ${activeModalUnit.number}.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Missing or insufficient permissions')) {
+        setHeyzineError(
+          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lại.'
+        );
+      } else {
+        setHeyzineError('Không thể gỡ link Heyzine lúc này. Vui lòng thử lại.');
+      }
+    } finally {
+      setHeyzineSaving(false);
+    }
+  };
 
   const handleLaunchOfficialForModalUnit = () => {
     if (!activeModalUnit) return;
@@ -599,6 +730,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             unit={unit}
             stats={unitStatsByUnitId[unit.id]}
             isActive={activeModalUnitId === unit.id}
+            hasHeyzine={Boolean(sanitizeHeyzineUrl(siteConfig.unitHeyzineLinks?.[unit.id]))}
             onSelect={handleOpenUnit}
           />
         );
@@ -766,7 +898,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
         )}
       </section>
 
-      {/* COMPACT UNIT MISSION MODAL (2 Tabs: Lộ trình 4 bước | Từ vựng & Ngữ pháp) */}
+      {/* UNIT MISSION & HEYZINE MODAL (Lộ trình 4 bước | Sách bài học Heyzine | Từ vựng & Ngữ pháp) */}
       {activeModalUnit && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
@@ -775,11 +907,14 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
           aria-labelledby="unit-modal-title"
           onClick={() => {
             soundService.playClick();
+            setHeyzineFullscreen(false);
             setActiveModalUnitId(null);
           }}
         >
           <div
-            className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white border-2 border-sky-200 shadow-2xl animate-scene-enter"
+            className={`w-full ${
+              modalTab === 'heyzine' ? 'max-w-5xl' : 'max-w-3xl'
+            } max-h-[92vh] overflow-y-auto rounded-3xl bg-white border-2 border-sky-200 shadow-2xl animate-scene-enter transition-all duration-200`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Compact Scenic Banner (~156px) */}
@@ -846,8 +981,8 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             </div>
 
             {/* Modal Internal Tab Switcher */}
-            <div className="px-5 pt-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-1.5" role="tablist">
+            <div className="px-5 pt-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist">
                 <button
                   type="button"
                   role="tab"
@@ -856,7 +991,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     soundService.playClick();
                     setModalTab('missions');
                   }}
-                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
                     modalTab === 'missions'
                       ? 'bg-[#0F1E3F] text-[#FCD34D]'
                       : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
@@ -864,6 +999,27 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                 >
                   Lộ trình học (4 bước)
                 </button>
+                {showHeyzineTab && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={modalTab === 'heyzine'}
+                    onClick={() => {
+                      soundService.playClick();
+                      setModalTab('heyzine');
+                    }}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                      modalTab === 'heyzine'
+                        ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                        : activeHeyzineUrl
+                          ? 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200'
+                          : 'bg-slate-100 text-slate-700 hover:bg-indigo-50'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    {activeHeyzineUrl ? 'Sách bài học Heyzine' : 'Gắn sách Heyzine'}
+                  </button>
+                )}
                 {(canModalVocab || showModalVocabLocked) && (
                   <button
                     type="button"
@@ -879,7 +1035,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                       }
                       setModalTab('vocab');
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                       modalTab === 'vocab'
                         ? 'bg-[#0F1E3F] text-[#FCD34D]'
                         : !canModalVocab
@@ -899,8 +1055,253 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
 
             {/* Modal Body */}
             <div className="p-5">
-              {modalTab === 'missions' || !canModalVocab ? (
+              {modalTab === 'heyzine' && showHeyzineTab ? (
+                <div className="space-y-4">
+                  {heyzineSavedNotice && (
+                    <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{heyzineSavedNotice}</span>
+                    </div>
+                  )}
+
+                  {activeHeyzineUrl && !editingHeyzine ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-indigo-700">
+                            Sách lật bài học điện tử · Heyzine
+                          </div>
+                          <div className="font-display font-extrabold text-base text-slate-900 truncate">
+                            Unit {activeModalUnit.number}: {activeModalUnit.title}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              setHeyzineFullscreen(true);
+                            }}
+                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0F1E3F] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Toàn màn hình</span>
+                          </button>
+
+                          <a
+                            href={activeHeyzineUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                            <span>Mở trang gốc</span>
+                          </a>
+
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHeyzineDraft(activeHeyzineUrl);
+                                setHeyzineError(null);
+                                setEditingHeyzine(true);
+                              }}
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5 shrink-0" />
+                              <span>Đổi link</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="relative w-full h-[60vh] min-h-[420px] max-h-[660px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-inner">
+                        {!heyzineIframeLoaded && (
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-200 text-sm font-semibold pointer-events-none">
+                            <BookOpen className="w-7 h-7 text-sky-300 animate-pulse" />
+                            <span>Đang tải sách bài học Heyzine...</span>
+                          </div>
+                        )}
+                        <iframe
+                          key={activeHeyzineUrl}
+                          src={activeHeyzineUrl}
+                          title={`Sách bài học Heyzine Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
+                          className="relative z-10 w-full h-full border-0"
+                          allowFullScreen
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+                          onLoad={() => setHeyzineIframeLoaded(true)}
+                        />
+                      </div>
+
+                      <p className="text-xs font-semibold text-slate-500">
+                        Mẹo học: Chạm vào mũi tên hai bên hoặc góc sách để lật trang. Bấm{' '}
+                        <strong className="text-slate-700">Toàn màn hình</strong> để đọc rõ chữ và tranh, hoặc{' '}
+                        <strong className="text-slate-700">Mở trang gốc</strong> nếu muốn mở riêng ở tab trình duyệt.
+                      </p>
+                    </div>
+                  ) : isAdmin ? (
+                    <form
+                      onSubmit={handleSaveInlineHeyzine}
+                      className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-3.5"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-indigo-900 font-display font-extrabold text-base">
+                          <Link2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                          <span>
+                            {activeHeyzineUrl
+                              ? `Cập nhật link Heyzine · Unit ${activeModalUnit.number}`
+                              : `Gắn sách bài học Heyzine · Unit ${activeModalUnit.number}`}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-medium text-slate-600">
+                          Dán trực tiếp đường dẫn bài học Heyzine (VD:{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
+                            https://doichienbinh.aflip.in/...
+                          </code>{' '}
+                          hoặc{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
+                            https://heyzine.com/flip-book/...
+                          </code>
+                          ) hoặc mã nhúng <code className="px-1 py-0.5 rounded bg-white border border-slate-200">&lt;iframe ...&gt;</code> — hệ thống tự tách link chuẩn.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="inline-heyzine-url"
+                          className="block text-xs font-bold text-slate-700"
+                        >
+                          Đường dẫn bài học Heyzine cho Unit {activeModalUnit.number}: {activeModalUnit.title}
+                        </label>
+                        <input
+                          id="inline-heyzine-url"
+                          type="text"
+                          maxLength={800}
+                          value={heyzineDraft}
+                          onChange={(e) => {
+                            setHeyzineDraft(e.target.value);
+                            if (heyzineError) setHeyzineError(null);
+                          }}
+                          placeholder="https://doichienbinh.aflip.in/..."
+                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
+                        />
+                        {heyzineDraft.trim() && sanitizeHeyzineUrl(heyzineDraft) && (
+                          <div className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              Link hợp lệ: {sanitizeHeyzineUrl(heyzineDraft)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {heyzineError && (
+                        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-rose-800 flex items-start gap-2 overflow-hidden">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <span className="min-w-0 break-words">{heyzineError}</span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="submit"
+                            disabled={heyzineSaving}
+                            className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
+                          >
+                            <Save className="w-4 h-4 shrink-0" />
+                            <span>{heyzineSaving ? 'Đang lưu...' : 'Lưu link bài học'}</span>
+                          </button>
+
+                          {activeHeyzineUrl && (
+                            <button
+                              type="button"
+                              disabled={heyzineSaving}
+                              onClick={() => {
+                                setEditingHeyzine(false);
+                                setHeyzineError(null);
+                                setHeyzineDraft(activeHeyzineUrl);
+                              }}
+                              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors"
+                            >
+                              Hủy
+                            </button>
+                          )}
+                        </div>
+
+                        {activeHeyzineUrl && (
+                          <button
+                            type="button"
+                            disabled={heyzineSaving}
+                            onClick={() => void handleClearInlineHeyzine()}
+                            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4 shrink-0" />
+                            <span>Gỡ link</span>
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                  ) : null}
+                </div>
+              ) : modalTab === 'missions' || !canModalVocab ? (
                 <div className="space-y-3">
+                  {/* Featured Interactive Lesson Flipbook Strip (Heyzine) */}
+                  {activeHeyzineUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setModalTab('heyzine');
+                      }}
+                      className="w-full p-4 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-sky-50/80 to-white hover:border-indigo-400 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-indigo-700">
+                            Sách lật bài học điện tử · Heyzine
+                          </div>
+                          <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                            Học bài giảng tương tác Unit {activeModalUnit.number}: {activeModalUnit.title}
+                          </div>
+                          <div className="text-xs font-semibold text-slate-600 truncate">
+                            Lật từng trang bài học trực quan ngay tại đây trước khi luyện từ vựng và làm bài tập.
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-xs sm:text-sm font-extrabold text-indigo-700 inline-flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
+                        Mở sách lật
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  ) : isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setEditingHeyzine(true);
+                        setModalTab('heyzine');
+                      }}
+                      className="w-full px-4 py-3 rounded-2xl border border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Link2 className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="text-xs sm:text-sm font-bold text-indigo-900 truncate">
+                          Chưa gắn sách bài học Heyzine cho Unit {activeModalUnit.number} (chỉ Admin thấy)
+                        </span>
+                      </div>
+                      <span className="text-xs font-extrabold text-indigo-700 whitespace-nowrap shrink-0">
+                        Gắn link ngay →
+                      </span>
+                    </button>
+                  ) : null}
+
                   {/* Step 1, 2, 3, 4A in clean scannable cards with strict permission gating */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Step 1: Vocab & Grammar */}
@@ -1467,6 +1868,56 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {heyzineFullscreen && activeModalUnit && activeHeyzineUrl && (
+        <div
+          className="fixed inset-0 z-[60] bg-slate-950 flex flex-col"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Toàn màn hình sách bài học Heyzine Unit ${activeModalUnit.number}`}
+        >
+          <div className="px-4 py-2.5 bg-[#0F1E3F] border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <BookOpen className="w-4 h-4 text-[#FCD34D] shrink-0" />
+              <div className="font-display font-extrabold text-sm sm:text-base text-white truncate">
+                Sách bài học Heyzine · Unit {activeModalUnit.number}: {activeModalUnit.title}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={activeHeyzineUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Mở trang gốc</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setHeyzineFullscreen(false);
+                }}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#FCD34D] hover:bg-amber-300 text-[#0F1E3F] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Thu nhỏ</span>
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 min-h-0 bg-slate-950">
+            <iframe
+              src={activeHeyzineUrl}
+              title={`Toàn màn hình sách bài học Heyzine Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
+              className="w-full h-full border-0"
+              allowFullScreen
+              referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+            />
           </div>
         </div>
       )}

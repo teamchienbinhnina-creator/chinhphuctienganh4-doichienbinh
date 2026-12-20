@@ -127,6 +127,10 @@
           "pattern": "^(|(https?://|tel:|mailto:)[^\\s]+)$",
           "description": "Safe Admin support URL (Zalo, Facebook Messenger, phone tel:, or mailto:)."
         },
+        "unitHeyzineLinks": {
+          "type": "object",
+          "description": "Optional map of unitId (unit-1..unit-20) to validated https://*.heyzine.com or https://*.aflip.in flipbook lesson URLs."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

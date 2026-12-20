@@ -1,5 +1,6 @@
 import {
   DEFAULT_SITE_CONFIG,
+  sanitizeUnitHeyzineLinks,
   type AdminQuestionRecord,
   type SiteConfigData,
   type StudentAccount,
@@ -108,6 +109,7 @@ export function readCachedSiteConfig(maxAgeMs = SITE_CONFIG_TTL_MS): SiteConfigD
       guestAllowedVocabUnitIds: Array.isArray(cfg.guestAllowedVocabUnitIds)
         ? cfg.guestAllowedVocabUnitIds
         : [...DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds],
+      unitHeyzineLinks: sanitizeUnitHeyzineLinks(cfg.unitHeyzineLinks),
     };
   } catch {
     return null;

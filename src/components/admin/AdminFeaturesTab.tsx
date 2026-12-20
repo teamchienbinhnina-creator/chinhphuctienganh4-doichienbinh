@@ -4,16 +4,19 @@ import {
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
   Gamepad2,
   Globe,
+  Link2,
   Lock,
   Megaphone,
   MessageCircle,
   Save,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -26,6 +29,8 @@ import {
   DEFAULT_GUEST_ALLOWED_UNIT_IDS,
   DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS,
   DEFAULT_SITE_CONFIG,
+  HEYZINE_UNIT_IDS,
+  sanitizeHeyzineUrl,
   sanitizeSupportContactUrl,
   SITE_FEATURE_CATALOG,
   type SiteFeatureId,
@@ -59,6 +64,11 @@ export const AdminFeaturesTab: React.FC = () => {
   );
   const [supportUrl, setSupportUrl] = useState(siteConfig.supportContactUrl || '');
   const [supportError, setSupportError] = useState<string | null>(null);
+  const [heyzineDrafts, setHeyzineDrafts] = useState<Record<string, string>>(
+    () => ({ ...(siteConfig.unitHeyzineLinks || {}) })
+  );
+  const [heyzineSemester, setHeyzineSemester] = useState<'hk1' | 'hk2' | 'all'>('hk1');
+  const [heyzineBulkError, setHeyzineBulkError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
 
@@ -67,11 +77,13 @@ export const AdminFeaturesTab: React.FC = () => {
     setBannerEnabled(siteConfig.announcementEnabled);
     setSupportLabel(siteConfig.supportContactLabel || DEFAULT_SITE_CONFIG.supportContactLabel);
     setSupportUrl(siteConfig.supportContactUrl || '');
+    setHeyzineDrafts({ ...(siteConfig.unitHeyzineLinks || {}) });
   }, [
     siteConfig.announcementText,
     siteConfig.announcementEnabled,
     siteConfig.supportContactLabel,
     siteConfig.supportContactUrl,
+    siteConfig.unitHeyzineLinks,
   ]);
 
   const flashNotice = (text: string) => {
@@ -366,6 +378,63 @@ export const AdminFeaturesTab: React.FC = () => {
       setSavingKey(null);
     }
   };
+
+  const handleSaveHeyzineLinks = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setHeyzineBulkError(null);
+
+    const invalidUnits: string[] = [];
+    const nextLinks: Record<string, string> = {};
+
+    for (const unitId of HEYZINE_UNIT_IDS) {
+      const raw = (heyzineDrafts[unitId] || '').trim();
+      if (!raw) continue;
+      const cleaned = sanitizeHeyzineUrl(raw);
+      if (!cleaned) {
+        const unitNum = unitId.replace('unit-', '');
+        invalidUnits.push(`Unit ${unitNum}`);
+      } else {
+        nextLinks[unitId] = cleaned;
+      }
+    }
+
+    if (invalidUnits.length > 0) {
+      setHeyzineBulkError(
+        `Đường dẫn Heyzine chưa hợp lệ ở: ${invalidUnits.join(', ')}. Hãy dán link dạng https://doichienbinh.aflip.in/... hoặc https://heyzine.com/... (hoặc mã nhúng <iframe>).`
+      );
+      return;
+    }
+
+    setSavingKey('heyzine');
+    try {
+      await saveSiteConfig({ unitHeyzineLinks: nextLinks });
+      setHeyzineDrafts(nextLinks);
+      const count = Object.keys(nextLinks).length;
+      flashNotice(
+        count > 0
+          ? `Đã lưu đồng bộ ${count} link sách bài học Heyzine cho khu vực Học Theo Unit.`
+          : 'Đã gỡ toàn bộ link sách bài học Heyzine.'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Missing or insufficient permissions')) {
+        setHeyzineBulkError(
+          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lưu lại.'
+        );
+      } else {
+        setHeyzineBulkError('Không thể lưu link Heyzine lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
+      }
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const heyzineConfiguredCount = HEYZINE_UNIT_IDS.filter((uid) =>
+    Boolean(sanitizeHeyzineUrl(heyzineDrafts[uid]))
+  ).length;
+  const heyzineFilteredUnits = ALL_20_UNITS.filter((u) =>
+    heyzineSemester === 'all' ? true : heyzineSemester === 'hk1' ? u.number <= 10 : u.number >= 11
+  );
 
   const previewCleanSupportUrl = sanitizeSupportContactUrl(supportUrl);
 
@@ -1255,6 +1324,176 @@ export const AdminFeaturesTab: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Heyzine Interactive Flipbook Links per Unit (Unit 1–20) */}
+      <form
+        onSubmit={handleSaveHeyzineLinks}
+        className="rounded-2xl bg-white border border-indigo-200/90 shadow-xs p-5 space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+              <h3 className="text-base font-display font-extrabold text-slate-900">
+                Sách bài học điện tử Heyzine theo từng Unit (Unit 1–20)
+              </h3>
+            </div>
+            <p className="text-xs sm:text-sm font-medium text-slate-500">
+              Dán link Heyzine (<code className="text-indigo-700">https://doichienbinh.aflip.in/...</code> hoặc{' '}
+              <code className="text-indigo-700">https://heyzine.com/flip-book/...</code>) hoặc mã nhúng{' '}
+              <code>&lt;iframe&gt;</code>. Đã gắn{' '}
+              <strong className="text-slate-800 tabular-nums">{heyzineConfiguredCount}/20 Unit</strong>.
+              Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ đọc sách lật ngay trong web.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              {(
+                [
+                  { id: 'hk1', label: 'HK1 (U1–10)' },
+                  { id: 'hk2', label: 'HK2 (U11–20)' },
+                  { id: 'all', label: 'Tất cả 20' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setHeyzineSemester(tab.id)}
+                  className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    heyzineSemester === tab.id
+                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingKey === 'heyzine'}
+              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 transition-colors"
+            >
+              <Save className="w-4 h-4 shrink-0" />
+              <span>{savingKey === 'heyzine' ? 'Đang lưu...' : 'Lưu toàn bộ link Heyzine'}</span>
+            </button>
+          </div>
+        </div>
+
+        {heyzineBulkError && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-rose-800 flex items-start gap-2 overflow-hidden">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span className="min-w-0 break-words">{heyzineBulkError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {heyzineFilteredUnits.map((unitMeta) => {
+            const rawVal = heyzineDrafts[unitMeta.id] || '';
+            const trimmedVal = rawVal.trim();
+            const cleanUrl = sanitizeHeyzineUrl(rawVal);
+            const hasInvalid = Boolean(trimmedVal && !cleanUrl);
+
+            return (
+              <div
+                key={unitMeta.id}
+                className={`p-3.5 rounded-xl border space-y-2 transition-colors ${
+                  hasInvalid
+                    ? 'border-rose-300 bg-rose-50/40'
+                    : cleanUrl
+                      ? 'border-indigo-200 bg-indigo-50/25'
+                      : 'border-slate-200/90 bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <Link2
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        cleanUrl ? 'text-indigo-600' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="font-display font-extrabold text-sm text-slate-900 truncate">
+                      Unit {unitMeta.number}: {unitMeta.title}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] font-extrabold shrink-0 whitespace-nowrap ${
+                      hasInvalid
+                        ? 'text-rose-600'
+                        : cleanUrl
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
+                    }`}
+                  >
+                    {hasInvalid ? 'Sai định dạng' : cleanUrl ? 'Đã gắn link' : 'Chưa có'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    maxLength={800}
+                    value={rawVal}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHeyzineDrafts((prev) => ({ ...prev, [unitMeta.id]: val }));
+                      if (heyzineBulkError) setHeyzineBulkError(null);
+                    }}
+                    onBlur={() => {
+                      // Normalize pasted <iframe> embed snippet cleanly to extracted Heyzine URL on blur
+                      const normalized = sanitizeHeyzineUrl(rawVal);
+                      if (normalized && normalized !== rawVal) {
+                        setHeyzineDrafts((prev) => ({ ...prev, [unitMeta.id]: normalized }));
+                      }
+                    }}
+                    placeholder="https://doichienbinh.aflip.in/..."
+                    aria-label={`Link sách Heyzine cho Unit ${unitMeta.number}`}
+                    className={`flex-1 min-w-0 min-h-[38px] px-3 rounded-lg border text-xs sm:text-sm font-medium bg-white focus:outline-none ${
+                      hasInvalid
+                        ? 'border-rose-300 text-rose-900 focus:border-rose-500'
+                        : 'border-slate-300 text-slate-900 focus:border-indigo-500'
+                    }`}
+                  />
+
+                  {cleanUrl && (
+                    <a
+                      href={cleanUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`Mở thử sách Heyzine Unit ${unitMeta.number}`}
+                      aria-label={`Mở thử sách Heyzine Unit ${unitMeta.number}`}
+                      className="min-w-[38px] min-h-[38px] rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 inline-flex items-center justify-center shrink-0 transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  )}
+
+                  {trimmedVal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeyzineDrafts((prev) => {
+                          const next = { ...prev };
+                          delete next[unitMeta.id];
+                          return next;
+                        });
+                        if (heyzineBulkError) setHeyzineBulkError(null);
+                      }}
+                      title={`Xóa link Unit ${unitMeta.number}`}
+                      aria-label={`Xóa link Unit ${unitMeta.number}`}
+                      className="min-w-[38px] min-h-[38px] rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-500 hover:text-rose-600 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </form>
 
       {/* Bottom Row: Announcement Banner & Admin Support Contact */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">

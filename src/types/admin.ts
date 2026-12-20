@@ -193,6 +193,7 @@ export interface SiteConfigData {
   announcementText: string;
   supportContactLabel: string;
   supportContactUrl: string;
+  unitHeyzineLinks: Record<string, string>;
 }
 
 export const DEFAULT_GUEST_ALLOWED_FEATURES: SiteFeatureId[] = [
@@ -229,6 +230,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   announcementText: '',
   supportContactLabel: 'Nhắn Admin Đội Chiến binh',
   supportContactUrl: '',
+  unitHeyzineLinks: {},
 };
 
 /**
@@ -248,6 +250,61 @@ export function sanitizeSupportContactUrl(raw: unknown): string {
     return trimmed;
   }
   return '';
+}
+
+export const HEYZINE_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `unit-${i + 1}`);
+
+/**
+ * Extracts and validates a Heyzine flipbook URL from either a direct link or a
+ * pasted Heyzine <iframe> embed snippet. Strictly enforces https:// on
+ * heyzine.com, *.heyzine.com, aflip.in, or *.aflip.in and blocks javascript:,
+ * data:, http:, and foreign origins.
+ */
+export function sanitizeHeyzineUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  let candidate = trimmed;
+  // Support teachers pasting a full <iframe src="https://..."></iframe> snippet
+  if (trimmed.includes('<iframe') || /\bsrc\s*=/i.test(trimmed)) {
+    const srcMatch = trimmed.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    if (!srcMatch) return '';
+    candidate = (srcMatch[1] || srcMatch[2] || '').trim();
+  }
+
+  if (!candidate || /\s/.test(candidate)) return '';
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    const isRootHeyzine = host === 'heyzine.com' || host === 'aflip.in';
+    const isSubdomainHeyzine = host.endsWith('.heyzine.com') || host.endsWith('.aflip.in');
+    if (!isRootHeyzine && !isSubdomainHeyzine) return '';
+    // Bare root heyzine.com/ or aflip.in/ is not a flipbook; custom subdomains (e.g. doichienbinh.aflip.in) may use root or path
+    if (isRootHeyzine && (!parsed.pathname || parsed.pathname === '/')) return '';
+    const normalized = parsed.toString();
+    if (normalized.length > 300 || /\s/.test(normalized)) return '';
+    return normalized;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Sanitizes a unitId -> Heyzine URL map to valid Unit 1..20 entries only.
+ */
+export function sanitizeUnitHeyzineLinks(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, string> = {};
+  for (const unitId of HEYZINE_UNIT_IDS) {
+    const cleaned = sanitizeHeyzineUrl((raw as Record<string, unknown>)[unitId]);
+    if (cleaned) {
+      result[unitId] = cleaned;
+    }
+  }
+  return result;
 }
 
 export interface AdminQuestionRecord extends QuestionItem {

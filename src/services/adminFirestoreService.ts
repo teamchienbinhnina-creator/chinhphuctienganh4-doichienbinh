@@ -25,6 +25,7 @@ import {
   DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS,
   DEFAULT_SITE_CONFIG,
   sanitizeSupportContactUrl,
+  sanitizeUnitHeyzineLinks,
   type AdminQuestionRecord,
   type ParsedImportQuestion,
   type SiteConfigData,
@@ -204,6 +205,7 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
       trunc(typeof raw.supportContactLabel === 'string' ? raw.supportContactLabel : '', 80) ||
       DEFAULT_SITE_CONFIG.supportContactLabel,
     supportContactUrl: sanitizeSupportContactUrl(raw.supportContactUrl),
+    unitHeyzineLinks: sanitizeUnitHeyzineLinks(raw.unitHeyzineLinks),
   };
 }
 
@@ -257,6 +259,7 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
     supportContactLabel:
       trunc(nextConfig.supportContactLabel, 80) || DEFAULT_SITE_CONFIG.supportContactLabel,
     supportContactUrl: sanitizeSupportContactUrl(nextConfig.supportContactUrl),
+    unitHeyzineLinks: sanitizeUnitHeyzineLinks(nextConfig.unitHeyzineLinks),
     updatedAt: serverTimestamp(),
     updatedByUid: sanitizeFirestoreId(uid, 'admin'),
   };
