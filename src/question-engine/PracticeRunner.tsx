@@ -766,11 +766,22 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             </div>
             <div className={`${mobilePassageOpen ? 'block' : 'hidden lg:block'} space-y-3`}>
               {currentPassage.imageAsset && (
-                <div className="w-full">
+                <div
+                  className={
+                    currentPassage.imageAsset.startsWith('wb-scene-')
+                      ? 'w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
+                      : 'w-full max-w-[320px] mx-auto rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
+                  }
+                >
                   <QuestionIllustration
                     imageId={currentPassage.imageAsset}
                     alt={currentPassage.title}
-                    className="w-full"
+                    zoomable
+                    className={
+                      currentPassage.imageAsset.startsWith('wb-scene-')
+                        ? 'w-full'
+                        : 'w-full h-44 sm:h-48'
+                    }
                   />
                 </div>
               )}

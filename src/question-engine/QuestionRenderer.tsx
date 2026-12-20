@@ -51,30 +51,26 @@ export function renderFormattedText(text: string): React.ReactNode {
 
 const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
   imageId,
-  alt = 'Hình ảnh minh họa câu hỏi',
+  alt = 'Question illustration',
 }) => {
   if (!imageId) return null;
   const isRaster = isRasterImageAsset(imageId);
   const isWideScene = imageId.startsWith('wb-scene-');
   if (isWideScene) {
     return (
-      <div className="w-full">
-        <QuestionIllustration imageId={imageId} alt={alt} className="w-full" />
+      <div className="w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
+        <QuestionIllustration imageId={imageId} alt={alt} zoomable className="w-full" />
       </div>
     );
   }
   return (
     <div className="flex justify-center">
-      <div
-        className={`w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm ${
-          isRaster ? 'max-w-[440px]' : 'max-w-[300px]'
-        }`}
-      >
+      <div className="w-full max-w-[360px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
         <QuestionIllustration
           imageId={imageId}
           alt={alt}
           zoomable={isRaster}
-          className={isRaster ? 'w-full h-52 sm:h-60 rounded-xl' : 'w-full h-44 rounded-xl'}
+          className="w-full h-48 sm:h-56 rounded-xl"
         />
       </div>
     </div>

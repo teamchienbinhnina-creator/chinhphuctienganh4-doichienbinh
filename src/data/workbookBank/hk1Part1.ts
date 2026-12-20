@@ -784,10 +784,10 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
   // =========================================================================
   // Phonetics Ex 1 (J or W with colorful pictures — p. 54!)
   ...[
-    { n: 1, tpl: '_EATHER', ans: 'WEATHER', miss: ['W'], img: 'wb-sunny', vi: 'thời tiết' },
-    { n: 2, tpl: '_ATER', ans: 'WATER', miss: ['W'], img: 'wb-bottle', vi: 'nước uống' },
+    { n: 1, tpl: '_EATHER', ans: 'WEATHER', miss: ['W'], img: 'wb-weather', vi: 'thời tiết' },
+    { n: 2, tpl: '_ATER', ans: 'WATER', miss: ['W'], img: 'wb-water', vi: 'nước uống' },
     { n: 3, tpl: '_IND', ans: 'WIND', miss: ['W'], img: 'wb-windy', vi: 'gió' },
-    { n: 4, tpl: '_UICE', ans: 'JUICE', miss: ['J'], img: 'wb-lemonade', vi: 'nước ép trái cây' },
+    { n: 4, tpl: '_UICE', ans: 'JUICE', miss: ['J'], img: 'wb-juice', vi: 'nước ép trái cây' },
   ].map((it) =>
     wbFillLetters({
       id: `wb-u4-ph1-${it.n}`,
