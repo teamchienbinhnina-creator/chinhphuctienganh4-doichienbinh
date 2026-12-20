@@ -13494,27 +13494,27 @@
       "questionType": "MultipleChoice",
       "difficulty": 2,
       "instruction": "Chọn từ có âm cuối khác với các từ còn lại (ôn tập Phonics Units 6–10).",
-      "questionText": "Choose the word whose underlined/ending sound is different: villages, houses, boxes, gardens",
+      "questionText": "Choose the word whose underlined part is pronounced differently:",
       "options": [
         {
           "id": "a",
           "label": "A",
-          "text": "villages"
+          "text": "villag[u]es[/u]"
         },
         {
           "id": "b",
           "label": "B",
-          "text": "houses"
+          "text": "hous[u]es[/u]"
         },
         {
           "id": "c",
           "label": "C",
-          "text": "boxes"
+          "text": "box[u]es[/u]"
         },
         {
           "id": "d",
           "label": "D",
-          "text": "gardens"
+          "text": "garden[u]s[/u]"
         }
       ],
       "correctOptionIds": [

@@ -25,6 +25,7 @@ import type { SiteFeatureId } from '../types/admin';
 import { GENERATED_IMAGES, HUB_SECTION_IMAGES } from '../data/assets';
 import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
+import { getAllPhonicsBankQuestions } from '../data/phonicsStudioData';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { ALL_20_UNITS } from '../data/hk2Units';
@@ -130,6 +131,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   const liveOfficialCount = liveOfficialQuestions.length;
   const liveExtendedCount = liveExtendedQuestions.length;
+  const livePhonicsCount = useMemo(() => {
+    void overlayVersion;
+    return getAllPhonicsBankQuestions(isUnitVisible).length;
+  }, [overlayVersion, isUnitVisible]);
 
   const lvl = getLevelInfo(previewAsGuest ? 0 : progress.xp);
   const completedPartsCount = useMemo(
@@ -374,8 +379,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         kingdomTag: 'Cổng 02 · Phonics, Ngữ âm & Trọng âm',
         title: 'Phòng Phonics & Ngữ Âm',
         countLabel: '20 Unit · 4 góc',
-        purposeLine:
-          'Phân biệt cặp âm Unit 1–15, đếm nhịp trọng âm Unit 16–20, soi phát âm & 201 câu ngữ âm.',
+        purposeLine: `Phân biệt cặp âm Unit 1–15, đếm nhịp trọng âm Unit 16–20, soi phát âm & ${livePhonicsCount} câu ngữ âm.`,
         progressPercent: Math.min(100, Math.round((exploredLabsCount / 8) * 100)),
         accentText: 'text-[#BE185D]',
         progressBarColor: 'bg-gradient-to-r from-[#DB2777] to-[#F472B6]',
@@ -539,8 +543,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     },
     {
       featureId: 'interactive-lab',
-      label: 'Thực Hành Tương Tác',
-      route: { page: 'interactive-lab' },
+      label: 'Phòng Phonics & Ngữ Âm',
+      route: { page: 'phonics-studio' },
       icon: <Headphones className="w-4 h-4 text-[#7DD3FC]" />,
     },
     {

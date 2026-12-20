@@ -40,6 +40,7 @@ import gameSpaceAdventureImg from '../assets/images/game_space_adventure_1796741
 import gameWordPuzzleImg from '../assets/images/game_word_puzzle_1796741601265.jpg';
 import gameGoldenBellImg from '../assets/images/game_golden_bell_1796741601901.jpg';
 import gameBalloonPopImg from '../assets/images/game_balloon_pop_1796741602919.jpg';
+import gameMemoryCardsImg from '../assets/images/game_memory_cards_1797775785132.jpg';
 import hubDailyQuestImg from '../assets/images/hub_daily_quest_1796778709272.jpg';
 import toolSkillTrainingImg from '../assets/images/tool_skill_training_1796778711080.jpg';
 import toolVocabGrammarImg from '../assets/images/tool_vocab_grammar_1796778711452.jpg';
@@ -47,9 +48,9 @@ import toolMistakeNotebookImg from '../assets/images/tool_mistake_notebook_17967
 import toolLearningReportImg from '../assets/images/tool_learning_report_1796778715201.jpg';
 import toolEyeSettingsImg from '../assets/images/tool_eye_settings_1796778716586.jpg';
 import hqPortalOfficialReviewImg from '../assets/images/gate_official_review_v2_1796783587033.jpg';
-import hqPortalExtendedPracticeImg from '../assets/images/gate_extended_practice_1796779718467.jpg';
+import hqPortalExtendedPracticeImg from '../assets/images/gate_extended_practice_v2_1797775782742.jpg';
 import hqPortalAdventureMapImg from '../assets/images/gate_adventure_map_1796779721081.jpg';
-import hqPortalInteractiveLabImg from '../assets/images/gate_interactive_lab_v2_1796783554167.jpg';
+import hqPortalInteractiveLabImg from '../assets/images/gate_phonics_studio_1797775783072.jpg';
 import hqPortalMiniGamesImg from '../assets/images/gate_mini_games_1796779723627.jpg';
 import hqPortalBossBattleImg from '../assets/images/gate_boss_battle_1796779723781.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
@@ -119,6 +120,7 @@ export const MINI_GAME_IMAGES: Partial<Record<string, string>> = {
   'word-puzzle': gameWordPuzzleImg,
   'golden-bell': gameGoldenBellImg,
   'balloon-pop': gameBalloonPopImg,
+  'memory-cards': gameMemoryCardsImg,
 };
 
 export const BOSS_ARENA_IMAGES: Record<BossId, string> = {

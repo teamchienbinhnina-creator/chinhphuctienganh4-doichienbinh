@@ -828,12 +828,12 @@ export const HK1_PART2_QUESTIONS: QuestionItem[] = [
   // =========================================================================
   // Phonetics Ex 2: /t/ vs /k/
   ...[
-    { n: 1, w: 'television', s: '/t/', idx: 0 },
-    { n: 2, w: 'kind', s: '/k/', idx: 1 },
-    { n: 3, w: 'silk', s: '/k/', idx: 1 },
-    { n: 4, w: 'toy', s: '/t/', idx: 0 },
-    { n: 5, w: 'Christmas', s: '/k/', idx: 1 },
-    { n: 6, w: 'next', s: '/t/', idx: 0 },
+    { n: 1, w: '[u]t[/u]elevision', plain: 'television', s: '/t/', idx: 0 },
+    { n: 2, w: '[u]k[/u]ind', plain: 'kind', s: '/k/', idx: 1 },
+    { n: 3, w: 'sil[u]k[/u]', plain: 'silk', s: '/k/', idx: 1 },
+    { n: 4, w: '[u]t[/u]oy', plain: 'toy', s: '/t/', idx: 0 },
+    { n: 5, w: '[u]Ch[/u]ristmas', plain: 'Christmas', s: '/k/', idx: 1 },
+    { n: 6, w: 'nex[u]t[/u]', plain: 'next', s: '/t/', idx: 0 },
   ].map((item) =>
     wbMcq({
       id: `wb-u8-p2-${item.n}`,
@@ -843,10 +843,10 @@ export const HK1_PART2_QUESTIONS: QuestionItem[] = [
       page: 109,
       num: item.n,
       instruction: 'Phân loại từ chứa âm /t/ hay /k/.',
-      questionText: `Phần chữ cái tương ứng trong từ "${item.w}" phát âm là gì?`,
+      questionText: `Phần gạch chân trong từ "${item.w}" phát âm là âm nào?`,
       options: ['/t/', '/k/'],
       correctIndex: item.idx,
-      explanationVi: `Từ "${item.w}" phát âm là ${item.s}.`,
+      explanationVi: `Phần gạch chân trong từ "${item.plain}" phát âm là ${item.s}.`,
       grammarPoint: 'Phonetics /t/ vs /k/',
     })
   ),

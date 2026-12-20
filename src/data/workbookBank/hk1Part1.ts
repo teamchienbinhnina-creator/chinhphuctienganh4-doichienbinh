@@ -115,7 +115,7 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
     { n: 2, w: 'cl[b]ea[/b]r', ans: 1, exp: 'clear /klɪə(r)/ có âm /ɪə/.' },
     { n: 3, w: 'answ[b]e[/b]r', ans: 0, exp: 'answer /ˈɑːnsə(r)/ có âm /ə/.' },
     { n: 4, w: 'ch[b]ee[/b]rs', ans: 1, exp: 'cheers /tʃɪəz/ có âm /ɪə/.' },
-    { n: 5, w: 'br[b]ea[/b]kf[b]a[/b]st', ans: 0, exp: 'breakfast /ˈbrekfəst/ có âm /ə/ ở âm tiết thứ 2.' },
+    { n: 5, w: 'breakf[b]a[/b]st', ans: 0, exp: 'breakfast /ˈbrekfəst/ có chữ "a" ở âm tiết thứ 2 phát âm là /ə/.' },
     { n: 6, w: 'n[b]ea[/b]r', ans: 1, exp: 'near /nɪə(r)/ có âm /ɪə/.' },
   ].map((it) =>
     wbMcq({
@@ -195,9 +195,9 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
     num: 5,
     instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
     questionText: 'Chọn từ có phần gạch chân phát âm khác:',
-    options: ['t[u]ea[/u]r', 'y[u]ea[/u]r', 'c[u]a[/u]rrot', 'cl[u]ea[/u]r'],
+    options: ['t[u]ea[/u]r', 'y[u]ea[/u]r', 'carr[u]o[/u]t', 'cl[u]ea[/u]r'],
     correctIndex: 2,
-    explanationVi: 'C. carrot có âm /ə/ (ở âm tiết yếu) khác với âm /ɪə/ của tear, year, clear.',
+    explanationVi: 'C. carrot /ˈkærət/ có chữ "o" phát âm là /ə/, khác với âm /ɪə/ của tear, year, clear.',
   }),
   // Unit 1 Vocab Ex 1 (6 colorful flags!)
   ...[
@@ -470,6 +470,28 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
       explanationVi: `Từ đúng là ${it.ans} (${it.vi}).`,
     })
   ),
+  // Phonetics Ex 2 (/t/ vs /d/)
+  ...[
+    { n: 1, w: 'ge[b]t[/b]', ans: 0, exp: 'get /ɡet/ có âm cuối vô thanh /t/.' },
+    { n: 2, w: 'be[b]d[/b]', ans: 1, exp: 'bed /bed/ có âm cuối hữu thanh /d/.' },
+    { n: 3, w: 'nigh[b]t[/b]', ans: 0, exp: 'night /naɪt/ có âm cuối vô thanh /t/.' },
+    { n: 4, w: 'rea[b]d[/b]', ans: 1, exp: 'read /riːd/ có âm cuối hữu thanh /d/.' },
+  ].map((it) =>
+    wbMcq({
+      id: `wb-u2-ph2-${it.n}`,
+      unitId: 'unit-2',
+      part: 'phonetics',
+      exerciseLabel: 'Part 1 · Phonetics Ex 2',
+      page: 28,
+      num: it.n,
+      instruction: 'Chọn âm đúng (/t/ hoặc /d/) cho phần chữ in đậm trong từ.',
+      questionText: `Từ "${it.w}" có phần in đậm phát âm là gì?`,
+      options: ['/t/', '/d/'],
+      correctIndex: it.ans,
+      explanationVi: it.exp,
+      grammarPoint: 'Sounds /t/ and /d/',
+    })
+  ),
   // Phonetics Ex 3 (Underlined different sound — exact from p. 28!)
   wbMcq({
     id: 'wb-u2-ph3-1',
@@ -496,6 +518,34 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
     options: ['nee[u]d[/u]', 'sa[u]d[/u]', '[u]d[/u]own', '[u]t[/u]een'],
     correctIndex: 3,
     explanationVi: 'D. teen phát âm là /t/, còn need, sad, down phát âm là /d/.',
+  }),
+  wbMcq({
+    id: 'wb-u2-ph3-3',
+    unitId: 'unit-2',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 28,
+    num: 3,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['ge[u]t[/u]', 'a[u]t[/u]', 'ea[u]t[/u]', 'be[u]d[/u]'],
+    correctIndex: 3,
+    explanationVi: 'D. bed có âm cuối /d/, còn get, at, eat có âm cuối /t/.',
+    grammarPoint: 'Sounds /t/ and /d/',
+  }),
+  wbMcq({
+    id: 'wb-u2-ph3-4',
+    unitId: 'unit-2',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 28,
+    num: 4,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['frien[u]d[/u]', 'foo[u]d[/u]', 'rea[u]d[/u]', 'nigh[u]t[/u]'],
+    correctIndex: 3,
+    explanationVi: 'D. night có âm cuối /t/, còn friend, food, read có âm cuối /d/.',
+    grammarPoint: 'Sounds /t/ and /d/',
   }),
   // Unit 2 Vocab Ex 1 (6 colorful routine pictures — p. 28!)
   ...[
@@ -805,6 +855,57 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
       explanationVi: `Từ đúng là ${it.ans} (${it.vi}).`,
     })
   ),
+  // Phonetics Ex 2 (/dʒ/ vs /w/)
+  ...[
+    { n: 1, w: '[b]j[/b]am', ans: 0, exp: 'jam /dʒæm/ bắt đầu bằng âm /dʒ/.' },
+    { n: 2, w: '[b]w[/b]ater', ans: 1, exp: 'water /ˈwɔːtə/ bắt đầu bằng âm /w/.' },
+    { n: 3, w: '[b]J[/b]anuary', ans: 0, exp: 'January /ˈdʒænjuəri/ bắt đầu bằng âm /dʒ/.' },
+    { n: 4, w: '[b]w[/b]eek', ans: 1, exp: 'week /wiːk/ bắt đầu bằng âm /w/.' },
+  ].map((it) =>
+    wbMcq({
+      id: `wb-u4-ph2-${it.n}`,
+      unitId: 'unit-4',
+      part: 'phonetics',
+      exerciseLabel: 'Part 1 · Phonetics Ex 2',
+      page: 54,
+      num: it.n,
+      instruction: 'Chọn âm đúng (/dʒ/ hoặc /w/) cho phần chữ in đậm trong từ.',
+      questionText: `Từ "${it.w}" có phần in đậm phát âm là gì?`,
+      options: ['/dʒ/', '/w/'],
+      correctIndex: it.ans,
+      explanationVi: it.exp,
+      grammarPoint: 'Sounds /dʒ/ and /w/',
+    })
+  ),
+  // Phonetics Ex 3 (Underlined different sound — /dʒ/ vs /w/)
+  wbMcq({
+    id: 'wb-u4-ph3-1',
+    unitId: 'unit-4',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 54,
+    num: 1,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['[u]j[/u]am', '[u]j[/u]uice', '[u]j[/u]ump', '[u]w[/u]ater'],
+    correctIndex: 3,
+    explanationVi: 'D. water phát âm là /w/, còn jam, juice, jump phát âm là /dʒ/.',
+    grammarPoint: 'Sounds /dʒ/ and /w/',
+  }),
+  wbMcq({
+    id: 'wb-u4-ph3-2',
+    unitId: 'unit-4',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 54,
+    num: 2,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['[u]w[/u]eek', '[u]w[/u]ind', '[u]w[/u]eather', '[u]J[/u]une'],
+    correctIndex: 3,
+    explanationVi: 'D. June phát âm là /dʒ/, còn week, wind, weather phát âm là /w/.',
+    grammarPoint: 'Sounds /dʒ/ and /w/',
+  }),
   // Unit 4 Vocab Ex 1 (6 colorful birthday pictures)
   ...[
     { n: 1, tpl: 'B_______', ans: 'BIRTHDAY', img: 'wb-birthday', vi: 'sinh nhật' },
@@ -914,6 +1015,28 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
   // =========================================================================
   // UNIT 5: THINGS WE CAN DO (p. 65–74)
   // =========================================================================
+  // Phonetics Ex 2 (/j/ vs /n/)
+  ...[
+    { n: 1, w: '[b]y[/b]es', ans: 0, exp: 'yes /jes/ bắt đầu bằng âm /j/.' },
+    { n: 2, w: '[b]n[/b]o', ans: 1, exp: 'no /nəʊ/ bắt đầu bằng âm /n/.' },
+    { n: 3, w: '[b]y[/b]ellow', ans: 0, exp: 'yellow /ˈjeləʊ/ bắt đầu bằng âm /j/.' },
+    { n: 4, w: '[b]n[/b]ine', ans: 1, exp: 'nine /naɪn/ bắt đầu bằng âm /n/.' },
+  ].map((it) =>
+    wbMcq({
+      id: `wb-u5-ph2-${it.n}`,
+      unitId: 'unit-5',
+      part: 'phonetics',
+      exerciseLabel: 'Part 1 · Phonetics Ex 2',
+      page: 67,
+      num: it.n,
+      instruction: 'Chọn âm đúng (/j/ hoặc /n/) cho phần chữ in đậm trong từ.',
+      questionText: `Từ "${it.w}" có phần in đậm phát âm là gì?`,
+      options: ['/j/', '/n/'],
+      correctIndex: it.ans,
+      explanationVi: it.exp,
+      grammarPoint: 'Sounds /j/ and /n/',
+    })
+  ),
   // Phonetics Ex 3 (Underlined different sound — exact from p. 67!)
   wbMcq({
     id: 'wb-u5-ph3-1',
@@ -940,6 +1063,34 @@ export const HK1_PART1_QUESTIONS: QuestionItem[] = [
     options: ['[u]n[/u]ew', '[u]n[/u]oon', '[u]kn[/u]owledge', '[u]y[/u]our'],
     correctIndex: 3,
     explanationVi: 'D. your phát âm là /j/, còn new, noon, knowledge phát âm là /n/.',
+  }),
+  wbMcq({
+    id: 'wb-u5-ph3-3',
+    unitId: 'unit-5',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 67,
+    num: 3,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['[u]y[/u]es', '[u]y[/u]ellow', '[u]y[/u]ou', '[u]n[/u]ice'],
+    correctIndex: 3,
+    explanationVi: 'D. nice bắt đầu bằng âm /n/, còn yes, yellow, you bắt đầu bằng âm /j/.',
+    grammarPoint: 'Sounds /j/ and /n/',
+  }),
+  wbMcq({
+    id: 'wb-u5-ph3-4',
+    unitId: 'unit-5',
+    part: 'phonetics',
+    exerciseLabel: 'Part 1 · Phonetics Ex 3',
+    page: 67,
+    num: 4,
+    instruction: 'Tìm từ có phần gạch chân phát âm khác với các từ còn lại.',
+    questionText: 'Chọn từ có phần gạch chân phát âm khác:',
+    options: ['[u]n[/u]ine', '[u]n[/u]ight', '[u]n[/u]o', '[u]y[/u]ear'],
+    correctIndex: 3,
+    explanationVi: 'D. year bắt đầu bằng âm /j/, còn nine, night, no bắt đầu bằng âm /n/.',
+    grammarPoint: 'Sounds /j/ and /n/',
   }),
   // Unit 5 Vocab Ex 1 (6 colorful sports/music pictures — p. 67–68!)
   ...[

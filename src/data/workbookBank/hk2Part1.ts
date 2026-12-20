@@ -55,12 +55,12 @@ export const HK2_PART1_QUESTIONS: QuestionItem[] = [
   // =========================================================================
   // Phonetics Ex 2: /ɪ/ vs /iː/
   ...[
-    { n: 1, w: 'minute', s: '/ɪ/', idx: 0 },
-    { n: 2, w: 'cheap', s: '/iː/', idx: 1 },
-    { n: 3, w: 'drink', s: '/ɪ/', idx: 0 },
-    { n: 4, w: 'see', s: '/iː/', idx: 1 },
-    { n: 5, w: 'believe', s: '/iː/', idx: 1 },
-    { n: 6, w: 'milk', s: '/ɪ/', idx: 0 },
+    { n: 1, w: 'm[u]i[/u]nute', plain: 'minute', s: '/ɪ/', idx: 0 },
+    { n: 2, w: 'ch[u]ea[/u]p', plain: 'cheap', s: '/iː/', idx: 1 },
+    { n: 3, w: 'dr[u]i[/u]nk', plain: 'drink', s: '/ɪ/', idx: 0 },
+    { n: 4, w: 's[u]ee[/u]', plain: 'see', s: '/iː/', idx: 1 },
+    { n: 5, w: 'bel[u]ie[/u]ve', plain: 'believe', s: '/iː/', idx: 1 },
+    { n: 6, w: 'm[u]i[/u]lk', plain: 'milk', s: '/ɪ/', idx: 0 },
   ].map((item) =>
     wbMcq({
       id: `wb-u11-p2-${item.n}`,
@@ -73,7 +73,7 @@ export const HK2_PART1_QUESTIONS: QuestionItem[] = [
       questionText: `Phần gạch chân trong từ "${item.w}" phát âm là âm nào?`,
       options: ['/ɪ/', '/iː/'],
       correctIndex: item.idx,
-      explanationVi: `Từ "${item.w}" chứa âm ${item.s}.`,
+      explanationVi: `Phần gạch chân trong từ "${item.plain}" phát âm là ${item.s}.`,
       grammarPoint: 'Phonetics /ɪ/ vs /iː/',
     })
   ),
@@ -611,12 +611,12 @@ export const HK2_PART1_QUESTIONS: QuestionItem[] = [
   // =========================================================================
   // Phonetics Ex 2: /l/ vs /r/
   ...[
-    { n: 1, w: 'lunch', s: '/l/', idx: 0 },
-    { n: 2, w: 'family', s: '/l/', idx: 0 },
-    { n: 3, w: 'roof', s: '/r/', idx: 1 },
-    { n: 4, w: 'slim', s: '/l/', idx: 0 },
-    { n: 5, w: 'orange', s: '/r/', idx: 1 },
-    { n: 6, w: 'tall', s: '/l/', idx: 0 },
+    { n: 1, w: '[u]l[/u]unch', plain: 'lunch', s: '/l/', idx: 0 },
+    { n: 2, w: 'fami[u]l[/u]y', plain: 'family', s: '/l/', idx: 0 },
+    { n: 3, w: '[u]r[/u]oof', plain: 'roof', s: '/r/', idx: 1 },
+    { n: 4, w: 's[u]l[/u]im', plain: 'slim', s: '/l/', idx: 0 },
+    { n: 5, w: 'o[u]r[/u]ange', plain: 'orange', s: '/r/', idx: 1 },
+    { n: 6, w: 'ta[u]ll[/u]', plain: 'tall', s: '/l/', idx: 0 },
   ].map((item) =>
     wbMcq({
       id: `wb-u13-p2-${item.n}`,
@@ -629,7 +629,7 @@ export const HK2_PART1_QUESTIONS: QuestionItem[] = [
       questionText: `Phần gạch chân trong từ "${item.w}" phát âm là âm nào?`,
       options: ['/l/', '/r/'],
       correctIndex: item.idx,
-      explanationVi: `Từ "${item.w}" phát âm là ${item.s}.`,
+      explanationVi: `Phần gạch chân trong từ "${item.plain}" phát âm là ${item.s}.`,
       grammarPoint: 'Phonetics /l/ vs /r/',
     })
   ),
