@@ -57,8 +57,8 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   },
   {
     id: 'official-review',
-    labelVi: 'Đề Cương HK1 & 5 Đề Thi Thử',
-    descriptionVi: '25 phần Đề cương chính thức và 5 mã đề thi có file nghe gốc',
+    labelVi: 'Đề Cương & Đề Thi Thử HK1 · HK2',
+    descriptionVi: '25 phần Đề cương HK1 và 8 mã đề thi thử (HK1 & HK2)',
     group: 'study',
   },
   {
@@ -82,19 +82,19 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   {
     id: 'boss-battle',
     labelVi: 'Đấu Trường 6 Boss',
-    descriptionVi: 'Thử thách tổng hợp kiến thức HK1 theo hình thức đấu Boss',
+    descriptionVi: 'Thử thách tổng hợp kiến thức HK1 & HK2 theo hình thức đấu Boss',
     group: 'play',
   },
   {
     id: 'reports',
     labelVi: 'Báo Cáo Học Tập',
-    descriptionVi: 'Thống kê tiến độ, độ thành thạo theo 10 Unit và 25 Part',
+    descriptionVi: 'Thống kê tiến độ, độ thành thạo theo 20 Unit và 25 Part',
     group: 'profile',
   },
   {
     id: 'hall-of-fame',
     labelVi: 'Đại Sảnh Vinh Danh & Huy Hiệu',
-    descriptionVi: 'Bảng nhiệm vụ ngày, huy hiệu thành tích và huy chương 10 Unit',
+    descriptionVi: 'Bảng nhiệm vụ ngày, huy hiệu thành tích và huy chương 20 Unit',
     group: 'profile',
   },
   {
@@ -148,6 +148,16 @@ export const ALL_VOCAB_UNIT_IDS: string[] = [
   'unit-8',
   'unit-9',
   'unit-10',
+  'unit-11',
+  'unit-12',
+  'unit-13',
+  'unit-14',
+  'unit-15',
+  'unit-16',
+  'unit-17',
+  'unit-18',
+  'unit-19',
+  'unit-20',
 ];
 
 export const ALL_MINI_GAME_IDS: string[] = [

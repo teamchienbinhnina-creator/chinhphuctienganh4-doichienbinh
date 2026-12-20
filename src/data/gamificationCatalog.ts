@@ -5,7 +5,7 @@ import type {
   PlayerProgressData,
 } from '../types/curriculum';
 import { OFFICIAL_PARTS } from './parts';
-import { UNITS_DATA } from './units';
+import { ALL_20_UNITS } from './hk2Units';
 
 export type InventoryCategory = 'outfit' | 'hat' | 'glasses' | 'accessory' | 'petAccessory';
 
@@ -730,7 +730,7 @@ export function evaluateNewlyUnlockedAchievements(
 }
 
 export function getUnitCompletionStats(progress: PlayerProgressData) {
-  return UNITS_DATA.map((unit) => {
+  return ALL_20_UNITS.map((unit) => {
     const unitAttempts = progress.attemptsHistory.filter((a) => a.unitId === unit.id);
     const uniqueCorrect = new Set(unitAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)).size;
     const isCompleted =

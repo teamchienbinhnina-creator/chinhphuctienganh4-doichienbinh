@@ -19,7 +19,7 @@ import {
   MINI_GAMES_CATALOG,
 } from '../../games/gamePool';
 import { BossSprite, MiniGameIconArt } from '../../games/GameArt';
-import { UNITS_DATA } from '../../data/units';
+import { ALL_20_UNITS } from '../../data/hk2Units';
 import { useAdmin } from '../../game-engine/AdminContext';
 
 interface AdminGamesBossTabProps {
@@ -476,7 +476,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {BOSSES_CATALOG.map((boss, idx) => {
                 const isHidden = siteConfig.hiddenBossIds.includes(boss.id);
-                const recUnits = UNITS_DATA.filter((u) => boss.recommendedUnits.includes(u.id));
+                const recUnits = ALL_20_UNITS.filter((u) => boss.recommendedUnits.includes(u.id));
                 const previewCount = livePoolSummary.bossCounts[boss.id] ?? boss.questionCount;
 
                 return (
@@ -494,7 +494,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                           <BossSprite bossId={boss.id} state="idle" size={50} animated={false} />
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-slate-500">
-                              {boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`} ·{' '}
+                              {boss.id === 'final-boss' ? 'Trùm Cuối (20 Unit)' : `Chặng ${idx + 1}`} ·{' '}
                               {boss.arenaNameVi}
                             </div>
                             <h3 className="font-display text-base font-extrabold text-slate-900 truncate">
@@ -516,7 +516,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {recUnits.length >= UNITS_DATA.length ? (
+                        {recUnits.length >= ALL_20_UNITS.length ? (
                           <button
                             type="button"
                             onClick={() => onOpenUnitQuestions('all')}

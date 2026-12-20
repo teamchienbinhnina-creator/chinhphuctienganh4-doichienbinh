@@ -30,7 +30,8 @@ import {
   SITE_FEATURE_CATALOG,
   type SiteFeatureId,
 } from '../../types/admin';
-import { STARTER_UNIT_DATA, UNITS_DATA } from '../../data/units';
+import { STARTER_UNIT_DATA } from '../../data/units';
+import { ALL_20_UNITS } from '../../data/hk2Units';
 import { getUnitShortLabel, WORKBOOK_UNIT_MAP } from '../../data/workbookBank';
 import { MINI_GAMES_CATALOG } from '../../games/gamePool';
 import { useAdmin } from '../../game-engine/AdminContext';
@@ -280,7 +281,7 @@ export const AdminFeaturesTab: React.FC = () => {
           break;
         case 'guest_vocab_all':
           await saveSiteConfig({ guestAllowedVocabUnitIds: [...ALL_VOCAB_UNIT_IDS] });
-          flashNotice('Đã mở toàn bộ Starter & 10 Unit Sổ Tay Từ Vựng cho Khách.');
+          flashNotice('Đã mở toàn bộ Starter & 20 Unit Sổ Tay Từ Vựng cho Khách.');
           break;
         case 'guest_vocab_none':
           await saveSiteConfig({ guestAllowedVocabUnitIds: [] });
@@ -288,7 +289,7 @@ export const AdminFeaturesTab: React.FC = () => {
           break;
         case 'member_vocab_all':
           await saveSiteConfig({ hiddenVocabUnitIds: [] });
-          flashNotice('Đã mở toàn bộ Starter & 10 Unit Sổ Tay Từ Vựng cho Thành viên.');
+          flashNotice('Đã mở toàn bộ Starter & 20 Unit Sổ Tay Từ Vựng cho Thành viên.');
           break;
         case 'member_vocab_none':
           await saveSiteConfig({ hiddenVocabUnitIds: [...ALL_VOCAB_UNIT_IDS] });
@@ -937,7 +938,7 @@ export const AdminFeaturesTab: React.FC = () => {
         </div>
       </section>
 
-      {/* Per-Unit Permission Matrix: Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Starter + Unit 1–10) */}
+      {/* Per-Unit Permission Matrix: Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Starter + Unit 1–20) */}
       <section className="rounded-2xl bg-white border border-slate-200/90 shadow-xs p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-0.5">
@@ -948,7 +949,7 @@ export const AdminFeaturesTab: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-500">
-              Chọn độc lập từng bài (Starter &amp; Unit 1–10) cho{' '}
+              Chọn độc lập từng bài (Starter &amp; Unit 1–20) cho{' '}
               <strong className="text-slate-700">
                 Khách ({guestOpenVocabUnitsCount}/{ALL_VOCAB_UNIT_IDS.length} bài)
               </strong>{' '}
@@ -1050,12 +1051,13 @@ export const AdminFeaturesTab: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {[STARTER_UNIT_DATA, ...UNITS_DATA].map((unitMeta) => {
+          {[STARTER_UNIT_DATA, ...ALL_20_UNITS].map((unitMeta) => {
             const uid = unitMeta.id;
             const guestAllowed = guestAllowedVocabUnitIds.includes(uid);
             const memberAllowed = !hiddenVocabUnitIds.includes(uid);
             const busyGuest = savingKey === `guest-vocab-${uid}`;
             const busyMember = savingKey === `member-vocab-${uid}`;
+            const semesterTag = uid === 'starter' || unitMeta.number <= 10 ? 'HK1' : 'HK2';
 
             return (
               <div
@@ -1068,7 +1070,7 @@ export const AdminFeaturesTab: React.FC = () => {
                       {uid === 'starter' ? 'Starter' : `Unit ${unitMeta.number}`}
                     </span>
                     <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
-                      {unitMeta.vocabulary.length} từ
+                      {semesterTag} · {unitMeta.vocabulary.length} từ
                     </span>
                   </div>
                   <div className="text-xs font-medium text-slate-500 truncate mt-0.5">
@@ -1180,7 +1182,7 @@ export const AdminFeaturesTab: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {ALL_UNIT_IDS.map((uid) => {
-            const unitMeta = UNITS_DATA.find((u) => u.id === uid);
+            const unitMeta = ALL_20_UNITS.find((u) => u.id === uid);
             const wbMeta = WORKBOOK_UNIT_MAP[uid];
             const unitLabel =
               uid === 'review' ? 'Review HK1 (SGK)' : getUnitShortLabel(uid);

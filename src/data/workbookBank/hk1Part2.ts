@@ -37,7 +37,7 @@ export const HK1_PART2_PASSAGES: PassageItem[] = [
     page: 110,
     imageAsset: 'wb-scene-u8-timetable',
     content:
-      'Quan sát Thời khóa biểu màu của Anna, Tom và Jenny từ Thứ Hai (Monday) đến Thứ Sáu (Friday) ở hình bên trên để điền thông tin chính xác cho từng câu hỏi.',
+      'Look at the weekly timetable for Anna, Tom, and Jenny from Monday to Friday above and fill in the missing information for each sentence.',
   }),
   wbPassage({
     id: 'wb-u9-p1',

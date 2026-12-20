@@ -25,9 +25,9 @@ import type { AppRoute, GrammarFormulaLine, VocabItem } from '../types/curriculu
 import {
   EXAM_GRAMMAR_CHECKLIST,
   STARTER_UNIT_DATA,
-  UNITS_DATA,
   type ExamGrammarChecklistItem,
 } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { VocabPracticeLab } from '../components/VocabPracticeLab';
 import {
@@ -172,6 +172,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
 }) => {
   const {
     isVocabUnitVisible,
+    isUnitVisible,
     isFeatureVisible,
     isGuestMode,
     user,
@@ -179,7 +180,16 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     signInWithGoogle,
     exitGuestMode,
   } = useAdmin();
+
+  const isHk2Id = (id: string): boolean => {
+    const match = /^unit-(\d+)$/.exec(id);
+    return match ? Number(match[1]) >= 11 : false;
+  };
+
   const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
+  const [semester, setSemester] = useState<'hk1' | 'hk2'>(() =>
+    initialUnitId && isHk2Id(initialUnitId) ? 'hk2' : 'hk1'
+  );
   const [lockedUnitNotice, setLockedUnitNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<'vocab' | 'flashcard' | 'practice' | 'phonics' | 'grammar'>('vocab');
   const [searchQuery, setSearchQuery] = useState('');
@@ -189,7 +199,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
   const [flipped, setFlipped] = useState(false);
   const [showExamChecklist, setShowExamChecklist] = useState(false);
 
-  const allCatalogUnits = useMemo(() => [STARTER_UNIT_DATA, ...UNITS_DATA], []);
+  const allCatalogUnits = useMemo(() => [STARTER_UNIT_DATA, ...ALL_20_UNITS], []);
 
   const allStudyUnits = useMemo(
     () => allCatalogUnits.filter((u) => isVocabUnitVisible(u.id)),
@@ -204,11 +214,27 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     return allCatalogUnits.filter((u) => !hiddenForMembers.includes(u.id));
   }, [isGuestMode, allStudyUnits, allCatalogUnits, siteConfig.hiddenVocabUnitIds]);
 
+  const hk1RailUnits = useMemo(() => railUnits.filter((u) => !isHk2Id(u.id)), [railUnits]);
+  const hk2RailUnits = useMemo(() => railUnits.filter((u) => isHk2Id(u.id)), [railUnits]);
+  const activeSemesterRailUnits = semester === 'hk2' ? hk2RailUnits : hk1RailUnits;
+
+  // Sync incoming initialUnitId route prop (e.g. from AdventureMapPage Bước 1)
+  useEffect(() => {
+    if (!initialUnitId) return;
+    if (isVocabUnitVisible(initialUnitId)) {
+      setSelectedUnitId(initialUnitId);
+      setSemester(isHk2Id(initialUnitId) ? 'hk2' : 'hk1');
+    }
+  }, [initialUnitId, isVocabUnitVisible]);
+
   useEffect(() => {
     if (allStudyUnits.length === 0) return;
     if (!allStudyUnits.some((u) => u.id === selectedUnitId)) {
       const firstRegular = allStudyUnits.find((u) => u.id !== 'starter') ?? allStudyUnits[0];
-      if (firstRegular) setSelectedUnitId(firstRegular.id);
+      if (firstRegular) {
+        setSelectedUnitId(firstRegular.id);
+        setSemester(isHk2Id(firstRegular.id) ? 'hk2' : 'hk1');
+      }
     }
   }, [allStudyUnits, selectedUnitId]);
 
@@ -222,6 +248,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
   );
 
   const isStarter = unit.id === 'starter';
+  const isHk2Unit = isHk2Id(unit.id);
   const unitShortLabel = isStarter ? 'Starter' : `Unit ${unit.number}`;
   const unitHeading = isStarter
     ? 'Starter · Khởi động đầu năm (SGK trang 7–9)'
@@ -269,7 +296,20 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     }
     setLockedUnitNotice(null);
     setSelectedUnitId(id);
+    setSemester(isHk2Id(id) ? 'hk2' : 'hk1');
     setSearchQuery('');
+  };
+
+  const handleSemesterSwitch = (nextSem: 'hk1' | 'hk2') => {
+    soundService.playClick();
+    setSemester(nextSem);
+    const candidates = nextSem === 'hk2' ? hk2RailUnits : hk1RailUnits;
+    const firstOpen = candidates.find((u) => u.id !== 'starter' && isVocabUnitVisible(u.id)) ??
+      candidates.find((u) => isVocabUnitVisible(u.id));
+    if (firstOpen) {
+      setSelectedUnitId(firstOpen.id);
+      setSearchQuery('');
+    }
   };
 
   const handleShuffleCards = () => {
@@ -374,7 +414,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
           </h1>
           <p className="text-sm font-semibold text-slate-600">
             {isGuestMode
-              ? 'Hãy đăng nhập tài khoản học sinh để mở khóa toàn bộ Từ vựng, Flashcard, Ngữ âm & Ngữ pháp của Starter và 10 Unit.'
+              ? 'Hãy đăng nhập tài khoản học sinh để mở khóa toàn bộ Từ vựng, Flashcard, Ngữ âm & Ngữ pháp của Starter và 20 Unit.'
               : 'Em hãy quay lại Trang chủ để học các phần đang mở nhé!'}
           </p>
           {isGuestMode && (
@@ -453,12 +493,62 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
         </div>
       </div>
 
-      {/* 2. UNIFIED STUDY NAVIGATION DECK (Unit Strip + Active Unit Context + Logical Study Tabs) */}
+      {/* 2. UNIFIED STUDY NAVIGATION DECK (Semester Switcher + Unit Strip + Active Unit Context + Logical Study Tabs) */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-        {/* Top rail: Starter + Unit 1..10 (clean horizontal scroll on small screens, single full row on lg) */}
+        {/* Semester Switcher Row (HK1: Starter & Unit 1–10 | HK2: Unit 11–20) */}
+        {hk1RailUnits.length > 0 && hk2RailUnits.length > 0 && (
+          <div className="px-3 py-2 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Chọn học kỳ"
+              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={semester === 'hk1'}
+                onClick={() => handleSemesterSwitch('hk1')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  semester === 'hk1'
+                    ? 'bg-white text-[#0284C7] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Học kỳ I · Starter &amp; Unit 1–10
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={semester === 'hk2'}
+                onClick={() => handleSemesterSwitch('hk2')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                  semester === 'hk2'
+                    ? 'bg-white text-emerald-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {isGuestMode && !hk2RailUnits.some((u) => isVocabUnitVisible(u.id)) && (
+                  <Lock className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                )}
+                <span>Học kỳ II · Unit 11–20</span>
+              </button>
+            </div>
+            <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
+              {semester === 'hk2'
+                ? 'Tiếng Anh 4 Global Success · Tập 2'
+                : 'Tiếng Anh 4 Global Success · Tập 1'}
+            </span>
+          </div>
+        )}
+
+        {/* Unit Strip: HK1 (Starter + Unit 1..10) or HK2 (Unit 11..20) */}
         <div className="p-2 bg-slate-50/80 border-b border-slate-200/80 overflow-x-auto">
-          <div className="flex lg:grid lg:grid-cols-11 gap-1 min-w-max lg:min-w-0">
-            {railUnits.map((u) => {
+          <div
+            className={`flex gap-1 min-w-max lg:min-w-0 lg:grid ${
+              semester === 'hk2' ? 'lg:grid-cols-10' : 'lg:grid-cols-11'
+            }`}
+          >
+            {activeSemesterRailUnits.map((u) => {
               const lockedForGuest = isGuestMode && !isVocabUnitVisible(u.id);
               const active = !isSearching && !lockedForGuest && u.id === unit.id;
               const label = u.id === 'starter' ? 'Starter' : `Unit ${u.number}`;
@@ -476,7 +566,9 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                   onClick={() => handleUnitSelect(u.id)}
                   className={`px-3 lg:px-1.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums text-center inline-flex items-center justify-center gap-1 ${
                     active
-                      ? 'bg-[#0284C7] text-white shadow-xs'
+                      ? semester === 'hk2'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-[#0284C7] text-white shadow-xs'
                       : lockedForGuest
                         ? 'text-slate-400 bg-slate-100/70 hover:bg-slate-200/70 hover:text-slate-600'
                         : 'text-slate-600 hover:bg-white hover:text-slate-900'
@@ -506,19 +598,22 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                 <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
                   {unitHeading}
                 </h2>
-                {isFeatureVisible('extended-practice') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      onNavigate({ page: 'extended-practice', unitId: isStarter ? 'unit-1' : unit.id });
-                    }}
-                    className="text-xs font-extrabold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    {isStarter ? 'Làm bài tập HK1' : `Làm bài tập Unit ${unit.number}`}
-                  </button>
-                )}
+                {isFeatureVisible('extended-practice') &&
+                  isUnitVisible(isStarter ? 'unit-1' : unit.id) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        onNavigate({ page: 'extended-practice', unitId: isStarter ? 'unit-1' : unit.id });
+                      }}
+                      className="text-xs font-extrabold text-[#7C3AED] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      {isStarter
+                        ? 'Làm bài tập HK1'
+                        : `Làm bài tập Unit ${unit.number}${isHk2Unit ? ' (HK2)' : ''}`}
+                    </button>
+                  )}
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">{unit.summaryVi}</p>
             </div>
@@ -619,10 +714,10 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
           {globalSearchResults.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
               <div className="text-base font-extrabold text-slate-800">
-                Không tìm thấy từ vựng phù hợp trong Starter & 10 Unit
+                Không tìm thấy từ vựng phù hợp trong các bài đang mở
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-500">
-                Thử gõ từ ngắn hơn bằng tiếng Anh (VD: maths, beach, Tuesday, jump) hoặc tiếng Việt (VD: biển, nhạc, nhảy).
+                Thử gõ từ ngắn hơn bằng tiếng Anh (VD: maths, beach, nurse, sunny) hoặc tiếng Việt (VD: biển, y tá, nắng).
               </p>
             </div>
           ) : (
@@ -1106,7 +1201,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                           {/* Section A: Separated Formula Rows */}
                           <div className="space-y-2.5">
                             <div className="text-sm font-extrabold text-[#6D28D9]">
-                              Công thức cần nhớ (mỗi ý 1 dòng)
+                              Công thức cần nhớ
                             </div>
                             <div className="space-y-2">
                               {formulaLines.map((line, fIdx) => {
@@ -1154,7 +1249,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                         {/* Right Column: Paired English–Vietnamese Dialogues / Sentences */}
                         <div className="lg:col-span-6 p-5 sm:p-6 bg-slate-50/40 border-t lg:border-t-0 border-slate-100 space-y-3">
                           <div className="text-sm font-extrabold text-[#0284C7]">
-                            Ví dụ minh họa (tách từng câu Hỏi – Đáp)
+                            Ví dụ minh họa
                           </div>
 
                           {g.examples && g.examples.length > 0 ? (
@@ -1301,10 +1396,10 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="font-display font-extrabold text-lg sm:text-xl text-slate-900">
-                        Bảng Chốt 7 Quy Tắc Vàng Tránh Bẫy Thi HK1 (Dùng chung cả 10 Unit)
+                        Bảng Chốt 7 Quy Tắc Vàng Tránh Bẫy Ngữ Pháp Lớp 4 (Dùng chung cả 20 Unit)
                       </div>
                       <p className="text-sm font-semibold text-slate-600 truncate">
-                        To be (hiện tại & quá khứ), do/does, can/can’t, How many, giới từ at/on/in, Wh-questions…
+                        To be (hiện tại & quá khứ), do/does, can/can’t, How many/much, giới từ at/on/in, Wh-questions…
                       </p>
                     </div>
                   </div>

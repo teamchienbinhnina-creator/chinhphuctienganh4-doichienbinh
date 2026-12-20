@@ -10,7 +10,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
@@ -21,7 +21,7 @@ export const VocabFlashcardsSim: React.FC = () => {
   const { isVocabUnitVisible, isGuestMode, siteConfig } = useAdmin();
 
   const visibleUnits = useMemo(
-    () => UNITS_DATA.filter((u) => isVocabUnitVisible(u.id)),
+    () => ALL_20_UNITS.filter((u) => isVocabUnitVisible(u.id)),
     [isVocabUnitVisible]
   );
 
@@ -30,10 +30,10 @@ export const VocabFlashcardsSim: React.FC = () => {
     const hiddenForMembers = Array.isArray(siteConfig.hiddenVocabUnitIds)
       ? siteConfig.hiddenVocabUnitIds
       : [];
-    return UNITS_DATA.filter((u) => !hiddenForMembers.includes(u.id));
+    return ALL_20_UNITS.filter((u) => !hiddenForMembers.includes(u.id));
   }, [isGuestMode, visibleUnits, siteConfig.hiddenVocabUnitIds]);
 
-  const [unitId, setUnitId] = useState<string>(() => visibleUnits[0]?.id || UNITS_DATA[0].id);
+  const [unitId, setUnitId] = useState<string>(() => visibleUnits[0]?.id || ALL_20_UNITS[0].id);
   const [lockedUnitPromptTitle, setLockedUnitPromptTitle] = useState<string | null>(null);
   const [mode, setMode] = useState<'flashcard' | 'recall'>('flashcard');
   const [index, setIndex] = useState(0);
@@ -148,7 +148,7 @@ export const VocabFlashcardsSim: React.FC = () => {
   const recallOptions = useMemo(() => {
     if (!currentCard) return [];
     const primaryPool = visibleUnits.flatMap((u) => u.vocabulary);
-    const others = (primaryPool.length >= 4 ? primaryPool : UNITS_DATA.flatMap((u) => u.vocabulary))
+    const others = (primaryPool.length >= 4 ? primaryPool : ALL_20_UNITS.flatMap((u) => u.vocabulary))
       .filter((v) => v.word !== currentCard.word && v.meaningVi !== currentCard.meaningVi)
       .slice(0, 30);
 

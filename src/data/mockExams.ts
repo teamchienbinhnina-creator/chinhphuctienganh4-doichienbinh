@@ -1,8 +1,14 @@
 import type { PassageItem, QuestionItem } from '../types/curriculum';
 import { questionOverlayStore } from '../services/questionOverlayStore';
+import {
+  HK2_MOCK_EXAMS,
+  HK2_MOCK_EXAM_PASSAGES,
+  HK2_MOCK_EXAM_QUESTIONS,
+} from './mockExamsHk2';
 
 export interface MockExamMeta {
-  code: number; // 101..105
+  code: number; // 101..105 (HK1), 201..203 (HK2)
+  semester: 'hk1' | 'hk2';
   title: string;
   subtitleVi: string;
   schoolName: string;
@@ -10,7 +16,7 @@ export interface MockExamMeta {
   durationMinutes: number;
   totalQuestions: number;
   pointsPerQuestion: number;
-  audioAsset: string;
+  audioAsset?: string;
   audioLabel: string;
   focusSummaryVi: string;
   tapescript: Array<{ num: number; text: string }>;
@@ -21,6 +27,7 @@ const SOURCE_DOC = 'Bo-5-Ma-De-Kiem-Tra-HK1-Tieng-Anh-4.pdf (Trường TH Võ V�
 export const MOCK_EXAMS: MockExamMeta[] = [
   {
     code: 101,
+    semester: 'hk1',
     title: 'Mã đề 101',
     subtitleVi: 'Kiểm tra cuối Học kì I – Tiếng Anh Lớp 4',
     schoolName: 'Trường Tiểu học Võ Văn Tần',
@@ -41,6 +48,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
   },
   {
     code: 102,
+    semester: 'hk1',
     title: 'Mã đề 102',
     subtitleVi: 'Kiểm tra cuối Học kì I – Tiếng Anh Lớp 4',
     schoolName: 'Trường Tiểu học Võ Văn Tần',
@@ -61,6 +69,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
   },
   {
     code: 103,
+    semester: 'hk1',
     title: 'Mã đề 103',
     subtitleVi: 'Kiểm tra cuối Học kì I – Tiếng Anh Lớp 4',
     schoolName: 'Trường Tiểu học Võ Văn Tần',
@@ -81,6 +90,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
   },
   {
     code: 104,
+    semester: 'hk1',
     title: 'Mã đề 104',
     subtitleVi: 'Kiểm tra cuối Học kì I – Tiếng Anh Lớp 4',
     schoolName: 'Trường Tiểu học Võ Văn Tần',
@@ -101,6 +111,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
   },
   {
     code: 105,
+    semester: 'hk1',
     title: 'Mã đề 105',
     subtitleVi: 'Kiểm tra cuối Học kì I – Tiếng Anh Lớp 4',
     schoolName: 'Trường Tiểu học Võ Văn Tần',
@@ -119,6 +130,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
       { num: 5, text: 'Last summer, Lucy was in Sydney.' },
     ],
   },
+  ...HK2_MOCK_EXAMS,
 ];
 
 export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
@@ -167,6 +179,7 @@ export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
     content:
       "Hello. My name is Nam. My school is in the city. There are three buildings and one computer room at my school. Every morning, I have breakfast at six fifteen. My favourite subject is English because I want to be an English teacher. I can swim, but I can't roller skate. Our school sports day is in November.",
   },
+  ...HK2_MOCK_EXAM_PASSAGES,
 };
 
 function makeListeningChoice(params: {
@@ -1483,6 +1496,7 @@ export const MOCK_EXAM_QUESTIONS: QuestionItem[] = [
     grammarPoint: 'Where were you last summer?',
     tags: ['were', 'last summer'],
   }),
+  ...HK2_MOCK_EXAM_QUESTIONS,
 ];
 
 const MOCK_BY_ID = new Map(MOCK_EXAM_QUESTIONS.map((q) => [q.id, q]));

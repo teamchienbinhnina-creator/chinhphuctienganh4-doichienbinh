@@ -8,7 +8,7 @@ import { isWorkbookQuestion } from './workbookBank';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
 /**
- * Unified lookup across Official Outline, Mock Exams (101-105), Extended Practice,
+ * Unified lookup across Official Outline, Mock Exams (101-105 & 201-203), Extended Practice,
  * Outline Supplements, Interactive Simulation challenges, AND live Admin-created / edited questions.
  */
 export function getAnyQuestionById(id: string): QuestionItem | undefined {
@@ -108,7 +108,7 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   }
 
   pushBuiltIns(OFFICIAL_QUESTIONS, 'Đề cương HK1 (25 phần)');
-  pushBuiltIns(MOCK_EXAM_QUESTIONS, '5 Mã đề thi thử HK1');
+  pushBuiltIns(MOCK_EXAM_QUESTIONS, '8 Mã đề thi thử HK1 & HK2');
   pushBuiltIns(
     EXTENDED_QUESTIONS.filter((q) => !isWorkbookQuestion(q)),
     'Ngân hàng Mở rộng SGK'

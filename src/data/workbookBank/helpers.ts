@@ -6,6 +6,11 @@ import type {
   QuestionItem,
 } from '../../types/curriculum';
 import { WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
+import {
+  ensureShuffledLetterTiles,
+  ensureShuffledWordBank,
+  ensureShuffledWordTokens,
+} from '../../utils/deterministicShuffle';
 
 const VERSION = 'wb-bvv-1.0';
 
@@ -213,10 +218,12 @@ export function wbLetterReorder(
     acceptedAnswers?: string[];
   }
 ): QuestionItem {
-  const tiles = cfg.scrambled
+  const rawTiles = cfg.scrambled
     .split(/[-/\s]+/)
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
+  const accepted = cfg.acceptedAnswers || [cfg.answer.toUpperCase(), cfg.answer.toLowerCase()];
+  const tiles = ensureShuffledLetterTiles(cfg.id, rawTiles, accepted);
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
@@ -224,7 +231,7 @@ export function wbLetterReorder(
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
-    rawSource: `${cfg.exerciseLabel}: ${cfg.scrambled} -> ${cfg.answer}`,
+    rawSource: `${cfg.exerciseLabel}: ${tiles.join('-')} -> ${cfg.answer}`,
     unitId: cfg.unitId,
     skillId: 'spelling',
     questionType: 'LetterReorder',
@@ -233,7 +240,7 @@ export function wbLetterReorder(
     questionText: `Sắp xếp các chữ cái: ${tiles.join(' - ')}`,
     imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
     letterTiles: tiles,
-    acceptedAnswers: cfg.acceptedAnswers || [cfg.answer.toUpperCase(), cfg.answer.toLowerCase()],
+    acceptedAnswers: accepted,
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Spelling',
     vocabularyTags: cfg.tags || [cfg.answer.toLowerCase()],
@@ -256,6 +263,7 @@ export function wbWordReorder(
     instruction?: string;
   }
 ): QuestionItem {
+  const shuffledTokens = ensureShuffledWordTokens(cfg.id, cfg.tokens, cfg.answers);
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
@@ -263,15 +271,15 @@ export function wbWordReorder(
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
-    rawSource: `${cfg.exerciseLabel}: ${cfg.tokens.join(' / ')} -> ${cfg.answers[0]}`,
+    rawSource: `${cfg.exerciseLabel}: ${shuffledTokens.join(' / ')} -> ${cfg.answers[0]}`,
     unitId: cfg.unitId,
     skillId: 'sentence-order',
     questionType: 'WordReorder',
     difficulty: cfg.difficulty || 2,
     instruction: cfg.instruction || 'Sắp xếp các từ/cụm từ sau thành câu hoàn chỉnh (Put the words in the correct order).',
-    questionText: cfg.tokens.join(' / '),
+    questionText: shuffledTokens.join(' / '),
     imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
-    wordTokens: cfg.tokens,
+    wordTokens: shuffledTokens,
     acceptedAnswers: cfg.answers,
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Sentence Order',
@@ -566,6 +574,13 @@ export function wbMultiBlank(
     id: `b${idx + 1}`,
     acceptedAnswers: b.answers,
   }));
+  const safeWordBank = cfg.wordBank
+    ? ensureShuffledWordBank(
+        cfg.id,
+        cfg.wordBank,
+        cfg.blanks.map((b) => b.answers[0] || '')
+      )
+    : undefined;
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
@@ -584,7 +599,7 @@ export function wbMultiBlank(
     imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
     sentenceSegments: cfg.segments,
     blanks,
-    wordBank: cfg.wordBank,
+    wordBank: safeWordBank,
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Cloze & Grammar',
     vocabularyTags: cfg.tags || [],

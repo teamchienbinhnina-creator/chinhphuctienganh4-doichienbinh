@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { AppRoute, SimulationId } from '../types/curriculum';
 import { getExploredSimLabsCount } from '../data/gamificationCatalog';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
@@ -70,7 +70,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     number: '02',
     titleVi: 'Đoàn tàu ghép câu',
     shortLabelVi: 'Ghép câu',
-    unitLabelVi: 'Unit 1–10 · Sắp xếp câu',
+    unitLabelVi: 'Unit 1–20 · Sắp xếp câu',
     objectiveVi: 'Nối các toa tàu từ vựng thành câu hỏi và câu khẳng định đúng trật tự.',
     eventPrefix: 'q:sim-sentence-train:',
     accent: 'from-[#7C3AED] to-[#5B21B6]',
@@ -81,7 +81,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     number: '03',
     titleVi: 'Xếp khối chữ cái',
     shortLabelVi: 'Xếp chữ',
-    unitLabelVi: 'Unit 1–10 · Chính tả từ vựng',
+    unitLabelVi: 'Unit 1–20 · Chính tả từ vựng',
     objectiveVi: 'Ghép chữ cái chuẩn chính tả tên quốc gia, tháng, môn học và địa điểm.',
     eventPrefix: 'q:sim-word-builder:',
     accent: 'from-[#FB923C] to-[#EA580C]',
@@ -92,7 +92,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     number: '04',
     titleVi: 'Thám tử tìm & sửa lỗi',
     shortLabelVi: 'Sửa lỗi',
-    unitLabelVi: 'Unit 1–10 · Ngữ pháp',
+    unitLabelVi: 'Unit 1–20 · Ngữ pháp',
     objectiveVi: 'Soi kính lúp phát hiện từ sai ngữ pháp rồi sửa đúng hoặc bỏ từ thừa.',
     eventPrefix: 'q:sim-grammar-detective:',
     accent: 'from-[#F43F5E] to-[#BE123C]',
@@ -151,7 +151,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     number: '09',
     titleVi: 'Thẻ lật từ vựng & IPA',
     shortLabelVi: 'Thẻ từ vựng',
-    unitLabelVi: 'Unit 1–10 · Ôn nhớ từ',
+    unitLabelVi: 'Unit 1–20 · Ôn nhớ từ',
     objectiveVi: 'Lật thẻ từ vựng kèm phiên âm IPA, nghe đọc chuẩn và tự kiểm tra nghĩa.',
     eventPrefix: 'sim-flashcards-',
     accent: 'from-[#F59E0B] to-[#D97706]',
@@ -162,7 +162,7 @@ const SIM_CATALOG: SimCatalogItem[] = [
     number: '10',
     titleVi: 'Phòng luyện Nghe & Nói',
     shortLabelVi: 'Nghe & Nói',
-    unitLabelVi: 'Unit 1–10 · Nghe hiểu & Phát âm',
+    unitLabelVi: 'Unit 1–20 · Nghe hiểu & Phát âm',
     objectiveVi: 'Nghe chọn đáp án, chép chính tả và đọc to mẫu câu theo giọng chuẩn.',
     eventPrefix: 'q:sim-listening-studio:',
     extraEventPrefix: 'sim-speak-',
@@ -180,7 +180,7 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
   const [lockedLabPromptTitle, setLockedLabPromptTitle] = useState<string | null>(null);
 
   const hasVisibleVocabUnit = useMemo(
-    () => UNITS_DATA.some((u) => isVocabUnitVisible(u.id)),
+    () => ALL_20_UNITS.some((u) => isVocabUnitVisible(u.id)),
     [isVocabUnitVisible]
   );
 

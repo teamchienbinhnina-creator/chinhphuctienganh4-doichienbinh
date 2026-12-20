@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, TrainFront, Undo2, Volume2, XCircle } from 'lucide-react';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
+import { ensureShuffledWordTokens } from '../utils/deterministicShuffle';
 
 export const SentenceTrainSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
@@ -45,7 +46,13 @@ export const SentenceTrainSim: React.FC = () => {
     setFeedback(null);
   }, [unitFilter]);
 
-  const tokens = currentQ?.wordTokens || [];
+  const tokens = useMemo(
+    () =>
+      currentQ
+        ? ensureShuffledWordTokens(currentQ.id, currentQ.wordTokens || [], currentQ.acceptedAnswers)
+        : [],
+    [currentQ]
+  );
 
   const toggleToken = (tokenIdx: number) => {
     if (!currentQ) return;
@@ -171,7 +178,7 @@ export const SentenceTrainSim: React.FC = () => {
           className="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-extrabold text-slate-700 bg-white"
         >
           <option value="all">Tất cả Unit ({allWordReorder.length} câu)</option>
-          {UNITS_DATA.filter((u) => isUnitVisible(u.id)).map((u) => (
+          {ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => (
             <option key={u.id} value={u.id}>
               Unit {u.number}: {u.title}
             </option>

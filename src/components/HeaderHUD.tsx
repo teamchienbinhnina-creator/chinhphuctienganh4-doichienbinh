@@ -160,7 +160,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     },
     {
       label: 'Đấu Trường 6 Boss',
-      desc: 'Thử thách tổng hợp kiến thức HK1 nhận thưởng lớn',
+      desc: 'Thử thách tổng hợp kiến thức HK1 & HK2 nhận thưởng lớn',
       pageId: 'boss-battle',
       featureId: 'boss-battle',
       target: { page: 'boss-battle' },
@@ -313,7 +313,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             {renderDirectLink(
               'vocab-grammar',
               'Từ vựng',
-              'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Starter & Unit 1–10)',
+              'Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp (Starter & Unit 1–20)',
               { page: 'vocab-grammar' },
               undefined,
               'vocab-grammar'
@@ -337,7 +337,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             {renderDirectLink(
               'official-review',
               'Đề cương',
-              'Ôn Đề Cương HK1 (25 phần sát đề thi)',
+              'Ôn Đề Cương & Bộ Đề Thi Thử HK1 · HK2',
               { page: 'official-review' },
               undefined,
               'official-review'

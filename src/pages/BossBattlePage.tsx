@@ -737,7 +737,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
             Đấu Trường 6 Boss
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Mỗi Thủ lĩnh thử thách một nhóm kỹ năng Học kỳ I bằng đầy đủ dạng bài tương tác. Chọn Đấu trường tự do!
+            Mỗi Thủ lĩnh thử thách một nhóm kỹ năng Học kỳ I &amp; II bằng đầy đủ dạng bài tương tác. Chọn Đấu trường tự do!
           </p>
         </div>
 

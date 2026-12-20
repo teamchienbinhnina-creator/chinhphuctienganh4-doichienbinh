@@ -33,7 +33,7 @@ import {
   getExtendedQuestionById,
   getLiveApprovedExtendedQuestions,
 } from '../data/extendedQuestions';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { formatDateVi } from '../services/gmailApprovalService';
@@ -119,7 +119,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       extendedAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)
     );
     const groups = [
-      ...UNITS_DATA.map((u) => ({ id: u.id, label: `U${u.number}` })),
+      ...ALL_20_UNITS.map((u) => ({ id: u.id, label: `U${u.number}` })),
       { id: 'review', label: 'Rev' },
     ];
     return groups.map((g) => {
@@ -161,8 +161,8 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   );
 
   const unitAnalytics = useMemo(() => {
-    return UNITS_DATA.map((u) => {
-      const list = officialAttempts.filter((a) => a.unitId === u.id);
+    return ALL_20_UNITS.map((u) => {
+      const list = progress.attemptsHistory.filter((a) => a.unitId === u.id);
       const ok = list.filter((a) => a.isCorrect).length;
       const pct = list.length > 0 ? Math.round((ok / list.length) * 100) : null;
       return {
@@ -172,7 +172,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         accuracy: pct,
       };
     });
-  }, [officialAttempts]);
+  }, [progress.attemptsHistory]);
 
   const suggestedUnits = useMemo(
     () =>
@@ -326,7 +326,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             Báo Cáo Học Tập Tiếng Anh 4
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Theo dõi kết quả Đề cương HK1, Ngân hàng Mở rộng SGK và lộ trình ôn 10 Unit cho phụ huynh &amp; học sinh.
+            Theo dõi kết quả Đề cương, Ngân hàng Mở rộng SGK và lộ trình ôn đủ 20 Unit (HK1 &amp; HK2) cho phụ huynh &amp; học sinh.
           </p>
         </div>
 
@@ -481,7 +481,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {liveApprovedExtended.length} / {Math.max(EXTENDED_BANK_STATUS.targetGoal, liveApprovedExtended.length)}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
-              {EXTENDED_BANK_STATUS.totalPassages} bài đọc · {extendedListeningCount} câu Nghe · 10 Unit + Review
+              {EXTENDED_BANK_STATUS.totalPassages} bài đọc · {extendedListeningCount} câu Nghe · 20 Unit + Review
             </div>
           </div>
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
@@ -522,7 +522,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         {/* Compact per-unit breakdown for Extended Bank */}
         <div className="pt-1 space-y-2">
           <div className="text-xs font-extrabold text-slate-600">
-            Phân bổ & tiến độ Ngân hàng Mở rộng theo Unit (30 câu/Unit + 30 câu Review):
+            Phân bổ &amp; tiến độ Ngân hàng Mở rộng theo 20 Unit (HK1 &amp; HK2) + Review:
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
             {extendedByUnit.map((item) => {
@@ -562,8 +562,8 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
               Nhiệm vụ thực hành: {interactiveLabStats.attempts} lượt (
               {interactiveLabStats.accuracy !== null ? `${interactiveLabStats.accuracy}% đúng` : 'chưa làm'}) ·
-              Luyện nói: {interactiveLabStats.speakingDone}/10 Unit · Flashcards đạt chuẩn:{' '}
-              {interactiveLabStats.flashcardUnits}/10 Unit
+              Luyện nói: {interactiveLabStats.speakingDone}/20 Unit · Flashcards đạt chuẩn:{' '}
+              {interactiveLabStats.flashcardUnits}/20 Unit
             </div>
           </div>
           <button
@@ -580,11 +580,11 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         </div>
       </section>
 
-      {/* SECTION C: 10-UNIT BREAKDOWN + 25-PART OVERVIEW */}
+      {/* SECTION C: 20-UNIT BREAKDOWN + 25-PART OVERVIEW */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-6 quest-card p-6 space-y-4">
           <h3 className="text-xl font-display font-extrabold text-slate-900">
-            Độ thành thạo theo 10 Unit (kèm số mẫu đã luyện)
+            Độ thành thạo theo 20 Unit (HK1 &amp; HK2)
           </h3>
           <div className="space-y-3">
             {unitAnalytics.map(({ unit, attempts, correct, accuracy }) => (

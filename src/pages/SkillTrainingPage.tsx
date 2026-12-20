@@ -27,6 +27,7 @@ import {
 } from '../data/officialQuestions';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { getUnitDisplayLabel, getUnitShortLabel } from '../data/workbookBank';
 import { ALL_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
@@ -229,7 +230,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
   const canUseExtendedBank = isFeatureVisible('extended-practice');
   const canUseMistakes = isFeatureVisible('mistakes');
   const visibleUnits = useMemo(
-    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
     [isUnitVisible]
   );
   const visibleExtendedUnitIds = useMemo(
@@ -386,7 +387,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
   }, [visibleCategories, categoryStats, groupFilter]);
 
   const selectedUnitMeta = useMemo(
-    () => UNITS_DATA.find((u) => u.id === unitFilter),
+    () => ALL_20_UNITS.find((u) => u.id === unitFilter),
     [unitFilter]
   );
 

@@ -373,18 +373,16 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     [siteConfig.hiddenMiniGameIds]
   );
 
-  // Strict permission checks for modal sub-routes (both HK1 and HK2)
+  // Strict permission checks for modal sub-routes (uniformly applied across all 20 units: HK1 & HK2)
   const canModalVocab = activeModalUnit
-    ? isHk2ModalUnit
-      ? isFeatureVisible('vocab-grammar')
-      : isFeatureVisible('vocab-grammar') && isVocabUnitVisible(activeModalUnit.id)
+    ? isFeatureVisible('vocab-grammar') && isVocabUnitVisible(activeModalUnit.id)
     : false;
   const showModalVocabLocked =
     Boolean(activeModalUnit) &&
     isGuestMode &&
     !canModalVocab &&
     !hiddenFeaturesSet.has('vocab-grammar') &&
-    (isHk2ModalUnit || !hiddenVocabUnitsSet.has(activeModalUnit!.id));
+    !hiddenVocabUnitsSet.has(activeModalUnit!.id);
 
   const canModalOfficial = isFeatureVisible('official-review');
   const showModalOfficialLocked =
@@ -698,7 +696,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     Học kỳ II · Unit 11 – Unit 20
                   </h2>
                   <span className="text-xs font-bold text-emerald-700">
-                    Từ vựng &amp; Mẫu câu · Ngữ âm · Ngữ pháp, Đọc &amp; Viết · Trò chơi &amp; Đấu Boss
+                    Sổ từ vựng SGK · Bài tập trọng tâm HK2 · Global Success 4
                   </span>
                 </div>
                 {renderUnitGrid(hk2DisplayUnits)}
@@ -863,10 +861,6 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                             );
                             return;
                           }
-                          if (isHk2ModalUnit) {
-                            setModalTab('vocab');
-                            return;
-                          }
                           setActiveModalUnitId(null);
                           onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
                         }}
@@ -986,7 +980,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                           >
                             <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
                               <span className={canModalExtended ? 'text-emerald-700' : 'text-slate-500'}>
-                                Bước 2 · Luyện nền tảng
+                                Bước 2 · Ôn trọng tâm HK2
                               </span>
                               {canModalExtended ? (
                                 <span className="tabular-nums text-emerald-700">
@@ -1009,7 +1003,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                   }`}
                                 />
                                 <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
-                                  Bài tập Ngữ âm &amp; Từ vựng
+                                  Ngữ âm &amp; Từ vựng trọng tâm
                                 </span>
                               </span>
                               {canModalExtended ? (
@@ -1019,7 +1013,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                               )}
                             </div>
                             <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                              Luyện phát âm, đếm âm tiết, nhìn hình điền từ &amp; chọn từ khác loại của Unit {activeModalUnit.number}.
+                              Làm ngay {hk2PhoneticsVocabQuestions.length > 0 ? hk2PhoneticsVocabQuestions.length : modalExtendedQuestions.length} câu hỏi Phát âm, trọng âm &amp; Từ vựng trọng tâm của Unit {activeModalUnit.number}.
                             </p>
                           </button>
                         )}
@@ -1051,7 +1045,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
                           <span className={canModalExtended ? 'text-[#7C3AED]' : 'text-slate-500'}>
-                            {isHk2ModalUnit ? 'Bước 3 · Vận dụng chuyên sâu' : 'Bước 3 · Mở rộng nâng cao'}
+                            Bước 3 · Mở rộng nâng cao
                           </span>
                           {canModalExtended ? (
                             <span className="tabular-nums text-[#7C3AED]">
@@ -1293,31 +1287,18 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                   )}
 
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {!isHk2ModalUnit ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setActiveModalUnitId(null);
-                          onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
-                        }}
-                        className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-                      >
-                        <BookMarked className="w-4 h-4" />
-                        Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setModalTab('missions');
-                        }}
-                        className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-                      >
-                        Quay lại Lộ trình 4 bước →
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setActiveModalUnitId(null);
+                        onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
+                      }}
+                      className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                    >
+                      <BookMarked className="w-4 h-4" />
+                      Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →
+                    </button>
                   </div>
                 </div>
               )}

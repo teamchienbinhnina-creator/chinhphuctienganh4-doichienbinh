@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Shuffle,
   Star,
+  Volume2,
 } from 'lucide-react';
 import type { AppRoute, PartMeta, QuestionType } from '../types/curriculum';
 import { OFFICIAL_PARTS } from '../data/parts';
@@ -83,6 +84,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   const [sectionTab, setSectionTab] = useState<'outline-25' | 'mock-exams'>('outline-25');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
+  const [mockSemesterFilter, setMockSemesterFilter] = useState<'all' | 'hk1' | 'hk2'>('all');
   const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
 
@@ -113,10 +115,24 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     (completedPartsCount / Math.max(1, scoredParts.length)) * 100
   );
 
+  const visibleMockExams = useMemo(() => {
+    void overlayVersion;
+    return MOCK_EXAMS.filter((exam) => {
+      const qs = getMockExamQuestions(exam.code);
+      return qs.some((q) => isUnitVisible(q.unitId));
+    });
+  }, [overlayVersion, isUnitVisible]);
+
+  const filteredMockExams = useMemo(() => {
+    if (mockSemesterFilter === 'all') return visibleMockExams;
+    return visibleMockExams.filter((exam) => exam.semester === mockSemesterFilter);
+  }, [visibleMockExams, mockSemesterFilter]);
+
   const completedMockCount = useMemo(
     () =>
-      MOCK_EXAMS.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED').length,
-    [progress.partProgress]
+      visibleMockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED')
+        .length,
+    [visibleMockExams, progress.partProgress]
   );
 
   const officialMistakeIds = useMemo(() => {
@@ -133,15 +149,17 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   const mockExamMistakeIds = useMemo(() => {
     void overlayVersion;
     return Object.values(progress.mistakes)
-      .filter(
-        (m) =>
-          !m.resolved &&
-          m.partNumber >= 101 &&
-          m.partNumber <= 105 &&
-          Boolean(getAnyQuestionById(m.questionId))
-      )
+      .filter((m) => {
+        if (m.resolved) return false;
+        const isMockCode =
+          (m.partNumber >= 101 && m.partNumber <= 105) ||
+          (m.partNumber >= 201 && m.partNumber <= 203);
+        if (!isMockCode) return false;
+        const q = getAnyQuestionById(m.questionId);
+        return Boolean(q && isUnitVisible(q.unitId));
+      })
       .map((m) => m.questionId);
-  }, [progress.mistakes, overlayVersion]);
+  }, [progress.mistakes, overlayVersion, isUnitVisible]);
 
   // Build normalized status entries for visible official parts (filtering questions by visible Units)
   const partEntries = useMemo(() => {
@@ -311,7 +329,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     onNavigate({
       page: 'practice',
       sessionKey: `${sectionTab === 'mock-exams' ? 'mock-mistakes' : 'official-mistakes'}-${Date.now()}`,
-      title: sectionTab === 'mock-exams' ? 'Ôn câu sai Bộ 5 Mã Đề HK1' : 'Ôn câu sai Đề cương HK1',
+      title: sectionTab === 'mock-exams' ? 'Ôn câu sai Bộ Mã Đề Thi Thử' : 'Ôn câu sai Đề cương HK1',
       subtitle: `${ids.length} câu cần rèn lại · +5 XP mỗi câu sửa đúng`,
       sourceMode: 'MISTAKES',
       partNumber: 0,
@@ -325,7 +343,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     exam: MockExamMeta,
     mode: 'start' | 'continue' | 'restart' | 'mistakes'
   ) => {
-    const questions = getMockExamQuestions(exam.code);
+    const questions = getMockExamQuestions(exam.code).filter((q) => isUnitVisible(q.unitId));
     const prog = progress.partProgress[exam.code];
     let questionIds = questions.map((q) => q.id);
     let sessionKey = `mock-exam-${exam.code}`;
@@ -336,12 +354,13 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     }
     if (questionIds.length === 0) return;
 
+    const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
     soundService.playClick();
     onNavigate({
       page: 'practice',
       sessionKey,
-      title: `${exam.title} – Kiểm tra HK1`,
-      subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${exam.totalQuestions} câu (0.4đ/câu)`,
+      title: `${exam.title} – Kiểm tra ${semLabel}`,
+      subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${questionIds.length} câu (0.4đ/câu)`,
       sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
       partNumber: exam.code,
       questionIds,
@@ -352,8 +371,12 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   };
 
   const selectedMockExam = useMemo(
-    () => MOCK_EXAMS.find((m) => m.code === selectedExamCode) || MOCK_EXAMS[0],
-    [selectedExamCode]
+    () =>
+      filteredMockExams.find((m) => m.code === selectedExamCode) ||
+      filteredMockExams[0] ||
+      visibleMockExams[0] ||
+      MOCK_EXAMS[0],
+    [filteredMockExams, visibleMockExams, selectedExamCode]
   );
 
   const sel = selectedEntry;
@@ -394,12 +417,12 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
               {sectionTab === 'outline-25'
                 ? 'Ôn Đề Cương HK1 – 25 Phần'
-                : 'Bộ 5 Mã Đề Kiểm Tra HK1 (101–105)'}
+                : `Bộ ${visibleMockExams.length} Mã Đề Kiểm Tra HK1 & HK2`}
             </h1>
             <p className="text-sm font-semibold text-slate-600">
               {sectionTab === 'outline-25'
                 ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${liveOfficialCount} câu chấm điểm tự động).`
-                : 'Bộ 5 đề thi thử chuẩn theo Đề cương HK1 (25 câu · 40 phút · thang 10 điểm) kèm file nghe gốc .wav.'}
+                : 'Bộ đề thi thử chuẩn 4 kỹ năng (25 câu · 40 phút · thang 10 điểm) gồm Mã đề 101–105 (HK1 kèm audio .wav) và Mã đề 201–203 (HK2 kèm giọng đọc tích hợp).'}
             </p>
           </div>
 
@@ -449,7 +472,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 <div>
                   <div className="text-xs font-bold text-slate-500">Số đề đã xong</div>
                   <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                    {completedMockCount}/{MOCK_EXAMS.length} mã đề
+                    {completedMockCount}/{visibleMockExams.length} mã đề
                   </div>
                 </div>
 
@@ -458,7 +481,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 <div>
                   <div className="text-xs font-bold text-slate-500">Quy mô bộ đề</div>
                   <div className="text-lg font-display font-extrabold text-[#0284C7] tabular-nums">
-                    125 câu · 5 file nghe
+                    {visibleMockExams.length * 25} câu · HK1 & HK2
                   </div>
                 </div>
 
@@ -516,14 +539,14 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               }`}
             >
               <FileCheck2 className="w-4 h-4" />
-              Bộ 5 Mã Đề Kiểm Tra HK1 ({completedMockCount}/5)
+              Bộ {visibleMockExams.length} Mã Đề Thi Thử ({completedMockCount}/{visibleMockExams.length})
             </button>
           </div>
 
           <span className="text-xs font-bold text-slate-500">
             {sectionTab === 'outline-25'
               ? 'Luyện chắc từng chuyên đề trong Đề cương gốc'
-              : 'Thi thử trọn đề 4 kỹ năng bám sát Đề cương HK1'}
+              : 'Thi thử trọn đề 4 kỹ năng HK1 (101–105) & HK2 (201–203)'}
           </span>
         </div>
 
@@ -539,23 +562,61 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               width: `${
                 sectionTab === 'outline-25'
                   ? Math.max(overallPercent > 0 ? 3 : 0, overallPercent)
-                  : Math.max(completedMockCount > 0 ? 5 : 0, Math.round((completedMockCount / MOCK_EXAMS.length) * 100))
+                  : Math.max(
+                      completedMockCount > 0 ? 5 : 0,
+                      Math.round((completedMockCount / Math.max(1, visibleMockExams.length)) * 100)
+                    )
               }%`,
             }}
           />
         </div>
       </section>
 
-      {/* MOCK EXAMS VIEW (Bộ 5 Mã Đề Kiểm Tra HK1: 101–105) */}
+      {/* MOCK EXAMS VIEW (HK1: 101–105 & HK2: 201–203) */}
       {sectionTab === 'mock-exams' ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT 7 COLS: 5 MOCK EXAM CARDS */}
+          {/* LEFT 7 COLS: SEMESTER FILTER + MOCK EXAM CARDS */}
           <div className="lg:col-span-7 space-y-3.5">
-            {MOCK_EXAMS.map((exam) => {
+            {visibleMockExams.some((e) => e.semester === 'hk2') && (
+              <div className="flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 rounded-2xl p-2">
+                {(
+                  [
+                    { id: 'all', label: `Tất cả (${visibleMockExams.length})` },
+                    {
+                      id: 'hk1',
+                      label: `Học kỳ I · 101–105 (${visibleMockExams.filter((e) => e.semester === 'hk1').length})`,
+                    },
+                    {
+                      id: 'hk2',
+                      label: `Học kỳ II · 201–203 (${visibleMockExams.filter((e) => e.semester === 'hk2').length})`,
+                    },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setMockSemesterFilter(tab.id);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                      mockSemesterFilter === tab.id
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filteredMockExams.map((exam) => {
               const prog = progress.partProgress[exam.code];
               const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
               const isSelected = selectedMockExam.code === exam.code;
               const isCompleted = prog?.status === 'COMPLETED';
+              const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
               const answeredCount = prog?.answeredIds.length || 0;
               const wrongCount = prog?.wrongIds.length || 0;
               const bestScoreTen =
@@ -592,8 +653,13 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
                         <span className="text-[#7C3AED]">{exam.title}</span>
                         <span className="text-slate-300">·</span>
+                        <span className={exam.semester === 'hk2' ? 'text-emerald-700' : 'text-[#0284C7]'}>
+                          {semLabel}
+                        </span>
+                        <span className="text-slate-300">·</span>
                         <span className="text-slate-500">
-                          {exam.totalQuestions} câu · {exam.durationMinutes} phút · Có file nghe .wav
+                          {exam.totalQuestions} câu · {exam.durationMinutes} phút ·{' '}
+                          {exam.audioAsset ? 'Có file nghe .wav' : 'Giọng đọc tích hợp'}
                         </span>
                         {isCompleted && (
                           <>
@@ -607,7 +673,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       </div>
 
                       <h3 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
-                        Đề Kiểm Tra HK1 – {exam.title} ({exam.academicYear})
+                        Đề Kiểm Tra {semLabel} – {exam.title} ({exam.academicYear})
                       </h3>
                       <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
                         {exam.focusSummaryVi}
@@ -703,7 +769,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     {exam.schoolName} · Năm học {exam.academicYear}
                   </div>
                   <h2 className="text-2xl font-display font-extrabold text-slate-900">
-                    {exam.title} – Đề Kiểm Tra HK1
+                    {exam.title} – Đề Kiểm Tra {exam.semester === 'hk2' ? 'HK2' : 'HK1'}
                   </h2>
                   <p className="text-xs sm:text-sm font-semibold text-slate-600">
                     {exam.focusSummaryVi}
@@ -736,22 +802,47 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                   </div>
                 </div>
 
-                {/* Official WAV Audio Preview Box */}
+                {/* Official WAV or Built-in TTS Audio Preview Box */}
                 <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0284C7]">
                     <Headphones className="w-4 h-4 shrink-0" />
-                    <span>Nghe thử file Audio gốc ({exam.audioLabel})</span>
+                    <span>
+                      {exam.audioAsset
+                        ? `Nghe thử file Audio gốc (${exam.audioLabel})`
+                        : `Âm thanh bài nghe (${exam.audioLabel})`}
+                    </span>
                   </div>
-                  <audio
-                    key={exam.audioAsset}
-                    controls
-                    preload="metadata"
-                    src={exam.audioAsset}
-                    className="w-full h-9"
-                  />
-                  <p className="text-xs font-semibold text-slate-700">
-                    File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
-                  </p>
+                  {exam.audioAsset ? (
+                    <>
+                      <audio
+                        key={exam.audioAsset}
+                        controls
+                        preload="metadata"
+                        src={exam.audioAsset}
+                        className="w-full h-9"
+                      />
+                      <p className="text-xs font-semibold text-slate-700">
+                        File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sample = exam.tapescript[0]?.text?.replace(/^[AB]:\s*/g, '').replace(/–\s*[AB]:\s*/g, ' ') || '';
+                          if (sample) soundService.speakEnglish(sample, 0.95);
+                        }}
+                        className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        Nghe thử câu 1 (Giọng đọc chuẩn)
+                      </button>
+                      <p className="text-xs font-semibold text-slate-700">
+                        Cả 5 câu Nghe Part A đều tích hợp nút nghe tốc độ chuẩn (1x) và chậm (0.78x) ngay trong bài thi.
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 {bestScoreTen && (

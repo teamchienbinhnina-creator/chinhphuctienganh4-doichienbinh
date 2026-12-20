@@ -28,7 +28,7 @@ export const HK2_PART2_PASSAGES: PassageItem[] = [
     page: 259,
     imageAsset: 'wb-scene-u20-park',
     content:
-      'Quan sát bức tranh màu sinh động công viên mùa hè với 9 bạn nhỏ được ghi tên rõ ràng (Mai, Nhi, Hoa, Lan, Tom, Nam, Bao, Jack, An) để trả lời đầy đủ 10 câu hỏi ở thì Hiện tại tiếp diễn (Present Continuous).',
+      'Look at the summer park scene above showing nine children (Mai, Nhi, Hoa, Lan, Tom, Nam, Bao, Jack, and An) and answer each question using the Present Continuous tense.',
   }),
 ];
 

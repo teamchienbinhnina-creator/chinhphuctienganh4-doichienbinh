@@ -17,6 +17,12 @@ import { ClockSVG } from './ClockSVG';
 import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
 import { soundService } from '../services/soundService';
 import { getNormalizedQuestionPrompt, type NormalizedQuestionPrompt } from './englishPromptNormalizer';
+import {
+  ensureShuffledLetterTiles,
+  ensureShuffledMatchingRight,
+  ensureShuffledWordBank,
+  ensureShuffledWordTokens,
+} from '../utils/deterministicShuffle';
 
 export function stripFormattingTags(text: string): string {
   return (text || '').replace(/\[\/?(?:u|b)\]/gi, '');
@@ -891,8 +897,13 @@ const LetterReorderBlock: React.FC<{
   locked: boolean;
 }> = ({ question, prompt, value, onChange, locked }) => {
   const allTiles = useMemo<LetterTile[]>(
-    () => (question.letterTiles || []).map((char, idx) => ({ id: `${question.id}-lt-${idx}`, char })),
-    [question.id, question.letterTiles]
+    () =>
+      ensureShuffledLetterTiles(
+        question.id,
+        question.letterTiles || [],
+        question.acceptedAnswers
+      ).map((char, idx) => ({ id: `${question.id}-lt-${idx}`, char })),
+    [question.id, question.letterTiles, question.acceptedAnswers]
   );
 
   const placed: LetterTile[] = Array.isArray(value) ? (value as LetterTile[]) : [];
@@ -1111,8 +1122,13 @@ const WordReorderBlock: React.FC<{
   locked: boolean;
 }> = ({ question, prompt, value, onChange, locked }) => {
   const allTokens = useMemo<WordTile[]>(
-    () => (question.wordTokens || []).map((word, idx) => ({ id: `${question.id}-wt-${idx}`, word })),
-    [question.id, question.wordTokens]
+    () =>
+      ensureShuffledWordTokens(
+        question.id,
+        question.wordTokens || [],
+        question.acceptedAnswers
+      ).map((word, idx) => ({ id: `${question.id}-wt-${idx}`, word })),
+    [question.id, question.wordTokens, question.acceptedAnswers]
   );
 
   const placed: WordTile[] = Array.isArray(value) ? (value as WordTile[]) : [];
@@ -1436,6 +1452,18 @@ const MultipleBlanksBlock: React.FC<{
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  const safeWordBank = useMemo(
+    () =>
+      question.wordBank && question.wordBank.length > 0
+        ? ensureShuffledWordBank(
+            question.id,
+            question.wordBank,
+            blanks.map((b) => b.acceptedAnswers?.[0] || '')
+          )
+        : [],
+    [question.id, question.wordBank, blanks]
+  );
+
   return (
     <div className="space-y-4">
       <QuestionImageBanner imageId={question.imageAssets?.[0]} />
@@ -1527,13 +1555,13 @@ const MultipleBlanksBlock: React.FC<{
         </div>
       )}
       {/* Quick choice chips for non-Part15 MultipleBlanks when wordBank is provided */}
-      {!isPart15 && !locked && question.wordBank && question.wordBank.length > 0 && (
+      {!isPart15 && !locked && safeWordBank.length > 0 && (
         <div className="p-3.5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 space-y-2">
           <div className="text-xs font-extrabold text-amber-800 uppercase tracking-wide">
             Word Bank · Ô {blanks.findIndex((b) => b.id === activeBlankId) + 1}
           </div>
           <div className="flex flex-wrap gap-2">
-            {question.wordBank.map((choice) => (
+            {safeWordBank.map((choice) => (
               <button
                 key={choice}
                 type="button"
@@ -1899,15 +1927,11 @@ const MatchingBlock: React.FC<{
   const [activeLeftId, setActiveLeftId] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
-  // Display right column in fixed non-trivial order matching PDF (A..K)
-  const rightItems = useMemo(() => {
-    const order = ['R-A', 'R-B', 'R-C', 'R-D', 'R-E', 'R-F', 'R-G', 'R-H', 'R-I', 'R-J', 'R-K'];
-    return [...pairs].sort((a, b) => {
-      const ia = order.indexOf(a.rightId);
-      const ib = order.indexOf(b.rightId);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-  }, [pairs]);
+  // Display right column in deterministic non-trivial order (guaranteed non-aligned)
+  const rightItems = useMemo(
+    () => ensureShuffledMatchingRight(question.id, pairs),
+    [question.id, pairs]
+  );
 
   const handleSelectLeft = (leftId: string) => {
     if (locked) return;

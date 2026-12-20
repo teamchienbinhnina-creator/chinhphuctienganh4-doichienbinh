@@ -34,7 +34,7 @@ import type {
   SourceType,
 } from '../../types/curriculum';
 import { ALL_UNIT_IDS } from '../../types/admin';
-import { UNITS_DATA } from '../../data/units';
+import { ALL_20_UNITS } from '../../data/hk2Units';
 import { getUnitDisplayLabel, getUnitShortLabel } from '../../data/workbookBank';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { MOCK_EXAMS } from '../../data/mockExams';
@@ -338,7 +338,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   }, [catalog]);
 
   const activeUnitMeta = useMemo(
-    () => UNITS_DATA.find((u) => u.id === unitFilter) || null,
+    () => ALL_20_UNITS.find((u) => u.id === unitFilter) || null,
     [unitFilter]
   );
 

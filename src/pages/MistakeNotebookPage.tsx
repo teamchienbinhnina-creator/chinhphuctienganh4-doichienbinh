@@ -12,7 +12,7 @@ import {
 import type { AppRoute } from '../types/curriculum';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
@@ -28,7 +28,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
   const [unitFilter, setUnitFilter] = useState<string>('all');
 
   const visibleUnits = useMemo(
-    () => UNITS_DATA.filter((u) => isUnitVisible(u.id)),
+    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
     [isUnitVisible]
   );
   const canOpenExtended = isFeatureVisible('extended-practice');
@@ -68,7 +68,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     const topEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
     if (!topEntry) return null;
     const [unitId, count] = topEntry;
-    const unitMeta = UNITS_DATA.find((u) => u.id === unitId);
+    const unitMeta = ALL_20_UNITS.find((u) => u.id === unitId);
     return {
       unitId,
       count,
@@ -87,7 +87,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
 
   const filteredIds = useMemo(() => filtered.map((m) => m.questionId), [filtered]);
   const selectedUnitMeta = useMemo(
-    () => UNITS_DATA.find((u) => u.id === unitFilter),
+    () => ALL_20_UNITS.find((u) => u.id === unitFilter),
     [unitFilter]
   );
 
@@ -322,7 +322,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           {filtered.map((m) => {
             const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
-            const unit = UNITS_DATA.find((u) => u.id === m.unitId);
+            const unit = ALL_20_UNITS.find((u) => u.id === m.unitId);
             const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4).filter((sq) =>
               isUnitVisible(sq.unitId)
             );

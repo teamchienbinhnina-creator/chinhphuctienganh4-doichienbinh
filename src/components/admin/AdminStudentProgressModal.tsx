@@ -23,7 +23,7 @@ import {
 import type { StudentAccount } from '../../types/admin';
 import type { PlayerProgressData } from '../../types/curriculum';
 import { OFFICIAL_PARTS } from '../../data/parts';
-import { UNITS_DATA } from '../../data/units';
+import { ALL_20_UNITS } from '../../data/hk2Units';
 import {
   getExtendedQuestionById,
   getLiveApprovedExtendedQuestions,
@@ -54,7 +54,7 @@ type PartStatusFilter = 'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
 type MistakeFilter = 'UNRESOLVED' | 'RESOLVED' | 'ALL';
 
 const UNIT_LABEL_MAP: Record<string, string> = {
-  ...Object.fromEntries(UNITS_DATA.map((u) => [u.id, `Unit ${u.number}`])),
+  ...Object.fromEntries(ALL_20_UNITS.map((u) => [u.id, `Unit ${u.number}`])),
   review: 'Ôn tập HK1',
 };
 
@@ -786,7 +786,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
               <div className="px-5 py-2.5 bg-slate-50 flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: 'overview', label: 'Tổng quan & 10 Unit', icon: Target },
+                    { id: 'overview', label: 'Tổng quan & 20 Unit', icon: Target },
                     {
                       id: 'parts',
                       label: `25 Phần Đề cương (${analytics.completedGradedParts}/${analytics.totalGradedParts})`,
@@ -934,10 +934,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                     </div>
                   </div>
 
-                  {/* 10 Units Mastery Table */}
+                  {/* 20 Units Mastery Table */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                      Tiến độ 10 Unit SGK Tiếng Anh 4 · Global Success Tập 1
+                      Tiến độ 20 Unit SGK Tiếng Anh 4 · Global Success (HK1 &amp; HK2)
                     </h4>
                     <div className="overflow-x-auto rounded-xl border border-slate-200">
                       <table className="w-full text-left border-collapse text-xs sm:text-sm">

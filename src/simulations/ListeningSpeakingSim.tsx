@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { SPEAKING_STUDIO_CARDS } from '../data/simulationQuestions';
-import { UNITS_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
@@ -163,8 +163,13 @@ export const ListeningSpeakingSim: React.FC = () => {
   });
 
   // ==================== TAB 2: SPEAKING & PHONICS STUDIO ====================
+  const visibleSpeakCards = useMemo(
+    () => SPEAKING_STUDIO_CARDS.filter((card) => isUnitVisible(card.unitId)),
+    [isUnitVisible]
+  );
   const [speakIdx, setSpeakIdx] = useState(0);
-  const currentSpeakCard = SPEAKING_STUDIO_CARDS[speakIdx];
+  const safeSpeakIdx = visibleSpeakCards.length > 0 ? Math.min(speakIdx, visibleSpeakCards.length - 1) : 0;
+  const currentSpeakCard = visibleSpeakCards[safeSpeakIdx] || SPEAKING_STUDIO_CARDS[0];
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenTranscript, setSpokenTranscript] = useState('');
   const [micUnsupported, setMicUnsupported] = useState(false);
@@ -266,7 +271,7 @@ export const ListeningSpeakingSim: React.FC = () => {
             LISTENING & SPEAKING STUDIO · MỤC TIÊU HỌC TẬP
           </div>
           <p className="text-sm font-semibold text-slate-700">
-            Rèn phản xạ nghe hiểu / chép chính tả (không lộ lời thoại trước khi chấm) và luyện phát âm chuẩn theo câu mẫu Unit 1–10 ngay trên trình duyệt.
+            Rèn phản xạ nghe hiểu / chép chính tả (không lộ lời thoại trước khi chấm) và luyện phát âm chuẩn theo câu mẫu Unit 1–20 ngay trên trình duyệt.
           </p>
         </div>
 
@@ -296,7 +301,7 @@ export const ListeningSpeakingSim: React.FC = () => {
             }`}
           >
             <Mic className="w-3.5 h-3.5" />
-            Phòng Luyện Nói ({SPEAKING_STUDIO_CARDS.length})
+            Phòng Luyện Nói ({visibleSpeakCards.length})
           </button>
         </div>
       </div>
@@ -316,12 +321,12 @@ export const ListeningSpeakingSim: React.FC = () => {
               className="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs font-extrabold text-slate-700 bg-white"
             >
               <option value="all">Tất cả Unit & Review</option>
-              {UNITS_DATA.map((u) => (
+              {ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => (
                 <option key={u.id} value={u.id}>
                   Unit {u.number}: {u.title}
                 </option>
               ))}
-              <option value="review">Review 1 & 2</option>
+              {isUnitVisible('review') && <option value="review">Review 1 & 2</option>}
             </select>
           </div>
 
@@ -513,14 +518,14 @@ export const ListeningSpeakingSim: React.FC = () => {
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-500">
             <span>
-              Mẫu câu {speakIdx + 1} / {SPEAKING_STUDIO_CARDS.length} · Đã luyện nói {practicedSpeakIds.length} Unit
+              Mẫu câu {safeSpeakIdx + 1} / {visibleSpeakCards.length} · Đã luyện nói {practicedSpeakIds.length} Unit
             </span>
             <span className="text-[#0284C7]">100% xử lý trên trình duyệt, không lưu hay gửi giọng nói lên máy chủ</span>
           </div>
 
           {/* Unit Quick Strip */}
           <div className="flex flex-wrap gap-1.5">
-            {SPEAKING_STUDIO_CARDS.map((card, i) => {
+            {visibleSpeakCards.map((card, i) => {
               const done = practicedSpeakIds.includes(card.id);
               return (
                 <button
@@ -533,7 +538,7 @@ export const ListeningSpeakingSim: React.FC = () => {
                     setSpokenTranscript('');
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap ${
-                    speakIdx === i
+                    safeSpeakIdx === i
                       ? 'bg-[#0284C7] text-white'
                       : done
                         ? 'bg-emerald-100 text-emerald-800'
@@ -666,7 +671,7 @@ export const ListeningSpeakingSim: React.FC = () => {
               onClick={() => {
                 soundService.playClick();
                 stopMic();
-                setSpeakIdx((prev) => (prev - 1 + SPEAKING_STUDIO_CARDS.length) % SPEAKING_STUDIO_CARDS.length);
+                setSpeakIdx((prev) => (prev - 1 + visibleSpeakCards.length) % visibleSpeakCards.length);
                 setSpokenTranscript('');
               }}
               className="btn-3d btn-3d-surface px-4 py-2 text-xs whitespace-nowrap"
@@ -679,7 +684,7 @@ export const ListeningSpeakingSim: React.FC = () => {
               onClick={() => {
                 soundService.playClick();
                 stopMic();
-                setSpeakIdx((prev) => (prev + 1) % SPEAKING_STUDIO_CARDS.length);
+                setSpeakIdx((prev) => (prev + 1) % visibleSpeakCards.length);
                 setSpokenTranscript('');
               }}
               className="btn-3d btn-3d-sky px-5 py-2 text-xs whitespace-nowrap"

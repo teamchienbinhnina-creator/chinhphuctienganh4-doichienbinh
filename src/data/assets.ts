@@ -24,6 +24,16 @@ import unit07OurTimetablesImg from '../assets/images/unit_07_our_timetables_1796
 import unit08MyFavouriteSubjectsImg from '../assets/images/unit_08_my_favourite_subjects_1796791810367.jpg';
 import unit09OurSportsDayImg from '../assets/images/unit_09_our_sports_day_1796791812239.jpg';
 import unit10OurSummerHolidaysImg from '../assets/images/unit_10_our_summer_holidays_1796791812686.jpg';
+import unit11MyHomeImg from '../assets/images/unit_11_my_home.jpg';
+import unit12JobsImg from '../assets/images/unit_12_jobs.jpg';
+import unit13AppearanceImg from '../assets/images/unit_13_appearance.jpg';
+import unit14DailyActivitiesImg from '../assets/images/unit_14_daily_activities.jpg';
+import unit15MyFamilysWeekendsImg from '../assets/images/unit_15_my_familys_weekends.jpg';
+import unit16WeatherImg from '../assets/images/unit_16_weather.jpg';
+import unit17InTheCityImg from '../assets/images/unit_17_in_the_city.jpg';
+import unit18AtTheShoppingCentreImg from '../assets/images/unit_18_at_the_shopping_centre.jpg';
+import unit19TheAnimalWorldImg from '../assets/images/unit_19_the_animal_world.jpg';
+import unit20AtSummerCampImg from '../assets/images/unit_20_at_summer_camp.jpg';
 import gameRabbitHarvestImg from '../assets/images/game_rabbit_harvest_1796741615575.jpg';
 import gameTreasureHuntImg from '../assets/images/game_treasure_hunt_1796741597727.jpg';
 import gameSpaceAdventureImg from '../assets/images/game_space_adventure_1796741599706.jpg';
@@ -89,6 +99,16 @@ export const UNIT_ISLAND_IMAGES: Record<string, string> = {
   'unit-8': unit08MyFavouriteSubjectsImg,
   'unit-9': unit09OurSportsDayImg,
   'unit-10': unit10OurSummerHolidaysImg,
+  'unit-11': unit11MyHomeImg,
+  'unit-12': unit12JobsImg,
+  'unit-13': unit13AppearanceImg,
+  'unit-14': unit14DailyActivitiesImg,
+  'unit-15': unit15MyFamilysWeekendsImg,
+  'unit-16': unit16WeatherImg,
+  'unit-17': unit17InTheCityImg,
+  'unit-18': unit18AtTheShoppingCentreImg,
+  'unit-19': unit19TheAnimalWorldImg,
+  'unit-20': unit20AtSummerCampImg,
 };
 
 export const MINI_GAME_IMAGES: Partial<Record<string, string>> = {

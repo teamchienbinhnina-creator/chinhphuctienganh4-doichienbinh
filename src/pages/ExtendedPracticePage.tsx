@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -165,6 +166,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const [skillFilter, setSkillFilter] = useState<UnifiedSkillId>('all');
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilterId>('all');
   const [shuffleEnabled, setShuffleEnabled] = useState(true);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(() => Boolean(initialDifficulty));
 
   // Per-question attempt & mastery statistics (EXTENDED_PRACTICE only)
   const masteryStats = useMemo(() => {
@@ -336,7 +338,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       accent: w.accentColor,
       semester: 'hk2' as WorkbookSemester,
       isReview: Boolean(w.isReview),
-      hasVocabUnit: false,
+      hasVocabUnit: !w.isReview,
     }));
 
     const items = [...hk1Workbook, hk1SgkReview, ...hk2Workbook];
@@ -865,8 +867,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               onClick={() =>
                 launchPool(masteryStats.listeningQuestions, {
                   sessionKey: `ext-listening-${Date.now()}`,
-                  title: 'Luyện Nghe Tiếng Anh (Unit 1–10)',
-                  subtitle: 'Nghe hiểu & Nghe chép chính tả',
+                  title: 'Luyện Nghe Tiếng Anh (Unit 1–20)',
+                  subtitle: 'Nghe hiểu & Nghe chép chính tả (HK1 & HK2)',
                   limit: sessionSize,
                   shuffle: true,
                 })
@@ -1285,58 +1287,90 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               </div>
             </div>
 
-            {/* 3 & 4. Difficulty + Mastery side by side */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-              <div className="space-y-2">
-                <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                  3. Độ khó
+            {/* 3 & 4. Advanced Filters (Difficulty + Mastery) collapsed by default for Grade 4 clarity */}
+            <div className="pt-3 border-t border-slate-100 space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setShowAdvancedFilters((prev) => !prev);
+                }}
+                aria-expanded={showAdvancedFilters}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 text-left transition-colors cursor-pointer"
+              >
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-700">
+                    Bộ lọc nâng cao (Độ khó &amp; Trạng thái câu hỏi)
+                  </span>
+                  {(difficultyFilter !== 'all' || masteryFilter !== 'all') && (
+                    <span className="px-2 py-0.5 rounded-lg bg-purple-100 text-[#6D28D9] text-xs font-extrabold">
+                      {[difficultyFilter !== 'all' ? activeDiffLabel : null, masteryFilter !== 'all' ? activeMasteryLabel : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {DIFFICULTY_OPTIONS.map((opt) => (
-                    <button
-                      key={String(opt.id)}
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setDifficultyFilter(opt.id);
-                      }}
-                      className={`px-3 py-2 rounded-xl text-left border transition-colors cursor-pointer ${
-                        difficultyFilter === opt.id
-                          ? 'bg-purple-50 border-[#7C3AED] text-[#5B21B6]'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                      }`}
-                    >
-                      <div className="text-xs sm:text-sm font-extrabold truncate">{opt.label}</div>
-                      <div className="text-xs font-semibold opacity-85 truncate">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                    showAdvancedFilters ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-              <div className="space-y-2">
-                <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                  4. Trạng thái câu hỏi
+              {showAdvancedFilters && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  <div className="space-y-2">
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-600">
+                      3. Độ khó
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {DIFFICULTY_OPTIONS.map((opt) => (
+                        <button
+                          key={String(opt.id)}
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setDifficultyFilter(opt.id);
+                          }}
+                          className={`px-3 py-2 rounded-xl text-left border transition-colors cursor-pointer ${
+                            difficultyFilter === opt.id
+                              ? 'bg-purple-50 border-[#7C3AED] text-[#5B21B6]'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          <div className="text-xs sm:text-sm font-extrabold truncate">{opt.label}</div>
+                          <div className="text-xs font-semibold opacity-85 truncate">{opt.sub}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-600">
+                      4. Trạng thái câu hỏi
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {MASTERY_OPTIONS.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setMasteryFilter(m.id);
+                          }}
+                          className={`px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                            masteryFilter === m.id
+                              ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {MASTERY_OPTIONS.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setMasteryFilter(m.id);
-                      }}
-                      className={`px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
-                        masteryFilter === m.id
-                          ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
           </div>
 

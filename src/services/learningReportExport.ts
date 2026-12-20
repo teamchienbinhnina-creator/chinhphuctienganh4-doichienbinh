@@ -228,7 +228,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
           makeTableCell(
             `${data.labAttempts} lượt${
               data.labAccuracy !== null ? ` (${data.labAccuracy}% đúng)` : ''
-            } · Luyện nói: ${data.speakingDone}/10 Unit · Flashcards: ${data.flashcardUnits}/10 Unit`
+            } · Luyện nói: ${data.speakingDone}/20 Unit · Flashcards: ${data.flashcardUnits}/20 Unit`
           ),
         ],
       }),
@@ -645,12 +645,12 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
       </div>
       <div class="kpi">
         <div class="kpi-label">Luyện nói &amp; Flashcard</div>
-        <div class="kpi-val">${data.speakingDone}/10</div>
-        <div class="kpi-sub">Flashcard: ${data.flashcardUnits}/10 Unit</div>
+        <div class="kpi-val">${data.speakingDone}/20</div>
+        <div class="kpi-sub">Flashcard: ${data.flashcardUnits}/20 Unit</div>
       </div>
     </div>
 
-    <h2>3. Độ thành thạo theo 10 Unit SGK</h2>
+    <h2>3. Độ thành thạo theo 20 Unit SGK (HK1 &amp; HK2)</h2>
     <table>
       <thead>
         <tr>

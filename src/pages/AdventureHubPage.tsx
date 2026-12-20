@@ -299,8 +299,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
     if (completedPartsCount < OFFICIAL_PARTS.length && effectiveIsFeatureVisible('official-review')) {
       return {
-        kicker: 'Ưu tiên ôn thi Học kỳ I',
-        message: 'Luyện lần lượt 25 phần trong Cổng 03 · Ôn Đề Cương HK1.',
+        kicker: 'Ưu tiên ôn thi HK1 & HK2',
+        message: 'Luyện 25 phần đề cương và 8 đề thi thử HK1–HK2 trong Cổng 03.',
         onClick: () => {
           soundService.playClick();
           safeNavigate({ page: 'official-review' });
@@ -311,7 +311,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     if (effectiveIsFeatureVisible('vocab-grammar')) {
       return {
         kicker: 'Bắt đầu học thử ngay',
-        message: 'Mở Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp theo từng Unit HK1.',
+        message: 'Mở Sổ Tay Từ Vựng, Ngữ Âm & Ngữ Pháp cho đủ 20 Unit (HK1 & HK2).',
         onClick: () => {
           soundService.playClick();
           safeNavigate({ page: 'vocab-grammar' });
@@ -385,9 +385,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
       {
         id: 'official-review',
         kingdomTag: 'Cổng 03 · Trọng tâm kiểm tra',
-        title: 'Ôn Đề Cương HK1',
-        countLabel: `${liveOfficialCount} câu`,
-        purposeLine: 'Trọn bộ 25 phần bài tập sát đề thi HK1, chấm điểm & giải thích ngay.',
+        title: 'Đề Cương & Đề Thi',
+        countLabel: `${liveOfficialCount} câu · 8 đề`,
+        purposeLine: 'Trọn bộ 25 phần đề cương HK1 và 8 đề thi thử HK1 & HK2 chấm điểm ngay.',
         progressPercent: Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
         accentText: 'text-[#0369A1]',
         progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
@@ -447,8 +447,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     {
       id: 'vocab-grammar',
       title: 'Từ vựng, Ngữ âm & Ngữ pháp',
-      meta: 'Starter & Unit 1–10 · IPA',
-      description: 'Tra nhanh từ vựng cả 10 Unit, Flashcard, Phonics và công thức câu.',
+      meta: 'Starter & Unit 1–20 · IPA',
+      description: 'Tra nhanh từ vựng cả 20 Unit (HK1 & HK2), Flashcard, Phonics và ngữ pháp.',
       image: HUB_SECTION_IMAGES['vocab-grammar'],
       accentText: 'text-[#C2410C]',
       fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
@@ -544,7 +544,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     },
     {
       featureId: 'official-review',
-      label: 'Ôn Đề Cương HK1',
+      label: 'Đề Cương & Đề Thi',
       route: { page: 'official-review' },
       icon: <BookOpenCheck className="w-4 h-4 text-[#7DD3FC]" />,
     },
@@ -597,11 +597,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
-      {/* TIER 1: ULTRA-COMPACT HERO COMMAND BANNER (~185px) */}
+    <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* TIER 1: COMPACT HERO COMMAND BANNER */}
       <section className="rounded-3xl overflow-hidden bg-[#0F1E3F] border border-[#1E3A6E] shadow-[0_12px_28px_rgba(15,23,42,0.15)] grid grid-cols-1 lg:grid-cols-12 items-stretch">
         {/* Left 7 Cols: Crisp Title + 1-Line Pitch + Smart Primary CTAs */}
-        <div className="lg:col-span-7 relative px-5 py-5 sm:px-6 sm:py-5 flex flex-col justify-center">
+        <div className="lg:col-span-7 relative px-5 py-4 sm:px-6 sm:py-4 flex flex-col justify-center">
           {!heroImgError && (
             <img
               src={GENERATED_IMAGES.heroFloatingIslands}
@@ -885,7 +885,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
       {/* TIER 3: PRIMARY FOCAL POINT — CONQUEST GATES */}
       {mainWorldPortals.length > 0 && (
-        <section className="space-y-3.5">
+        <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
               {mainWorldPortals.length} Cổng Chinh Phục Tiếng Anh 4
@@ -895,7 +895,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             {mainWorldPortals.map((card) => {
               const lockedForGuest = isFeatureLockedForGuest(card.id as SiteFeatureId);
               return (

@@ -441,14 +441,14 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
         )}
       </section>
 
-      {/* 10 Units Mastery Medal Board */}
+      {/* 20 Units Mastery Medal Board */}
       <section className="space-y-4">
         <div>
           <h2 className="text-2xl font-display font-extrabold text-slate-900">
-            Huy chương Chinh phục 10 Hòn Đảo (Unit 1–10)
+            Huy chương Chinh phục 20 Hòn Đảo (Unit 1–20)
           </h2>
           <p className="text-sm font-semibold text-slate-600">
-            Hoàn thành từ 8 câu đúng trở lên ở mỗi Unit để nhận thưởng +100 XP, +50 Vàng và +3 Ngọc (chỉ cộng 1 lần mỗi Unit).
+            Hoàn thành từ 8 câu đúng trở lên ở mỗi Unit (Học kỳ I &amp; II) để nhận thưởng +100 XP, +50 Vàng và +3 Ngọc (chỉ cộng 1 lần mỗi Unit).
           </p>
         </div>
 

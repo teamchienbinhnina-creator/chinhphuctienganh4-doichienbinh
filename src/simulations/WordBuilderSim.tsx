@@ -5,6 +5,7 @@ import { gradeQuestion } from '../question-engine/grading';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { soundService } from '../services/soundService';
+import { ensureShuffledLetterTiles } from '../utils/deterministicShuffle';
 
 export const WordBuilderSim: React.FC = () => {
   const { recordQuestionResult } = useGame();
@@ -30,7 +31,13 @@ export const WordBuilderSim: React.FC = () => {
   } | null>(null);
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
 
-  const tiles = currentQ?.letterTiles || [];
+  const tiles = useMemo(
+    () =>
+      currentQ
+        ? ensureShuffledLetterTiles(currentQ.id, currentQ.letterTiles || [], currentQ.acceptedAnswers)
+        : [],
+    [currentQ]
+  );
 
   const toggleTile = (tileIdx: number) => {
     soundService.playClick();

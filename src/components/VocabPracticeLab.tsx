@@ -13,10 +13,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { UnitMeta, VocabItem } from '../types/curriculum';
-import { STARTER_UNIT_DATA, UNITS_DATA } from '../data/units';
+import { STARTER_UNIT_DATA } from '../data/units';
+import { ALL_20_UNITS } from '../data/hk2Units';
 import { VocabIllustration } from './VocabIllustration';
 import { soundService } from '../services/soundService';
 import { useGame } from '../game-engine/GameContext';
+import { useAdmin } from '../game-engine/AdminContext';
 
 type DrillMode = 'scramble' | 'fill' | 'matching';
 type ScopeMode = 'unit' | 'all';
@@ -73,11 +75,18 @@ function formatUnitLabel(unitNumber: number): string {
   return unitNumber === 0 ? 'Starter' : `Unit ${unitNumber}`;
 }
 
-function getPoolForScope(scope: ScopeMode, unit: UnitMeta, mode: DrillMode): ScopedVocab[] {
+function getPoolForScope(
+  scope: ScopeMode,
+  unit: UnitMeta,
+  mode: DrillMode,
+  allowedUnits?: UnitMeta[]
+): ScopedVocab[] {
+  const allScopeUnits =
+    allowedUnits && allowedUnits.length > 0 ? allowedUnits : [STARTER_UNIT_DATA, ...ALL_20_UNITS];
   const rawPool: ScopedVocab[] =
     scope === 'unit'
       ? unit.vocabulary.map((v) => ({ ...v, unitNumber: unit.number }))
-      : [STARTER_UNIT_DATA, ...UNITS_DATA].flatMap((u) =>
+      : allScopeUnits.flatMap((u) =>
           u.vocabulary.map((v) => ({ ...v, unitNumber: u.number }))
         );
 
@@ -160,9 +169,10 @@ function buildNextRound(
   nextUnit: UnitMeta,
   nextRoundNumber: number,
   historyMap: Record<string, RoundHistoryEntry>,
-  nextNonce: number
+  nextNonce: number,
+  allowedUnits?: UnitMeta[]
 ): { round: ActiveRound; nextHistoryMap: Record<string, RoundHistoryEntry> } {
-  const pool = getPoolForScope(nextScope, nextUnit, nextMode);
+  const pool = getPoolForScope(nextScope, nextUnit, nextMode, allowedUnits);
   const count = nextMode === 'matching' ? MATCH_PAIRS : ROUND_SIZE;
   const bucketKey = `${nextMode}:${nextScope}:${nextScope === 'unit' ? nextUnit.id : 'all'}`;
   const { items, nextHistory } = pickRandomizedRound(pool, count, historyMap[bucketKey]);
@@ -184,15 +194,21 @@ function buildNextRound(
 
 export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
   const { awardBonusOnce } = useGame();
+  const { isVocabUnitVisible } = useAdmin();
   const [mode, setMode] = useState<DrillMode>('scramble');
   const [scope, setScope] = useState<ScopeMode>('unit');
+
+  const allowedVocabUnits = useMemo(
+    () => [STARTER_UNIT_DATA, ...ALL_20_UNITS].filter((u) => isVocabUnitVisible(u.id)),
+    [isVocabUnitVisible]
+  );
 
   const [session, setSession] = useState<{
     activeRound: ActiveRound;
     historyMap: Record<string, RoundHistoryEntry>;
     nonce: number;
   }>(() => {
-    const { round, nextHistoryMap } = buildNextRound('scramble', 'unit', unit, 1, {}, 1);
+    const { round, nextHistoryMap } = buildNextRound('scramble', 'unit', unit, 1, {}, 1, allowedVocabUnits);
     return { activeRound: round, historyMap: nextHistoryMap, nonce: 1 };
   });
 
@@ -203,11 +219,19 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
     if (activeRound.unitId !== unit.id && scope === 'unit') {
       setSession((prev) => {
         const nextNonce = prev.nonce + 1;
-        const { round, nextHistoryMap } = buildNextRound(mode, scope, unit, 1, prev.historyMap, nextNonce);
+        const { round, nextHistoryMap } = buildNextRound(
+          mode,
+          scope,
+          unit,
+          1,
+          prev.historyMap,
+          nextNonce,
+          allowedVocabUnits
+        );
         return { activeRound: round, historyMap: nextHistoryMap, nonce: nextNonce };
       });
     }
-  }, [activeRound.unitId, mode, scope, unit]);
+  }, [activeRound.unitId, mode, scope, unit, allowedVocabUnits]);
 
   const handleRewardRound = useCallback(
     (drillKey: string, scoreRatio: number) => {
@@ -219,7 +243,7 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
         `vocab-lab:${drillKey}:${scopeTag}:${activeRound.nonce}`,
         xp,
         gold,
-        `Hoàn thành luyện từ vựng (${scope === 'unit' ? formatUnitLabel(unit.number) : 'Starter & 10 Unit'})!`,
+        `Hoàn thành luyện từ vựng (${scope === 'unit' ? formatUnitLabel(unit.number) : 'Tổng hợp 20 Unit'})!`,
         scoreRatio === 1 ? 1 : 0
       );
     },
@@ -236,18 +260,27 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
         unit,
         prev.activeRound.roundNumber + 1,
         prev.historyMap,
-        nextNonce
+        nextNonce,
+        allowedVocabUnits
       );
       return { activeRound: round, historyMap: nextHistoryMap, nonce: nextNonce };
     });
-  }, [mode, scope, unit]);
+  }, [mode, scope, unit, allowedVocabUnits]);
 
   const handleChangeMode = (nextMode: DrillMode) => {
     soundService.playClick();
     setMode(nextMode);
     setSession((prev) => {
       const nextNonce = prev.nonce + 1;
-      const { round, nextHistoryMap } = buildNextRound(nextMode, scope, unit, 1, prev.historyMap, nextNonce);
+      const { round, nextHistoryMap } = buildNextRound(
+        nextMode,
+        scope,
+        unit,
+        1,
+        prev.historyMap,
+        nextNonce,
+        allowedVocabUnits
+      );
       return { activeRound: round, historyMap: nextHistoryMap, nonce: nextNonce };
     });
   };
@@ -257,7 +290,15 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
     setScope(nextScope);
     setSession((prev) => {
       const nextNonce = prev.nonce + 1;
-      const { round, nextHistoryMap } = buildNextRound(mode, nextScope, unit, 1, prev.historyMap, nextNonce);
+      const { round, nextHistoryMap } = buildNextRound(
+        mode,
+        nextScope,
+        unit,
+        1,
+        prev.historyMap,
+        nextNonce,
+        allowedVocabUnits
+      );
       return { activeRound: round, historyMap: nextHistoryMap, nonce: nextNonce };
     });
   };
@@ -312,7 +353,7 @@ export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
                 scope === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tổng hợp HK1
+              Tổng hợp (HK1 &amp; HK2)
             </button>
           </div>
 
