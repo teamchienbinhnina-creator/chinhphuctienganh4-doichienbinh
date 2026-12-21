@@ -4,6 +4,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Firebase Web apiKey in firebase-applet-config.json is a public client identifier (protected by Firestore Rules).
+  # Disable Smart Detection false positives while keeping standard secret env var scanning active.
+  SECRETS_SCAN_SMART_DETECTION_ENABLED = "false"
+  SECRETS_SCAN_OMIT_PATHS = "firebase-applet-config.json,dist/assets/*"
 
 [functions]
   directory = "netlify/functions"
