@@ -88,6 +88,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           return typeof draft === 'object' && !Array.isArray(draft);
         case 'WordReorder':
         case 'LetterReorder':
+        case 'WordHighlight':
           return Array.isArray(draft);
         default:
           return typeof draft === 'string';

@@ -148,6 +148,10 @@ export function hasValidAnswer(question: QuestionItem, answer: unknown): boolean
       );
     }
 
+    case 'WordHighlight': {
+      return Array.isArray(answer) && answer.length > 0;
+    }
+
     case 'ImageNumbering': {
       if (!answer || typeof answer !== 'object' || !question.imageNumbering) return false;
       const map = answer as Record<string, number>;
@@ -452,6 +456,45 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
         scoreRatio: items.length > 0 ? correctCount / items.length : 0,
         studentDisplay: `Đúng ${correctCount}/${items.length} từ`,
         correctDisplay: correctSummary || `${items.length}/${items.length} từ đúng cột`,
+        details,
+      };
+    }
+
+    case 'WordHighlight': {
+      const selectedIds = new Set<string>(Array.isArray(answer) ? (answer as string[]) : []);
+      const tokens = question.wordHighlight?.tokens || [];
+      const targetTokens = tokens.filter((t) => t.isTarget);
+      const selectedTokens = tokens.filter((t) => selectedIds.has(t.id));
+      const details: Record<string, boolean> = {};
+      let correctSelected = 0;
+      let wrongSelected = 0;
+
+      tokens.forEach((tok) => {
+        const picked = selectedIds.has(tok.id);
+        if (tok.isTarget) {
+          details[tok.id] = picked;
+          if (picked) correctSelected += 1;
+        } else if (picked) {
+          details[tok.id] = false;
+          wrongSelected += 1;
+        }
+      });
+
+      const isCorrect =
+        targetTokens.length > 0 &&
+        correctSelected === targetTokens.length &&
+        wrongSelected === 0;
+
+      const scoreRatio =
+        targetTokens.length > 0
+          ? Math.max(0, (correctSelected - wrongSelected) / targetTokens.length)
+          : 0;
+
+      return {
+        isCorrect,
+        scoreRatio,
+        studentDisplay: selectedTokens.map((t) => t.text).join(', ') || '(Chưa chọn từ nào)',
+        correctDisplay: targetTokens.map((t) => t.text).join(', '),
         details,
       };
     }

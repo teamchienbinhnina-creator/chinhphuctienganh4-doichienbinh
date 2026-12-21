@@ -54,6 +54,7 @@ const QUESTION_TYPE_VI: Record<QuestionType, string> = {
   ImageNumbering: 'Đánh số tranh',
   Matching: 'Đọc & nối cặp',
   ColumnSort: 'Kéo thả phân loại',
+  WordHighlight: 'Bấm chọn từ trong câu',
   ReadingTrueFalse: 'Đọc hiểu Đ/S',
   ReadingComprehension: 'Đọc hiểu',
   MultipleBlanks: 'Điền chỗ trống',

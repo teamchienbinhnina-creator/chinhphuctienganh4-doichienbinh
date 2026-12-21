@@ -6,6 +6,7 @@ import type {
   MatchingPair,
   PassageItem,
   QuestionItem,
+  WordHighlightToken,
 } from '../../types/curriculum';
 import { WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
 import {
@@ -30,6 +31,7 @@ interface BaseCfg {
   tags?: string[];
   passageId?: string;
   imageAsset?: string;
+  disableSpeaker?: boolean;
 }
 
 function defaultSkillForPart(part: WorkbookPartKey): string {
@@ -104,6 +106,7 @@ export function wbFillLetters(
     questionText: cfg.questionText,
     passageId: cfg.passageId,
     imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
+    disableSpeaker: cfg.disableSpeaker,
     missingLetterTemplate: cfg.template,
     blanks,
     acceptedAnswers: [cfg.answer],
@@ -153,6 +156,7 @@ export function wbMcq(
     questionText: cfg.questionText,
     passageId: cfg.passageId,
     imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
+    disableSpeaker: cfg.disableSpeaker,
     options: opts,
     correctOptionIds: [letters[cfg.correctIndex]],
     explanationVi: cfg.explanationVi,
@@ -608,6 +612,65 @@ export function wbColumnSort(
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Phonics Classification',
     vocabularyTags: cfg.tags || cfg.items.map((i) => i.text.toLowerCase()),
+    isExample: false,
+    gradingPolicy: 'PER_PAIR',
+    reviewStatus: 'APPROVED',
+    workbookPart: cfg.part,
+    exerciseLabel: cfg.exerciseLabel,
+    version: VERSION,
+  };
+}
+
+/**
+ * Word Highlight (Tap target words directly inside a sentence — e.g. Phonics Ex 7)
+ */
+export function wbWordHighlight(
+  cfg: BaseCfg & {
+    instruction: string;
+    questionText: string;
+    sentence: string;
+    targetLabel: string;
+    targetWords: string[];
+  }
+): QuestionItem {
+  const targetLower = new Set(cfg.targetWords.map((w) => w.toLowerCase()));
+  const rawTokens = cfg.sentence.trim().split(/\s+/);
+  const tokens: WordHighlightToken[] = rawTokens.map((raw, idx) => {
+    const match = raw.match(/^([A-Za-z0-9'’-]+)([.,!?;:]*)$/);
+    const word = match ? match[1] : raw;
+    const punct = match && match[2] ? match[2] : undefined;
+    return {
+      id: `w-${idx + 1}`,
+      text: word,
+      trailingPunctuation: punct,
+      isTarget: targetLower.has(word.toLowerCase()),
+    };
+  });
+
+  return {
+    id: cfg.id,
+    sourceType: 'EXTENDED_PRACTICE',
+    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourcePage: cfg.page,
+    originalPart: 0,
+    originalQuestionNumber: cfg.num,
+    rawSource: `${cfg.exerciseLabel}: ${cfg.sentence}`,
+    unitId: cfg.unitId,
+    skillId: cfg.skillId || defaultSkillForPart(cfg.part),
+    questionType: 'WordHighlight',
+    difficulty: cfg.difficulty || 2,
+    instruction: cfg.instruction,
+    questionText: cfg.questionText,
+    passageId: cfg.passageId,
+    imageAssets: cfg.imageAsset ? [cfg.imageAsset] : undefined,
+    wordHighlight: {
+      targetLabel: cfg.targetLabel,
+      sentenceText: cfg.sentence,
+      tokens,
+    },
+    explanationVi: cfg.explanationVi,
+    grammarPoint: cfg.grammarPoint || 'Sentence Phonics Recognition',
+    vocabularyTags: cfg.tags || cfg.targetWords.map((w) => w.toLowerCase()),
     isExample: false,
     gradingPolicy: 'PER_PAIR',
     reviewStatus: 'APPROVED',

@@ -417,8 +417,11 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   }, [selectedUnit, effectiveSelectedPart]);
 
   const selectedUnitPdfQuestions = useMemo(() => {
-    if (!selectedUnit || selectedUnit.id !== 'unit-11') return [];
-    return selectedUnit.questions.filter((q) => q.id.startsWith('u11-pdf-'));
+    if (!selectedUnit) return [];
+    const match = selectedUnit.id.match(/^unit-(\d+)$/);
+    if (!match) return [];
+    const prefix = `u${match[1]}-pdf-`;
+    return selectedUnit.questions.filter((q) => q.id.startsWith(prefix));
   }, [selectedUnit]);
 
   const handleSelectUnit = (id: string, scrollOnMobile = false) => {
@@ -1134,10 +1137,11 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.playClick();
+                    const unitNum = selectedUnit.id.replace('unit-', '');
                     onNavigate({
                       page: 'practice',
-                      sessionKey: 'u11-pdf-review-v2',
-                      title: 'Bộ bài tập ôn tập Unit 11: My Home',
+                      sessionKey: `u${unitNum}-pdf-review-v2`,
+                      title: `Bộ bài tập ôn tập ${selectedUnit.label}: ${selectedUnit.title}`,
                       subtitle: `Trọn bộ ${selectedUnitPdfQuestions.length} câu mới · 4 phần (Phonics & Stress, Kéo thả, Từ vựng, Ngữ pháp, Đọc & Viết)`,
                       sourceMode: 'EXTENDED',
                       questionIds: selectedUnitPdfQuestions.map((q) => q.id),
@@ -1149,7 +1153,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                   className="btn-3d btn-3d-gold w-full py-3 text-sm sm:text-base whitespace-nowrap"
                 >
                   <Sparkles className="w-5 h-5 shrink-0" />
-                  Bộ đề ôn tập Unit 11 mới ({selectedUnitPdfQuestions.length} câu · 4 phần)
+                  Bộ đề ôn tập {selectedUnit.label} mới ({selectedUnitPdfQuestions.length} câu · 4 phần)
                 </button>
               )}
 

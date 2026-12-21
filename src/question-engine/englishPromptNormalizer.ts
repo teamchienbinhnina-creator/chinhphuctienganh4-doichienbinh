@@ -155,6 +155,9 @@ function buildInstructionEn(question: QuestionItem): string {
     case 'ColumnSort':
       return 'Put the words in the box into the correct column.';
 
+    case 'WordHighlight':
+      return 'Read the sentence and tap the words with the requested sound.';
+
     case 'ErrorCorrection':
       return 'Find and correct the mistake.';
 
@@ -222,8 +225,15 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return hasVietnameseChars(raw) ? '' : raw;
   }
 
-  if (question.questionType === 'Matching' || question.questionType === 'ColumnSort') {
-    return hasVietnameseChars(raw) ? '' : raw;
+  if (
+    question.questionType === 'Matching' ||
+    question.questionType === 'ColumnSort' ||
+    question.questionType === 'WordHighlight'
+  ) {
+    if (hasVietnameseChars(raw)) return '';
+    const normInstr = instructionEn.replace(/[.?:]+$/, '').toLowerCase();
+    const normRaw = raw.replace(/[.?:]+$/, '').toLowerCase();
+    return normInstr === normRaw ? '' : raw;
   }
 
   if (question.questionType === 'ClockReading') {
@@ -340,10 +350,19 @@ export function getNormalizedQuestionPrompt(question: QuestionItem): NormalizedQ
   const isTranslation = question.questionType === 'Translation';
 
   const ttsText = buildTtsText(questionTextEn);
+  const isNonReadingPhonicsOrTask =
+    Boolean(question.disableSpeaker) ||
+    question.questionType === 'FillMissingLetters' ||
+    question.questionType === 'ColumnSort' ||
+    question.questionType === 'Matching' ||
+    /\/[^/\s]{1,12}\//.test(questionTextEn) ||
+    /^(?:Complete with|Sound\b)/i.test(questionTextEn);
+
   const showSpeaker = Boolean(
     questionTextEn &&
       !isListening &&
       !isTranslation &&
+      !isNonReadingPhonicsOrTask &&
       ttsText.length >= 2 &&
       !hasVietnameseChars(ttsText)
   );

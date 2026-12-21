@@ -28,6 +28,7 @@ export type QuestionType =
   | 'ImageNumbering'
   | 'Matching'
   | 'ColumnSort'
+  | 'WordHighlight'
   | 'ReadingComprehension'
   | 'ReadingTrueFalse'
   | 'ErrorCorrection'
@@ -85,6 +86,19 @@ export interface ColumnSortData {
   items: ColumnSortItem[];
 }
 
+export interface WordHighlightToken {
+  id: string;
+  text: string;
+  trailingPunctuation?: string;
+  isTarget: boolean;
+}
+
+export interface WordHighlightData {
+  targetLabel: string;
+  sentenceText: string;
+  tokens: WordHighlightToken[];
+}
+
 export interface ImageNumberingPicture {
   id: string;
   imageAsset: string;
@@ -138,6 +152,7 @@ export interface QuestionItem {
   imageAssets?: string[];
   audioAsset?: string;
   audioScript?: string;
+  disableSpeaker?: boolean;
   options?: QuestionOption[];
   correctOptionIds?: string[];
   acceptedAnswers?: string[];
@@ -148,6 +163,7 @@ export interface QuestionItem {
   imageNumbering?: ImageNumberingBoard;
   matchingPairs?: MatchingPair[];
   columnSort?: ColumnSortData;
+  wordHighlight?: WordHighlightData;
   wordTokens?: string[];
   letterTiles?: string[];
   missingLetterTemplate?: string;

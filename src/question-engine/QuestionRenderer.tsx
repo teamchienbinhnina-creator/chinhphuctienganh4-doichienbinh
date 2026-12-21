@@ -26,29 +26,33 @@ import {
 } from '../utils/deterministicShuffle';
 
 export function stripFormattingTags(text: string): string {
-  return (text || '').replace(/\[\/?(?:u|b)\]/gi, '');
+  return (text || '')
+    .replace(/\[\/?(?:u|b)\]/gi, '')
+    .replace(/<\/?(?:u|b)>/gi, '');
 }
 
 export function renderFormattedText(text: string): React.ReactNode {
-  if (!text || (!text.includes('[u]') && !text.includes('[b]'))) return text;
-  const tokens = text.split(/(\[u\][\s\S]*?\[\/u\]|\[b\][\s\S]*?\[\/b\])/gi);
+  if (!text || !/(\[(?:u|b)\]|<(?:u|b)>)/i.test(text)) return text;
+  const tokens = text.split(
+    /(\[u\][\s\S]*?\[\/u\]|<u>[\s\S]*?<\/u>|\[b\][\s\S]*?\[\/b\]|<b>[\s\S]*?<\/b>)/gi
+  );
   return tokens.map((tok, i) => {
-    const uMatch = /^\[u\]([\s\S]*?)\[\/u\]$/i.exec(tok);
+    const uMatch = /^(?:\[u\]([\s\S]*?)\[\/u\]|<u>([\s\S]*?)<\/u>)$/i.exec(tok);
     if (uMatch) {
       return (
         <u
           key={i}
           className="underline decoration-[2.5px] decoration-[#0284C7] underline-offset-4 font-black text-[#0369A1]"
         >
-          {uMatch[1]}
+          {uMatch[1] ?? uMatch[2]}
         </u>
       );
     }
-    const bMatch = /^\[b\]([\s\S]*?)\[\/b\]$/i.exec(tok);
+    const bMatch = /^(?:\[b\]([\s\S]*?)\[\/b\]|<b>([\s\S]*?)<\/b>)$/i.exec(tok);
     if (bMatch) {
       return (
         <strong key={i} className="font-black text-[#0369A1]">
-          {bMatch[1]}
+          {bMatch[1] ?? bMatch[2]}
         </strong>
       );
     }
@@ -689,6 +693,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.questionType === 'ColumnSort' && question.columnSort) {
     return (
       <ColumnSortBlock
+        question={question}
+        prompt={prompt}
+        value={value}
+        onChange={onChange}
+        locked={locked}
+        checkedResult={checkedResult}
+      />
+    );
+  }
+
+  // ===================== 12C. WORD HIGHLIGHT (TAP WORDS IN SENTENCE) =====================
+  if (question.questionType === 'WordHighlight' && question.wordHighlight) {
+    return (
+      <WordHighlightBlock
         question={question}
         prompt={prompt}
         value={value}
@@ -2633,13 +2651,11 @@ const ColumnSortBlock: React.FC<{
             <span className="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-extrabold">
               Kho từ ({unplacedItems.length}/{cs.items.length})
             </span>
-            <span className="text-slate-600">
-              {locked
-                ? 'Đã hoàn thành phân loại.'
-                : selectedId
-                  ? 'Bấm vào một cột bên dưới để thả từ đang chọn.'
-                  : 'Kéo thả từng từ vào đúng cột bên dưới (hoặc bấm chọn từ rồi bấm cột).'}
-            </span>
+            {!locked && selectedId && (
+              <span className="text-sky-700">
+                Bấm vào một cột bên dưới để thả từ đang chọn.
+              </span>
+            )}
           </div>
 
           {!locked && placedCount > 0 && (
@@ -2755,3 +2771,166 @@ const ColumnSortBlock: React.FC<{
     </div>
   );
 };
+
+/* =========================================================================
+ * WORD HIGHLIGHT BLOCK (Tap words directly in the sentence — e.g. Phonics Ex 7)
+ * ========================================================================= */
+const WordHighlightBlock: React.FC<{
+  question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  locked: boolean;
+  checkedResult?: GradeResult;
+}> = ({ question, prompt, value, onChange, locked, checkedResult }) => {
+  const cfg = question.wordHighlight!;
+  const selectedIds: string[] = Array.isArray(value) ? (value as string[]) : [];
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const targetCount = useMemo(
+    () => cfg.tokens.filter((t) => t.isTarget).length,
+    [cfg.tokens]
+  );
+
+  const toggleToken = (tokenId: string) => {
+    if (locked) return;
+    const next = new Set(selectedIds);
+    if (next.has(tokenId)) {
+      next.delete(tokenId);
+    } else {
+      next.add(tokenId);
+    }
+    // Preserve natural sentence order
+    const ordered = cfg.tokens.filter((t) => next.has(t.id)).map((t) => t.id);
+    onChange(ordered);
+  };
+
+  const handleClear = () => {
+    if (locked) return;
+    onChange([]);
+  };
+
+  return (
+    <div className="space-y-5">
+      <QuestionImageBanner imageId={question.imageAssets?.[0]} alt={question.grammarPoint} />
+
+      {prompt.questionTextEn && (
+        <div className="text-base sm:text-lg font-extrabold text-[#0369A1]">
+          {renderFormattedText(prompt.questionTextEn)}
+        </div>
+      )}
+
+      {/* Interactive Sentence Canvas */}
+      <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => soundService.speakEnglish(cfg.sentenceText)}
+            className="w-9 h-9 rounded-xl bg-sky-100 hover:bg-sky-200 text-[#0284C7] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            title="Nghe đọc cả câu"
+            aria-label="Nghe đọc cả câu"
+          >
+            <Volume2 className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-sky-800 tabular-nums">
+              Đã chọn {selectedIds.length} từ
+            </span>
+            {!locked && selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 text-slate-600 hover:text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Bỏ chọn
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3.5 leading-relaxed">
+          {cfg.tokens.map((tok) => {
+            const isSelected = selectedSet.has(tok.id);
+            const isMissed = locked && tok.isTarget && !isSelected;
+            const isCorrectPick = locked && tok.isTarget && isSelected;
+            const isWrongPick = locked && !tok.isTarget && isSelected;
+
+            let btnCls =
+              'bg-slate-50/90 border-2 border-slate-200 text-slate-900 hover:border-sky-400 hover:bg-sky-50/80';
+
+            if (isCorrectPick) {
+              btnCls =
+                'bg-emerald-100 border-2 border-emerald-500 text-emerald-950 shadow-xs';
+            } else if (isWrongPick) {
+              btnCls =
+                'bg-rose-100 border-2 border-rose-500 text-rose-900';
+            } else if (isMissed) {
+              btnCls =
+                'bg-amber-50 border-2 border-dashed border-amber-500 text-amber-950';
+            } else if (isSelected) {
+              btnCls =
+                'bg-sky-100 border-2 border-[#0284C7] text-[#0C4A6E] shadow-xs -translate-y-0.5';
+            }
+
+            return (
+              <span key={tok.id} className="inline-flex items-baseline">
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => toggleToken(tok.id)}
+                  aria-pressed={isSelected}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl font-bold text-xl sm:text-2xl transition-all cursor-pointer disabled:cursor-default select-none ${btnCls}`}
+                >
+                  <span
+                    className={
+                      isCorrectPick
+                        ? 'underline decoration-[3px] decoration-emerald-600 underline-offset-4'
+                        : isWrongPick
+                          ? 'line-through decoration-2 decoration-rose-600'
+                          : isMissed
+                            ? 'underline decoration-[3px] decoration-amber-600 underline-offset-4'
+                            : isSelected
+                              ? 'underline decoration-[3px] decoration-[#0284C7] underline-offset-4'
+                              : ''
+                    }
+                  >
+                    {tok.text}
+                  </span>
+                  {isSelected && !locked && (
+                    <Check className="w-4 h-4 text-[#0284C7] stroke-[3] shrink-0" />
+                  )}
+                  {isCorrectPick && (
+                    <Check className="w-4 h-4 text-emerald-700 stroke-[3] shrink-0" />
+                  )}
+                  {isWrongPick && (
+                    <X className="w-4 h-4 text-rose-700 stroke-[3] shrink-0" />
+                  )}
+                  {isMissed && (
+                    <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-200 text-amber-950 leading-none">
+                      Thiếu
+                    </span>
+                  )}
+                </button>
+                {tok.trailingPunctuation && (
+                  <span className="font-bold text-xl sm:text-2xl text-slate-700 pl-0.5 select-none">
+                    {tok.trailingPunctuation}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+
+        {locked && (
+          <p className="pt-3 border-t border-slate-100 text-xs sm:text-sm font-semibold text-slate-600">
+            {checkedResult?.isCorrect
+              ? `Xuất sắc! Em đã chọn đúng đủ ${targetCount} từ (${cfg.targetLabel}).`
+              : `Câu này có ${targetCount} từ (${cfg.targetLabel}). Từ viền vàng nét đứt là từ em chọn thiếu.`}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+

@@ -518,13 +518,11 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     [modalExtendedQuestions]
   );
 
-  const unit11PdfQuestions = useMemo(
-    () =>
-      activeModalUnit?.id === 'unit-11'
-        ? modalExtendedQuestions.filter((q) => q.id.startsWith('u11-pdf-'))
-        : [],
-    [activeModalUnit, modalExtendedQuestions]
-  );
+  const unitPdfReviewQuestions = useMemo(() => {
+    if (!activeModalUnit) return [];
+    const prefix = `u${activeModalUnit.number}-pdf-`;
+    return modalExtendedQuestions.filter((q) => q.id.startsWith(prefix));
+  }, [activeModalUnit, modalExtendedQuestions]);
 
   // Unit 9 official outline lives in Part 22 (16-picture numbering self-review)
   const part22ReviewQuestions = useMemo(() => {
@@ -1623,15 +1621,15 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                           )
                         : (canModalExtended || showModalExtendedLocked) && (
                             <>
-                              {unit11PdfQuestions.length > 0 && (
+                              {unitPdfReviewQuestions.length > 0 && (
                                 <button
                                   type="button"
                                   onClick={() =>
                                     handleLaunchExtendedSubset(
-                                      'u11-pdf-review-v2',
-                                      'Bộ bài tập ôn tập Unit 11: My Home',
-                                      `Trọn bộ ${unit11PdfQuestions.length} câu mới (Phonics & Stress, kéo thả 2 cột, Từ vựng, Ngữ pháp, Đọc & Viết)`,
-                                      unit11PdfQuestions
+                                      `u${activeModalUnit.number}-pdf-review-v2`,
+                                      `Bộ bài tập ôn tập Unit ${activeModalUnit.number}: ${activeModalUnit.title}`,
+                                      `Trọn bộ ${unitPdfReviewQuestions.length} câu mới (Phonics & Stress, kéo thả 2 cột, Từ vựng, Ngữ pháp, Đọc & Viết)`,
+                                      unitPdfReviewQuestions
                                     )
                                   }
                                   className={`md:col-span-2 p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
@@ -1650,11 +1648,11 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                   <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
                                       <span className={canModalExtended ? 'text-amber-800' : 'text-slate-500'}>
-                                        Bộ đề mới cập nhật · Unit 11
+                                        Bộ đề mới cập nhật · Unit {activeModalUnit.number}
                                       </span>
                                       {canModalExtended ? (
                                         <span className="tabular-nums text-amber-900">
-                                          {unit11PdfQuestions.length} câu · 4 phần
+                                          {unitPdfReviewQuestions.length} câu · 4 phần
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
@@ -1665,7 +1663,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                     </div>
                                     <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
                                       <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
-                                        Bộ bài tập ôn tập Unit 11 (Bản mở rộng)
+                                        Bộ bài tập ôn tập Unit {activeModalUnit.number} (Bản mở rộng)
                                       </span>
                                       {canModalExtended ? (
                                         <ArrowRight className="w-4 h-4 text-amber-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -1674,7 +1672,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                       )}
                                     </div>
                                     <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
-                                      Đầy đủ 4 phần theo đề ôn tập: Phonics &amp; Stress (có bài kéo thả 2 cột /ɪ/ – /iː/), Từ vựng, Ngữ pháp &amp; Đọc hiểu – Viết.
+                                      {activeModalUnit.number === 12
+                                        ? 'Đầy đủ 4 phần theo đề ôn tập: Phonics & Stress (kéo thả 2 cột /ɑː/ – /ɜː/), Nối tranh Từ vựng, Ngữ pháp & Đọc hiểu – Viết.'
+                                        : 'Đầy đủ 4 phần theo đề ôn tập: Phonics & Stress (có bài kéo thả 2 cột /ɪ/ – /iː/), Từ vựng, Ngữ pháp & Đọc hiểu – Viết.'}
                                     </p>
                                   </div>
                                 </button>

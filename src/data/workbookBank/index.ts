@@ -5,6 +5,7 @@ import { HK1_PART2_PASSAGES, HK1_PART2_QUESTIONS } from './hk1Part2';
 import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
 import { HK2_PART2_PASSAGES, HK2_PART2_QUESTIONS } from './hk2Part2';
 import { UNIT11_PDF_PASSAGES, UNIT11_PDF_QUESTIONS } from './unit11Supplement';
+import { UNIT12_PDF_PASSAGES, UNIT12_PDF_QUESTIONS } from './unit12Supplement';
 
 export * from './catalog';
 
@@ -14,6 +15,7 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...HK2_PART1_PASSAGES,
   ...HK2_PART2_PASSAGES,
   ...UNIT11_PDF_PASSAGES,
+  ...UNIT12_PDF_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -24,12 +26,17 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...HK1_PART1_QUESTIONS,
   ...HK1_PART2_QUESTIONS,
   ...UNIT11_PDF_QUESTIONS,
+  ...UNIT12_PDF_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
 ];
 
 export function isUnit11PdfQuestion(q: QuestionItem): boolean {
   return q.id.startsWith('u11-pdf-');
+}
+
+export function isUnitPdfReviewQuestion(q: QuestionItem): boolean {
+  return /^u\d+-pdf-/.test(q.id);
 }
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
