@@ -518,6 +518,14 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     [modalExtendedQuestions]
   );
 
+  const unit11PdfQuestions = useMemo(
+    () =>
+      activeModalUnit?.id === 'unit-11'
+        ? modalExtendedQuestions.filter((q) => q.id.startsWith('u11-pdf-'))
+        : [],
+    [activeModalUnit, modalExtendedQuestions]
+  );
+
   // Unit 9 official outline lives in Part 22 (16-picture numbering self-review)
   const part22ReviewQuestions = useMemo(() => {
     void overlayVersion;
@@ -1614,6 +1622,63 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                             </button>
                           )
                         : (canModalExtended || showModalExtendedLocked) && (
+                            <>
+                              {unit11PdfQuestions.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleLaunchExtendedSubset(
+                                      'u11-pdf-review-v2',
+                                      'Bộ bài tập ôn tập Unit 11: My Home',
+                                      `Trọn bộ ${unit11PdfQuestions.length} câu mới (Phonics & Stress, kéo thả 2 cột, Từ vựng, Ngữ pháp, Đọc & Viết)`,
+                                      unit11PdfQuestions
+                                    )
+                                  }
+                                  className={`md:col-span-2 p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                                    canModalExtended
+                                      ? 'bg-amber-50/90 border-amber-400 hover:border-amber-600 hover:bg-amber-100/75'
+                                      : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                                  }`}
+                                >
+                                  <div
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                      canModalExtended ? 'bg-amber-500 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                                    }`}
+                                  >
+                                    <Sparkles className="w-5 h-5" />
+                                  </div>
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                                      <span className={canModalExtended ? 'text-amber-800' : 'text-slate-500'}>
+                                        Bộ đề mới cập nhật · Unit 11
+                                      </span>
+                                      {canModalExtended ? (
+                                        <span className="tabular-nums text-amber-900">
+                                          {unit11PdfQuestions.length} câu · 4 phần
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                          <Lock className="w-3 h-3 shrink-0" />
+                                          Thành viên
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                                      <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
+                                        Bộ bài tập ôn tập Unit 11 (Bản mở rộng)
+                                      </span>
+                                      {canModalExtended ? (
+                                        <ArrowRight className="w-4 h-4 text-amber-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                                      ) : (
+                                        <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                                      )}
+                                    </div>
+                                    <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">
+                                      Đầy đủ 4 phần theo đề ôn tập: Phonics &amp; Stress (có bài kéo thả 2 cột /ɪ/ – /iː/), Từ vựng, Ngữ pháp &amp; Đọc hiểu – Viết.
+                                    </p>
+                                  </div>
+                                </button>
+                              )}
                             <button
                               type="button"
                               onClick={() =>
@@ -1670,6 +1735,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                 </p>
                               </div>
                             </button>
+                            </>
                           )}
 
                       {/* Step 3: Extended Practice (VIOLET PURPLE) */}

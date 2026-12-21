@@ -74,30 +74,115 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       return Boolean(q && isUnitVisible(q.unitId));
     };
 
+    const isDraftCompatible = (q: QuestionItem | undefined, draft: unknown): boolean => {
+      if (!q || draft === undefined || draft === null) return false;
+      switch (q.questionType) {
+        case 'ColumnSort':
+        case 'Matching':
+        case 'MultipleBlanks':
+        case 'FillMissingLetters':
+        case 'ImageNumbering':
+        case 'ListeningNumbering':
+        case 'ClockSetting':
+        case 'ErrorCorrection':
+          return typeof draft === 'object' && !Array.isArray(draft);
+        case 'WordReorder':
+        case 'LetterReorder':
+          return Array.isArray(draft);
+        default:
+          return typeof draft === 'string';
+      }
+    };
+
+    const buildOptionOrders = (ids: string[], existing: Record<string, string[]> = {}) => {
+      const next: Record<string, string[]> = { ...existing };
+      ids.forEach((qid) => {
+        if (next[qid]) return;
+        const q = getAnyQuestionById(qid);
+        if (
+          q?.options &&
+          q.options.length > 1 &&
+          q.originalPart < 101 &&
+          q.questionType !== 'ReadingTrueFalse' &&
+          q.questionType !== 'TrueFalse'
+        ) {
+          next[qid] = shuffleArray(q.options.map((o) => o.id));
+        }
+      });
+      return next;
+    };
+
+    const activeIds = questionIds.filter(isAllowedQuestion);
+    const activeSet = new Set(activeIds);
+
     const saved = !forceRestart ? progress.activeSessions[sessionKey] : undefined;
     if (saved && saved.questionOrder.length > 0) {
-      // Ensure saved IDs still exist in current bank, are not hidden by Admin, and belong to allowed units
-      const validSavedOrder = saved.questionOrder.filter(isAllowedQuestion);
-      if (validSavedOrder.length === saved.questionOrder.length) {
-        return saved;
+      const keptOrder = saved.questionOrder.filter((id) => activeSet.has(id));
+      const keptSet = new Set(keptOrder);
+      const newlyAddedIds = activeIds.filter((id) => !keptSet.has(id));
+
+      // Filter drafts and checked results so deleted/hidden questions or type-changed questions never corrupt resumed state
+      const cleanedDrafts: Record<string, unknown> = {};
+      const cleanedChecked: ActivePracticeSession['checkedResults'] = {};
+      for (const id of keptOrder) {
+        const q = getAnyQuestionById(id);
+        const draft = saved.draftAnswers?.[id];
+        if (isDraftCompatible(q, draft)) {
+          cleanedDrafts[id] = draft;
+          if (saved.checkedResults?.[id]) {
+            cleanedChecked[id] = saved.checkedResults[id];
+          }
+        }
+      }
+
+      const checkedCountSaved = Object.keys(cleanedChecked).length;
+      const orderMatchesActive =
+        keptOrder.length === activeIds.length &&
+        keptOrder.every((id, idx) => id === activeIds[idx]);
+
+      // If student hasn't submitted any answers in this saved session yet and the bank changed (new questions or updated order),
+      // start fresh with the latest bank order so newly added questions appear right away.
+      const shouldStartFreshForUpdatedBank =
+        !shuffleQuestions &&
+        checkedCountSaved === 0 &&
+        (newlyAddedIds.length > 0 || !orderMatchesActive);
+
+      if (keptOrder.length > 0 && !shouldStartFreshForUpdatedBank) {
+        const mergedOrder =
+          newlyAddedIds.length > 0
+            ? [...keptOrder, ...(shuffleQuestions ? shuffleArray(newlyAddedIds) : newlyAddedIds)]
+            : keptOrder;
+
+        const cleanedOptionOrders: Record<string, string[]> = {};
+        for (const id of keptOrder) {
+          const q = getAnyQuestionById(id);
+          const existingOrder = saved.optionOrders?.[id];
+          if (
+            q?.options &&
+            existingOrder &&
+            existingOrder.length === q.options.length &&
+            q.options.every((o) => existingOrder.includes(o.id))
+          ) {
+            cleanedOptionOrders[id] = existingOrder;
+          }
+        }
+
+        const safeIndex = Math.min(Math.max(0, saved.currentIndex), mergedOrder.length - 1);
+        return {
+          ...saved,
+          title,
+          questionOrder: mergedOrder,
+          optionOrders: buildOptionOrders(mergedOrder, cleanedOptionOrders),
+          currentIndex: safeIndex,
+          draftAnswers: cleanedDrafts,
+          checkedResults: cleanedChecked,
+          updatedAt: Date.now(),
+        };
       }
     }
 
-    const activeIds = questionIds.filter(isAllowedQuestion);
     const orderedIds = shuffleQuestions ? shuffleArray(activeIds) : [...activeIds];
-    const optionOrders: Record<string, string[]> = {};
-    orderedIds.forEach((qid) => {
-      const q = getAnyQuestionById(qid);
-      if (
-        q?.options &&
-        q.options.length > 1 &&
-        q.originalPart < 101 &&
-        q.questionType !== 'ReadingTrueFalse' &&
-        q.questionType !== 'TrueFalse'
-      ) {
-        optionOrders[qid] = shuffleArray(q.options.map((o) => o.id));
-      }
-    });
+    const optionOrders = buildOptionOrders(orderedIds);
 
     return {
       sessionKey,

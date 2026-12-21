@@ -416,6 +416,11 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     return selectedUnit.questions.filter((q) => q.workbookPart === effectiveSelectedPart);
   }, [selectedUnit, effectiveSelectedPart]);
 
+  const selectedUnitPdfQuestions = useMemo(() => {
+    if (!selectedUnit || selectedUnit.id !== 'unit-11') return [];
+    return selectedUnit.questions.filter((q) => q.id.startsWith('u11-pdf-'));
+  }, [selectedUnit]);
+
   const handleSelectUnit = (id: string, scrollOnMobile = false) => {
     soundService.playClick();
     setSelectedUnitId(id);
@@ -1124,6 +1129,30 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             </div>
 
             <div className="space-y-2.5">
+              {selectedUnitPdfQuestions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    onNavigate({
+                      page: 'practice',
+                      sessionKey: 'u11-pdf-review-v2',
+                      title: 'Bộ bài tập ôn tập Unit 11: My Home',
+                      subtitle: `Trọn bộ ${selectedUnitPdfQuestions.length} câu mới · 4 phần (Phonics & Stress, Kéo thả, Từ vựng, Ngữ pháp, Đọc & Viết)`,
+                      sourceMode: 'EXTENDED',
+                      questionIds: selectedUnitPdfQuestions.map((q) => q.id),
+                      forceRestart: false,
+                      shuffleQuestions: false,
+                      returnTo: 'extended-practice',
+                    });
+                  }}
+                  className="btn-3d btn-3d-gold w-full py-3 text-sm sm:text-base whitespace-nowrap"
+                >
+                  <Sparkles className="w-5 h-5 shrink-0" />
+                  Bộ đề ôn tập Unit 11 mới ({selectedUnitPdfQuestions.length} câu · 4 phần)
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={selectedUnitActiveQuestions.length === 0}

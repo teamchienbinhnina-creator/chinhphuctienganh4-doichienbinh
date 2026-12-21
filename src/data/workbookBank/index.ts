@@ -23,10 +23,14 @@ export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.from
 export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...HK1_PART1_QUESTIONS,
   ...HK1_PART2_QUESTIONS,
+  ...UNIT11_PDF_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
-  ...UNIT11_PDF_QUESTIONS,
 ];
+
+export function isUnit11PdfQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('u11-pdf-');
+}
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
   WORKBOOK_QUESTIONS.map((q) => [q.id, q])
