@@ -208,7 +208,7 @@ const UnitCard: React.FC<UnitCardProps> = ({
           <span className="text-slate-500 truncate">
             {stats.mastered}/{stats.total} câu đạt
             {hasHeyzine && (
-              <span className="text-indigo-600 font-extrabold"> · Sách Heyzine</span>
+              <span className="text-indigo-600 font-extrabold"> · Slide bài học</span>
             )}
           </span>
           <span
@@ -561,8 +561,8 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       setHeyzineIframeLoaded(false);
       setHeyzineSavedNotice(
         cleaned
-          ? `Đã lưu sách bài học Heyzine cho Unit ${activeModalUnit.number}.`
-          : `Đã gỡ link Heyzine của Unit ${activeModalUnit.number}.`
+          ? `Đã lưu Slide bài học cho Unit ${activeModalUnit.number}.`
+          : `Đã gỡ link Slide bài học của Unit ${activeModalUnit.number}.`
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -571,7 +571,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
           'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lưu lại.'
         );
       } else {
-        setHeyzineError('Không thể lưu link Heyzine lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
+        setHeyzineError('Không thể lưu link Slide bài học lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
       }
     } finally {
       setHeyzineSaving(false);
@@ -590,7 +590,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       setHeyzineDraft('');
       setEditingHeyzine(false);
       setHeyzineFullscreen(false);
-      setHeyzineSavedNotice(`Đã gỡ link Heyzine của Unit ${activeModalUnit.number}.`);
+      setHeyzineSavedNotice(`Đã gỡ link Slide bài học của Unit ${activeModalUnit.number}.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('Missing or insufficient permissions')) {
@@ -898,10 +898,27 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
         )}
       </section>
 
-      {/* UNIT MISSION & HEYZINE MODAL (Lộ trình 4 bước | Sách bài học Heyzine | Từ vựng & Ngữ pháp) */}
-      {activeModalUnit && (
+      {/* UNIT MISSION & HEYZINE SLIDE MODAL (Lộ trình 4 bước | Slide bài học | Từ vựng & Ngữ pháp) */}
+      {activeModalUnit && (() => {
+        const isSlideViewerActive =
+          modalTab === 'heyzine' && Boolean(activeHeyzineUrl) && !editingHeyzine;
+        const unitStat = unitStatsByUnitId[activeModalUnit.id];
+        const masteredCount = unitStat?.mastered || 0;
+        const totalCount = unitStat?.total || 0;
+        const progressPct = totalCount > 0 ? Math.min(100, Math.round((masteredCount / totalCount) * 100)) : 0;
+
+        const hasMiniGamesCard = canModalMiniGames || showModalMiniGamesLocked;
+        const hasInteractiveCards = canModalInteractiveLab || showModalInteractiveLabLocked;
+        const hasSimCard = hasInteractiveCards && Boolean(activeModalSimulation);
+        const hasPhonicsCard = hasInteractiveCards;
+        const bonusCardCount =
+          (hasMiniGamesCard ? 1 : 0) + (hasSimCard ? 1 : 0) + (hasPhonicsCard ? 1 : 0);
+
+        return (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className={`fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center ${
+            isSlideViewerActive ? 'p-1.5 sm:p-2.5' : 'p-2 sm:p-3.5'
+          }`}
           role="dialog"
           aria-modal="true"
           aria-labelledby="unit-modal-title"
@@ -912,77 +929,149 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
           }}
         >
           <div
-            className={`w-full ${
-              modalTab === 'heyzine' ? 'max-w-5xl' : 'max-w-3xl'
-            } max-h-[92vh] overflow-y-auto rounded-3xl bg-white border-2 border-sky-200 shadow-2xl animate-scene-enter transition-all duration-200`}
+            className={`w-full bg-white border-2 border-sky-200 shadow-2xl animate-scene-enter transition-all duration-200 ${
+              isSlideViewerActive
+                ? 'max-w-[97vw] 2xl:max-w-[1480px] h-[95vh] flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl'
+                : 'max-w-5xl xl:max-w-[1100px] max-h-[94vh] overflow-y-auto rounded-3xl'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Compact Scenic Banner (~156px) */}
-            <div className="relative h-36 sm:h-40 w-full bg-[#0F1E3F] overflow-hidden">
-              <UnitTopicImage unit={activeModalUnit} eager />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#09142B]/94 via-[#09142B]/55 to-[#09142B]/25" />
-
-              {/* Top Controls: Prev / Next Unit + Close */}
-              <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+            {/* Header: Ultra-compact single bar when viewing Slide bài học; streamlined scenic banner with progress bar otherwise */}
+            {isSlideViewerActive ? (
+              <div className="px-3 sm:px-4 py-2 bg-[#0F1E3F] text-white flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleStepModalUnit(-1)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white text-xs sm:text-sm font-extrabold border border-white/25 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold border border-white/15 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                     aria-label="Chuyển sang Unit trước"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                    Unit trước
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Unit trước</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleStepModalUnit(1)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-900/75 hover:bg-slate-900 text-white text-xs sm:text-sm font-extrabold border border-white/25 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold border border-white/15 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                     aria-label="Chuyển sang Unit tiếp theo"
                   >
-                    Unit tiếp
-                    <ChevronRight className="w-4 h-4" />
+                    <span className="hidden sm:inline">Unit tiếp</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
+                </div>
+
+                <div className="min-w-0 flex items-center gap-2 text-center">
+                  <span className="hidden md:inline text-xs font-extrabold text-[#FDE047] whitespace-nowrap">
+                    Slide bài học điện tử
+                  </span>
+                  <span className="hidden md:inline text-white/35">·</span>
+                  <h2
+                    id="unit-modal-title"
+                    className="text-sm sm:text-base font-display font-extrabold text-white truncate"
+                  >
+                    Unit {activeModalUnit.number}: {activeModalUnit.title}
+                  </h2>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => {
                     soundService.playClick();
+                    setHeyzineFullscreen(false);
                     setActiveModalUnitId(null);
                   }}
-                  className="min-w-[38px] min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs sm:text-sm font-extrabold border border-white/30 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-w-[34px] min-h-[34px] px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold border border-white/20 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                   aria-label="Đóng cửa sổ Unit"
                 >
                   <X className="w-4 h-4" />
                   <span className="hidden sm:inline">Đóng</span>
                 </button>
               </div>
+            ) : (
+              <div className="relative h-28 sm:h-32 w-full bg-[#0F1E3F] overflow-hidden shrink-0">
+                <UnitTopicImage unit={activeModalUnit} eager />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#09142B]/95 via-[#09142B]/60 to-[#09142B]/30" />
 
-              {/* Unit Identity Overlay */}
-              <div className="absolute inset-x-5 bottom-3 flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-extrabold text-[#FDE047]">
-                    {isHk2ModalUnit ? 'Học kỳ II' : 'Học kỳ I'} · Unit {activeModalUnit.number} · Tiến độ{' '}
-                    {unitStatsByUnitId[activeModalUnit.id]?.mastered || 0}/
-                    {unitStatsByUnitId[activeModalUnit.id]?.total || 0} câu đạt
+                {/* Top Controls: Prev / Next Unit + Close */}
+                <div className="absolute inset-x-4 top-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStepModalUnit(-1)}
+                      className="min-h-[34px] px-3 py-1 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-extrabold border border-white/25 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                      aria-label="Chuyển sang Unit trước"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>Unit trước</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepModalUnit(1)}
+                      className="min-h-[34px] px-3 py-1 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-extrabold border border-white/25 inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                      aria-label="Chuyển sang Unit tiếp theo"
+                    >
+                      <span>Unit tiếp</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                  <h2
-                    id="unit-modal-title"
-                    className="text-xl sm:text-2xl font-display font-extrabold text-white leading-tight drop-shadow-sm truncate"
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setActiveModalUnitId(null);
+                    }}
+                    className="min-w-[34px] min-h-[34px] px-3 py-1 rounded-xl bg-slate-900/85 hover:bg-slate-900 text-white text-xs font-extrabold border border-white/30 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    aria-label="Đóng cửa sổ Unit"
                   >
-                    {activeModalUnit.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-100 truncate mt-0.5">
-                    {activeModalUnit.summaryVi}
-                  </p>
+                    <X className="w-4 h-4" />
+                    <span className="hidden sm:inline">Đóng</span>
+                  </button>
+                </div>
+
+                {/* Unit Identity + Visual Progress Bar */}
+                <div className="absolute inset-x-4 sm:inset-x-5 bottom-2.5 flex items-end justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-[#FDE047]">
+                      {isHk2ModalUnit ? 'Học kỳ II' : 'Học kỳ I'} · Unit {activeModalUnit.number}
+                    </div>
+                    <h2
+                      id="unit-modal-title"
+                      className="text-lg sm:text-2xl font-display font-black text-white leading-tight drop-shadow-sm truncate"
+                    >
+                      {activeModalUnit.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-100/95 truncate">
+                      {activeModalUnit.summaryVi}
+                    </p>
+                  </div>
+
+                  {/* Visual Progress Indicator */}
+                  <div className="hidden sm:flex flex-col items-end gap-1 shrink-0 min-w-[160px] bg-slate-950/55 border border-white/20 rounded-xl px-3 py-2 backdrop-blur-xs">
+                    <div className="w-full flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                      <span className="text-slate-200">Tiến độ Unit</span>
+                      <span className="text-[#FDE047]">
+                        {masteredCount}/{totalCount} ({progressPct}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-[#FDE047] transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Modal Internal Tab Switcher */}
-            <div className="px-5 pt-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+            {/* Color-Coded Modal Tab Switcher (+ Merged Slide Actions when viewing slides) */}
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 shrink-0 ${
+                isSlideViewerActive ? 'px-3 sm:px-4 py-2 bg-slate-50/90' : 'px-4 sm:px-5 py-3 bg-slate-50/70'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2" role="tablist">
                 <button
                   type="button"
                   role="tab"
@@ -991,13 +1080,14 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     soundService.playClick();
                     setModalTab('missions');
                   }}
-                  className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                     modalTab === 'missions'
-                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
-                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                      : 'bg-sky-50 border-sky-200 text-[#0369A1] hover:bg-sky-100'
                   }`}
                 >
-                  Lộ trình học (4 bước)
+                  <Play className="w-3.5 h-3.5 shrink-0 fill-current" />
+                  <span>Lộ trình học (4 bước)</span>
                 </button>
                 {showHeyzineTab && (
                   <button
@@ -1008,16 +1098,16 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                       soundService.playClick();
                       setModalTab('heyzine');
                     }}
-                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                       modalTab === 'heyzine'
-                        ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
                         : activeHeyzineUrl
-                          ? 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200'
-                          : 'bg-slate-100 text-slate-700 hover:bg-indigo-50'
+                          ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100'
+                          : 'bg-indigo-50/60 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
                     }`}
                   >
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                    {activeHeyzineUrl ? 'Sách bài học Heyzine' : 'Gắn sách Heyzine'}
+                    <span>{activeHeyzineUrl ? 'Slide bài học' : 'Gắn Slide bài học'}</span>
                   </button>
                 )}
                 {(canModalVocab || showModalVocabLocked) && (
@@ -1035,114 +1125,127 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                       }
                       setModalTab('vocab');
                     }}
-                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                       modalTab === 'vocab'
-                        ? 'bg-[#0F1E3F] text-[#FCD34D]'
+                        ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
                         : !canModalVocab
-                          ? 'bg-slate-100 text-slate-500 hover:bg-sky-50'
-                          : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                          ? 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200/70'
+                          : 'bg-teal-50 border-teal-200 text-teal-800 hover:bg-teal-100'
                     }`}
                   >
-                    {!canModalVocab && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                    Từ vựng &amp; Mẫu câu ({activeModalUnit.vocabulary.length} từ)
+                    {!canModalVocab ? (
+                      <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    ) : (
+                      <BookMarked className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>Từ vựng &amp; Mẫu câu ({activeModalUnit.vocabulary.length} từ)</span>
                   </button>
                 )}
               </div>
-              <span className="hidden sm:inline text-xs font-semibold text-slate-600">
-                Phím ← / → đổi Unit
-              </span>
+
+              {isSlideViewerActive ? (
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setHeyzineFullscreen(true);
+                    }}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0F1E3F] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Toàn màn hình</span>
+                  </button>
+
+                  <a
+                    href={activeHeyzineUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <span>Mở trang gốc</span>
+                  </a>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeyzineDraft(activeHeyzineUrl);
+                        setHeyzineError(null);
+                        setEditingHeyzine(true);
+                      }}
+                      className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5 shrink-0" />
+                      <span>Đổi link</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span className="hidden md:inline text-xs font-semibold text-slate-500">
+                  Phím ← / → đổi nhanh Unit
+                </span>
+              )}
             </div>
 
             {/* Modal Body */}
-            <div className="p-5">
+            <div
+              className={
+                isSlideViewerActive
+                  ? 'flex-1 min-h-0 flex flex-col p-2 sm:p-2.5 gap-1.5 bg-slate-100/70'
+                  : 'p-4 sm:p-5'
+              }
+            >
               {modalTab === 'heyzine' && showHeyzineTab ? (
-                <div className="space-y-4">
-                  {heyzineSavedNotice && (
-                    <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>{heyzineSavedNotice}</span>
-                    </div>
-                  )}
-
-                  {activeHeyzineUrl && !editingHeyzine ? (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-indigo-700">
-                            Sách lật bài học điện tử · Heyzine
-                          </div>
-                          <div className="font-display font-extrabold text-base text-slate-900 truncate">
-                            Unit {activeModalUnit.number}: {activeModalUnit.title}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              soundService.playClick();
-                              setHeyzineFullscreen(true);
-                            }}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0F1E3F] hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5 shrink-0" />
-                            <span>Toàn màn hình</span>
-                          </button>
-
-                          <a
-                            href={activeHeyzineUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                            <span>Mở trang gốc</span>
-                          </a>
-
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHeyzineDraft(activeHeyzineUrl);
-                                setHeyzineError(null);
-                                setEditingHeyzine(true);
-                              }}
-                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-                            >
-                              <Pencil className="w-3.5 h-3.5 shrink-0" />
-                              <span>Đổi link</span>
-                            </button>
-                          )}
-                        </div>
+                activeHeyzineUrl && !editingHeyzine ? (
+                  <>
+                    {heyzineSavedNotice && (
+                      <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{heyzineSavedNotice}</span>
                       </div>
+                    )}
 
-                      <div className="relative w-full h-[60vh] min-h-[420px] max-h-[660px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-inner">
-                        {!heyzineIframeLoaded && (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-200 text-sm font-semibold pointer-events-none">
-                            <BookOpen className="w-7 h-7 text-sky-300 animate-pulse" />
-                            <span>Đang tải sách bài học Heyzine...</span>
-                          </div>
-                        )}
-                        <iframe
-                          key={activeHeyzineUrl}
-                          src={activeHeyzineUrl}
-                          title={`Sách bài học Heyzine Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
-                          className="relative z-10 w-full h-full border-0"
-                          allowFullScreen
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
-                          onLoad={() => setHeyzineIframeLoaded(true)}
-                        />
-                      </div>
-
-                      <p className="text-xs font-semibold text-slate-500">
-                        Mẹo học: Chạm vào mũi tên hai bên hoặc góc sách để lật trang. Bấm{' '}
-                        <strong className="text-slate-700">Toàn màn hình</strong> để đọc rõ chữ và tranh, hoặc{' '}
-                        <strong className="text-slate-700">Mở trang gốc</strong> nếu muốn mở riêng ở tab trình duyệt.
-                      </p>
+                    <div className="relative flex-1 min-h-[420px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-inner">
+                      {!heyzineIframeLoaded && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-200 text-sm font-semibold pointer-events-none">
+                          <BookOpen className="w-7 h-7 text-sky-300 animate-pulse" />
+                          <span>Đang tải Slide bài học điện tử...</span>
+                        </div>
+                      )}
+                      <iframe
+                        key={activeHeyzineUrl}
+                        src={activeHeyzineUrl}
+                        title={`Slide bài học Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
+                        className="relative z-10 w-full h-full border-0"
+                        allowFullScreen
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+                        onLoad={() => setHeyzineIframeLoaded(true)}
+                      />
                     </div>
-                  ) : isAdmin ? (
+
+                    <div className="px-1 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-semibold text-slate-500 shrink-0">
+                      <span>
+                        Chạm mũi tên hai bên hoặc góc slide để lật trang. Dùng kính lúp trên thanh slide hoặc bấm{' '}
+                        <strong className="text-slate-700">Toàn màn hình</strong> để đọc lớn nhất.
+                      </span>
+                      <span className="hidden lg:inline text-indigo-700 font-bold whitespace-nowrap">
+                        Slide bài học điện tử
+                      </span>
+                    </div>
+                  </>
+                ) : isAdmin ? (
+                  <div className="space-y-4">
+                    {heyzineSavedNotice && (
+                      <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{heyzineSavedNotice}</span>
+                      </div>
+                    )}
+
                     <form
                       onSubmit={handleSaveInlineHeyzine}
                       className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-3.5"
@@ -1152,12 +1255,12 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                           <Link2 className="w-4 h-4 text-indigo-600 shrink-0" />
                           <span>
                             {activeHeyzineUrl
-                              ? `Cập nhật link Heyzine · Unit ${activeModalUnit.number}`
-                              : `Gắn sách bài học Heyzine · Unit ${activeModalUnit.number}`}
+                              ? `Cập nhật link Slide bài học · Unit ${activeModalUnit.number}`
+                              : `Gắn Slide bài học · Unit ${activeModalUnit.number}`}
                           </span>
                         </div>
                         <p className="text-xs sm:text-sm font-medium text-slate-600">
-                          Dán trực tiếp đường dẫn bài học Heyzine (VD:{' '}
+                          Dán trực tiếp đường dẫn Slide bài học điện tử (VD:{' '}
                           <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
                             https://doichienbinh.aflip.in/...
                           </code>{' '}
@@ -1174,7 +1277,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                           htmlFor="inline-heyzine-url"
                           className="block text-xs font-bold text-slate-700"
                         >
-                          Đường dẫn bài học Heyzine cho Unit {activeModalUnit.number}: {activeModalUnit.title}
+                          Đường dẫn Slide bài học cho Unit {activeModalUnit.number}: {activeModalUnit.title}
                         </label>
                         <input
                           id="inline-heyzine-url"
@@ -1245,11 +1348,11 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         )}
                       </div>
                     </form>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null
               ) : modalTab === 'missions' || !canModalVocab ? (
-                <div className="space-y-3">
-                  {/* Featured Interactive Lesson Flipbook Strip (Heyzine) */}
+                <div className="space-y-4">
+                  {/* ZONE 1: FEATURED LESSON SLIDE BANNER (VIVID INDIGO) */}
                   {activeHeyzineUrl ? (
                     <button
                       type="button"
@@ -1257,27 +1360,27 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         soundService.playClick();
                         setModalTab('heyzine');
                       }}
-                      className="w-full p-4 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-sky-50/80 to-white hover:border-indigo-400 text-left flex items-center justify-between gap-3 transition-all cursor-pointer group"
+                      className="w-full px-4 sm:px-5 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all cursor-pointer shadow-sm group"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                           <BookOpen className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-indigo-700">
-                            Sách lật bài học điện tử · Heyzine
+                          <div className="text-xs font-extrabold text-indigo-100">
+                            Bài giảng mở đầu · Slide bài học điện tử
                           </div>
-                          <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                          <div className="font-display font-black text-base sm:text-lg text-white leading-snug">
                             Học bài giảng tương tác Unit {activeModalUnit.number}: {activeModalUnit.title}
                           </div>
-                          <div className="text-xs font-semibold text-slate-600 truncate">
-                            Lật từng trang bài học trực quan ngay tại đây trước khi luyện từ vựng và làm bài tập.
+                          <div className="text-xs sm:text-sm font-semibold text-white/90">
+                            Xem từng trang slide trực quan ngay tại đây trước khi luyện từ vựng và làm bài tập.
                           </div>
                         </div>
                       </div>
-                      <span className="text-xs sm:text-sm font-extrabold text-indigo-700 inline-flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
-                        Mở sách lật
-                        <ArrowRight className="w-4 h-4" />
+                      <span className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FDE047] group-hover:bg-[#FACC15] text-slate-950 text-xs sm:text-sm font-display font-black inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap shadow-xs transition-colors">
+                        <span>Mở slide</span>
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                       </span>
                     </button>
                   ) : isAdmin ? (
@@ -1288,12 +1391,12 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         setEditingHeyzine(true);
                         setModalTab('heyzine');
                       }}
-                      className="w-full px-4 py-3 rounded-2xl border border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                      className="w-full px-4 py-2.5 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Link2 className="w-4 h-4 text-indigo-600 shrink-0" />
                         <span className="text-xs sm:text-sm font-bold text-indigo-900 truncate">
-                          Chưa gắn sách bài học Heyzine cho Unit {activeModalUnit.number} (chỉ Admin thấy)
+                          Chưa gắn Slide bài học cho Unit {activeModalUnit.number} (chỉ Admin thấy)
                         </span>
                       </div>
                       <span className="text-xs font-extrabold text-indigo-700 whitespace-nowrap shrink-0">
@@ -1302,471 +1405,498 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     </button>
                   ) : null}
 
-                  {/* Step 1, 2, 3, 4A in clean scannable cards with strict permission gating */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Step 1: Vocab & Grammar */}
-                    {(canModalVocab || showModalVocabLocked) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          if (!canModalVocab) {
-                            setLockedUnitPromptTitle(
-                              `Từ vựng & Ngữ pháp · Unit ${activeModalUnit.number}: ${activeModalUnit.title}`
-                            );
-                            return;
-                          }
-                          setActiveModalUnitId(null);
-                          onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
-                        }}
-                        className={`p-4 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer group ${
-                          canModalVocab
-                            ? 'bg-sky-50/90 border-sky-200 hover:border-[#0284C7]'
-                            : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                          <span className={canModalVocab ? 'text-[#0284C7]' : 'text-slate-500'}>
-                            Bước 1 · Học kiến thức
-                          </span>
-                          {canModalVocab ? (
-                            <span className="tabular-nums text-[#0284C7]">
-                              {activeModalUnit.vocabulary.length} từ · {activeModalUnit.grammar.length} mẫu
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 text-amber-200 text-[11px] font-extrabold">
-                              <Lock className="w-3 h-3 shrink-0" />
-                              Thành viên
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-display font-extrabold text-base text-slate-900 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2">
-                            <BookMarked
-                              className={`w-4 h-4 shrink-0 ${
-                                canModalVocab ? 'text-[#0284C7]' : 'text-slate-400'
-                              }`}
-                            />
-                            <span className={canModalVocab ? 'text-slate-900' : 'text-slate-700'}>
-                              Từ vựng, Phát âm &amp; Ngữ pháp
-                            </span>
-                          </span>
-                          {canModalVocab ? (
-                            <ArrowRight className="w-4 h-4 text-[#0284C7] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                          Nghe phát âm IPA chuẩn SGK, quy tắc Phonics và công thức câu trọng tâm Unit {activeModalUnit.number}.
-                        </p>
-                      </button>
-                    )}
-
-                    {/* Step 2: HK1 -> Official Outline | HK2 -> Phonetics & Vocabulary Workbook */}
-                    {!isHk2ModalUnit
-                      ? (canModalOfficial || showModalOfficialLocked) && (
-                          <button
-                            type="button"
-                            onClick={handleLaunchOfficialForModalUnit}
-                            className={`p-4 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer group ${
-                              canModalOfficial
-                                ? 'bg-emerald-50/90 border-emerald-200 hover:border-emerald-500'
-                                : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                              <span className={canModalOfficial ? 'text-emerald-700' : 'text-slate-500'}>
-                                Bước 2 · Ôn trọng tâm thi
-                              </span>
-                              {canModalOfficial ? (
-                                <span className="tabular-nums text-emerald-700">
-                                  {modalQuestions.length > 0
-                                    ? `${modalQuestions.length} câu`
-                                    : 'Phần 22 · 16 tranh'}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 text-amber-200 text-[11px] font-extrabold">
-                                  <Lock className="w-3 h-3 shrink-0" />
-                                  Thành viên
-                                </span>
-                              )}
-                            </div>
-                            <div className="font-display font-extrabold text-base text-slate-900 flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-2">
-                                <Play
-                                  className={`w-4 h-4 fill-current shrink-0 ${
-                                    canModalOfficial ? 'text-emerald-600' : 'text-slate-400'
-                                  }`}
-                                />
-                                <span className={canModalOfficial ? 'text-slate-900' : 'text-slate-700'}>
-                                  Đề cương chính thức HK1
-                                </span>
-                              </span>
-                              {canModalOfficial ? (
-                                <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                              ) : (
-                                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                              )}
-                            </div>
-                            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                              {modalQuestions.length > 0
-                                ? `Làm ngay ${modalQuestions.length} câu hỏi chuẩn trong Đề cương của Unit ${activeModalUnit.number}.`
-                                : 'Luyện bảng đánh số 16 tranh thể thao Phần 22 thuộc Đề cương HK1.'}
-                            </p>
-                          </button>
-                        )
-                      : (canModalExtended || showModalExtendedLocked) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleLaunchExtendedSubset(
-                                `hk2-core-${activeModalUnit.id}`,
-                                `Unit ${activeModalUnit.number}: Ngữ âm & Từ vựng`,
-                                `Phần 1 & 2 · Bài tập Global Success 4 – ${activeModalUnit.title}`,
-                                hk2PhoneticsVocabQuestions
-                              )
-                            }
-                            className={`p-4 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer group ${
-                              canModalExtended
-                                ? 'bg-emerald-50/90 border-emerald-200 hover:border-emerald-500'
-                                : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                              <span className={canModalExtended ? 'text-emerald-700' : 'text-slate-500'}>
-                                Bước 2 · Ôn trọng tâm HK2
-                              </span>
-                              {canModalExtended ? (
-                                <span className="tabular-nums text-emerald-700">
-                                  {hk2PhoneticsVocabQuestions.length > 0
-                                    ? `${hk2PhoneticsVocabQuestions.length} câu`
-                                    : `${modalExtendedQuestions.length} câu`}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 text-amber-200 text-[11px] font-extrabold">
-                                  <Lock className="w-3 h-3 shrink-0" />
-                                  Thành viên
-                                </span>
-                              )}
-                            </div>
-                            <div className="font-display font-extrabold text-base text-slate-900 flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-2">
-                                <Play
-                                  className={`w-4 h-4 fill-current shrink-0 ${
-                                    canModalExtended ? 'text-emerald-600' : 'text-slate-400'
-                                  }`}
-                                />
-                                <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
-                                  Ngữ âm &amp; Từ vựng trọng tâm
-                                </span>
-                              </span>
-                              {canModalExtended ? (
-                                <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                              ) : (
-                                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                              )}
-                            </div>
-                            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                              Làm ngay {hk2PhoneticsVocabQuestions.length > 0 ? hk2PhoneticsVocabQuestions.length : modalExtendedQuestions.length} câu hỏi Phát âm, trọng âm &amp; Từ vựng trọng tâm của Unit {activeModalUnit.number}.
-                            </p>
-                          </button>
-                        )}
-
-                    {/* Step 3: HK1 -> Extended Practice | HK2 -> Grammar, Reading & Writing Workbook */}
-                    {(canModalExtended || showModalExtendedLocked) && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          isHk2ModalUnit
-                            ? handleLaunchExtendedSubset(
-                                `hk2-practice-${activeModalUnit.id}`,
-                                `Unit ${activeModalUnit.number}: Ngữ pháp, Đọc & Viết`,
-                                `Trọn bộ Ngữ pháp, Sửa lỗi, Đọc hiểu & Viết câu – ${activeModalUnit.title}`,
-                                hk2GrammarReadingWritingQuestions
-                              )
-                            : handleLaunchExtendedSubset(
-                                `ext-unit-${activeModalUnit.id}`,
-                                `Mở rộng SGK Unit ${activeModalUnit.number}: ${activeModalUnit.title}`,
-                                'Ngân hàng SGK & Bài tập Global Success 4 · Phonics, Bài đọc & Mức 1–3',
-                                modalExtendedQuestions
-                              )
-                        }
-                        className={`p-4 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer group ${
-                          canModalExtended
-                            ? 'bg-purple-50/90 border-purple-200 hover:border-[#7C3AED]'
-                            : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                          <span className={canModalExtended ? 'text-[#7C3AED]' : 'text-slate-500'}>
-                            Bước 3 · Mở rộng nâng cao
-                          </span>
-                          {canModalExtended ? (
-                            <span className="tabular-nums text-[#7C3AED]">
-                              {isHk2ModalUnit && hk2GrammarReadingWritingQuestions.length > 0
-                                ? `${hk2GrammarReadingWritingQuestions.length} câu`
-                                : `${modalExtendedQuestions.length} câu`}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 text-amber-200 text-[11px] font-extrabold">
-                              <Lock className="w-3 h-3 shrink-0" />
-                              Thành viên
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-display font-extrabold text-base text-slate-900 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2">
-                            <Sparkles
-                              className={`w-4 h-4 shrink-0 ${
-                                canModalExtended ? 'text-[#7C3AED]' : 'text-slate-400'
-                              }`}
-                            />
-                            <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
-                              {isHk2ModalUnit ? 'Ngữ pháp, Đọc hiểu & Viết câu' : 'Luyện thêm câu hỏi SGK'}
-                            </span>
-                          </span>
-                          {canModalExtended ? (
-                            <ArrowRight className="w-4 h-4 text-[#7C3AED] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                          {isHk2ModalUnit
-                            ? 'Luyện chia động từ, sửa lỗi sai, đọc hiểu đoạn văn và sắp xếp câu hoàn chỉnh.'
-                            : 'Nghe hiểu, Phonics, bài đọc hiểu mới, sửa lỗi và dịch câu từ Mức 1–3.'}
-                        </p>
-                      </button>
-                    )}
-
-                    {/* Step 4A: Boss Battle */}
-                    {(canModalBoss || showModalBossLocked) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          if (!canModalBoss) {
-                            setLockedUnitPromptTitle(`Đấu Trường 6 Boss · ${modalBossMeta.nameVi}`);
-                            return;
-                          }
-                          setActiveModalUnitId(null);
-                          onNavigate({
-                            page: 'boss-battle',
-                            bossId: modalBossId,
-                            unitId: activeModalUnit.id,
-                          });
-                        }}
-                        className={`p-4 rounded-2xl border text-left space-y-1.5 transition-all cursor-pointer group ${
-                          canModalBoss
-                            ? 'bg-amber-50/90 border-amber-200 hover:border-orange-500'
-                            : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                          <span className={canModalBoss ? 'text-orange-700' : 'text-slate-500'}>
-                            Bước 4 · Thử thách tổng hợp
-                          </span>
-                          {canModalBoss ? (
-                            <span className="tabular-nums text-orange-700">+200 XP</span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 text-amber-200 text-[11px] font-extrabold">
-                              <Lock className="w-3 h-3 shrink-0" />
-                              Thành viên
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-display font-extrabold text-base text-slate-900 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 truncate">
-                            <Swords
-                              className={`w-4 h-4 shrink-0 ${
-                                canModalBoss ? 'text-orange-600' : 'text-slate-400'
-                              }`}
-                            />
-                            <span
-                              className={`truncate ${
-                                canModalBoss ? 'text-slate-900' : 'text-slate-700'
-                              }`}
-                            >
-                              Đấu Boss: {modalBossMeta.nameVi}
-                            </span>
-                          </span>
-                          {canModalBoss ? (
-                            <ArrowRight className="w-4 h-4 text-orange-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
-                          Trả lời đúng để tung đòn đánh bại Boss ({modalBossMeta.hp} HP) và săn huy hiệu.
-                        </p>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Step 4B: Compact Mini Games Strip */}
-                  {(canModalMiniGames || showModalMiniGamesLocked) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        if (!canModalMiniGames) {
-                          setLockedUnitPromptTitle('Kho 8 Trò Chơi Ôn Tập');
-                          return;
-                        }
-                        setActiveModalUnitId(null);
-                        onNavigate({ page: 'mini-games', unitId: activeModalUnit.id });
-                      }}
-                      className={`w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer group ${
-                        canModalMiniGames
-                          ? 'bg-slate-50 border-slate-200 hover:border-sky-400 hover:bg-sky-50/50'
-                          : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            canModalMiniGames
-                              ? 'bg-sky-100 text-[#0284C7]'
-                              : 'bg-slate-200 text-slate-500'
-                          }`}
-                        >
-                          <Gamepad2 className="w-5 h-5" />
-                        </div>
-                        <div className="text-left min-w-0">
-                          <div
-                            className={`font-display font-extrabold text-sm sm:text-base ${
-                              canModalMiniGames ? 'text-slate-900' : 'text-slate-700'
-                            }`}
-                          >
-                            Chơi Trò Chơi Ôn Tập riêng cho Unit {activeModalUnit.number}
-                          </div>
-                          <div className="text-xs font-semibold text-slate-600 truncate">
-                            Đua xe siêu tốc, Bắn bóng bay, Lật thẻ từ, Rung Chuông Vàng, Thỏ thu hoạch...
-                          </div>
-                        </div>
-                      </div>
-                      {canModalMiniGames ? (
-                        <span className="text-xs sm:text-sm font-extrabold text-[#0284C7] inline-flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
-                          Mở ngay
-                          <ArrowRight className="w-4 h-4" />
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-900 text-amber-200 text-xs font-extrabold shrink-0 whitespace-nowrap">
-                          <Lock className="w-3.5 h-3.5 shrink-0" />
-                          Thành viên
-                        </span>
-                      )}
-                    </button>
-                  )}
-
-                  {/* Option A Embedded Strips: Unit Contextual Simulation + Unit Phonics/Stress Studio */}
-                  {(canModalInteractiveLab || showModalInteractiveLabLocked) && (
-                    <div
-                      className={`grid grid-cols-1 ${
-                        activeModalSimulation ? 'sm:grid-cols-2' : ''
-                      } gap-2.5`}
-                    >
-                      {activeModalSimulation && (
+                  {/* ZONE 2: 4-STEP MASTERY PATHWAY (HIGH-CONTRAST COLOR-CODED CARDS) */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold text-slate-600">
+                      Lộ trình 4 bước chinh phục Unit {activeModalUnit.number}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Step 1: Vocab & Grammar (SKY BLUE) */}
+                      {(canModalVocab || showModalVocabLocked) && (
                         <button
                           type="button"
                           onClick={() => {
                             soundService.playClick();
-                            if (!canModalInteractiveLab) {
+                            if (!canModalVocab) {
                               setLockedUnitPromptTitle(
-                                `Mô phỏng Unit ${activeModalUnit.number}: ${activeModalSimulation.titleVi}`
+                                `Từ vựng & Ngữ pháp · Unit ${activeModalUnit.number}: ${activeModalUnit.title}`
                               );
                               return;
                             }
                             setActiveModalUnitId(null);
-                            onNavigate({
-                              page: 'interactive-lab',
-                              simId: activeModalSimulation.simId,
-                            });
+                            onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
                           }}
-                          className={`w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer group ${
-                            canModalInteractiveLab
-                              ? 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50'
+                          className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                            canModalVocab
+                              ? 'bg-sky-50/85 border-sky-300 hover:border-[#0284C7] hover:bg-sky-100/70'
                               : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                canModalInteractiveLab
-                                  ? 'bg-emerald-100 text-emerald-700'
-                                  : 'bg-slate-200 text-slate-500'
-                              }`}
-                            >
-                              <Compass className="w-5 h-5" />
-                            </div>
-                            <div className="text-left min-w-0">
-                              <div className="font-display font-extrabold text-sm text-slate-900 truncate">
-                                Mô phỏng: {activeModalSimulation.titleVi}
-                              </div>
-                              <div className="text-xs font-semibold text-slate-600 line-clamp-1">
-                                {activeModalSimulation.descVi}
-                              </div>
-                            </div>
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                              canModalVocab ? 'bg-[#0284C7] text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                            }`}
+                          >
+                            <BookMarked className="w-5 h-5" />
                           </div>
-                          {canModalInteractiveLab ? (
-                            <ArrowRight className="w-4 h-4 text-emerald-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                              <span className={canModalVocab ? 'text-[#0369A1]' : 'text-slate-500'}>
+                                Bước 1 · Học kiến thức
+                              </span>
+                              {canModalVocab ? (
+                                <span className="tabular-nums text-[#0369A1]">
+                                  {activeModalUnit.vocabulary.length} từ · {activeModalUnit.grammar.length} mẫu
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                  <Lock className="w-3 h-3 shrink-0" />
+                                  Thành viên
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                              <span className={canModalVocab ? 'text-slate-900' : 'text-slate-700'}>
+                                Từ vựng, Phát âm &amp; Ngữ pháp
+                              </span>
+                              {canModalVocab ? (
+                                <ArrowRight className="w-4 h-4 text-[#0284C7] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                              ) : (
+                                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
+                              Nghe phát âm IPA chuẩn SGK, quy tắc Phonics và công thức câu trọng tâm Unit {activeModalUnit.number}.
+                            </p>
+                          </div>
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          if (!canModalInteractiveLab) {
-                            setLockedUnitPromptTitle('Phòng Phonics – Ngữ âm & Trọng âm');
-                            return;
+                      {/* Step 2: Core Practice (EMERALD GREEN) */}
+                      {!isHk2ModalUnit
+                        ? (canModalOfficial || showModalOfficialLocked) && (
+                            <button
+                              type="button"
+                              onClick={handleLaunchOfficialForModalUnit}
+                              className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                                canModalOfficial
+                                  ? 'bg-emerald-50/85 border-emerald-300 hover:border-emerald-600 hover:bg-emerald-100/70'
+                                  : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                              }`}
+                            >
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                  canModalOfficial ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <Play className="w-5 h-5 fill-current" />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                                  <span className={canModalOfficial ? 'text-emerald-800' : 'text-slate-500'}>
+                                    Bước 2 · Ôn trọng tâm thi
+                                  </span>
+                                  {canModalOfficial ? (
+                                    <span className="tabular-nums text-emerald-800">
+                                      {modalQuestions.length > 0
+                                        ? `${modalQuestions.length} câu`
+                                        : 'Phần 22 · 16 tranh'}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                      <Lock className="w-3 h-3 shrink-0" />
+                                      Thành viên
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                                  <span className={canModalOfficial ? 'text-slate-900' : 'text-slate-700'}>
+                                    Đề cương chính thức HK1
+                                  </span>
+                                  {canModalOfficial ? (
+                                    <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                                  ) : (
+                                    <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                                  )}
+                                </div>
+                                <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
+                                  {modalQuestions.length > 0
+                                    ? `Làm ngay ${modalQuestions.length} câu hỏi chuẩn trong Đề cương của Unit ${activeModalUnit.number}.`
+                                    : 'Luyện bảng đánh số 16 tranh thể thao Phần 22 thuộc Đề cương HK1.'}
+                                </p>
+                              </div>
+                            </button>
+                          )
+                        : (canModalExtended || showModalExtendedLocked) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleLaunchExtendedSubset(
+                                  `hk2-core-${activeModalUnit.id}`,
+                                  `Unit ${activeModalUnit.number}: Ngữ âm & Từ vựng`,
+                                  `Phần 1 & 2 · Bài tập Global Success 4 – ${activeModalUnit.title}`,
+                                  hk2PhoneticsVocabQuestions
+                                )
+                              }
+                              className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                                canModalExtended
+                                  ? 'bg-emerald-50/85 border-emerald-300 hover:border-emerald-600 hover:bg-emerald-100/70'
+                                  : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                              }`}
+                            >
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                  canModalExtended ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <Play className="w-5 h-5 fill-current" />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                                  <span className={canModalExtended ? 'text-emerald-800' : 'text-slate-500'}>
+                                    Bước 2 · Ôn trọng tâm HK2
+                                  </span>
+                                  {canModalExtended ? (
+                                    <span className="tabular-nums text-emerald-800">
+                                      {hk2PhoneticsVocabQuestions.length > 0
+                                        ? `${hk2PhoneticsVocabQuestions.length} câu`
+                                        : `${modalExtendedQuestions.length} câu`}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                      <Lock className="w-3 h-3 shrink-0" />
+                                      Thành viên
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                                  <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
+                                    Ngữ âm &amp; Từ vựng trọng tâm
+                                  </span>
+                                  {canModalExtended ? (
+                                    <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                                  ) : (
+                                    <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                                  )}
+                                </div>
+                                <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
+                                  Làm ngay {hk2PhoneticsVocabQuestions.length > 0 ? hk2PhoneticsVocabQuestions.length : modalExtendedQuestions.length} câu hỏi Phát âm, trọng âm &amp; Từ vựng trọng tâm của Unit {activeModalUnit.number}.
+                                </p>
+                              </div>
+                            </button>
+                          )}
+
+                      {/* Step 3: Extended Practice (VIOLET PURPLE) */}
+                      {(canModalExtended || showModalExtendedLocked) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isHk2ModalUnit
+                              ? handleLaunchExtendedSubset(
+                                  `hk2-practice-${activeModalUnit.id}`,
+                                  `Unit ${activeModalUnit.number}: Ngữ pháp, Đọc & Viết`,
+                                  `Trọn bộ Ngữ pháp, Sửa lỗi, Đọc hiểu & Viết câu – ${activeModalUnit.title}`,
+                                  hk2GrammarReadingWritingQuestions
+                                )
+                              : handleLaunchExtendedSubset(
+                                  `ext-unit-${activeModalUnit.id}`,
+                                  `Mở rộng SGK Unit ${activeModalUnit.number}: ${activeModalUnit.title}`,
+                                  'Ngân hàng SGK & Bài tập Global Success 4 · Phonics, Bài đọc & Mức 1–3',
+                                  modalExtendedQuestions
+                                )
                           }
-                          setActiveModalUnitId(null);
-                          onNavigate({
-                            page: 'phonics-studio',
-                            unitId: activeModalUnit.id,
-                            tab: activeModalUnit.number >= 16 ? 'stress' : 'pairs',
-                          });
-                        }}
-                        className={`w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer group ${
-                          canModalInteractiveLab
-                            ? 'bg-pink-50/50 border-pink-200 hover:border-pink-400 hover:bg-pink-50'
-                            : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
+                          className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                            canModalExtended
+                              ? 'bg-violet-50/85 border-violet-300 hover:border-violet-600 hover:bg-violet-100/70'
+                              : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                          }`}
+                        >
                           <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                              canModalInteractiveLab
-                                ? 'bg-pink-100 text-[#BE185D]'
-                                : 'bg-slate-200 text-slate-500'
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                              canModalExtended ? 'bg-violet-600 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
                             }`}
                           >
-                            <AudioWaveform className="w-5 h-5" />
+                            <Sparkles className="w-5 h-5" />
                           </div>
-                          <div className="text-left min-w-0">
-                            <div className="font-display font-extrabold text-sm text-slate-900 truncate">
-                              {activeModalUnit.number >= 16
-                                ? `Trọng âm & Âm tiết Unit ${activeModalUnit.number}`
-                                : `Luyện Phonics & Cặp âm Unit ${activeModalUnit.number}`}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                              <span className={canModalExtended ? 'text-violet-800' : 'text-slate-500'}>
+                                Bước 3 · Mở rộng nâng cao
+                              </span>
+                              {canModalExtended ? (
+                                <span className="tabular-nums text-violet-800">
+                                  {isHk2ModalUnit && hk2GrammarReadingWritingQuestions.length > 0
+                                    ? `${hk2GrammarReadingWritingQuestions.length} câu`
+                                    : `${modalExtendedQuestions.length} câu`}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                  <Lock className="w-3 h-3 shrink-0" />
+                                  Thành viên
+                                </span>
+                              )}
                             </div>
-                            <div className="text-xs font-semibold text-slate-600 line-clamp-1">
-                              {activeModalUnit.number >= 16
-                                ? 'Đếm nhịp vỗ tay, bấm ô trọng âm & nghe mẫu IPA'
-                                : 'So sánh cặp âm, khẩu hình & thử thách Tai thính'}
+                            <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                              <span className={canModalExtended ? 'text-slate-900' : 'text-slate-700'}>
+                                {isHk2ModalUnit ? 'Ngữ pháp, Đọc hiểu & Viết câu' : 'Luyện thêm câu hỏi SGK'}
+                              </span>
+                              {canModalExtended ? (
+                                <ArrowRight className="w-4 h-4 text-violet-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                              ) : (
+                                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                              )}
                             </div>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
+                              {isHk2ModalUnit
+                                ? 'Luyện chia động từ, sửa lỗi sai, đọc hiểu đoạn văn và sắp xếp câu hoàn chỉnh.'
+                                : 'Nghe hiểu, Phonics, bài đọc hiểu mới, sửa lỗi và dịch câu từ Mức 1–3.'}
+                            </p>
                           </div>
-                        </div>
-                        {canModalInteractiveLab ? (
-                          <ArrowRight className="w-4 h-4 text-[#BE185D] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                        ) : (
-                          <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      )}
+
+                      {/* Step 4: Boss Battle (AMBER / ORANGE) */}
+                      {(canModalBoss || showModalBossLocked) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            if (!canModalBoss) {
+                              setLockedUnitPromptTitle(`Đấu Trường 6 Boss · ${modalBossMeta.nameVi}`);
+                              return;
+                            }
+                            setActiveModalUnitId(null);
+                            onNavigate({
+                              page: 'boss-battle',
+                              bossId: modalBossId,
+                              unitId: activeModalUnit.id,
+                            });
+                          }}
+                          className={`p-3.5 sm:p-4 rounded-2xl border-2 text-left flex items-start gap-3 transition-all cursor-pointer group ${
+                            canModalBoss
+                              ? 'bg-amber-50/90 border-amber-300 hover:border-orange-500 hover:bg-amber-100/75'
+                              : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                          }`}
+                        >
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                              canModalBoss ? 'bg-orange-500 text-white shadow-xs' : 'bg-slate-200 text-slate-500'
+                            }`}
+                          >
+                            <Swords className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                              <span className={canModalBoss ? 'text-orange-800' : 'text-slate-500'}>
+                                Bước 4 · Thử thách tổng hợp
+                              </span>
+                              {canModalBoss ? (
+                                <span className="tabular-nums text-orange-800">+200 XP</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-600">
+                                  <Lock className="w-3 h-3 shrink-0" />
+                                  Thành viên
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
+                              <span
+                                className={`truncate ${
+                                  canModalBoss ? 'text-slate-900' : 'text-slate-700'
+                                }`}
+                              >
+                                Đấu Boss: {modalBossMeta.nameVi}
+                              </span>
+                              {canModalBoss ? (
+                                <ArrowRight className="w-4 h-4 text-orange-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                              ) : (
+                                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
+                              Trả lời đúng để tung đòn đánh bại Boss ({modalBossMeta.hp} HP) và săn huy hiệu.
+                            </p>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ZONE 3: UNIFIED HORIZONTAL INTERACTIVE & MINI-GAMES ROW */}
+                  {bonusCardCount > 0 && (
+                    <div className="space-y-2 pt-0.5">
+                      <div className="text-xs font-extrabold text-slate-600">
+                        Thực hành tương tác &amp; Trò chơi riêng cho Unit {activeModalUnit.number}
+                      </div>
+                      <div
+                        className={`grid grid-cols-1 gap-3 ${
+                          bonusCardCount === 3
+                            ? 'md:grid-cols-3'
+                            : bonusCardCount === 2
+                              ? 'sm:grid-cols-2'
+                              : ''
+                        }`}
+                      >
+                        {/* Mini Games (VIVID CYAN) */}
+                        {hasMiniGamesCard && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              if (!canModalMiniGames) {
+                                setLockedUnitPromptTitle('Kho 8 Trò Chơi Ôn Tập');
+                                return;
+                              }
+                              setActiveModalUnitId(null);
+                              onNavigate({ page: 'mini-games', unitId: activeModalUnit.id });
+                            }}
+                            className={`px-3.5 py-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group ${
+                              canModalMiniGames
+                                ? 'bg-cyan-50/90 border-cyan-300 hover:border-cyan-500 hover:bg-cyan-100/70'
+                                : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                  canModalMiniGames
+                                    ? 'bg-cyan-600 text-white shadow-xs'
+                                    : 'bg-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <Gamepad2 className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-extrabold text-cyan-800">
+                                  Kho 8 Trò chơi
+                                </div>
+                                <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                                  Trò Chơi Ôn Tập Unit {activeModalUnit.number}
+                                </div>
+                                <div className="text-xs font-semibold text-slate-600 truncate">
+                                  Đua xe, Bắn bóng, Lật thẻ, Rung Chuông...
+                                </div>
+                              </div>
+                            </div>
+                            {canModalMiniGames ? (
+                              <ArrowRight className="w-4 h-4 text-cyan-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                          </button>
                         )}
-                      </button>
+
+                        {/* Phonics / Stress Studio (VIVID ROSE) */}
+                        {hasPhonicsCard && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              if (!canModalInteractiveLab) {
+                                setLockedUnitPromptTitle('Phòng Phonics – Ngữ âm & Trọng âm');
+                                return;
+                              }
+                              setActiveModalUnitId(null);
+                              onNavigate({
+                                page: 'phonics-studio',
+                                unitId: activeModalUnit.id,
+                                tab: activeModalUnit.number >= 16 ? 'stress' : 'pairs',
+                              });
+                            }}
+                            className={`px-3.5 py-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group ${
+                              canModalInteractiveLab
+                                ? 'bg-rose-50/90 border-rose-300 hover:border-rose-500 hover:bg-rose-100/70'
+                                : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                  canModalInteractiveLab
+                                    ? 'bg-rose-600 text-white shadow-xs'
+                                    : 'bg-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <AudioWaveform className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-extrabold text-rose-800">
+                                  Phòng Phonics
+                                </div>
+                                <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                                  {activeModalUnit.number >= 16
+                                    ? `Trọng âm & Âm tiết Unit ${activeModalUnit.number}`
+                                    : `Cặp âm & Tai thính Unit ${activeModalUnit.number}`}
+                                </div>
+                                <div className="text-xs font-semibold text-slate-600 truncate">
+                                  {activeModalUnit.number >= 16
+                                    ? 'Đếm nhịp vỗ tay & bấm ô trọng âm'
+                                    : 'So sánh cặp âm, khẩu hình & Tai thính'}
+                                </div>
+                              </div>
+                            </div>
+                            {canModalInteractiveLab ? (
+                              <ArrowRight className="w-4 h-4 text-rose-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                          </button>
+                        )}
+
+                        {/* Contextual Simulation (VIVID TEAL — when unit has simulation) */}
+                        {hasSimCard && activeModalSimulation && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              if (!canModalInteractiveLab) {
+                                setLockedUnitPromptTitle(
+                                  `Mô phỏng Unit ${activeModalUnit.number}: ${activeModalSimulation.titleVi}`
+                                );
+                                return;
+                              }
+                              setActiveModalUnitId(null);
+                              onNavigate({
+                                page: 'interactive-lab',
+                                simId: activeModalSimulation.simId,
+                              });
+                            }}
+                            className={`px-3.5 py-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 text-left transition-all cursor-pointer group ${
+                              canModalInteractiveLab
+                                ? 'bg-teal-50/90 border-teal-300 hover:border-teal-500 hover:bg-teal-100/70'
+                                : 'bg-slate-50 border-slate-200 hover:border-sky-300 opacity-90'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                  canModalInteractiveLab
+                                    ? 'bg-teal-600 text-white shadow-xs'
+                                    : 'bg-slate-200 text-slate-500'
+                                }`}
+                              >
+                                <Compass className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-extrabold text-teal-800">
+                                  Mô phỏng ngữ cảnh
+                                </div>
+                                <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                                  {activeModalSimulation.titleVi}
+                                </div>
+                                <div className="text-xs font-semibold text-slate-600 truncate">
+                                  {activeModalSimulation.descVi}
+                                </div>
+                              </div>
+                            </div>
+                            {canModalInteractiveLab ? (
+                              <ArrowRight className="w-4 h-4 text-teal-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -1786,72 +1916,79 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     )}
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {/* Pronounceable Vocab Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                    {activeModalUnit.vocabulary.slice(0, 12).map((v) => (
-                      <button
-                        key={v.word}
-                        type="button"
-                        onClick={() => soundService.speakEnglish(v.word)}
-                        className="p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                        title="Nhấn để nghe phát âm"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm text-slate-900 truncate">
-                            {v.word}
-                          </div>
-                          {v.ipa && (
-                            <div className="text-[11px] font-semibold text-[#0284C7] truncate">
-                              {v.ipa}
+                /* TAB 3: SPACIOUS 2-COLUMN VOCABULARY & GRAMMAR SUMMARY */
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  {/* Left Column (7 cols): Pronounceable Vocab Grid */}
+                  <div className="lg:col-span-7 space-y-2.5">
+                    <div className="text-xs font-extrabold text-[#0369A1]">
+                      Từ vựng trọng tâm ({activeModalUnit.vocabulary.length} từ) · Bấm trực tiếp để nghe phát âm
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {activeModalUnit.vocabulary.slice(0, 12).map((v) => (
+                        <button
+                          key={v.word}
+                          type="button"
+                          onClick={() => soundService.speakEnglish(v.word)}
+                          className="p-2.5 rounded-xl bg-sky-50/55 hover:bg-sky-100/80 border border-sky-200/90 hover:border-[#0284C7] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                          title="Nhấn để nghe phát âm"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-display font-extrabold text-sm text-slate-900 truncate">
+                              {v.word}
                             </div>
-                          )}
-                          <div className="text-xs font-semibold text-slate-500 truncate">
-                            {v.meaningVi}
+                            {v.ipa && (
+                              <div className="text-[11px] font-bold text-[#0284C7] truncate">
+                                {v.ipa}
+                              </div>
+                            )}
+                            <div className="text-xs font-semibold text-slate-600 truncate">
+                              {v.meaningVi}
+                            </div>
                           </div>
-                        </div>
-                        <Volume2 className="w-4 h-4 text-[#0284C7] shrink-0" />
-                      </button>
-                    ))}
+                          <div className="w-7 h-7 rounded-lg bg-white border border-sky-200 text-[#0284C7] flex items-center justify-center shrink-0">
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  {/* Quick Grammar Structures */}
-                  {activeModalUnit.grammar.length > 0 && (
-                    <div className="rounded-2xl bg-sky-50/70 border border-sky-200/80 p-3.5 space-y-2">
-                      <div className="text-xs font-extrabold text-[#0284C7]">
-                        Mẫu câu trọng tâm Unit {activeModalUnit.number}
+                  {/* Right Column (5 cols): Grammar + Phonics + Full Notebook CTA */}
+                  <div className="lg:col-span-5 space-y-3">
+                    {activeModalUnit.grammar.length > 0 && (
+                      <div className="rounded-2xl bg-indigo-50/75 border-2 border-indigo-200/90 p-3.5 space-y-2">
+                        <div className="text-xs font-extrabold text-indigo-800">
+                          Mẫu câu trọng tâm · Unit {activeModalUnit.number}
+                        </div>
+                        <div className="space-y-2 text-xs sm:text-sm font-semibold text-slate-700">
+                          {activeModalUnit.grammar.map((g) => (
+                            <div key={g.title} className="leading-snug">
+                              • <strong className="text-slate-900">{g.formula}</strong> — {g.exampleEn}
+                              {isHk2ModalUnit && g.usageVi && (
+                                <div className="text-xs text-slate-600 pl-3 mt-0.5">{g.usageVi}</div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <div className="space-y-1.5 text-xs sm:text-sm font-semibold text-slate-700">
-                        {activeModalUnit.grammar.map((g) => (
-                          <div key={g.title} className="leading-snug">
-                            • <strong className="text-slate-900">{g.formula}</strong> — {g.exampleEn}
-                            {isHk2ModalUnit && g.usageVi && (
-                              <div className="text-xs text-slate-500 pl-3 mt-0.5">{g.usageVi}</div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Phonics / Stress Note for HK2 */}
-                  {isHk2ModalUnit && activeModalUnit.phonics && activeModalUnit.phonics.length > 0 && (
-                    <div className="rounded-2xl bg-amber-50/75 border border-amber-200/80 p-3.5 space-y-1.5">
-                      <div className="text-xs font-extrabold text-amber-800">
-                        Ngữ âm &amp; Trọng âm Unit {activeModalUnit.number}
+                    {isHk2ModalUnit && activeModalUnit.phonics && activeModalUnit.phonics.length > 0 && (
+                      <div className="rounded-2xl bg-amber-50/85 border-2 border-amber-200/90 p-3.5 space-y-1.5">
+                        <div className="text-xs font-extrabold text-amber-900">
+                          Ngữ âm &amp; Trọng âm · Unit {activeModalUnit.number}
+                        </div>
+                        <div className="space-y-1.5 text-xs font-semibold text-slate-700">
+                          {activeModalUnit.phonics.map((ph) => (
+                            <div key={`${ph.letters}-${ph.exampleWord}`} className="leading-snug">
+                              • <strong className="text-slate-900">{ph.letters}</strong> ({ph.ipa}) —{' '}
+                              <span className="font-extrabold text-amber-800">{ph.exampleWord}</span>: {ph.noteVi}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <div className="space-y-1 text-xs font-semibold text-slate-700">
-                        {activeModalUnit.phonics.map((ph) => (
-                          <div key={`${ph.letters}-${ph.exampleWord}`} className="leading-snug">
-                            • <strong className="text-slate-900">{ph.letters}</strong> ({ph.ipa}) —{' '}
-                            <span className="font-bold text-[#0369A1]">{ph.exampleWord}</span>: {ph.noteVi}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -1859,10 +1996,10 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         setActiveModalUnitId(null);
                         onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
                       }}
-                      className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs whitespace-nowrap transition-colors"
                     >
-                      <BookMarked className="w-4 h-4" />
-                      Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →
+                      <BookMarked className="w-4 h-4 shrink-0" />
+                      <span>Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →</span>
                     </button>
                   </div>
                 </div>
@@ -1870,20 +2007,21 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {heyzineFullscreen && activeModalUnit && activeHeyzineUrl && (
         <div
           className="fixed inset-0 z-[60] bg-slate-950 flex flex-col"
           role="dialog"
           aria-modal="true"
-          aria-label={`Toàn màn hình sách bài học Heyzine Unit ${activeModalUnit.number}`}
+          aria-label={`Toàn màn hình Slide bài học Unit ${activeModalUnit.number}`}
         >
-          <div className="px-4 py-2.5 bg-[#0F1E3F] border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="px-3 sm:px-4 py-1.5 bg-[#0F1E3F] border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
               <BookOpen className="w-4 h-4 text-[#FCD34D] shrink-0" />
-              <div className="font-display font-extrabold text-sm sm:text-base text-white truncate">
-                Sách bài học Heyzine · Unit {activeModalUnit.number}: {activeModalUnit.title}
+              <div className="font-display font-extrabold text-xs sm:text-sm text-white truncate">
+                Slide bài học điện tử · Unit {activeModalUnit.number}: {activeModalUnit.title}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -1891,7 +2029,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                 href={activeHeyzineUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Mở trang gốc</span>
@@ -1902,7 +2040,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                   soundService.playClick();
                   setHeyzineFullscreen(false);
                 }}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#FCD34D] hover:bg-amber-300 text-[#0F1E3F] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="min-h-[32px] px-3 py-1 rounded-lg bg-[#FCD34D] hover:bg-amber-300 text-[#0F1E3F] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 <Minimize2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Thu nhỏ</span>
@@ -1912,7 +2050,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
           <div className="flex-1 min-h-0 bg-slate-950">
             <iframe
               src={activeHeyzineUrl}
-              title={`Toàn màn hình sách bài học Heyzine Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
+              title={`Toàn màn hình Slide bài học Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
               className="w-full h-full border-0"
               allowFullScreen
               referrerPolicy="no-referrer"

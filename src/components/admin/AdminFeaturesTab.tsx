@@ -412,8 +412,8 @@ export const AdminFeaturesTab: React.FC = () => {
       const count = Object.keys(nextLinks).length;
       flashNotice(
         count > 0
-          ? `Đã lưu đồng bộ ${count} link sách bài học Heyzine cho khu vực Học Theo Unit.`
-          : 'Đã gỡ toàn bộ link sách bài học Heyzine.'
+          ? `Đã lưu đồng bộ ${count} link Slide bài học điện tử cho khu vực Học Theo Unit.`
+          : 'Đã gỡ toàn bộ link Slide bài học điện tử.'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -1335,7 +1335,7 @@ export const AdminFeaturesTab: React.FC = () => {
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
               <h3 className="text-base font-display font-extrabold text-slate-900">
-                Sách bài học điện tử Heyzine theo từng Unit (Unit 1–20)
+                Slide bài học điện tử theo từng Unit (Unit 1–20)
               </h3>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-500">
@@ -1343,7 +1343,7 @@ export const AdminFeaturesTab: React.FC = () => {
               <code className="text-indigo-700">https://heyzine.com/flip-book/...</code>) hoặc mã nhúng{' '}
               <code>&lt;iframe&gt;</code>. Đã gắn{' '}
               <strong className="text-slate-800 tabular-nums">{heyzineConfiguredCount}/20 Unit</strong>.
-              Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ đọc sách lật ngay trong web.
+              Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ xem Slide bài học ngay trong web.
             </p>
           </div>
 
@@ -1449,7 +1449,7 @@ export const AdminFeaturesTab: React.FC = () => {
                       }
                     }}
                     placeholder="https://doichienbinh.aflip.in/..."
-                    aria-label={`Link sách Heyzine cho Unit ${unitMeta.number}`}
+                    aria-label={`Link Slide bài học cho Unit ${unitMeta.number}`}
                     className={`flex-1 min-w-0 min-h-[38px] px-3 rounded-lg border text-xs sm:text-sm font-medium bg-white focus:outline-none ${
                       hasInvalid
                         ? 'border-rose-300 text-rose-900 focus:border-rose-500'
@@ -1462,8 +1462,8 @@ export const AdminFeaturesTab: React.FC = () => {
                       href={cleanUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={`Mở thử sách Heyzine Unit ${unitMeta.number}`}
-                      aria-label={`Mở thử sách Heyzine Unit ${unitMeta.number}`}
+                      title={`Mở thử Slide bài học Unit ${unitMeta.number}`}
+                      aria-label={`Mở thử Slide bài học Unit ${unitMeta.number}`}
                       className="min-w-[38px] min-h-[38px] rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 inline-flex items-center justify-center shrink-0 transition-colors"
                     >
                       <ExternalLink className="w-4 h-4" />
