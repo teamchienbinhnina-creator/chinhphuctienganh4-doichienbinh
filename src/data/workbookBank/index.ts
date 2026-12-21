@@ -10,6 +10,10 @@ import { UNIT13_PDF_PASSAGES, UNIT13_PDF_QUESTIONS } from './unit13Supplement';
 import { UNIT14_PDF_PASSAGES, UNIT14_PDF_QUESTIONS } from './unit14Supplement';
 import { UNIT15_PDF_PASSAGES, UNIT15_PDF_QUESTIONS } from './unit15Supplement';
 import { UNIT16_PDF_PASSAGES, UNIT16_PDF_QUESTIONS } from './unit16Supplement';
+import { UNIT17_PDF_PASSAGES, UNIT17_PDF_QUESTIONS } from './unit17Supplement';
+import { UNIT18_PDF_PASSAGES, UNIT18_PDF_QUESTIONS } from './unit18Supplement';
+import { UNIT19_PDF_PASSAGES, UNIT19_PDF_QUESTIONS } from './unit19Supplement';
+import { UNIT20_PDF_PASSAGES, UNIT20_PDF_QUESTIONS } from './unit20Supplement';
 
 export * from './catalog';
 
@@ -24,6 +28,10 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...UNIT14_PDF_PASSAGES,
   ...UNIT15_PDF_PASSAGES,
   ...UNIT16_PDF_PASSAGES,
+  ...UNIT17_PDF_PASSAGES,
+  ...UNIT18_PDF_PASSAGES,
+  ...UNIT19_PDF_PASSAGES,
+  ...UNIT20_PDF_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -39,6 +47,10 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...UNIT14_PDF_QUESTIONS,
   ...UNIT15_PDF_QUESTIONS,
   ...UNIT16_PDF_QUESTIONS,
+  ...UNIT17_PDF_QUESTIONS,
+  ...UNIT18_PDF_QUESTIONS,
+  ...UNIT19_PDF_QUESTIONS,
+  ...UNIT20_PDF_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
 ];
