@@ -496,6 +496,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <MultipleBlanksBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -1421,12 +1422,13 @@ const FillMissingLettersBlock: React.FC<{
 // ============================================================================
 const MultipleBlanksBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
   checkedResult?: GradeResult;
   onTriggerCheck?: () => void;
-}> = ({ question, value, onChange, locked, checkedResult, onTriggerCheck }) => {
+}> = ({ question, prompt, value, onChange, locked, checkedResult, onTriggerCheck }) => {
   const map = (value && typeof value === 'object' ? (value as Record<string, string>) : {}) || {};
   const blanks = question.blanks || [];
   const segments = question.sentenceSegments || [];
@@ -1479,9 +1481,13 @@ const MultipleBlanksBlock: React.FC<{
     [question.id, question.wordBank, blanks]
   );
 
+  const showPromptStem =
+    Boolean(prompt.questionTextEn) && !prompt.questionTextEn.includes('___');
+
   return (
     <div className="space-y-4">
       <QuestionImageBanner imageId={question.imageAssets?.[0]} />
+      {showPromptStem && <QuestionStem prompt={prompt} />}
       {isPart15 && (
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-sm text-amber-900">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -1535,8 +1541,12 @@ const MultipleBlanksBlock: React.FC<{
                   }}
                   placeholder={`Ô ${idx + 1}`}
                   className={`${
-                    isPart15 ? 'w-28' : 'w-40 md:w-48'
-                  } h-12 px-3 text-center text-lg md:text-xl font-extrabold rounded-xl border-2 focus:outline-none ${inputCls}`}
+                    isPart15
+                      ? 'w-28 text-center'
+                      : (blank.acceptedAnswers?.[0]?.length ?? 0) > 15
+                        ? 'w-full sm:w-80 md:w-96 text-left'
+                        : 'w-40 md:w-48 text-center'
+                  } h-12 px-3 text-lg md:text-xl font-extrabold rounded-xl border-2 focus:outline-none ${inputCls}`}
                 />
               )}
             </React.Fragment>

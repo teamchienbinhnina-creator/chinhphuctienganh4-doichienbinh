@@ -60,11 +60,11 @@ function buildInstructionEn(question: QuestionItem): string {
       ) {
         return 'Choose the word with a different underlined sound.';
       }
-      if (combined.includes('nhịp vỗ tay') || combined.includes('claps') || combined.includes('âm tiết')) {
-        return 'Count the syllables.';
-      }
       if (combined.includes('trọng âm') || combined.includes('stressed syllable')) {
         return 'Choose the stressed syllable.';
+      }
+      if (combined.includes('nhịp vỗ tay') || combined.includes('claps') || combined.includes('âm tiết')) {
+        return 'Count the syllables.';
       }
       if (
         combined.includes('phonics') ||
