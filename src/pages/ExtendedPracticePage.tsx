@@ -416,14 +416,6 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     return selectedUnit.questions.filter((q) => q.workbookPart === effectiveSelectedPart);
   }, [selectedUnit, effectiveSelectedPart]);
 
-  const selectedUnitPdfQuestions = useMemo(() => {
-    if (!selectedUnit) return [];
-    const match = selectedUnit.id.match(/^unit-(\d+)$/);
-    if (!match) return [];
-    const prefix = `u${match[1]}-pdf-`;
-    return selectedUnit.questions.filter((q) => q.id.startsWith(prefix));
-  }, [selectedUnit]);
-
   const handleSelectUnit = (id: string, scrollOnMobile = false) => {
     soundService.playClick();
     setSelectedUnitId(id);
@@ -1132,31 +1124,6 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              {selectedUnitPdfQuestions.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    const unitNum = selectedUnit.id.replace('unit-', '');
-                    onNavigate({
-                      page: 'practice',
-                      sessionKey: `u${unitNum}-pdf-review-v2`,
-                      title: `Bộ bài tập ôn tập ${selectedUnit.label}: ${selectedUnit.title}`,
-                      subtitle: `Trọn bộ ${selectedUnitPdfQuestions.length} câu mới · 4 phần (Phonics & Stress, Kéo thả, Từ vựng, Ngữ pháp, Đọc & Viết)`,
-                      sourceMode: 'EXTENDED',
-                      questionIds: selectedUnitPdfQuestions.map((q) => q.id),
-                      forceRestart: false,
-                      shuffleQuestions: false,
-                      returnTo: 'extended-practice',
-                    });
-                  }}
-                  className="btn-3d btn-3d-gold w-full py-3 text-sm sm:text-base whitespace-nowrap"
-                >
-                  <Sparkles className="w-5 h-5 shrink-0" />
-                  Bộ đề ôn tập {selectedUnit.label} mới ({selectedUnitPdfQuestions.length} câu · 4 phần)
-                </button>
-              )}
-
               <button
                 type="button"
                 disabled={selectedUnitActiveQuestions.length === 0}

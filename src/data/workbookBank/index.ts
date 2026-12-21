@@ -14,6 +14,8 @@ import { UNIT17_PDF_PASSAGES, UNIT17_PDF_QUESTIONS } from './unit17Supplement';
 import { UNIT18_PDF_PASSAGES, UNIT18_PDF_QUESTIONS } from './unit18Supplement';
 import { UNIT19_PDF_PASSAGES, UNIT19_PDF_QUESTIONS } from './unit19Supplement';
 import { UNIT20_PDF_PASSAGES, UNIT20_PDF_QUESTIONS } from './unit20Supplement';
+import { REVIEW3_PDF_PASSAGES, REVIEW3_PDF_QUESTIONS } from './review3Supplement';
+import { REVIEW4_PDF_PASSAGES, REVIEW4_PDF_QUESTIONS } from './review4Supplement';
 
 export * from './catalog';
 
@@ -32,6 +34,8 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...UNIT18_PDF_PASSAGES,
   ...UNIT19_PDF_PASSAGES,
   ...UNIT20_PDF_PASSAGES,
+  ...REVIEW3_PDF_PASSAGES,
+  ...REVIEW4_PDF_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -51,6 +55,8 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...UNIT18_PDF_QUESTIONS,
   ...UNIT19_PDF_QUESTIONS,
   ...UNIT20_PDF_QUESTIONS,
+  ...REVIEW3_PDF_QUESTIONS,
+  ...REVIEW4_PDF_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
 ];
@@ -60,7 +66,7 @@ export function isUnit11PdfQuestion(q: QuestionItem): boolean {
 }
 
 export function isUnitPdfReviewQuestion(q: QuestionItem): boolean {
-  return /^u\d+-pdf-/.test(q.id);
+  return /^(?:u|r)\d+-pdf-/.test(q.id);
 }
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(

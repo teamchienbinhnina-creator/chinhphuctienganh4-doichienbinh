@@ -2677,7 +2677,7 @@ const ColumnSortBlock: React.FC<{
         ) : (
           <div className="py-2 text-center text-sm font-bold text-emerald-700">
             {locked
-              ? 'Tất cả các từ đã được chấm điểm ở 2 cột bên dưới.'
+              ? `Tất cả các từ đã được chấm điểm ở ${cs.columns.length} cột bên dưới.`
               : 'Tuyệt vời! Em đã xếp hết tất cả các từ vào cột — bấm "Kiểm tra" để xem kết quả nhé!'}
           </div>
         )}
