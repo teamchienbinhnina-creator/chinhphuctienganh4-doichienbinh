@@ -152,6 +152,9 @@ function buildInstructionEn(question: QuestionItem): string {
       return hasPairImg ? 'Look and match.' : 'Read and match.';
     }
 
+    case 'ColumnSort':
+      return 'Put the words in the box into the correct column.';
+
     case 'ErrorCorrection':
       return 'Find and correct the mistake.';
 
@@ -219,7 +222,7 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return hasVietnameseChars(raw) ? '' : raw;
   }
 
-  if (question.questionType === 'Matching') {
+  if (question.questionType === 'Matching' || question.questionType === 'ColumnSort') {
     return hasVietnameseChars(raw) ? '' : raw;
   }
 

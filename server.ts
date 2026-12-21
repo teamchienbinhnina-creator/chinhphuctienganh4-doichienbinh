@@ -86,6 +86,7 @@ if ("document" in globalThis) {
 }
 let lastInsertedStyle;
 export function updateStyle(id, content) {
+  if (!("document" in globalThis)) return;
   if (linkSheetsMap.has(id)) return;
   let style = sheetsMap.get(id);
   if (!style) {
@@ -106,6 +107,7 @@ export function updateStyle(id, content) {
   sheetsMap.set(id, style);
 }
 export function removeStyle(id) {
+  if (!("document" in globalThis)) return;
   if (linkSheetsMap.has(id)) {
     document.querySelectorAll('link[rel="stylesheet"][data-vite-dev-id="' + CSS.escape(id) + '"]').forEach((el) => el.remove());
     linkSheetsMap.delete(id);
@@ -136,7 +138,8 @@ export function injectQuery(url, queryToInject) {
   const { search, hash } = new URL(url, "http://vite.dev");
   return pathname + "?" + queryToInject + (search ? "&" + search.slice(1) : "") + (hash || "");
 }
-export class ErrorOverlay extends HTMLElement {}
+const BaseHTMLElement = typeof HTMLElement !== "undefined" ? HTMLElement : class {};
+export class ErrorOverlay extends BaseHTMLElement {}
 `);
     });
 

@@ -138,6 +138,16 @@ export function hasValidAnswer(question: QuestionItem, answer: unknown): boolean
       return question.matchingPairs.every((p) => typeof pairs[p.leftId] === 'string' && pairs[p.leftId].length > 0);
     }
 
+    case 'ColumnSort': {
+      if (!answer || typeof answer !== 'object' || !question.columnSort) return false;
+      const placements = answer as Record<string, string>;
+      const validColIds = new Set(question.columnSort.columns.map((c) => c.id));
+      return (
+        question.columnSort.items.length > 0 &&
+        question.columnSort.items.every((item) => validColIds.has(placements[item.id]))
+      );
+    }
+
     case 'ImageNumbering': {
       if (!answer || typeof answer !== 'object' || !question.imageNumbering) return false;
       const map = answer as Record<string, number>;
@@ -412,6 +422,36 @@ export function gradeQuestion(question: QuestionItem, answer: unknown): GradeRes
         scoreRatio: expected.length > 0 ? correctCount / expected.length : 0,
         studentDisplay: `Đúng ${correctCount}/${expected.length} cặp`,
         correctDisplay: `${expected.length}/${expected.length} cặp chính xác`,
+        details,
+      };
+    }
+
+    case 'ColumnSort': {
+      const placements = (answer as Record<string, string>) || {};
+      const cs = question.columnSort;
+      const items = cs?.items || [];
+      const columns = cs?.columns || [];
+      const details: Record<string, boolean> = {};
+      let correctCount = 0;
+
+      items.forEach((item) => {
+        const ok = placements[item.id] === item.correctColumnId;
+        details[item.id] = ok;
+        if (ok) correctCount += 1;
+      });
+
+      const correctSummary = columns
+        .map((col) => {
+          const colWords = items.filter((it) => it.correctColumnId === col.id).map((it) => it.text);
+          return `${col.title}: ${colWords.join(', ')}`;
+        })
+        .join(' | ');
+
+      return {
+        isCorrect: items.length > 0 && correctCount === items.length,
+        scoreRatio: items.length > 0 ? correctCount / items.length : 0,
+        studentDisplay: `Đúng ${correctCount}/${items.length} từ`,
+        correctDisplay: correctSummary || `${items.length}/${items.length} từ đúng cột`,
         details,
       };
     }

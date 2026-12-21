@@ -27,6 +27,7 @@ export type QuestionType =
   | 'ImageCompletion'
   | 'ImageNumbering'
   | 'Matching'
+  | 'ColumnSort'
   | 'ReadingComprehension'
   | 'ReadingTrueFalse'
   | 'ErrorCorrection'
@@ -61,6 +62,27 @@ export interface MatchingPair {
   rightId: string;
   rightText: string;
   rightImageAsset?: string;
+}
+
+export interface ColumnSortColumn {
+  id: string;
+  title: string;
+  subtitle?: string;
+  accentColor?: 'sky' | 'emerald' | 'amber' | 'violet' | 'rose' | 'indigo';
+}
+
+export interface ColumnSortItem {
+  id: string;
+  text: string;
+  correctColumnId: string;
+  imageAsset?: string;
+  ipa?: string;
+  speakText?: string;
+}
+
+export interface ColumnSortData {
+  columns: ColumnSortColumn[];
+  items: ColumnSortItem[];
 }
 
 export interface ImageNumberingPicture {
@@ -125,6 +147,7 @@ export interface QuestionItem {
   wordFormBase?: string;
   imageNumbering?: ImageNumberingBoard;
   matchingPairs?: MatchingPair[];
+  columnSort?: ColumnSortData;
   wordTokens?: string[];
   letterTiles?: string[];
   missingLetterTemplate?: string;

@@ -117,6 +117,7 @@ const QUESTION_TYPE_SHORT_VI: Record<string, string> = {
   Translation: 'Dịch / Viết câu',
   ReadingComprehension: 'Đọc hiểu',
   Matching: 'Nối cặp',
+  ColumnSort: 'Kéo thả phân loại',
   Listening: 'Nghe hiểu',
   Phonetics: 'Phát âm',
 };

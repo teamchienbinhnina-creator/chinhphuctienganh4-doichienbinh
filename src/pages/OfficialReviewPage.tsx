@@ -53,6 +53,7 @@ const QUESTION_TYPE_VI: Record<QuestionType, string> = {
   ImageCompletion: 'Hoàn thành câu',
   ImageNumbering: 'Đánh số tranh',
   Matching: 'Đọc & nối cặp',
+  ColumnSort: 'Kéo thả phân loại',
   ReadingTrueFalse: 'Đọc hiểu Đ/S',
   ReadingComprehension: 'Đọc hiểu',
   MultipleBlanks: 'Điền chỗ trống',

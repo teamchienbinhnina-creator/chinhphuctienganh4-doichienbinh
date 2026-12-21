@@ -1,5 +1,7 @@
 import type {
   BlankDefinition,
+  ColumnSortColumn,
+  ColumnSortItem,
   DifficultyLevel,
   MatchingPair,
   PassageItem,
@@ -549,6 +551,63 @@ export function wbMatch(
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Matching',
     vocabularyTags: cfg.tags || [],
+    isExample: false,
+    gradingPolicy: 'PER_PAIR',
+    reviewStatus: 'APPROVED',
+    workbookPart: cfg.part,
+    exerciseLabel: cfg.exerciseLabel,
+    version: VERSION,
+  };
+}
+
+/**
+ * Column Sort (Drag-and-drop words into category columns, e.g. Phonics /ɪ/ vs /iː/)
+ */
+export function wbColumnSort(
+  cfg: BaseCfg & {
+    instruction: string;
+    questionText: string;
+    columns: ColumnSortColumn[];
+    items: Array<{
+      text: string;
+      correctColumnId: string;
+      imageAsset?: string;
+      ipa?: string;
+      speakText?: string;
+    }>;
+  }
+): QuestionItem {
+  const sortItems: ColumnSortItem[] = cfg.items.map((item, idx) => ({
+    id: `item-${idx + 1}`,
+    text: item.text,
+    correctColumnId: item.correctColumnId,
+    imageAsset: item.imageAsset,
+    ipa: item.ipa,
+    speakText: item.speakText,
+  }));
+
+  return {
+    id: cfg.id,
+    sourceType: 'EXTENDED_PRACTICE',
+    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourcePage: cfg.page,
+    originalPart: 0,
+    originalQuestionNumber: cfg.num,
+    rawSource: `${cfg.exerciseLabel}: ${cfg.questionText}`,
+    unitId: cfg.unitId,
+    skillId: cfg.skillId || defaultSkillForPart(cfg.part),
+    questionType: 'ColumnSort',
+    difficulty: cfg.difficulty || 2,
+    instruction: cfg.instruction,
+    questionText: cfg.questionText,
+    passageId: cfg.passageId,
+    columnSort: {
+      columns: cfg.columns,
+      items: sortItems,
+    },
+    explanationVi: cfg.explanationVi,
+    grammarPoint: cfg.grammarPoint || 'Phonics Classification',
+    vocabularyTags: cfg.tags || cfg.items.map((i) => i.text.toLowerCase()),
     isExample: false,
     gradingPolicy: 'PER_PAIR',
     reviewStatus: 'APPROVED',

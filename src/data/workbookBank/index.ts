@@ -4,6 +4,7 @@ import { HK1_PART1_PASSAGES, HK1_PART1_QUESTIONS } from './hk1Part1';
 import { HK1_PART2_PASSAGES, HK1_PART2_QUESTIONS } from './hk1Part2';
 import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
 import { HK2_PART2_PASSAGES, HK2_PART2_QUESTIONS } from './hk2Part2';
+import { UNIT11_PDF_PASSAGES, UNIT11_PDF_QUESTIONS } from './unit11Supplement';
 
 export * from './catalog';
 
@@ -12,6 +13,7 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...HK1_PART2_PASSAGES,
   ...HK2_PART1_PASSAGES,
   ...HK2_PART2_PASSAGES,
+  ...UNIT11_PDF_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -23,6 +25,7 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...HK1_PART2_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
+  ...UNIT11_PDF_QUESTIONS,
 ];
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(

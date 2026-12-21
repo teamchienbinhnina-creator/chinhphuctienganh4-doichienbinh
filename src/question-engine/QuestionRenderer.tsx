@@ -4,6 +4,7 @@ import {
   Check,
   Eraser,
   Gauge,
+  GripVertical,
   Headphones,
   RotateCcw,
   Trash2,
@@ -11,7 +12,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { QuestionItem, QuestionOption } from '../types/curriculum';
+import type { ColumnSortColumn, ColumnSortItem, QuestionItem, QuestionOption } from '../types/curriculum';
 import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrectionAnswerValue, type GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
 import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
@@ -673,6 +674,20 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   if (question.questionType === 'Matching' && question.matchingPairs) {
     return (
       <MatchingBlock
+        question={question}
+        prompt={prompt}
+        value={value}
+        onChange={onChange}
+        locked={locked}
+        checkedResult={checkedResult}
+      />
+    );
+  }
+
+  // ===================== 12B. COLUMN SORT (DRAG & DROP) =====================
+  if (question.questionType === 'ColumnSort' && question.columnSort) {
+    return (
+      <ColumnSortBlock
         question={question}
         prompt={prompt}
         value={value}
@@ -2322,6 +2337,411 @@ const ErrorCorrectionBlock: React.FC<{
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+// ============================================================================
+// SUB-COMPONENT: COLUMN SORT (DRAG & DROP + TAP-TO-PLACE)
+// ============================================================================
+const COLUMN_SORT_THEMES: Record<
+  NonNullable<ColumnSortColumn['accentColor']>,
+  {
+    headerBg: string;
+    headerText: string;
+    headerSub: string;
+    countBg: string;
+    zoneBg: string;
+    zoneBorder: string;
+    zoneOver: string;
+    cardBorder: string;
+  }
+> = {
+  sky: {
+    headerBg: 'bg-sky-600',
+    headerText: 'text-white',
+    headerSub: 'text-sky-100',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-sky-50/70',
+    zoneBorder: 'border-sky-200',
+    zoneOver: 'border-sky-500 bg-sky-100/80 ring-4 ring-sky-200/70',
+    cardBorder: 'border-sky-200',
+  },
+  emerald: {
+    headerBg: 'bg-emerald-600',
+    headerText: 'text-white',
+    headerSub: 'text-emerald-100',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-emerald-50/70',
+    zoneBorder: 'border-emerald-200',
+    zoneOver: 'border-emerald-500 bg-emerald-100/80 ring-4 ring-emerald-200/70',
+    cardBorder: 'border-emerald-200',
+  },
+  amber: {
+    headerBg: 'bg-amber-500',
+    headerText: 'text-white',
+    headerSub: 'text-amber-50',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-amber-50/70',
+    zoneBorder: 'border-amber-200',
+    zoneOver: 'border-amber-500 bg-amber-100/80 ring-4 ring-amber-200/70',
+    cardBorder: 'border-amber-200',
+  },
+  violet: {
+    headerBg: 'bg-violet-600',
+    headerText: 'text-white',
+    headerSub: 'text-violet-100',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-violet-50/70',
+    zoneBorder: 'border-violet-200',
+    zoneOver: 'border-violet-500 bg-violet-100/80 ring-4 ring-violet-200/70',
+    cardBorder: 'border-violet-200',
+  },
+  rose: {
+    headerBg: 'bg-rose-600',
+    headerText: 'text-white',
+    headerSub: 'text-rose-100',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-rose-50/70',
+    zoneBorder: 'border-rose-200',
+    zoneOver: 'border-rose-500 bg-rose-100/80 ring-4 ring-rose-200/70',
+    cardBorder: 'border-rose-200',
+  },
+  indigo: {
+    headerBg: 'bg-indigo-600',
+    headerText: 'text-white',
+    headerSub: 'text-indigo-100',
+    countBg: 'bg-white/20 text-white',
+    zoneBg: 'bg-indigo-50/70',
+    zoneBorder: 'border-indigo-200',
+    zoneOver: 'border-indigo-500 bg-indigo-100/80 ring-4 ring-indigo-200/70',
+    cardBorder: 'border-indigo-200',
+  },
+};
+
+const FALLBACK_COL_COLORS: Array<NonNullable<ColumnSortColumn['accentColor']>> = [
+  'sky',
+  'emerald',
+  'amber',
+  'violet',
+];
+
+const ColumnSortBlock: React.FC<{
+  question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
+  value: unknown;
+  onChange: (val: unknown) => void;
+  locked: boolean;
+  checkedResult?: GradeResult;
+}> = ({ question, prompt, value, onChange, locked, checkedResult }) => {
+  const cs = question.columnSort!;
+  const placements =
+    value && typeof value === 'object' ? (value as Record<string, string>) : {};
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraggingId(null);
+    setDragOverTarget(null);
+    setSelectedId(null);
+  }, [question.id, locked]);
+
+  const unplacedItems = useMemo(
+    () => cs.items.filter((item) => !placements[item.id]),
+    [cs.items, placements]
+  );
+
+  const placedCount = cs.items.length - unplacedItems.length;
+
+  const columnTitleMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    cs.columns.forEach((col) => {
+      map[col.id] = col.title;
+    });
+    return map;
+  }, [cs.columns]);
+
+  const assignToColumn = (itemId: string, colId: string) => {
+    if (locked || !itemId) return;
+    soundService.playClick();
+    onChange({ ...placements, [itemId]: colId });
+    setSelectedId(null);
+    setDraggingId(null);
+    setDragOverTarget(null);
+  };
+
+  const removeFromColumn = (itemId: string) => {
+    if (locked || !itemId) return;
+    soundService.playClick();
+    const next = { ...placements };
+    delete next[itemId];
+    onChange(next);
+    setSelectedId(null);
+    setDraggingId(null);
+    setDragOverTarget(null);
+  };
+
+  const resetAll = () => {
+    if (locked) return;
+    soundService.playClick();
+    onChange({});
+    setSelectedId(null);
+    setDraggingId(null);
+    setDragOverTarget(null);
+  };
+
+  const renderWordChip = (item: ColumnSortItem, inColumn: boolean) => {
+    const isSelected = selectedId === item.id;
+    const isDragging = draggingId === item.id;
+    const itemOk = checkedResult?.details?.[item.id];
+    const correctColTitle = columnTitleMap[item.correctColumnId] || '';
+
+    let chipStyle =
+      'bg-white border-2 border-slate-200 text-slate-800 hover:border-sky-400 hover:shadow-md';
+    if (locked) {
+      chipStyle = itemOk
+        ? 'bg-emerald-50 border-2 border-emerald-500 text-emerald-950'
+        : 'bg-rose-50 border-2 border-rose-500 text-rose-950';
+    } else if (isSelected) {
+      chipStyle = 'bg-sky-50 border-2 border-[#0284C7] text-sky-950 ring-2 ring-sky-200 shadow-md';
+    }
+
+    return (
+      <div
+        key={item.id}
+        draggable={!locked}
+        onDragStart={(e) => {
+          if (locked) return;
+          e.dataTransfer.setData('text/plain', item.id);
+          e.dataTransfer.effectAllowed = 'move';
+          setDraggingId(item.id);
+          setSelectedId(item.id);
+        }}
+        onDragEnd={() => {
+          setDraggingId(null);
+          setDragOverTarget(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (locked) return;
+          soundService.playClick();
+          setSelectedId((prev) => (prev === item.id ? null : item.id));
+        }}
+        role="button"
+        tabIndex={locked ? -1 : 0}
+        onKeyDown={(e) => {
+          if (!locked && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            soundService.playClick();
+            setSelectedId((prev) => (prev === item.id ? null : item.id));
+          }
+        }}
+        className={`group inline-flex items-center gap-2 px-3 py-2 rounded-xl select-none transition-all ${
+          locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+        } ${isDragging ? 'opacity-45 scale-95' : 'opacity-100'} ${chipStyle}`}
+      >
+        {!locked && (
+          <GripVertical className="w-4 h-4 text-slate-400 group-hover:text-sky-500 shrink-0" />
+        )}
+        {item.imageAsset && (
+          <div className="w-8 h-8 rounded-lg overflow-hidden bg-white border border-slate-100 shrink-0 flex items-center justify-center">
+            <QuestionIllustration imageId={item.imageAsset} alt={item.text} className="w-full h-full" />
+          </div>
+        )}
+        <div className="flex flex-col leading-tight">
+          <span className="text-base sm:text-lg font-extrabold">{item.text}</span>
+          {locked && !itemOk && correctColTitle && (
+            <span className="text-[11px] font-bold text-rose-700 mt-0.5">
+              → {correctColTitle}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            soundService.speakEnglish(item.speakText || item.text);
+          }}
+          aria-label={`Nghe phát âm từ ${item.text}`}
+          title="Nghe phát âm"
+          className="w-7 h-7 rounded-lg bg-sky-100/80 text-sky-700 hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+        >
+          <Volume2 className="w-3.5 h-3.5" />
+        </button>
+        {!locked && inColumn && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              removeFromColumn(item.id);
+            }}
+            aria-label={`Trả từ ${item.text} về khay`}
+            title="Trả về khay từ"
+            className="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {locked && itemOk && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+        {locked && !itemOk && <X className="w-4 h-4 text-rose-600 shrink-0" />}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <QuestionStem prompt={prompt} />
+
+      {/* Top Word Bank Tray */}
+      <div
+        onDragOver={(e) => {
+          if (locked) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          setDragOverTarget('bank');
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragOverTarget((prev) => (prev === 'bank' ? null : prev));
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (locked) return;
+          const droppedId = e.dataTransfer.getData('text/plain') || draggingId;
+          if (droppedId) removeFromColumn(droppedId);
+        }}
+        className={`rounded-2xl border-2 border-dashed p-4 transition-all ${
+          dragOverTarget === 'bank'
+            ? 'border-sky-400 bg-sky-50/90'
+            : 'border-slate-300 bg-slate-50/90'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
+            <span className="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-extrabold">
+              Kho từ ({unplacedItems.length}/{cs.items.length})
+            </span>
+            <span className="text-slate-600">
+              {locked
+                ? 'Đã hoàn thành phân loại.'
+                : selectedId
+                  ? 'Bấm vào một cột bên dưới để thả từ đang chọn.'
+                  : 'Kéo thả từng từ vào đúng cột bên dưới (hoặc bấm chọn từ rồi bấm cột).'}
+            </span>
+          </div>
+
+          {!locked && placedCount > 0 && (
+            <button
+              type="button"
+              onClick={resetAll}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-600 hover:border-rose-300 hover:text-rose-600 cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Xếp lại
+            </button>
+          )}
+        </div>
+
+        {unplacedItems.length > 0 ? (
+          <div className="flex flex-wrap gap-2.5">
+            {unplacedItems.map((item) => renderWordChip(item, false))}
+          </div>
+        ) : (
+          <div className="py-2 text-center text-sm font-bold text-emerald-700">
+            {locked
+              ? 'Tất cả các từ đã được chấm điểm ở 2 cột bên dưới.'
+              : 'Tuyệt vời! Em đã xếp hết tất cả các từ vào cột — bấm "Kiểm tra" để xem kết quả nhé!'}
+          </div>
+        )}
+      </div>
+
+      {/* Drop Target Columns */}
+      <div
+        className={`grid grid-cols-1 ${
+          cs.columns.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+        } gap-4`}
+      >
+        {cs.columns.map((col, colIdx) => {
+          const themeKey = col.accentColor || FALLBACK_COL_COLORS[colIdx % FALLBACK_COL_COLORS.length];
+          const theme = COLUMN_SORT_THEMES[themeKey];
+          const colItems = cs.items.filter((item) => placements[item.id] === col.id);
+          const isOver = dragOverTarget === col.id;
+          const canTapDrop = !locked && Boolean(selectedId);
+
+          return (
+            <div
+              key={col.id}
+              onDragOver={(e) => {
+                if (locked) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDragOverTarget(col.id);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setDragOverTarget((prev) => (prev === col.id ? null : prev));
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (locked) return;
+                const droppedId = e.dataTransfer.getData('text/plain') || draggingId;
+                if (droppedId) assignToColumn(droppedId, col.id);
+              }}
+              onClick={() => {
+                if (canTapDrop && selectedId) {
+                  assignToColumn(selectedId, col.id);
+                }
+              }}
+              className={`rounded-2xl border-2 overflow-hidden flex flex-col transition-all ${
+                isOver
+                  ? theme.zoneOver
+                  : canTapDrop
+                    ? `${theme.zoneBorder} ${theme.zoneBg} ring-2 ring-offset-1 ring-sky-300/70 cursor-pointer`
+                    : `${theme.zoneBorder} ${theme.zoneBg}`
+              }`}
+            >
+              {/* Column Header */}
+              <div className={`${theme.headerBg} px-4 py-3 flex items-center justify-between gap-2`}>
+                <div>
+                  <h4 className={`text-lg font-display font-extrabold leading-tight ${theme.headerText}`}>
+                    {col.title}
+                  </h4>
+                  {col.subtitle && (
+                    <p className={`text-xs font-bold mt-0.5 ${theme.headerSub}`}>{col.subtitle}</p>
+                  )}
+                </div>
+                <span className={`px-2.5 py-1 rounded-xl text-xs font-extrabold shrink-0 ${theme.countBg}`}>
+                  {colItems.length} từ
+                </span>
+              </div>
+
+              {/* Column Drop Area */}
+              <div className="p-3.5 flex-1 min-h-[176px] flex flex-col">
+                {colItems.length > 0 ? (
+                  <div className="flex flex-wrap gap-2.5 content-start">
+                    {colItems.map((item) => renderWordChip(item, true))}
+                  </div>
+                ) : (
+                  <div className="flex-1 rounded-xl border-2 border-dashed border-slate-300/80 bg-white/50 flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <span className="text-sm font-bold">
+                      {canTapDrop ? 'Bấm vào đây để thả từ đang chọn' : 'Kéo thả từ vào cột này'}
+                    </span>
+                  </div>
+                )}
+
+                {canTapDrop && colItems.length > 0 && (
+                  <div className="mt-3 pt-2 border-t border-dashed border-slate-300/70 text-center text-xs font-extrabold text-sky-700">
+                    + Bấm vào cột này để thả từ đang chọn
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
