@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,11 +15,13 @@ import {
   Link2,
   Lock,
   Maximize2,
+  MessageSquareText,
   Minimize2,
   Pencil,
   Play,
   Save,
   Sparkles,
+  Square,
   Star,
   Swords,
   Trash2,
@@ -261,6 +263,90 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
   const [heyzineError, setHeyzineError] = useState<string | null>(null);
   const [heyzineSaving, setHeyzineSaving] = useState(false);
   const [heyzineSavedNotice, setHeyzineSavedNotice] = useState<string | null>(null);
+  const [activeSpokenKey, setActiveSpokenKey] = useState<string | null>(null);
+  const [isPlayingAllVocab, setIsPlayingAllVocab] = useState(false);
+  const playAllTimerRef = useRef<number | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+
+  const stopVocabAudio = useCallback(() => {
+    if (playAllTimerRef.current !== null) {
+      window.clearTimeout(playAllTimerRef.current);
+      playAllTimerRef.current = null;
+    }
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+    setIsPlayingAllVocab(false);
+    setActiveSpokenKey(null);
+    soundService.stopSpeaking();
+  }, []);
+
+  const speakHighlighted = useCallback(
+    (key: string, text: string) => {
+      if (playAllTimerRef.current !== null) {
+        window.clearTimeout(playAllTimerRef.current);
+        playAllTimerRef.current = null;
+      }
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = null;
+      }
+      setIsPlayingAllVocab(false);
+      setActiveSpokenKey(key);
+      soundService.speakEnglish(text);
+      highlightTimerRef.current = window.setTimeout(() => {
+        setActiveSpokenKey((prev) => (prev === key ? null : prev));
+        highlightTimerRef.current = null;
+      }, 1900);
+    },
+    []
+  );
+
+  const handleTogglePlayAllVocab = useCallback(
+    (words: string[]) => {
+      if (isPlayingAllVocab) {
+        stopVocabAudio();
+        return;
+      }
+      if (words.length === 0) return;
+      if (playAllTimerRef.current !== null) {
+        window.clearTimeout(playAllTimerRef.current);
+        playAllTimerRef.current = null;
+      }
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = null;
+      }
+      setIsPlayingAllVocab(true);
+      const speakAt = (idx: number) => {
+        if (idx >= words.length) {
+          setIsPlayingAllVocab(false);
+          setActiveSpokenKey(null);
+          playAllTimerRef.current = null;
+          return;
+        }
+        const word = words[idx];
+        setActiveSpokenKey(`vocab-${word}`);
+        soundService.speakEnglish(word);
+        playAllTimerRef.current = window.setTimeout(() => {
+          speakAt(idx + 1);
+        }, 1450);
+      };
+      speakAt(0);
+    },
+    [isPlayingAllVocab, stopVocabAudio]
+  );
+
+  useEffect(() => {
+    stopVocabAudio();
+  }, [activeModalUnitId, modalTab, stopVocabAudio]);
+
+  useEffect(() => {
+    return () => {
+      stopVocabAudio();
+    };
+  }, [stopVocabAudio]);
 
   const visibleUnits = useMemo(
     () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
@@ -932,7 +1018,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
             className={`w-full bg-white border-2 border-sky-200 shadow-2xl animate-scene-enter transition-all duration-200 ${
               isSlideViewerActive
                 ? 'max-w-[97vw] 2xl:max-w-[1480px] h-[95vh] flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl'
-                : 'max-w-5xl xl:max-w-[1100px] max-h-[94vh] overflow-y-auto rounded-3xl'
+                : 'max-w-[95vw] xl:max-w-[1260px] 2xl:max-w-[1340px] max-h-[94vh] overflow-y-auto rounded-3xl'
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1916,91 +2002,339 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     )}
                 </div>
               ) : (
-                /* TAB 3: SPACIOUS 2-COLUMN VOCABULARY & GRAMMAR SUMMARY */
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                  {/* Left Column (7 cols): Pronounceable Vocab Grid */}
-                  <div className="lg:col-span-7 space-y-2.5">
-                    <div className="text-xs font-extrabold text-[#0369A1]">
-                      Từ vựng trọng tâm ({activeModalUnit.vocabulary.length} từ) · Bấm trực tiếp để nghe phát âm
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {activeModalUnit.vocabulary.slice(0, 12).map((v) => (
-                        <button
-                          key={v.word}
-                          type="button"
-                          onClick={() => soundService.speakEnglish(v.word)}
-                          className="p-2.5 rounded-xl bg-sky-50/55 hover:bg-sky-100/80 border border-sky-200/90 hover:border-[#0284C7] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                          title="Nhấn để nghe phát âm"
-                        >
+                /* TAB 3: SPACIOUS 3-ZONE VOCABULARY (TEAL) · GRAMMAR (INDIGO) · PHONICS (AMBER) */
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                    {/* ZONE 1 (Left 7 cols): Pronounceable Vocab Box (VIVID TEAL) */}
+                    <div className="lg:col-span-7 rounded-2xl bg-teal-50/75 border-2 border-teal-200 p-4 flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <BookMarked className="w-4.5 h-4.5" />
+                          </div>
                           <div className="min-w-0">
-                            <div className="font-display font-extrabold text-sm text-slate-900 truncate">
-                              {v.word}
+                            <div className="font-display font-extrabold text-sm sm:text-base text-teal-950 leading-tight">
+                              Từ vựng trọng tâm ({activeModalUnit.vocabulary.length} từ)
                             </div>
-                            {v.ipa && (
-                              <div className="text-[11px] font-bold text-[#0284C7] truncate">
-                                {v.ipa}
-                              </div>
-                            )}
-                            <div className="text-xs font-semibold text-slate-600 truncate">
-                              {v.meaningVi}
+                            <div className="text-xs font-bold text-teal-700">
+                              Bấm trực tiếp từng thẻ để nghe phát âm chuẩn
                             </div>
                           </div>
-                          <div className="w-7 h-7 rounded-lg bg-white border border-sky-200 text-[#0284C7] flex items-center justify-center shrink-0">
-                            <Volume2 className="w-3.5 h-3.5" />
-                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleTogglePlayAllVocab(
+                              activeModalUnit.vocabulary.map((v) => v.word)
+                            )
+                          }
+                          className={`min-h-[36px] px-3.5 py-1.5 rounded-xl font-display font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors ${
+                            isPlayingAllVocab
+                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                              : 'bg-teal-600 hover:bg-teal-700 text-white'
+                          }`}
+                        >
+                          {isPlayingAllVocab ? (
+                            <>
+                              <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                              <span>Dừng đọc</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Nghe tất cả</span>
+                            </>
+                          )}
                         </button>
-                      ))}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                        {activeModalUnit.vocabulary.map((v) => {
+                          const vocabKey = `vocab-${v.word}`;
+                          const isSpeakingThis = activeSpokenKey === vocabKey;
+                          return (
+                            <button
+                              key={v.word}
+                              type="button"
+                              onClick={() => speakHighlighted(vocabKey, v.word)}
+                              className={`p-3 rounded-xl border-2 text-left flex items-start justify-between gap-2.5 transition-all cursor-pointer group ${
+                                isSpeakingThis
+                                  ? 'bg-teal-100 border-teal-600 ring-2 ring-teal-300 shadow-sm'
+                                  : 'bg-white border-teal-200/90 hover:border-teal-500 hover:bg-teal-50/40 shadow-xs'
+                              }`}
+                              title={`Nhấn để nghe phát âm: ${v.word}`}
+                            >
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="font-display font-extrabold text-[15px] text-slate-900 leading-snug break-words">
+                                  {v.word}
+                                </div>
+                                {v.ipa && (
+                                  <div className="text-xs font-extrabold text-teal-700 leading-snug break-words">
+                                    {v.ipa}
+                                  </div>
+                                )}
+                                <div className="text-xs sm:text-[13px] font-semibold text-slate-700 leading-snug">
+                                  {v.meaningVi}
+                                </div>
+                              </div>
+                              <div
+                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+                                  isSpeakingThis
+                                    ? 'bg-amber-400 text-slate-950 scale-105 shadow-xs'
+                                    : 'bg-teal-600 text-white group-hover:bg-teal-700 shadow-xs'
+                                }`}
+                              >
+                                <Volume2 className="w-4 h-4" />
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Right Column (5 cols): ZONE 2 Grammar (INDIGO) + ZONE 3 Phonics (AMBER) */}
+                    <div className="lg:col-span-5 flex flex-col gap-4">
+                      {activeModalUnit.grammar.length > 0 && (
+                        <div className="rounded-2xl bg-indigo-50/80 border-2 border-indigo-200 p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                <MessageSquareText className="w-4.5 h-4.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="font-display font-extrabold text-sm sm:text-base text-indigo-950 leading-tight">
+                                  Mẫu câu trọng tâm · Unit {activeModalUnit.number}
+                                </div>
+                                <div className="text-xs font-bold text-indigo-700">
+                                  {activeModalUnit.grammar.length} cấu trúc · Bấm loa để nghe ví dụ
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {activeModalUnit.grammar.map((g, gIdx) => {
+                              const grammarKey = `grammar-${gIdx}`;
+                              const isSpeakingGrammar = activeSpokenKey === grammarKey;
+                              const formulaParts = g.formula
+                                .split(/\s*—\s*/)
+                                .map((part) => part.trim())
+                                .filter(Boolean);
+                              const speakableExample = g.exampleEn.replace(/\s*—\s*/g, '. ');
+
+                              return (
+                                <div
+                                  key={g.title}
+                                  className={`rounded-xl bg-white border-2 p-3 space-y-2 transition-all shadow-xs ${
+                                    isSpeakingGrammar
+                                      ? 'border-indigo-500 ring-2 ring-indigo-200'
+                                      : 'border-indigo-200/80'
+                                  }`}
+                                >
+                                  <div className="text-[11px] font-extrabold text-indigo-700">
+                                    Mẫu {gIdx + 1} · {g.title}
+                                  </div>
+
+                                  <div className="rounded-lg bg-indigo-50/90 border border-indigo-100 px-3 py-2 space-y-1">
+                                    {formulaParts.map((part, pIdx) => (
+                                      <div
+                                        key={`${g.title}-part-${pIdx}`}
+                                        className="font-display font-extrabold text-[13px] sm:text-sm text-indigo-950 leading-snug"
+                                      >
+                                        {formulaParts.length > 1 ? (
+                                          <span className="text-indigo-600 mr-1.5">
+                                            {pIdx === 0 ? 'Hỏi:' : 'Đáp:'}
+                                          </span>
+                                        ) : null}
+                                        {part}
+                                      </div>
+                                    ))}
+                                  </div>
+
+                                  <div className="flex items-start justify-between gap-2.5 pt-0.5">
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                      <div className="text-xs sm:text-[13px] font-bold text-slate-900 leading-snug">
+                                        <span className="text-indigo-700 font-extrabold mr-1">
+                                          Ví dụ:
+                                        </span>
+                                        {g.exampleEn}
+                                      </div>
+                                      {g.exampleVi && (
+                                        <div className="text-xs font-semibold text-slate-600 leading-snug">
+                                          {g.exampleVi}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => speakHighlighted(grammarKey, speakableExample)}
+                                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-all shadow-xs ${
+                                        isSpeakingGrammar
+                                          ? 'bg-amber-400 text-slate-950 scale-105'
+                                          : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                      }`}
+                                      aria-label={`Nghe ví dụ mẫu câu ${gIdx + 1}`}
+                                      title="Bấm để nghe câu ví dụ"
+                                    >
+                                      <Volume2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  {g.usageVi && (
+                                    <div className="text-xs font-semibold text-slate-700 leading-snug pt-1.5 border-t border-indigo-100">
+                                      <span className="font-extrabold text-indigo-800">Mẹo: </span>
+                                      {g.usageVi}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {activeModalUnit.phonics && activeModalUnit.phonics.length > 0 && (
+                        <div className="rounded-2xl bg-amber-50/85 border-2 border-amber-300/90 p-4 space-y-3 flex-1">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                              <AudioWaveform className="w-4.5 h-4.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-display font-extrabold text-sm sm:text-base text-amber-950 leading-tight">
+                                Ngữ âm &amp; Trọng âm · Unit {activeModalUnit.number}
+                              </div>
+                              <div className="text-xs font-bold text-amber-800">
+                                Bấm vào từng thẻ âm để nghe từ mẫu chuẩn
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {activeModalUnit.phonics.map((ph, phIdx) => {
+                              const phonicsKey = `phonics-${phIdx}-${ph.exampleWord}`;
+                              const isSpeakingPhonics = activeSpokenKey === phonicsKey;
+                              return (
+                                <button
+                                  key={`${ph.letters}-${ph.exampleWord}`}
+                                  type="button"
+                                  onClick={() => speakHighlighted(phonicsKey, ph.exampleWord)}
+                                  className={`w-full rounded-xl bg-white border-2 p-3 flex items-center justify-between gap-3 text-left transition-all cursor-pointer group shadow-xs ${
+                                    isSpeakingPhonics
+                                      ? 'border-amber-500 bg-amber-100/70 ring-2 ring-amber-300'
+                                      : 'border-amber-200 hover:border-amber-500 hover:bg-amber-50/40'
+                                  }`}
+                                  title={`Nghe từ mẫu: ${ph.exampleWord}`}
+                                >
+                                  <div className="min-w-[74px] px-2.5 py-2 rounded-xl bg-amber-100 border border-amber-300 text-center shrink-0">
+                                    <div className="font-display font-extrabold text-base text-amber-950 leading-tight">
+                                      {ph.ipa}
+                                    </div>
+                                    <div className="text-[11px] font-extrabold text-amber-800 leading-tight mt-0.5">
+                                      {ph.letters}
+                                    </div>
+                                  </div>
+
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                                      <span className="font-display font-extrabold text-sm text-slate-900">
+                                        {ph.exampleWord}
+                                      </span>
+                                      {ph.wordIpa && (
+                                        <span className="text-xs font-bold text-amber-800">
+                                          {ph.wordIpa}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs font-semibold text-slate-700 leading-snug">
+                                      {ph.noteVi}
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all shadow-xs ${
+                                      isSpeakingPhonics
+                                        ? 'bg-slate-900 text-amber-300 scale-105'
+                                        : 'bg-amber-500 group-hover:bg-amber-600 text-white'
+                                    }`}
+                                  >
+                                    <Volume2 className="w-4 h-4" />
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Right Column (5 cols): Grammar + Phonics + Full Notebook CTA */}
-                  <div className="lg:col-span-5 space-y-3">
-                    {activeModalUnit.grammar.length > 0 && (
-                      <div className="rounded-2xl bg-indigo-50/75 border-2 border-indigo-200/90 p-3.5 space-y-2">
-                        <div className="text-xs font-extrabold text-indigo-800">
-                          Mẫu câu trọng tâm · Unit {activeModalUnit.number}
-                        </div>
-                        <div className="space-y-2 text-xs sm:text-sm font-semibold text-slate-700">
-                          {activeModalUnit.grammar.map((g) => (
-                            <div key={g.title} className="leading-snug">
-                              • <strong className="text-slate-900">{g.formula}</strong> — {g.exampleEn}
-                              {isHk2ModalUnit && g.usageVi && (
-                                <div className="text-xs text-slate-600 pl-3 mt-0.5">{g.usageVi}</div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                  {/* Full-width Balanced Bottom Action Bar */}
+                  <div className="rounded-2xl bg-slate-50 border-2 border-slate-200 px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div className="text-xs sm:text-sm font-bold text-slate-700">
+                      Muốn xem bài giảng chi tiết, luyện nghe từng câu và làm bài ngữ âm cho{' '}
+                      <span className="font-extrabold text-slate-900">
+                        Unit {activeModalUnit.number}
+                      </span>
+                      ?
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      {hasPhonicsCard && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            if (!canModalInteractiveLab) {
+                              setLockedUnitPromptTitle('Phòng Phonics – Ngữ âm & Trọng âm');
+                              return;
+                            }
+                            setActiveModalUnitId(null);
+                            onNavigate({
+                              page: 'phonics-studio',
+                              unitId: activeModalUnit.id,
+                              tab: activeModalUnit.number >= 16 ? 'stress' : 'pairs',
+                            });
+                          }}
+                          className={`min-h-[42px] px-4 py-2 rounded-xl font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-xs transition-colors ${
+                            canModalInteractiveLab
+                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                              : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                          }`}
+                        >
+                          {canModalInteractiveLab ? (
+                            <AudioWaveform className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <Lock className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>Luyện ngữ âm tại Phòng Phonics</span>
+                        </button>
+                      )}
 
-                    {isHk2ModalUnit && activeModalUnit.phonics && activeModalUnit.phonics.length > 0 && (
-                      <div className="rounded-2xl bg-amber-50/85 border-2 border-amber-200/90 p-3.5 space-y-1.5">
-                        <div className="text-xs font-extrabold text-amber-900">
-                          Ngữ âm &amp; Trọng âm · Unit {activeModalUnit.number}
-                        </div>
-                        <div className="space-y-1.5 text-xs font-semibold text-slate-700">
-                          {activeModalUnit.phonics.map((ph) => (
-                            <div key={`${ph.letters}-${ph.exampleWord}`} className="leading-snug">
-                              • <strong className="text-slate-900">{ph.letters}</strong> ({ph.ipa}) —{' '}
-                              <span className="font-extrabold text-amber-800">{ph.exampleWord}</span>: {ph.noteVi}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setActiveModalUnitId(null);
-                        onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
-                      }}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs whitespace-nowrap transition-colors"
-                    >
-                      <BookMarked className="w-4 h-4 shrink-0" />
-                      <span>Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          if (!canModalVocab) {
+                            setLockedUnitPromptTitle('Sổ Từ vựng & Ngữ pháp đầy đủ');
+                            return;
+                          }
+                          setActiveModalUnitId(null);
+                          onNavigate({ page: 'vocab-grammar', unitId: activeModalUnit.id });
+                        }}
+                        className={`min-h-[42px] px-4 py-2 rounded-xl font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-xs transition-colors ${
+                          canModalVocab
+                            ? 'bg-teal-600 hover:bg-teal-700 text-white'
+                            : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                        }`}
+                      >
+                        {canModalVocab ? (
+                          <BookMarked className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <Lock className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>Mở Sổ Từ vựng &amp; Ngữ pháp đầy đủ →</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
