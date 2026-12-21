@@ -125,7 +125,7 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
                 Xuất Bảng Điểm Lớp (Google Sheets / CSV)
               </h3>
               <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
-                Phạm vi: <strong className="text-slate-900">{scopeLabel}</strong> · {students.length} học sinh · Gồm XP, Tỉ lệ đúng, Unit, Đề cương HK1 &amp; điểm 8 mã đề thi (101–203)
+                Phạm vi: <strong className="text-slate-900">{scopeLabel}</strong> · {students.length} học sinh · Gồm XP, Tỉ lệ đúng, Unit, Đề cương HK1 &amp; điểm {GRADEBOOK_MOCK_CODES.length} mã đề thi (101–205)
               </p>
             </div>
           </div>

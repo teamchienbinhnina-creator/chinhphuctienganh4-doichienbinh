@@ -5,9 +5,14 @@ import {
   HK2_MOCK_EXAM_PASSAGES,
   HK2_MOCK_EXAM_QUESTIONS,
 } from './mockExamsHk2';
+import {
+  HK2_PDF_MOCK_EXAMS,
+  HK2_PDF_MOCK_EXAM_PASSAGES,
+  HK2_PDF_MOCK_EXAM_QUESTIONS,
+} from './mockExamsHk2Pdf';
 
 export interface MockExamMeta {
-  code: number; // 101..105 (HK1), 201..203 (HK2)
+  code: number; // 101..105 (HK1), 201..205 (HK2)
   semester: 'hk1' | 'hk2';
   title: string;
   subtitleVi: string;
@@ -20,6 +25,7 @@ export interface MockExamMeta {
   audioLabel: string;
   focusSummaryVi: string;
   tapescript: Array<{ num: number; text: string }>;
+  structureRows?: Array<{ label: string; summary: string }>;
 }
 
 const SOURCE_DOC = 'Bo-5-Ma-De-Kiem-Tra-HK1-Tieng-Anh-4.pdf (Trường TH Võ Văn Tần · 2026–2027)';
@@ -131,6 +137,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
     ],
   },
   ...HK2_MOCK_EXAMS,
+  ...HK2_PDF_MOCK_EXAMS,
 ];
 
 export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
@@ -180,6 +187,7 @@ export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
       "Hello. My name is Nam. My school is in the city. There are three buildings and one computer room at my school. Every morning, I have breakfast at six fifteen. My favourite subject is English because I want to be an English teacher. I can swim, but I can't roller skate. Our school sports day is in November.",
   },
   ...HK2_MOCK_EXAM_PASSAGES,
+  ...HK2_PDF_MOCK_EXAM_PASSAGES,
 };
 
 function makeListeningChoice(params: {
@@ -1497,6 +1505,7 @@ export const MOCK_EXAM_QUESTIONS: QuestionItem[] = [
     tags: ['were', 'last summer'],
   }),
   ...HK2_MOCK_EXAM_QUESTIONS,
+  ...HK2_PDF_MOCK_EXAM_QUESTIONS,
 ];
 
 const MOCK_BY_ID = new Map(MOCK_EXAM_QUESTIONS.map((q) => [q.id, q]));

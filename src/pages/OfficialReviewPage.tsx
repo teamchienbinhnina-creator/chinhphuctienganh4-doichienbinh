@@ -155,7 +155,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
         if (m.resolved) return false;
         const isMockCode =
           (m.partNumber >= 101 && m.partNumber <= 105) ||
-          (m.partNumber >= 201 && m.partNumber <= 203);
+          (m.partNumber >= 201 && m.partNumber <= 299);
         if (!isMockCode) return false;
         const q = getAnyQuestionById(m.questionId);
         return Boolean(q && isUnitVisible(q.unitId));
@@ -424,7 +424,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             <p className="text-sm font-semibold text-slate-600">
               {sectionTab === 'outline-25'
                 ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${liveOfficialCount} câu chấm điểm tự động).`
-                : 'Bộ đề thi thử chuẩn 4 kỹ năng (25 câu · 40 phút · thang 10 điểm) gồm Mã đề 101–105 (HK1 kèm audio .wav) và Mã đề 201–203 (HK2 kèm giọng đọc tích hợp).'}
+                : 'Bộ đề thi thử chuẩn 4 phần (40 phút · thang 10 điểm) gồm Mã đề 101–105 (HK1 kèm audio .wav) và Mã đề 201–205 (HK2 tổng hợp Unit 11–20).'}
             </p>
           </div>
 
@@ -548,7 +548,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           <span className="text-xs font-bold text-slate-500">
             {sectionTab === 'outline-25'
               ? 'Luyện chắc từng chuyên đề trong Đề cương gốc'
-              : 'Thi thử trọn đề 4 kỹ năng HK1 (101–105) & HK2 (201–203)'}
+              : 'Thi thử trọn đề HK1 (101–105) & HK2 (201–205)'}
           </span>
         </div>
 
@@ -590,7 +590,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     },
                     {
                       id: 'hk2',
-                      label: `Học kỳ II · 201–203 (${visibleMockExams.filter((e) => e.semester === 'hk2').length})`,
+                      label: `Học kỳ II · 201–205 (${visibleMockExams.filter((e) => e.semester === 'hk2').length})`,
                     },
                   ] as const
                 ).map((tab) => (
@@ -661,7 +661,11 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                         <span className="text-slate-300">·</span>
                         <span className="text-slate-500">
                           {exam.totalQuestions} câu · {exam.durationMinutes} phút ·{' '}
-                          {exam.audioAsset ? 'Có file nghe .wav' : 'Giọng đọc tích hợp'}
+                          {exam.audioAsset
+                            ? 'Có file nghe .wav'
+                            : exam.tapescript.length > 0
+                              ? 'Giọng đọc tích hợp'
+                              : '4 phần chuẩn'}
                         </span>
                         {isCompleted && (
                           <>
@@ -780,24 +784,39 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
                 {/* Exam Structure Matrix */}
                 <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 text-xs sm:text-sm font-bold text-slate-700">
-                  <div className="flex items-center justify-between">
-                    <span>Part A · Listening (Nghe chọn & điền từ)</span>
-                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Part B · Odd one out & Trắc nghiệm</span>
-                    <span className="text-slate-900 tabular-nums">10 câu · 4.0đ</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Part B · Đọc hiểu True / False</span>
-                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Part C · Viết sắp xếp câu</span>
-                    <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                  </div>
+                  {exam.structureRows && exam.structureRows.length > 0 ? (
+                    exam.structureRows.map((row) => (
+                      <div key={row.label} className="flex items-center justify-between gap-2">
+                        <span>{row.label}</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">{row.summary}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span>Part A · Listening (Nghe chọn & điền từ)</span>
+                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Part B · Odd one out & Trắc nghiệm</span>
+                        <span className="text-slate-900 tabular-nums">10 câu · 4.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Part B · Đọc hiểu True / False</span>
+                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Part C · Viết sắp xếp câu</span>
+                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
+                      </div>
+                    </>
+                  )}
                   <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[#7C3AED]">
-                    <span>Tổng điểm tối đa (0.4đ/câu)</span>
+                    <span>
+                      {exam.structureRows && exam.structureRows.length > 0
+                        ? `Tổng điểm tối đa (${exam.totalQuestions} câu · ${exam.durationMinutes} phút)`
+                        : 'Tổng điểm tối đa (0.4đ/câu)'}
+                    </span>
                     <span className="font-display font-extrabold text-base tabular-nums">
                       10.0 điểm
                     </span>
@@ -805,47 +824,49 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 </div>
 
                 {/* Official WAV or Built-in TTS Audio Preview Box */}
-                <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0284C7]">
-                    <Headphones className="w-4 h-4 shrink-0" />
-                    <span>
-                      {exam.audioAsset
-                        ? `Nghe thử file Audio gốc (${exam.audioLabel})`
-                        : `Âm thanh bài nghe (${exam.audioLabel})`}
-                    </span>
+                {(exam.audioAsset || exam.tapescript.length > 0) && (
+                  <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0284C7]">
+                      <Headphones className="w-4 h-4 shrink-0" />
+                      <span>
+                        {exam.audioAsset
+                          ? `Nghe thử file Audio gốc (${exam.audioLabel})`
+                          : `Âm thanh bài nghe (${exam.audioLabel})`}
+                      </span>
+                    </div>
+                    {exam.audioAsset ? (
+                      <>
+                        <audio
+                          key={exam.audioAsset}
+                          controls
+                          preload="metadata"
+                          src={exam.audioAsset}
+                          className="w-full h-9"
+                        />
+                        <p className="text-xs font-semibold text-slate-700">
+                          File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const sample = exam.tapescript[0]?.text?.replace(/^[AB]:\s*/g, '').replace(/–\s*[AB]:\s*/g, ' ') || '';
+                            if (sample) soundService.speakEnglish(sample, 0.95);
+                          }}
+                          className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                          Nghe thử câu 1 (Giọng đọc chuẩn)
+                        </button>
+                        <p className="text-xs font-semibold text-slate-700">
+                          Cả 5 câu Nghe Part A đều tích hợp nút nghe tốc độ chuẩn (1x) và chậm (0.78x) ngay trong bài thi.
+                        </p>
+                      </>
+                    )}
                   </div>
-                  {exam.audioAsset ? (
-                    <>
-                      <audio
-                        key={exam.audioAsset}
-                        controls
-                        preload="metadata"
-                        src={exam.audioAsset}
-                        className="w-full h-9"
-                      />
-                      <p className="text-xs font-semibold text-slate-700">
-                        File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const sample = exam.tapescript[0]?.text?.replace(/^[AB]:\s*/g, '').replace(/–\s*[AB]:\s*/g, ' ') || '';
-                          if (sample) soundService.speakEnglish(sample, 0.95);
-                        }}
-                        className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                        Nghe thử câu 1 (Giọng đọc chuẩn)
-                      </button>
-                      <p className="text-xs font-semibold text-slate-700">
-                        Cả 5 câu Nghe Part A đều tích hợp nút nghe tốc độ chuẩn (1x) và chậm (0.78x) ngay trong bài thi.
-                      </p>
-                    </>
-                  )}
-                </div>
+                )}
 
                 {bestScoreTen && (
                   <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between text-sm font-bold text-emerald-900">

@@ -108,7 +108,7 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   }
 
   pushBuiltIns(OFFICIAL_QUESTIONS, 'Đề cương HK1 (25 phần)');
-  pushBuiltIns(MOCK_EXAM_QUESTIONS, '8 Mã đề thi thử HK1 & HK2');
+  pushBuiltIns(MOCK_EXAM_QUESTIONS, 'Bộ Mã đề thi thử HK1 & HK2');
   pushBuiltIns(
     EXTENDED_QUESTIONS.filter((q) => !isWorkbookQuestion(q)),
     'Ngân hàng Mở rộng SGK'

@@ -20,6 +20,7 @@ import type { ActivePracticeSession, PetMood, QuestionItem } from '../types/curr
 import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
+import { getMockExamMeta } from '../data/mockExams';
 import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
 import { QuestionRenderer, renderFormattedText, stripFormattingTags } from './QuestionRenderer';
 import { getNormalizedQuestionPrompt } from './englishPromptNormalizer';
@@ -621,9 +622,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const normalizedPrompt = getNormalizedQuestionPrompt(currentQuestion);
   const progressPercent = Math.round(((session.currentIndex + 1) / Math.max(1, totalCount)) * 100);
 
+  const mockMeta =
+    currentQuestion.originalPart >= 101 ? getMockExamMeta(currentQuestion.originalPart) : undefined;
+
   const sourceReferenceText =
     currentQuestion.originalPart >= 101
-      ? `Bộ đề kiểm tra HK1 · Mã đề ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber}/25 (0.4 điểm/câu)`
+      ? `Bộ đề kiểm tra ${mockMeta?.semester === 'hk2' ? 'HK2' : 'HK1'} · Mã đề ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber}/${mockMeta?.totalQuestions ?? 25}${mockMeta?.structureRows ? ' (thang 10 điểm)' : ' (0.4 điểm/câu)'}`
       : currentQuestion.sourceType === 'OFFICIAL_OUTLINE'
         ? `Đề cương chính thức · Phần ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber} · Trang ${currentQuestion.sourcePage}`
         : currentQuestion.workbookPart
