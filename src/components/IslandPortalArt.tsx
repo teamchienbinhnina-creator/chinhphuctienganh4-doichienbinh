@@ -10,12 +10,12 @@ export type PortalIslandVariant =
   | 'boss-battle';
 
 const PORTAL_ALT_VI: Record<PortalIslandVariant, string> = {
-  'official-review': 'Chiến binh Ánh Sao cùng Cú Mèo ôn tập Đề cương 25 Phần với thẻ hình từ vựng, khối chữ ABC, dấu tích xanh, cuộn đề cương và 3 ngôi sao vàng',
-  'extended-practice': 'Nữ Chiến binh cùng Rồng Con trong thư viện ánh sáng với sách mở, 3 cấp sao Dễ/Vừa/Khó, bộ đề trắc nghiệm dấu tích xanh và kính lúp đọc hiểu',
-  'adventure-map': 'Chiến binh cầm ống nhòm cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 20 Unit với các cột mốc ngôi sao',
-  'interactive-lab': 'Chiến binh đeo tai nghe thu âm nói vào micro vàng cùng Robot đồng hành, sóng âm ngữ âm, chữ cái A-E-I-O-U và nhịp cầu trọng âm',
-  'mini-games': 'Quảng trường 8 Mini Games với Thỏ Con ôm cà rốt, xe đua tốc độ, tên lửa vũ trụ, Chuông Vàng và rương kho báu',
-  'boss-battle': 'Chiến binh và Rồng Con so tài cùng Robot Đồng Hồ, Rồng Ghép Câu và Quái Vật Từ Vựng tại Đấu Trường Danh Dự',
+  'official-review': 'Bé trai dễ thương cùng Cú Mèo đeo kính ôn Đề cương & Đề thi với thẻ hình sinh động và sao vàng lấp lánh',
+  'extended-practice': 'Bé gái dễ thương mở cuốn sách phép thuật cùng Rồng Con xanh lá với huy hiệu sao, vương miện và đồng hồ cát',
+  'adventure-map': 'Bé trai và bé gái dễ thương cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 20 Unit trên các hòn đảo bay rực rỡ',
+  'interactive-lab': 'Bé gái dễ thương đeo tai nghe thu âm nói vào micro vàng cùng sóng âm cầu vồng, nốt nhạc và Robot tí hon',
+  'mini-games': 'Bé trai và bé gái vui vẻ tại quảng trường Kho 8 Trò Chơi cùng Thỏ Trắng ôm cà rốt, xe đua cầu vồng, Chuông Vàng và tên lửa',
+  'boss-battle': 'Bé trai dễ thương cầm gậy ngôi sao cùng Rồng Con xanh dương so tài vui nhộn với 3 Boss dễ thương tại Đấu Trường Danh Dự',
 };
 
 const FALLBACK_GRADIENT: Record<PortalIslandVariant, [string, string]> = {
@@ -28,12 +28,12 @@ const FALLBACK_GRADIENT: Record<PortalIslandVariant, [string, string]> = {
 };
 
 const IMAGE_CROP_CLASS: Record<PortalIslandVariant, string> = {
-  'official-review': 'object-center',
-  'extended-practice': 'object-[50%_26%]',
-  'adventure-map': 'object-center',
-  'interactive-lab': 'object-[50%_30%]',
-  'mini-games': 'object-center',
-  'boss-battle': 'object-center',
+  'official-review': 'object-[50%_24%]',
+  'extended-practice': 'object-[50%_22%]',
+  'adventure-map': 'object-[50%_26%]',
+  'interactive-lab': 'object-[50%_22%]',
+  'mini-games': 'object-[50%_22%]',
+  'boss-battle': 'object-[50%_24%]',
 };
 
 interface IslandPortalArtProps {
