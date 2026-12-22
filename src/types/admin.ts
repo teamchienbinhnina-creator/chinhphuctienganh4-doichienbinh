@@ -57,8 +57,8 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
   },
   {
     id: 'official-review',
-    labelVi: 'Đề Cương & Đề Thi Thử HK1 · HK2',
-    descriptionVi: '25 phần Đề cương HK1 và 8 mã đề thi thử (HK1 & HK2)',
+    labelVi: 'Ôn Thi & Đề Kiểm Tra HK1 · HK2',
+    descriptionVi: '10 mã đề thi thử (HK1 & HK2) cùng đề cương chuyên đề HK1 (25 phần) và HK2 (Unit 11–20)',
     group: 'study',
   },
   {

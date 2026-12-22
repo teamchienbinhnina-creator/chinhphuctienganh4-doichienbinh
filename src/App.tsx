@@ -421,7 +421,7 @@ const AppShell: React.FC = () => {
     {
       page: 'official-review',
       featureId: 'official-review',
-      label: 'Đề cương',
+      label: 'Ôn thi',
       icon: <BookOpenCheck className="w-4 h-4" />,
     },
     {

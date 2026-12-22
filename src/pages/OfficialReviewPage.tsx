@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowUpRight,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -23,6 +24,12 @@ import {
   getLiveApprovedOfficialQuestions,
   getReviewQuestionsByPart,
 } from '../data/officialQuestions';
+import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
+import {
+  WORKBOOK_PART_LABELS,
+  WORKBOOK_UNITS,
+  type WorkbookPartKey,
+} from '../data/workbookBank';
 import { getAnyQuestionById } from '../data/questionLookup';
 import {
   getMockExamQuestions,
@@ -71,6 +78,15 @@ const QUESTION_TYPE_VI: Record<QuestionType, string> = {
   SpeakingPractice: 'Luyện nói',
 };
 
+const WORKBOOK_PART_ORDER: WorkbookPartKey[] = [
+  'phonetics',
+  'vocabulary',
+  'grammar',
+  'reading',
+  'writing',
+  'review',
+];
+
 function formatUnitLabels(unitIds: string[]): string {
   const nums = unitIds
     .map((id) => id.replace(/^unit-/i, '').trim())
@@ -80,43 +96,38 @@ function formatUnitLabels(unitIds: string[]): string {
   return `Unit ${nums.join(', ')}`;
 }
 
+function getMockFormatTag(exam: MockExamMeta): string {
+  if (exam.audioAsset) return 'Có file nghe .wav';
+  if (exam.tapescript.length > 0) return 'Có bài nghe (giọng đọc)';
+  return 'Tổng hợp Tranh & Viết';
+}
+
+function getCleanAudioFileLabel(audioLabel: string): string {
+  return audioLabel.split(' (')[0].trim() || audioLabel;
+}
+
+function hasCustomScoring(exam: MockExamMeta): boolean {
+  return Boolean(exam.structureRows && exam.structureRows.length > 0);
+}
+
 export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
   const { overlayVersion, isUnitVisible } = useAdmin();
-  const [sectionTab, setSectionTab] = useState<'outline-25' | 'mock-exams'>('outline-25');
+
+  // Option A: Tab 1 = Mock Exams (HK1 & HK2), Tab 2 = Đề Cương Chuyên Đề (HK1 & HK2)
+  const [sectionTab, setSectionTab] = useState<'mock-exams' | 'outline'>('mock-exams');
+  const [outlineSemester, setOutlineSemester] = useState<'hk1' | 'hk2'>('hk1');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
   const [mockSemesterFilter, setMockSemesterFilter] = useState<'all' | 'hk1' | 'hk2'>('all');
   const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
+  const [selectedHk2UnitId, setSelectedHk2UnitId] = useState<string>('unit-11');
+
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
+  const mockDetailRef = useRef<HTMLDivElement | null>(null);
+  const hk2DetailRef = useRef<HTMLDivElement | null>(null);
 
-  const visibleOfficialParts = useMemo(
-    () =>
-      OFFICIAL_PARTS.filter(
-        (p) => p.unitIds.length === 0 || p.unitIds.some((uid) => isUnitVisible(uid))
-      ),
-    [isUnitVisible]
-  );
-
-  const scoredParts = useMemo(() => {
-    void overlayVersion;
-    return visibleOfficialParts.filter(
-      (p) => getApprovedQuestionsByPart(p.partNumber).some((q) => isUnitVisible(q.unitId))
-    );
-  }, [overlayVersion, visibleOfficialParts, isUnitVisible]);
-
-  const liveOfficialCount = useMemo(() => {
-    void overlayVersion;
-    return getLiveApprovedOfficialQuestions().filter((q) => isUnitVisible(q.unitId)).length;
-  }, [overlayVersion, isUnitVisible]);
-
-  const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
-  const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
-  const maxScoredStars = scoredParts.length * 3;
-  const overallPercent = Math.round(
-    (completedPartsCount / Math.max(1, scoredParts.length)) * 100
-  );
-
+  // ── MOCK EXAMS DATA (HK1: 101–105 & HK2: 201–205) ───────────────────────
   const visibleMockExams = useMemo(() => {
     void overlayVersion;
     return MOCK_EXAMS.filter((exam) => {
@@ -124,6 +135,15 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       return qs.some((q) => isUnitVisible(q.unitId));
     });
   }, [overlayVersion, isUnitVisible]);
+
+  const hk1MockExams = useMemo(
+    () => visibleMockExams.filter((e) => e.semester === 'hk1'),
+    [visibleMockExams]
+  );
+  const hk2MockExams = useMemo(
+    () => visibleMockExams.filter((e) => e.semester === 'hk2'),
+    [visibleMockExams]
+  );
 
   const filteredMockExams = useMemo(() => {
     if (mockSemesterFilter === 'all') return visibleMockExams;
@@ -137,6 +157,86 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     [visibleMockExams, progress.partProgress]
   );
 
+  // Dynamic metrics reflecting the active Mock Semester filter (Tất cả / HK1 / HK2)
+  const filteredCompletedMockCount = useMemo(
+    () =>
+      filteredMockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED')
+        .length,
+    [filteredMockExams, progress.partProgress]
+  );
+
+  const filteredTotalMockQuestions = useMemo(() => {
+    void overlayVersion;
+    return filteredMockExams.reduce((sum, exam) => {
+      const liveQs = getMockExamQuestions(exam.code).filter((q) => isUnitVisible(q.unitId));
+      return sum + (liveQs.length > 0 ? liveQs.length : exam.totalQuestions);
+    }, 0);
+  }, [filteredMockExams, overlayVersion, isUnitVisible]);
+
+  const filteredMockCodeSet = useMemo(
+    () => new Set(filteredMockExams.map((e) => e.code)),
+    [filteredMockExams]
+  );
+
+  const filteredMockMistakeIds = useMemo(() => {
+    void overlayVersion;
+    return Object.values(progress.mistakes)
+      .filter((m) => {
+        if (m.resolved || !filteredMockCodeSet.has(m.partNumber)) return false;
+        const q = getAnyQuestionById(m.questionId);
+        return Boolean(q && isUnitVisible(q.unitId));
+      })
+      .map((m) => m.questionId);
+  }, [progress.mistakes, filteredMockCodeSet, overlayVersion, isUnitVisible]);
+
+  const mockOverallPercent = Math.round(
+    (filteredCompletedMockCount / Math.max(1, filteredMockExams.length)) * 100
+  );
+
+  const mockScopeLabel =
+    mockSemesterFilter === 'hk1'
+      ? 'Học kỳ I'
+      : mockSemesterFilter === 'hk2'
+        ? 'Học kỳ II'
+        : 'HK1 & HK2';
+
+  const selectedMockExam = useMemo(
+    () =>
+      filteredMockExams.find((m) => m.code === selectedExamCode) ||
+      filteredMockExams[0] ||
+      visibleMockExams[0] ||
+      MOCK_EXAMS[0],
+    [filteredMockExams, visibleMockExams, selectedExamCode]
+  );
+
+  // ── HK1 OFFICIAL OUTLINE DATA (25 PARTS) ────────────────────────────────
+  const visibleOfficialParts = useMemo(
+    () =>
+      OFFICIAL_PARTS.filter(
+        (p) => p.unitIds.length === 0 || p.unitIds.some((uid) => isUnitVisible(uid))
+      ),
+    [isUnitVisible]
+  );
+
+  const scoredParts = useMemo(() => {
+    void overlayVersion;
+    return visibleOfficialParts.filter((p) =>
+      getApprovedQuestionsByPart(p.partNumber).some((q) => isUnitVisible(q.unitId))
+    );
+  }, [overlayVersion, visibleOfficialParts, isUnitVisible]);
+
+  const liveOfficialCount = useMemo(() => {
+    void overlayVersion;
+    return getLiveApprovedOfficialQuestions().filter((q) => isUnitVisible(q.unitId)).length;
+  }, [overlayVersion, isUnitVisible]);
+
+  const completedPartsCount = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
+  const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
+  const maxScoredStars = scoredParts.length * 3;
+  const hk1OverallPercent = Math.round(
+    (completedPartsCount / Math.max(1, scoredParts.length)) * 100
+  );
+
   const officialMistakeIds = useMemo(() => {
     void overlayVersion;
     return Object.values(progress.mistakes)
@@ -148,22 +248,6 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       .map((m) => m.questionId);
   }, [progress.mistakes, overlayVersion, isUnitVisible]);
 
-  const mockExamMistakeIds = useMemo(() => {
-    void overlayVersion;
-    return Object.values(progress.mistakes)
-      .filter((m) => {
-        if (m.resolved) return false;
-        const isMockCode =
-          (m.partNumber >= 101 && m.partNumber <= 105) ||
-          (m.partNumber >= 201 && m.partNumber <= 299);
-        if (!isMockCode) return false;
-        const q = getAnyQuestionById(m.questionId);
-        return Boolean(q && isUnitVisible(q.unitId));
-      })
-      .map((m) => m.questionId);
-  }, [progress.mistakes, overlayVersion, isUnitVisible]);
-
-  // Build normalized status entries for visible official parts (filtering questions by visible Units)
   const partEntries = useMemo(() => {
     void overlayVersion;
     return visibleOfficialParts
@@ -221,7 +305,11 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       .filter((entry) => entry.importedCount > 0);
   }, [progress.partProgress, progress.activeSessions, overlayVersion, visibleOfficialParts, isUnitVisible]);
 
-  // Default selected part: active session > next uncompleted part > Part 1
+  const reviewOnlyPartsCount = useMemo(
+    () => partEntries.filter((e) => e.isReviewOnlyPart).length,
+    [partEntries]
+  );
+
   const defaultSelectedPartNumber = useMemo(() => {
     const active = partEntries.find((e) => Boolean(e.activeSession));
     if (active) return active.part.partNumber;
@@ -253,28 +341,117 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     });
   }, [filter, partEntries]);
 
-  const completedList = useMemo(
-    () => partEntries.filter((e) => e.isCompleted),
-    [partEntries]
-  );
-  const inProgressList = useMemo(
-    () => partEntries.filter((e) => e.isInProgress),
-    [partEntries]
+  const completedList = useMemo(() => partEntries.filter((e) => e.isCompleted), [partEntries]);
+  const inProgressList = useMemo(() => partEntries.filter((e) => e.isInProgress), [partEntries]);
+
+  const selectedEntry = useMemo(
+    () => partEntries.find((e) => e.part.partNumber === selectedPartNumber) || partEntries[0],
+    [partEntries, selectedPartNumber]
   );
 
-  const selectedEntry = useMemo(() => {
-    return (
-      partEntries.find((e) => e.part.partNumber === selectedPartNumber) ||
-      partEntries[0]
+  // ── HK2 WORKBOOK TOPICS DATA (UNIT 11–20 & REVIEW 3–4) ──────────────────
+  const liveHk2Questions = useMemo(() => {
+    void overlayVersion;
+    const hk2UnitSet = new Set(
+      WORKBOOK_UNITS.filter((u) => u.semester === 'hk2' && isUnitVisible(u.id)).map((u) => u.id)
     );
-  }, [partEntries, selectedPartNumber]);
+    return getLiveApprovedExtendedQuestions().filter((q) => hk2UnitSet.has(q.unitId));
+  }, [overlayVersion, isUnitVisible]);
 
+  const hk2Mastery = useMemo(() => {
+    const correctCount: Record<string, number> = {};
+    progress.attemptsHistory.forEach((a) => {
+      if (a.sourceType === 'EXTENDED_PRACTICE' && a.isCorrect) {
+        correctCount[a.questionId] = (correctCount[a.questionId] || 0) + 1;
+      }
+    });
+    const hk2IdSet = new Set(liveHk2Questions.map((q) => q.id));
+    const unresolvedMistakes = new Set<string>();
+    Object.values(progress.mistakes).forEach((m) => {
+      if (!m.resolved && hk2IdSet.has(m.questionId)) {
+        unresolvedMistakes.add(m.questionId);
+      }
+    });
+    return { correctCount, unresolvedMistakes };
+  }, [progress.attemptsHistory, progress.mistakes, liveHk2Questions]);
+
+  const hk2UnitCards = useMemo(() => {
+    return WORKBOOK_UNITS.filter((u) => u.semester === 'hk2' && isUnitVisible(u.id))
+      .map((meta) => {
+        const questions = liveHk2Questions.filter((q) => q.unitId === meta.id);
+        const doneCount = questions.filter((q) => (hk2Mastery.correctCount[q.id] || 0) >= 1).length;
+        const mistakeIds = questions
+          .filter((q) => hk2Mastery.unresolvedMistakes.has(q.id))
+          .map((q) => q.id);
+        const activeSession = progress.activeSessions[`extended-unit-${meta.id}-all`];
+        const partCounts: Partial<Record<WorkbookPartKey, number>> = {};
+        questions.forEach((q) => {
+          if (q.workbookPart) {
+            partCounts[q.workbookPart] = (partCounts[q.workbookPart] || 0) + 1;
+          }
+        });
+        const progressPct =
+          questions.length > 0 ? Math.min(100, Math.round((doneCount / questions.length) * 100)) : 0;
+
+        return {
+          meta,
+          questions,
+          doneCount,
+          mistakeIds,
+          activeSession,
+          partCounts,
+          progressPct,
+        };
+      })
+      .filter((item) => item.questions.length > 0);
+  }, [liveHk2Questions, hk2Mastery, progress.activeSessions, isUnitVisible]);
+
+  const hk2TotalQuestions = liveHk2Questions.length;
+  const hk2DoneQuestions = useMemo(
+    () => hk2UnitCards.reduce((sum, c) => sum + c.doneCount, 0),
+    [hk2UnitCards]
+  );
+  const hk2OverallPercent = Math.round(
+    (hk2DoneQuestions / Math.max(1, hk2TotalQuestions)) * 100
+  );
+  const hk2MistakeIds = useMemo(
+    () => Array.from(hk2Mastery.unresolvedMistakes),
+    [hk2Mastery.unresolvedMistakes]
+  );
+
+  const selectedHk2Index = Math.max(
+    0,
+    hk2UnitCards.findIndex((c) => c.meta.id === selectedHk2UnitId)
+  );
+  const selectedHk2 = hk2UnitCards[selectedHk2Index] || hk2UnitCards[0];
+
+  // ── HANDLERS ────────────────────────────────────────────────────────────
   const handleSelectPart = (partNumber: number, scrollOnMobile = false) => {
     soundService.playClick();
     setSelectedPartNumber(partNumber);
     if (scrollOnMobile && window.innerWidth < 1024) {
       setTimeout(() => {
         detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+    }
+  };
+
+  const handleSelectMockExam = (code: number, scrollOnMobile = false) => {
+    soundService.playClick();
+    setSelectedExamCode(code);
+    if (scrollOnMobile && window.innerWidth < 1024) {
+      setTimeout(() => {
+        mockDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+    }
+  };
+
+  const handleSelectHk2Unit = (unitId: string, scrollOnMobile = false) => {
+    soundService.playClick();
+    setSelectedHk2UnitId(unitId);
+    if (scrollOnMobile && window.innerWidth < 1024) {
+      setTimeout(() => {
+        hk2DetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 40);
     }
   };
@@ -324,14 +501,34 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     });
   };
 
-  const handlePracticeAllOfficialMistakes = () => {
-    const ids = sectionTab === 'mock-exams' ? mockExamMistakeIds : officialMistakeIds;
+  const handlePracticeScopedMistakes = () => {
+    let ids: string[] = [];
+    let title = '';
+    let keyPrefix = 'mistakes';
+
+    if (sectionTab === 'mock-exams') {
+      ids = filteredMockMistakeIds;
+      title =
+        mockSemesterFilter === 'all'
+          ? 'Ôn câu sai Bộ Mã Đề HK1 & HK2'
+          : `Ôn câu sai Bộ Mã Đề ${mockScopeLabel}`;
+      keyPrefix = `mock-mistakes-${mockSemesterFilter}`;
+    } else if (outlineSemester === 'hk1') {
+      ids = officialMistakeIds;
+      title = 'Ôn câu sai Đề cương HK1';
+      keyPrefix = 'official-mistakes';
+    } else {
+      ids = hk2MistakeIds;
+      title = 'Ôn câu sai Chuyên đề HK2';
+      keyPrefix = 'hk2-outline-mistakes';
+    }
+
     if (ids.length === 0) return;
     soundService.playClick();
     onNavigate({
       page: 'practice',
-      sessionKey: `${sectionTab === 'mock-exams' ? 'mock-mistakes' : 'official-mistakes'}-${Date.now()}`,
-      title: sectionTab === 'mock-exams' ? 'Ôn câu sai Bộ Mã Đề Thi Thử' : 'Ôn câu sai Đề cương HK1',
+      sessionKey: `${keyPrefix}-${Date.now()}`,
+      title,
       subtitle: `${ids.length} câu cần rèn lại · +5 XP mỗi câu sửa đúng`,
       sourceMode: 'MISTAKES',
       partNumber: 0,
@@ -357,12 +554,14 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     if (questionIds.length === 0) return;
 
     const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
+    const scoreNote = hasCustomScoring(exam) ? 'thang 10đ' : '0.4đ/câu';
+
     soundService.playClick();
     onNavigate({
       page: 'practice',
       sessionKey,
-      title: `${exam.title} – Kiểm tra ${semLabel}`,
-      subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${questionIds.length} câu (0.4đ/câu)`,
+      title: `${exam.title} · Đề Kiểm Tra ${semLabel}`,
+      subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${questionIds.length} câu (${scoreNote})`,
       sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
       partNumber: exam.code,
       questionIds,
@@ -372,15 +571,116 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     });
   };
 
-  const selectedMockExam = useMemo(
-    () =>
-      filteredMockExams.find((m) => m.code === selectedExamCode) ||
-      filteredMockExams[0] ||
-      visibleMockExams[0] ||
-      MOCK_EXAMS[0],
-    [filteredMockExams, visibleMockExams, selectedExamCode]
-  );
+  const startHk2UnitPractice = (
+    unitCard: (typeof hk2UnitCards)[number],
+    partKey?: WorkbookPartKey | 'mistakes',
+    forceRestart = false
+  ) => {
+    let questionIds: string[] = [];
+    let sessionKey = `extended-unit-${unitCard.meta.id}-all`;
+    let subtitle = `${unitCard.meta.titleVi} · Học kỳ II`;
 
+    if (partKey === 'mistakes') {
+      questionIds = unitCard.mistakeIds;
+      sessionKey = `extended-unit-${unitCard.meta.id}-mistakes-${Date.now()}`;
+      subtitle = `Ôn câu sai ${unitCard.meta.code}`;
+    } else if (partKey) {
+      questionIds = unitCard.questions
+        .filter((q) => q.workbookPart === partKey)
+        .map((q) => q.id);
+      sessionKey = `extended-unit-${unitCard.meta.id}-${partKey}`;
+      subtitle = `${WORKBOOK_PART_LABELS[partKey].labelVi} · ${unitCard.meta.titleVi}`;
+    } else {
+      questionIds = unitCard.questions.map((q) => q.id);
+    }
+
+    if (questionIds.length === 0) return;
+
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey,
+      title: `${unitCard.meta.code}: ${unitCard.meta.titleEn}`,
+      subtitle: `${subtitle} · ${questionIds.length} câu`,
+      sourceMode: partKey === 'mistakes' ? 'MISTAKES' : 'EXTENDED',
+      partNumber: 0,
+      questionIds,
+      forceRestart: forceRestart || partKey === 'mistakes',
+      shuffleQuestions: false,
+      returnTo: 'official-review',
+    });
+  };
+
+  // ── HEADER PROGRESS BAR COMPUTATION ─────────────────────────────────────
+  const activeProgressPct =
+    sectionTab === 'mock-exams'
+      ? mockOverallPercent
+      : outlineSemester === 'hk1'
+        ? hk1OverallPercent
+        : hk2OverallPercent;
+
+  const activeProgressBarClass =
+    sectionTab === 'mock-exams'
+      ? 'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#22C55E]'
+      : outlineSemester === 'hk1'
+        ? 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E]'
+        : 'bg-gradient-to-r from-[#0D9488] via-[#14B8A6] to-[#22C55E]';
+
+  // ── MOCK EXAM GROUPING FOR CLEAR HK1 / HK2 STRUCTURE ────────────────────
+  const mockExamGroups = useMemo(() => {
+    if (mockSemesterFilter === 'hk1') {
+      return [
+        {
+          id: 'hk1',
+          label: 'Học kỳ I · Mã đề 101–105',
+          note: '25 câu · 40 phút · Kèm file nghe .wav',
+          exams: hk1MockExams,
+        },
+      ].filter((g) => g.exams.length > 0);
+    }
+    const hk2Audio = hk2MockExams.filter((e) => !hasCustomScoring(e));
+    const hk2Comprehensive = hk2MockExams.filter((e) => hasCustomScoring(e));
+
+    if (mockSemesterFilter === 'hk2') {
+      return [
+        {
+          id: 'hk2-audio',
+          label: 'Đề chuẩn 25 câu có Nghe (201–203)',
+          note: '40 phút · 0.4đ/câu · Giọng đọc tích hợp',
+          exams: hk2Audio,
+        },
+        {
+          id: 'hk2-pdf',
+          label: 'Đề tổng hợp 47 câu có Tranh & Viết (204–205)',
+          note: '40 phút · Thang 10đ · Phonics, Từ vựng tranh, Ngữ pháp & Đọc viết',
+          exams: hk2Comprehensive,
+        },
+      ].filter((g) => g.exams.length > 0);
+    }
+
+    return [
+      {
+        id: 'hk1',
+        label: 'Học kỳ I · Mã đề 101–105',
+        note: '5 đề · 25 câu/đề · Kèm file nghe .wav',
+        exams: hk1MockExams,
+      },
+      {
+        id: 'hk2-audio',
+        label: 'Học kỳ II · Mã đề 201–203 (25 câu có Nghe)',
+        note: '3 đề · 25 câu/đề · Giọng đọc tích hợp',
+        exams: hk2Audio,
+      },
+      {
+        id: 'hk2-pdf',
+        label: 'Học kỳ II · Mã đề 204–205 (47 câu tổng hợp)',
+        note: '2 đề · 47 câu/đề · Tranh minh họa, Nối cặp & Đọc viết',
+        exams: hk2Comprehensive,
+      },
+    ].filter((g) => g.exams.length > 0);
+  }, [mockSemesterFilter, hk1MockExams, hk2MockExams]);
+
+  // ── SELECTED HK1 PART META ──────────────────────────────────────────────
   const sel = selectedEntry;
   const selTypeVi = sel
     ? QUESTION_TYPE_VI[sel.part.primaryQuestionType] || sel.part.primaryQuestionType
@@ -399,71 +699,117 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       (Boolean(sel.activeSession) || sel.answeredCount > 0 || sel.attemptsCount > 0)
   );
 
+  // Split HK2 units cleanly into Mid-term (11–15 + Review 3) & Final (16–20 + Review 4)
+  const hk2FirstHalf = useMemo(
+    () =>
+      hk2UnitCards.filter((c) =>
+        ['unit-11', 'unit-12', 'unit-13', 'unit-14', 'unit-15', 'review-3'].includes(c.meta.id)
+      ),
+    [hk2UnitCards]
+  );
+  const hk2SecondHalf = useMemo(
+    () =>
+      hk2UnitCards.filter((c) =>
+        ['unit-16', 'unit-17', 'unit-18', 'unit-19', 'unit-20', 'review-4'].includes(c.meta.id)
+      ),
+    [hk2UnitCards]
+  );
+
   return (
-    <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
-      {/* TOP BAR: Compact Header + Exam Progress Summary */}
-      <section className="rounded-3xl bg-white border border-sky-200/90 shadow-sm p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
+    <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* COMPACT 2-TIER HEADER */}
+      <section className="rounded-3xl bg-white border border-slate-200 shadow-sm px-5 py-4 space-y-3.5">
+        {/* Tier 1: Back + Title on left | Live Scoped KPIs on right */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
                 onNavigate({ page: 'hub' });
               }}
-              className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+              className="text-xs sm:text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
-              Quay lại Trang chủ
+              Trang chủ
             </button>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              {sectionTab === 'outline-25'
-                ? 'Ôn Đề Cương HK1 – 25 Phần'
-                : `Bộ ${visibleMockExams.length} Mã Đề Kiểm Tra HK1 & HK2`}
+            <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+              /
+            </span>
+            <h1 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight text-balance">
+              Ôn Thi &amp; Đề Kiểm Tra HK1 · HK2
             </h1>
-            <p className="text-sm font-semibold text-slate-600">
-              {sectionTab === 'outline-25'
-                ? `Chọn bất kỳ phần nào trong bảng 25 phần bên dưới để xem nội dung và bắt đầu làm bài (${liveOfficialCount} câu chấm điểm tự động).`
-                : 'Bộ đề thi thử chuẩn 4 phần (40 phút · thang 10 điểm) gồm Mã đề 101–105 (HK1 kèm audio .wav) và Mã đề 201–205 (HK2 tổng hợp Unit 11–20).'}
-            </p>
           </div>
 
-          {/* Compact Right Metrics */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 lg:pl-6 lg:border-l border-slate-100 shrink-0">
-            {sectionTab === 'outline-25' ? (
+          {/* Live Scoped KPIs */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:pl-5 lg:border-l border-slate-200/80 shrink-0">
+            {sectionTab === 'mock-exams' ? (
               <>
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Hoàn thành</div>
-                  <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                    {completedPartsCount}/{scoredParts.length}{' '}
-                    <span className="text-xs font-bold text-[#0284C7]">({overallPercent}%)</span>
+                  <div className="text-[11px] font-bold text-slate-500">Số đề đã xong</div>
+                  <div className="text-base font-display font-extrabold text-slate-900 tabular-nums">
+                    {filteredCompletedMockCount}/{filteredMockExams.length} mã đề
                   </div>
                 </div>
-
-                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Sao đạt được</div>
-                  <div className="text-lg font-display font-extrabold text-amber-600 tabular-nums inline-flex items-center gap-1">
+                  <div className="text-[11px] font-bold text-slate-500">Quy mô bộ đề</div>
+                  <div className="text-base font-display font-extrabold text-[#0284C7] tabular-nums">
+                    {filteredTotalMockQuestions} câu · {mockScopeLabel}
+                  </div>
+                </div>
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
+                <div>
+                  <div className="text-[11px] font-bold text-slate-500">Câu sai ({mockScopeLabel})</div>
+                  {filteredMockMistakeIds.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handlePracticeScopedMistakes}
+                      className="text-sm sm:text-base font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
+                    >
+                      {filteredMockMistakeIds.length} câu · Ôn ngay →
+                    </button>
+                  ) : (
+                    <div className="text-base font-display font-extrabold text-emerald-600 tabular-nums">
+                      0 câu
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : outlineSemester === 'hk1' ? (
+              <>
+                <div>
+                  <div className="text-[11px] font-bold text-slate-500">
+                    Phần tính điểm{reviewOnlyPartsCount > 0 ? ` (+${reviewOnlyPartsCount} tự đối chiếu)` : ''}
+                  </div>
+                  <div className="text-base font-display font-extrabold text-slate-900 tabular-nums">
+                    {completedPartsCount}/{scoredParts.length}{' '}
+                    <span className="text-xs font-bold text-[#0284C7]">
+                      ({hk1OverallPercent}% · {liveOfficialCount} câu)
+                    </span>
+                  </div>
+                </div>
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
+                <div>
+                  <div className="text-[11px] font-bold text-slate-500">Sao đạt được</div>
+                  <div className="text-base font-display font-extrabold text-amber-600 tabular-nums inline-flex items-center gap-1">
                     {totalStars}/{maxScoredStars}
                     <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                   </div>
                 </div>
-
-                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Câu sai Đề cương</div>
+                  <div className="text-[11px] font-bold text-slate-500">Câu sai Đề cương</div>
                   {officialMistakeIds.length > 0 ? (
                     <button
                       type="button"
-                      onClick={handlePracticeAllOfficialMistakes}
-                      className="text-base sm:text-lg font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
+                      onClick={handlePracticeScopedMistakes}
+                      className="text-sm sm:text-base font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
                     >
                       {officialMistakeIds.length} câu · Ôn ngay →
                     </button>
                   ) : (
-                    <div className="text-lg font-display font-extrabold text-emerald-600 tabular-nums">
+                    <div className="text-base font-display font-extrabold text-emerald-600 tabular-nums">
                       0 câu
                     </div>
                   )}
@@ -472,35 +818,32 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
             ) : (
               <>
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Số đề đã xong</div>
-                  <div className="text-lg font-display font-extrabold text-slate-900 tabular-nums">
-                    {completedMockCount}/{visibleMockExams.length} mã đề
+                  <div className="text-[11px] font-bold text-slate-500">Tiến độ HK2</div>
+                  <div className="text-base font-display font-extrabold text-slate-900 tabular-nums">
+                    {hk2DoneQuestions}/{hk2TotalQuestions} câu{' '}
+                    <span className="text-xs font-bold text-teal-700">({hk2OverallPercent}%)</span>
                   </div>
                 </div>
-
-                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Quy mô bộ đề</div>
-                  <div className="text-lg font-display font-extrabold text-[#0284C7] tabular-nums">
-                    {visibleMockExams.length * 25} câu · HK1 & HK2
+                  <div className="text-[11px] font-bold text-slate-500">Chuyên đề HK2</div>
+                  <div className="text-base font-display font-extrabold text-[#0D9488] tabular-nums">
+                    {hk2UnitCards.length} chủ đề · Unit 11–20
                   </div>
                 </div>
-
-                <div className="h-8 w-px bg-slate-200 hidden sm:block" />
-
+                <div className="h-7 w-px bg-slate-200 hidden sm:block" />
                 <div>
-                  <div className="text-xs font-bold text-slate-500">Câu sai Bộ đề</div>
-                  {mockExamMistakeIds.length > 0 ? (
+                  <div className="text-[11px] font-bold text-slate-500">Câu sai HK2</div>
+                  {hk2MistakeIds.length > 0 ? (
                     <button
                       type="button"
-                      onClick={handlePracticeAllOfficialMistakes}
-                      className="text-base sm:text-lg font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
+                      onClick={handlePracticeScopedMistakes}
+                      className="text-sm sm:text-base font-display font-extrabold text-rose-600 hover:text-rose-700 underline decoration-rose-300 underline-offset-2 tabular-nums cursor-pointer whitespace-nowrap"
                     >
-                      {mockExamMistakeIds.length} câu · Ôn ngay →
+                      {hk2MistakeIds.length} câu · Ôn ngay →
                     </button>
                   ) : (
-                    <div className="text-lg font-display font-extrabold text-emerald-600 tabular-nums">
+                    <div className="text-base font-display font-extrabold text-emerald-600 tabular-nums">
                       0 câu
                     </div>
                   )}
@@ -510,88 +853,70 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           </div>
         </div>
 
-        {/* Section Switcher: Đề cương 25 Phần vs Bộ 5 Mã Đề Kiểm Tra HK1 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                setSectionTab('outline-25');
-              }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                sectionTab === 'outline-25'
-                  ? 'bg-[#0284C7] text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-white/80'
-              }`}
-            >
-              <BookOpen className="w-4 h-4" />
-              Đề cương 25 Phần ({completedPartsCount}/{scoredParts.length})
-            </button>
+        {/* Tier 2: Main 2-Tab Switcher (Option A) + Inline Compact Progress Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 self-start">
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
                 setSectionTab('mock-exams');
               }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                 sectionTab === 'mock-exams'
                   ? 'bg-[#7C3AED] text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-white/80'
+                  : 'text-slate-700 hover:bg-white'
               }`}
             >
-              <FileCheck2 className="w-4 h-4" />
+              <FileCheck2 className="w-4 h-4 shrink-0" />
               Bộ {visibleMockExams.length} Mã Đề Thi Thử ({completedMockCount}/{visibleMockExams.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSectionTab('outline');
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                sectionTab === 'outline'
+                  ? 'bg-[#0284C7] text-white shadow-sm'
+                  : 'text-slate-700 hover:bg-white'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              Đề Cương Chuyên Đề HK1 &amp; HK2
             </button>
           </div>
 
-          <span className="text-xs font-bold text-slate-500">
-            {sectionTab === 'outline-25'
-              ? 'Luyện chắc từng chuyên đề trong Đề cương gốc'
-              : 'Thi thử trọn đề HK1 (101–105) & HK2 (201–205)'}
-          </span>
-        </div>
-
-        {/* Thin Full-Width Overall Progress Bar */}
-        <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-300 ${
-              sectionTab === 'outline-25'
-                ? 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E]'
-                : 'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#22C55E]'
-            }`}
-            style={{
-              width: `${
-                sectionTab === 'outline-25'
-                  ? Math.max(overallPercent > 0 ? 3 : 0, overallPercent)
-                  : Math.max(
-                      completedMockCount > 0 ? 5 : 0,
-                      Math.round((completedMockCount / Math.max(1, visibleMockExams.length)) * 100)
-                    )
-              }%`,
-            }}
-          />
+          <div className="flex items-center gap-2.5 md:w-64 lg:w-72 shrink-0">
+            <span className="text-xs font-bold text-slate-500 whitespace-nowrap">Tiến độ:</span>
+            <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${activeProgressBarClass}`}
+                style={{ width: `${Math.max(activeProgressPct > 0 ? 4 : 0, activeProgressPct)}%` }}
+              />
+            </div>
+            <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
+              {activeProgressPct}%
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* MOCK EXAMS VIEW (HK1: 101–105 & HK2: 201–203) */}
+      {/* ================================================================== */}
+      {/* TAB 1: BỘ 10 MÃ ĐỀ KIỂM TRA (HK1 101–105 & HK2 201–205)             */}
+      {/* ================================================================== */}
       {sectionTab === 'mock-exams' ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT 7 COLS: SEMESTER FILTER + MOCK EXAM CARDS */}
-          <div className="lg:col-span-7 space-y-3.5">
-            {visibleMockExams.some((e) => e.semester === 'hk2') && (
-              <div className="flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 rounded-2xl p-2">
+          {/* LEFT 7 COLS: COMPACT SEMESTER FILTER + CLEAN GROUPED SELECTION LIST */}
+          <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            {hk2MockExams.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
                 {(
                   [
                     { id: 'all', label: `Tất cả (${visibleMockExams.length})` },
-                    {
-                      id: 'hk1',
-                      label: `Học kỳ I · 101–105 (${visibleMockExams.filter((e) => e.semester === 'hk1').length})`,
-                    },
-                    {
-                      id: 'hk2',
-                      label: `Học kỳ II · 201–205 (${visibleMockExams.filter((e) => e.semester === 'hk2').length})`,
-                    },
+                    { id: 'hk1', label: `Học kỳ I · 101–105 (${hk1MockExams.length})` },
+                    { id: 'hk2', label: `Học kỳ II · 201–205 (${hk2MockExams.length})` },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -601,7 +926,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       soundService.playClick();
                       setMockSemesterFilter(tab.id);
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
                       mockSemesterFilter === tab.id
                         ? 'bg-[#7C3AED] text-white'
                         : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
@@ -613,272 +938,219 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               </div>
             )}
 
-            {filteredMockExams.map((exam) => {
-              const prog = progress.partProgress[exam.code];
-              const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
-              const isSelected = selectedMockExam.code === exam.code;
-              const isCompleted = prog?.status === 'COMPLETED';
-              const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
-              const answeredCount = prog?.answeredIds.length || 0;
-              const wrongCount = prog?.wrongIds.length || 0;
-              const bestScoreTen =
-                prog && prog.bestScorePercent > 0
-                  ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
-                  : null;
-
-              return (
-                <div
-                  key={exam.code}
-                  onClick={() => {
-                    soundService.playClick();
-                    setSelectedExamCode(exam.code);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      soundService.playClick();
-                      setSelectedExamCode(exam.code);
-                    }
-                  }}
-                  className={`rounded-3xl border-2 p-4 sm:p-5 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-white border-[#7C3AED] ring-2 ring-purple-200 shadow-md'
-                      : isCompleted
-                        ? 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-400'
-                        : 'bg-white border-slate-200 hover:border-purple-300'
-                  }`}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-                        <span className="text-[#7C3AED]">{exam.title}</span>
-                        <span className="text-slate-300">·</span>
-                        <span className={exam.semester === 'hk2' ? 'text-emerald-700' : 'text-[#0284C7]'}>
-                          {semLabel}
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <span className="text-slate-500">
-                          {exam.totalQuestions} câu · {exam.durationMinutes} phút ·{' '}
-                          {exam.audioAsset
-                            ? 'Có file nghe .wav'
-                            : exam.tapescript.length > 0
-                              ? 'Giọng đọc tích hợp'
-                              : '4 phần chuẩn'}
-                        </span>
-                        {isCompleted && (
-                          <>
-                            <span className="text-slate-300">·</span>
-                            <span className="text-emerald-600 inline-flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Đã xong
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      <h3 className="text-lg sm:text-xl font-display font-extrabold text-slate-900">
-                        Đề Kiểm Tra {semLabel} – {exam.title} ({exam.academicYear})
-                      </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
-                        {exam.focusSummaryVi}
-                      </p>
-                    </div>
-
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                      {bestScoreTen ? (
-                        <div className="text-right">
-                          <div className="text-xl font-display font-extrabold text-[#7C3AED] tabular-nums">
-                            {bestScoreTen} / 10
-                          </div>
-                          <div className="flex items-center justify-end gap-0.5">
-                            {[1, 2, 3].map((n) => (
-                              <Star
-                                key={n}
-                                className={`w-3.5 h-3.5 ${
-                                  (prog?.stars || 0) >= n
-                                    ? 'text-amber-400 fill-amber-400'
-                                    : 'text-slate-200 fill-slate-100'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      ) : activeSession ? (
-                        <span className="text-xs font-extrabold text-[#0284C7] tabular-nums">
-                          Đang làm ({answeredCount}/25)
-                        </span>
-                      ) : (
-                        <span className="text-xs font-bold text-slate-600">Chưa làm</span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          startMockExam(
-                            exam,
-                            activeSession ? 'continue' : isCompleted ? 'restart' : 'start'
-                          );
-                        }}
-                        className={`btn-3d px-4 py-2 text-xs sm:text-sm whitespace-nowrap ${
-                          activeSession
-                            ? 'btn-3d-green'
-                            : isCompleted
-                              ? 'btn-3d-purple'
-                              : 'btn-3d-gold'
-                        }`}
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                        {activeSession ? 'Tiếp tục' : isCompleted ? 'Làm lại' : `Làm ${exam.title}`}
-                      </button>
-                    </div>
+            <div className="space-y-4">
+              {mockExamGroups.map((group) => (
+                <div key={group.id} className="space-y-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+                    <h2 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                      {group.label}
+                    </h2>
+                    <span className="text-xs font-semibold text-slate-500">{group.note}</span>
                   </div>
 
-                  {wrongCount > 0 && (
-                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold text-rose-600">
-                      <span>Còn {wrongCount} câu sai ở {exam.title}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          startMockExam(exam, 'mistakes');
-                        }}
-                        className="hover:underline cursor-pointer"
-                      >
-                        Ôn riêng {wrongCount} câu sai →
-                      </button>
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    {group.exams.map((exam) => {
+                      const prog = progress.partProgress[exam.code];
+                      const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
+                      const isSelected = selectedMockExam.code === exam.code;
+                      const isCompleted = prog?.status === 'COMPLETED';
+                      const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
+                      const answeredCount = prog?.answeredIds.length || 0;
+                      const wrongCount = prog?.wrongIds.length || 0;
+                      const bestScoreTen =
+                        prog && prog.bestScorePercent > 0
+                          ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
+                          : null;
+
+                      return (
+                        <button
+                          key={exam.code}
+                          type="button"
+                          onClick={() => handleSelectMockExam(exam.code, true)}
+                          className={`w-full text-left rounded-2xl border-2 px-4 py-3 transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-purple-50/60 border-[#7C3AED] shadow-sm'
+                              : isCompleted
+                                ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400'
+                                : 'bg-white border-slate-200 hover:border-purple-300 hover:bg-slate-50/60'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <span className="text-sm sm:text-base font-display font-extrabold text-slate-900">
+                                {exam.title} · Đề Kiểm Tra {semLabel}
+                              </span>
+                              {isCompleted && (
+                                <CheckCircle2
+                                  className="w-4 h-4 text-emerald-600 shrink-0"
+                                  aria-label="Đã hoàn thành"
+                                />
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-slate-500 tabular-nums">
+                              <span
+                                className={
+                                  exam.semester === 'hk2'
+                                    ? 'font-bold text-teal-700'
+                                    : 'font-bold text-[#0284C7]'
+                                }
+                              >
+                                {semLabel}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{exam.totalQuestions} câu</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{exam.durationMinutes} phút</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{getMockFormatTag(exam)}</span>
+                              {wrongCount > 0 && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="font-bold text-rose-600 inline-flex items-center gap-0.5">
+                                    <AlertCircle className="w-3.5 h-3.5" />
+                                    {wrongCount} câu sai
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="text-right tabular-nums">
+                              {bestScoreTen ? (
+                                <>
+                                  <div className="text-sm sm:text-base font-display font-extrabold text-[#7C3AED] leading-tight">
+                                    {bestScoreTen}/10
+                                  </div>
+                                  <div className="flex items-center justify-end gap-0.5 mt-0.5">
+                                    {[1, 2, 3].map((n) => (
+                                      <Star
+                                        key={n}
+                                        className={`w-3 h-3 ${
+                                          (prog?.stars || 0) >= n
+                                            ? 'text-amber-400 fill-amber-400'
+                                            : 'text-slate-200 fill-slate-100'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                </>
+                              ) : activeSession ? (
+                                <span className="text-xs font-extrabold text-[#0284C7] inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  {answeredCount}/{exam.totalQuestions}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
+                                  Chưa làm
+                                </span>
+                              )}
+                            </div>
+                            <ChevronRight
+                              className={`w-4 h-4 shrink-0 ${
+                                isSelected ? 'text-[#7C3AED]' : 'text-slate-300'
+                              }`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
-          {/* RIGHT 5 COLS: SELECTED MOCK EXAM DETAILS + REAL WAV AUDIO PREVIEW */}
+          {/* RIGHT 5 COLS: SELECTED MOCK EXAM DETAIL — PRIMARY CTA ABOVE THE FOLD */}
           {(() => {
             const exam = selectedMockExam;
+            const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
             const prog = progress.partProgress[exam.code];
             const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
             const isCompleted = prog?.status === 'COMPLETED';
+            const answeredCount = prog?.answeredIds.length || 0;
             const wrongCount = prog?.wrongIds.length || 0;
             const bestScoreTen =
               prog && prog.bestScorePercent > 0
                 ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
                 : null;
+            const examIdx = filteredMockExams.findIndex((m) => m.code === exam.code);
+            const prevExam = examIdx > 0 ? filteredMockExams[examIdx - 1] : null;
+            const nextExam =
+              examIdx >= 0 && examIdx < filteredMockExams.length - 1
+                ? filteredMockExams[examIdx + 1]
+                : null;
 
             return (
-              <div className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-purple-200 shadow-sm p-5 sm:p-6 space-y-5">
-                <div className="space-y-1 pb-3 border-b border-slate-100">
-                  <div className="text-xs font-extrabold text-[#7C3AED]">
-                    {exam.schoolName} · Năm học {exam.academicYear}
+              <div
+                ref={mockDetailRef}
+                className="lg:col-span-5 lg:sticky lg:top-[84px] rounded-3xl bg-white border-2 border-purple-200 shadow-sm p-5 space-y-4"
+              >
+                {/* Top metadata + Prev/Next */}
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <span className="text-xs font-extrabold text-[#7C3AED] truncate">
+                    {exam.schoolName} · {exam.academicYear}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!prevExam}
+                      onClick={() => prevExam && handleSelectMockExam(prevExam.code)}
+                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                      aria-label="Xem mã đề trước"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1">
+                      {Math.max(1, examIdx + 1)}/{filteredMockExams.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!nextExam}
+                      onClick={() => nextExam && handleSelectMockExam(nextExam.code)}
+                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                      aria-label="Xem mã đề tiếp theo"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                  <h2 className="text-2xl font-display font-extrabold text-slate-900">
-                    {exam.title} – Đề Kiểm Tra {exam.semester === 'hk2' ? 'HK2' : 'HK1'}
+                </div>
+
+                {/* Unified Title & Focus Summary */}
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-snug">
+                    {exam.title} · Đề Kiểm Tra {semLabel}
                   </h2>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
                     {exam.focusSummaryVi}
                   </p>
                 </div>
 
-                {/* Exam Structure Matrix */}
-                <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 text-xs sm:text-sm font-bold text-slate-700">
-                  {exam.structureRows && exam.structureRows.length > 0 ? (
-                    exam.structureRows.map((row) => (
-                      <div key={row.label} className="flex items-center justify-between gap-2">
-                        <span>{row.label}</span>
-                        <span className="text-slate-900 tabular-nums shrink-0">{row.summary}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <span>Part A · Listening (Nghe chọn & điền từ)</span>
-                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Part B · Odd one out & Trắc nghiệm</span>
-                        <span className="text-slate-900 tabular-nums">10 câu · 4.0đ</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Part B · Đọc hiểu True / False</span>
-                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Part C · Viết sắp xếp câu</span>
-                        <span className="text-slate-900 tabular-nums">5 câu · 2.0đ</span>
-                      </div>
-                    </>
-                  )}
-                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[#7C3AED]">
-                    <span>
-                      {exam.structureRows && exam.structureRows.length > 0
-                        ? `Tổng điểm tối đa (${exam.totalQuestions} câu · ${exam.durationMinutes} phút)`
-                        : 'Tổng điểm tối đa (0.4đ/câu)'}
-                    </span>
-                    <span className="font-display font-extrabold text-base tabular-nums">
-                      10.0 điểm
-                    </span>
-                  </div>
-                </div>
-
-                {/* Official WAV or Built-in TTS Audio Preview Box */}
-                {(exam.audioAsset || exam.tapescript.length > 0) && (
-                  <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0284C7]">
-                      <Headphones className="w-4 h-4 shrink-0" />
-                      <span>
-                        {exam.audioAsset
-                          ? `Nghe thử file Audio gốc (${exam.audioLabel})`
-                          : `Âm thanh bài nghe (${exam.audioLabel})`}
+                {/* Inline Progress / Best Score Strip (only when attempted) */}
+                {(bestScoreTen || activeSession) && (
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold tabular-nums">
+                    {bestScoreTen ? (
+                      <span className="text-emerald-800">
+                        Điểm cao nhất:{' '}
+                        <strong className="font-display text-base text-emerald-700">
+                          {bestScoreTen}/10
+                        </strong>
                       </span>
-                    </div>
-                    {exam.audioAsset ? (
-                      <>
-                        <audio
-                          key={exam.audioAsset}
-                          controls
-                          preload="metadata"
-                          src={exam.audioAsset}
-                          className="w-full h-9"
-                        />
-                        <p className="text-xs font-semibold text-slate-700">
-                          File nghe gốc cũng được tích hợp sẵn trong 5 câu Nghe đầu tiên khi em vào làm bài.
-                        </p>
-                      </>
                     ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const sample = exam.tapescript[0]?.text?.replace(/^[AB]:\s*/g, '').replace(/–\s*[AB]:\s*/g, ' ') || '';
-                            if (sample) soundService.speakEnglish(sample, 0.95);
-                          }}
-                          className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-                        >
-                          <Volume2 className="w-4 h-4" />
-                          Nghe thử câu 1 (Giọng đọc chuẩn)
-                        </button>
-                        <p className="text-xs font-semibold text-slate-700">
-                          Cả 5 câu Nghe Part A đều tích hợp nút nghe tốc độ chuẩn (1x) và chậm (0.78x) ngay trong bài thi.
-                        </p>
-                      </>
+                      <span className="text-[#0284C7]">
+                        Đang làm dở: {answeredCount}/{exam.totalQuestions} câu
+                      </span>
+                    )}
+                    {wrongCount > 0 && (
+                      <span className="text-rose-600">Còn {wrongCount} câu sai</span>
                     )}
                   </div>
                 )}
 
-                {bestScoreTen && (
-                  <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between text-sm font-bold text-emerald-900">
-                    <span>Điểm cao nhất đã đạt:</span>
-                    <span className="font-display text-lg font-extrabold text-emerald-700 tabular-nums">
-                      {bestScoreTen} / 10.0 điểm
-                    </span>
-                  </div>
-                )}
-
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
+                {/* PRIMARY ACTION BUTTONS (ABOVE THE FOLD) */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
@@ -887,11 +1159,11 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                           activeSession ? 'continue' : isCompleted ? 'restart' : 'start'
                         )
                       }
-                      className={`btn-3d flex-1 py-3 text-base whitespace-nowrap ${
+                      className={`btn-3d flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap ${
                         activeSession ? 'btn-3d-green' : 'btn-3d-purple'
                       }`}
                     >
-                      <Play className="w-5 h-5 fill-current" />
+                      <Play className="w-4 h-4 fill-current" />
                       {activeSession
                         ? `Tiếp tục ${exam.title}`
                         : isCompleted
@@ -903,7 +1175,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       <button
                         type="button"
                         onClick={() => startMockExam(exam, 'restart')}
-                        className="btn-3d btn-3d-surface px-4 py-3 text-sm whitespace-nowrap"
+                        className="btn-3d btn-3d-surface px-3.5 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                        title="Làm lại từ câu đầu"
                       >
                         <RotateCcw className="w-4 h-4" />
                         Làm lại
@@ -915,514 +1188,872 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                     <button
                       type="button"
                       onClick={() => startMockExam(exam, 'mistakes')}
-                      className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap"
+                      className="btn-3d btn-3d-orange w-full py-2 text-xs sm:text-sm whitespace-nowrap"
                     >
                       Ôn riêng {wrongCount} câu sai của {exam.title}
                     </button>
                   )}
                 </div>
+
+                {/* Compact Exam Structure Matrix */}
+                <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs sm:text-[13px] font-bold text-slate-700">
+                  {hasCustomScoring(exam) ? (
+                    exam.structureRows!.map((row) => (
+                      <div key={row.label} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{row.label}</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">{row.summary}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Part A · Listening (Nghe chọn &amp; điền từ)</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">5 câu · 2.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Part B · Odd one out &amp; Trắc nghiệm</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">10 câu · 4.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Part B · Đọc hiểu True / False</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">5 câu · 2.0đ</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span>Part C · Viết sắp xếp câu</span>
+                        <span className="text-slate-900 tabular-nums shrink-0">5 câu · 2.0đ</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[#7C3AED]">
+                    <span>
+                      {hasCustomScoring(exam)
+                        ? `Tổng điểm (${exam.totalQuestions} câu · ${exam.durationMinutes} phút)`
+                        : 'Tổng điểm tối đa (0.4đ/câu)'}
+                    </span>
+                    <span className="font-display font-extrabold text-sm sm:text-base tabular-nums">
+                      10.0 điểm
+                    </span>
+                  </div>
+                </div>
+
+                {/* Clean Audio Preview Box (no nested parentheses) */}
+                {(exam.audioAsset || exam.tapescript.length > 0) && (
+                  <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-[#0284C7]">
+                      <Headphones className="w-4 h-4 shrink-0" />
+                      <span>
+                        {exam.audioAsset
+                          ? `File Audio gốc · ${getCleanAudioFileLabel(exam.audioLabel)}`
+                          : 'Bài nghe tích hợp · Giọng đọc chuẩn'}
+                      </span>
+                    </div>
+                    {exam.audioAsset ? (
+                      <audio
+                        key={exam.audioAsset}
+                        controls
+                        preload="metadata"
+                        src={exam.audioAsset}
+                        className="w-full h-9"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sample =
+                            exam.tapescript[0]?.text
+                              ?.replace(/^[AB]:\s*/g, '')
+                              .replace(/–\s*[AB]:\s*/g, ' ') || '';
+                          if (sample) soundService.speakEnglish(sample, 0.95);
+                        }}
+                        className="btn-3d btn-3d-sky px-3.5 py-1.5 text-xs whitespace-nowrap"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        Nghe thử câu 1
+                      </button>
+                    )}
+                    <p className="text-[11px] font-semibold text-slate-600 leading-snug">
+                      {exam.audioAsset
+                        ? 'File nghe gốc tích hợp sẵn trong 5 câu Nghe đầu tiên khi vào làm bài.'
+                        : 'Cả 5 câu Nghe Part A có sẵn nút nghe tốc độ chuẩn (1x) và chậm (0.78x).'}
+                    </p>
+                  </div>
+                )}
               </div>
             );
           })()}
         </section>
       ) : (
-        /* MAIN MASTER–DETAIL WORKSPACE: 25-Part Overview Board (Left) + Selected Part Action Panel (Right) */
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT 7 COLS: COMPACT 25-PART OVERVIEW MAP */}
-        <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
-          {/* Filter Tabs Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        /* ================================================================== */
+        /* TAB 2: ĐỀ CƯƠNG CHUYÊN ĐỀ HK1 (25 PHẦN) & HK2 (UNIT 11–20 + REV)   */
+        /* ================================================================== */
+        <div className="space-y-4">
+          {/* Semester Switcher for Đề Cương Chuyên Đề */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white border border-slate-200 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'all', label: `Tất cả (${filterCounts.all})` },
-                  { id: 'not-started', label: `Chưa làm (${filterCounts['not-started']})` },
-                  { id: 'in-progress', label: `Đang làm (${filterCounts['in-progress']})` },
-                  { id: 'completed', label: `Đã xong (${filterCounts.completed})` },
-                  { id: 'has-mistakes', label: `Có câu sai (${filterCounts['has-mistakes']})` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setFilter(tab.id);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                    filter === tab.id
-                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
-                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 5×5 Compact Grid showing all 25 parts at a glance */}
-          {filteredEntries.length === 0 ? (
-            <div className="py-10 text-center space-y-2.5">
-              <div className="font-display text-lg font-extrabold text-slate-900">
-                Không có phần nào trong mục này
-              </div>
-              <p className="text-sm font-semibold text-slate-500">
-                {filter === 'has-mistakes'
-                  ? 'Tuyệt vời! Em hiện không còn câu sai nào trong Đề cương.'
-                  : 'Chọn "Tất cả (25)" để xem trọn bộ 25 phần.'}
-              </p>
               <button
                 type="button"
                 onClick={() => {
                   soundService.playClick();
-                  setFilter('all');
+                  setOutlineSemester('hk1');
                 }}
-                className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
-              >
-                Xem tất cả 25 phần
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-              {filteredEntries.map((entry) => {
-                const {
-                  part,
-                  isReviewOnlyPart,
-                  isCompleted,
-                  isInProgress,
-                  hasMistakes,
-                  wrongCount,
-                  prog,
-                  importedCount,
-                } = entry;
-                const isSelected = part.partNumber === sel.part.partNumber;
-                const typeShort =
-                  QUESTION_TYPE_VI[part.primaryQuestionType] || part.primaryQuestionType;
-
-                let tileStyle =
-                  'bg-slate-50/70 border-slate-200 hover:border-sky-300 hover:bg-sky-50/40';
-                if (isCompleted) {
-                  tileStyle = 'bg-emerald-50/80 border-emerald-300 hover:border-emerald-400';
-                } else if (isInProgress) {
-                  tileStyle = 'bg-sky-50/80 border-sky-300 hover:border-sky-400';
-                } else if (isReviewOnlyPart) {
-                  tileStyle = 'bg-amber-50/60 border-amber-200 hover:border-amber-300';
-                }
-
-                return (
-                  <button
-                    key={part.partNumber}
-                    type="button"
-                    onClick={() => handleSelectPart(part.partNumber, true)}
-                    aria-pressed={isSelected}
-                    className={`rounded-2xl border p-2.5 text-left flex flex-col justify-between gap-1.5 min-h-[84px] transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${tileStyle} ${
-                      isSelected
-                        ? 'ring-2 ring-[#0284C7] border-[#0284C7] shadow-md -translate-y-0.5 bg-white'
-                        : ''
-                    }`}
-                  >
-                    {/* Tile Header: Part # + Status Icon */}
-                    <div className="flex items-center justify-between gap-1">
-                      <span
-                        className={`font-display text-sm font-extrabold tabular-nums ${
-                          isSelected
-                            ? 'text-[#0284C7]'
-                            : isCompleted
-                              ? 'text-emerald-800'
-                              : 'text-slate-900'
-                        }`}
-                      >
-                        Phần {part.partNumber}
-                      </span>
-
-                      {isCompleted ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      ) : hasMistakes ? (
-                        <span
-                          className="text-xs font-extrabold text-rose-600 inline-flex items-center gap-0.5 tabular-nums shrink-0"
-                          title={`${wrongCount} câu sai`}
-                        >
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {wrongCount}
-                        </span>
-                      ) : isInProgress ? (
-                        <Clock className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
-                      ) : isReviewOnlyPart ? (
-                        <Eye className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      ) : null}
-                    </div>
-
-                    {/* Short Skill Name */}
-                    <div className="text-xs font-bold text-slate-800 leading-tight truncate">
-                      {typeShort}
-                    </div>
-
-                    {/* Bottom Mini Meta: Stars or Question Count */}
-                    <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-600 tabular-nums">
-                      {isCompleted ? (
-                        <span className="inline-flex items-center gap-0.5 text-amber-600">
-                          {[1, 2, 3].map((n) => (
-                            <Star
-                              key={n}
-                              className={`w-3.5 h-3.5 ${
-                                (prog?.stars || 0) >= n
-                                  ? 'text-amber-400 fill-amber-400'
-                                  : 'text-slate-300 fill-slate-100'
-                              }`}
-                            />
-                          ))}
-                        </span>
-                      ) : isReviewOnlyPart ? (
-                        <span className="text-amber-700 truncate">Tự đối chiếu</span>
-                      ) : (
-                        <span className="truncate">
-                          {part.partNumber === 12 ? '5 cặp' : `${importedCount} câu`}
-                        </span>
-                      )}
-
-                      <span className="text-xs font-semibold text-slate-600 shrink-0">
-                        {part.sourcePage.replace('Trang ', 'Tr.')}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Legend + Explicit Summary of Completed & In-Progress Parts */}
-          <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-semibold text-slate-500">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                Đã xong
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
-                Đang làm
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                Có câu sai
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5 text-amber-600" />
-                Tự đối chiếu (P.15, P.22)
-              </span>
-            </div>
-
-            {/* Summary of which parts the student has done */}
-            <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 space-y-1">
-              <div className="font-bold text-slate-700 leading-relaxed">
-                <span className="text-emerald-700">
-                  Đã hoàn thành ({completedList.length}):
-                </span>{' '}
-                {completedList.length > 0 ? (
-                  <span className="font-semibold text-slate-600">
-                    {completedList.map((e, idx) => (
-                      <React.Fragment key={e.part.partNumber}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPart(e.part.partNumber, true)}
-                          className="hover:text-[#0284C7] hover:underline cursor-pointer"
-                        >
-                          Phần {e.part.partNumber}
-                        </button>
-                        {idx < completedList.length - 1 ? ', ' : ''}
-                      </React.Fragment>
-                    ))}
-                  </span>
-                ) : (
-                  <span className="font-medium text-slate-500">
-                    Chưa hoàn thành phần nào — hãy chọn Phần 1 để bắt đầu!
-                  </span>
-                )}
-              </div>
-
-              {inProgressList.length > 0 && (
-                <div className="font-bold text-slate-700 leading-relaxed">
-                  <span className="text-[#0284C7]">
-                    Đang làm dở ({inProgressList.length}):
-                  </span>{' '}
-                  <span className="font-semibold text-slate-600">
-                    {inProgressList.map((e, idx) => (
-                      <React.Fragment key={e.part.partNumber}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPart(e.part.partNumber, true)}
-                          className="hover:text-[#0284C7] hover:underline cursor-pointer"
-                        >
-                          Phần {e.part.partNumber}
-                        </button>
-                        {idx < inProgressList.length - 1 ? ', ' : ''}
-                      </React.Fragment>
-                    ))}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT 5 COLS: SELECTED PART DETAIL & LAUNCH PANEL */}
-        <div
-          ref={detailPanelRef}
-          className="lg:col-span-5 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 sm:p-6 space-y-5"
-        >
-          {!sel ? (
-            <div className="py-10 text-center space-y-2">
-              <div className="font-display font-extrabold text-base text-slate-800">
-                Chưa có phần đề cương nào đang mở
-              </div>
-              <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                Hiện các Unit thuộc Đề cương đang được Admin giới hạn. Hãy chuyển sang khu vực khác
-                hoặc đăng nhập tài khoản Thành viên nhé!
-              </p>
-            </div>
-          ) : (
-            <>
-          {/* Quick Prev / Next Part Switcher */}
-          {(() => {
-            const selIdx = partEntries.findIndex((e) => e.part.partNumber === sel.part.partNumber);
-            const prevEntry = selIdx > 0 ? partEntries[selIdx - 1] : null;
-            const nextEntry =
-              selIdx >= 0 && selIdx < partEntries.length - 1 ? partEntries[selIdx + 1] : null;
-            return (
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <span className="text-xs font-extrabold text-[#0284C7] truncate">
-                  {selTypeVi} · {selUnitLabel} · {sel.part.sourcePage}
-                </span>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    disabled={!prevEntry}
-                    onClick={() => prevEntry && handleSelectPart(prevEntry.part.partNumber)}
-                    className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                    aria-label="Xem phần trước"
-                    title="Phần trước"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1.5">
-                    {selIdx + 1}/{partEntries.length}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={!nextEntry}
-                    onClick={() => nextEntry && handleSelectPart(nextEntry.part.partNumber)}
-                    className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                    aria-label="Xem phần tiếp theo"
-                    title="Phần tiếp theo"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Part Heading & Description */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-slate-500">
-                Đang chọn khu vực luyện tập
-              </span>
-              <span
-                className={`text-xs font-extrabold inline-flex items-center gap-1 ${
-                  sel.isReviewOnlyPart
-                    ? 'text-amber-700'
-                    : sel.isCompleted
-                      ? 'text-emerald-600'
-                      : sel.isInProgress
-                        ? 'text-[#0284C7]'
-                        : 'text-slate-500'
+                className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                  outlineSemester === 'hk1'
+                    ? 'bg-[#0284C7] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
                 }`}
               >
-                {sel.isCompleted && <CheckCircle2 className="w-3.5 h-3.5" />}
-                {sel.isReviewOnlyPart
-                  ? 'Tự đối chiếu'
-                  : sel.isCompleted
-                    ? 'Đã hoàn thành'
-                    : sel.isInProgress
-                      ? 'Đang làm dở'
-                      : 'Chưa làm'}
-              </span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-snug">
-              Phần {sel.part.partNumber}: {sel.part.title}
-            </h2>
-            <p className="text-sm sm:text-[15px] font-semibold text-slate-600 leading-relaxed">
-              {sel.part.vietnameseTitle}
-            </p>
-          </div>
-
-          {/* Selected Part Progress & Stats Box */}
-          <div className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-700 tabular-nums">
-              <span>Quy mô bài tập</span>
-              <span className="text-slate-900">{selCountLabel}</span>
-            </div>
-
-            {sel.isReviewOnlyPart ? (
-              <p className="text-xs sm:text-sm font-semibold text-amber-800 leading-relaxed pt-2 border-t border-slate-200/70">
-                Chế độ tự đối chiếu: em luyện tập tự do và xem hướng dẫn ngay, không trừ điểm hay lưu vào Sổ tay câu sai.
-              </p>
-            ) : selHasProgress ? (
-              <div className="space-y-2.5 pt-2 border-t border-slate-200/70">
-                <div className="flex items-center justify-between gap-2 text-sm font-bold tabular-nums">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3].map((n) => (
-                      <Star
-                        key={n}
-                        className={`w-4 h-4 ${
-                          (sel.prog?.stars || 0) >= n
-                            ? 'text-amber-400 fill-amber-400'
-                            : 'text-slate-200 fill-slate-100'
-                        }`}
-                      />
-                    ))}
-                    <span className="ml-1.5 text-slate-700">
-                      Cao nhất <strong>{sel.prog?.bestScorePercent || 0}%</strong>
-                    </span>
-                  </div>
-                  <span className="text-slate-600">
-                    Đúng {sel.correctCount}
-                    {sel.wrongCount > 0 ? ` · Sai ${sel.wrongCount}` : ''}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <div className="flex-1 h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        sel.isCompleted ? 'bg-emerald-500' : 'bg-[#0284C7]'
-                      }`}
-                      style={{ width: `${sel.progressPct}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
-                    {sel.answeredCount}/{sel.importedCount}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs sm:text-sm font-semibold text-slate-500">
-                <span>Chưa luyện lần nào · Tự lưu tiến độ</span>
-                <div className="flex items-center gap-0.5" aria-label="Chưa có sao">
-                  {[1, 2, 3].map((n) => (
-                    <Star key={n} className="w-4 h-4 text-slate-200 fill-slate-100" />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Question Order Toggle (inline right above launch buttons) */}
-          {!sel.isReviewOnlyPart && (
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-              <span className="font-bold text-slate-600">Thứ tự câu hỏi:</span>
-              {sel.part.allowShuffle ? (
+                Học kỳ I · Đề cương 25 Phần ({completedPartsCount}/{scoredParts.length})
+              </button>
+              {hk2UnitCards.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
                     soundService.playClick();
-                    setShuffleMode((v) => !v);
+                    setOutlineSemester('hk2');
                   }}
-                  className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
-                    shuffleMode
-                      ? 'bg-purple-50 border-[#7C3AED] text-[#6D28D9]'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-sky-300'
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                    outlineSemester === 'hk2'
+                      ? 'bg-[#0D9488] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-teal-50'
                   }`}
                 >
-                  <Shuffle className="w-3.5 h-3.5" />
-                  {shuffleMode ? 'Trộn thứ tự câu' : 'Theo đề gốc'}
+                  Học kỳ II · 10 Unit &amp; Review 3–4 ({hk2UnitCards.length} chủ đề)
                 </button>
-              ) : (
-                <span className="font-semibold text-slate-500">Giữ nguyên theo bài</span>
               )}
             </div>
-          )}
+            <span className="text-xs font-semibold text-slate-500">
+              {outlineSemester === 'hk1'
+                ? `${scoredParts.length} phần tính điểm · ${reviewOnlyPartsCount} phần tự đối chiếu (P.15, P.22)`
+                : `${hk2TotalQuestions} câu bám sát Unit 11–20, Review 3 & Review 4`}
+            </span>
+          </div>
 
-          {/* Launch Action Buttons */}
-          <div className="space-y-2.5 pt-1">
-            {sel.isReviewOnlyPart ? (
-              <button
-                type="button"
-                onClick={() => startPart(sel.part, 'review-only')}
-                className="btn-3d btn-3d-orange w-full py-3 text-base whitespace-nowrap"
-              >
-                <Eye className="w-5 h-5" />
-                {sel.activeSession
-                  ? `Tiếp tục Phần ${sel.part.partNumber}`
-                  : `Vào luyện Phần ${sel.part.partNumber}`}
-              </button>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {sel.activeSession ? (
+          {outlineSemester === 'hk1' ? (
+            /* ── HK1: 25-PART GRID (4 COLS, NO TRUNCATION) + COMPACT DETAIL PANEL ── */
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* LEFT 7 COLS */}
+              <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
+                  {(
+                    [
+                      { id: 'all', label: `Tất cả (${filterCounts.all})` },
+                      { id: 'not-started', label: `Chưa làm (${filterCounts['not-started']})` },
+                      { id: 'in-progress', label: `Đang làm (${filterCounts['in-progress']})` },
+                      { id: 'completed', label: `Đã xong (${filterCounts.completed})` },
+                      { id: 'has-mistakes', label: `Có câu sai (${filterCounts['has-mistakes']})` },
+                    ] as const
+                  ).map((tab) => (
                     <button
+                      key={tab.id}
                       type="button"
-                      onClick={() => startPart(sel.part, 'continue')}
-                      className="btn-3d btn-3d-green flex-1 py-3 text-base whitespace-nowrap"
+                      onClick={() => {
+                        soundService.playClick();
+                        setFilter(tab.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                        filter === tab.id
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      }`}
                     >
-                      <Play className="w-5 h-5 fill-current" />
-                      Tiếp tục Phần {sel.part.partNumber}
+                      {tab.label}
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => startPart(sel.part, sel.isCompleted ? 'restart' : 'start')}
-                      className="btn-3d btn-3d-gold flex-1 py-3 text-base whitespace-nowrap"
-                    >
-                      <Play className="w-5 h-5 fill-current" />
-                      {sel.isCompleted
-                        ? `Luyện lại Phần ${sel.part.partNumber}`
-                        : `Bắt đầu Phần ${sel.part.partNumber}`}
-                    </button>
-                  )}
-
-                  {sel.activeSession && (
-                    <button
-                      type="button"
-                      onClick={() => startPart(sel.part, 'restart')}
-                      className="btn-3d btn-3d-surface px-4 py-3 text-sm whitespace-nowrap"
-                      title="Làm lại từ câu đầu"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      Làm lại
-                    </button>
-                  )}
+                  ))}
                 </div>
 
-                {sel.wrongCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => startPart(sel.part, 'mistakes')}
-                    className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap"
-                  >
-                    Ôn riêng {sel.wrongCount} câu sai của Phần {sel.part.partNumber}
-                  </button>
+                {filteredEntries.length === 0 ? (
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200 p-8 text-center space-y-2">
+                    <div className="font-display font-extrabold text-base text-slate-800">
+                      Không có phần nào trong mục lọc này
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setFilter('all');
+                      }}
+                      className="text-sm font-extrabold text-[#0284C7] hover:underline cursor-pointer"
+                    >
+                      Xem lại tất cả 25 phần →
+                    </button>
+                  </div>
+                ) : (
+                  /* 4-column grid so skill names & labels stay readable without truncation */
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                    {filteredEntries.map((entry) => {
+                      const {
+                        part,
+                        isReviewOnlyPart,
+                        importedCount,
+                        prog,
+                        wrongCount,
+                        isCompleted,
+                        isInProgress,
+                      } = entry;
+                      const isSelected = sel && part.partNumber === sel.part.partNumber;
+                      const typeShort =
+                        QUESTION_TYPE_VI[part.primaryQuestionType] || part.primaryQuestionType;
+
+                      let tileTone =
+                        'bg-white border-slate-200 hover:border-sky-300 hover:bg-sky-50/40';
+                      if (isReviewOnlyPart) {
+                        tileTone =
+                          'bg-amber-50/60 border-amber-200 hover:border-amber-400 hover:bg-amber-50';
+                      } else if (isCompleted) {
+                        tileTone =
+                          'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50';
+                      } else if (isInProgress) {
+                        tileTone =
+                          'bg-sky-50/60 border-sky-200 hover:border-sky-400 hover:bg-sky-50';
+                      }
+
+                      return (
+                        <button
+                          key={part.partNumber}
+                          type="button"
+                          onClick={() => handleSelectPart(part.partNumber, true)}
+                          className={`group rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 min-h-[86px] ${tileTone} ${
+                            isSelected ? '!border-[#0284C7] ring-2 ring-sky-200 shadow-sm' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span
+                              className={`text-xs font-display font-extrabold tabular-nums ${
+                                isSelected ? 'text-[#0284C7]' : 'text-slate-900'
+                              }`}
+                            >
+                              Phần {part.partNumber}
+                            </span>
+
+                            {isCompleted ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            ) : wrongCount > 0 ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-rose-600 tabular-nums"
+                                title={`${wrongCount} câu sai`}
+                              >
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                {wrongCount}
+                              </span>
+                            ) : isInProgress ? (
+                              <Clock className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
+                            ) : isReviewOnlyPart ? (
+                              <Eye className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            ) : null}
+                          </div>
+
+                          <div className="text-xs font-bold text-slate-800 leading-snug">
+                            {typeShort}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                            {isCompleted ? (
+                              <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                {[1, 2, 3].map((n) => (
+                                  <Star
+                                    key={n}
+                                    className={`w-3 h-3 ${
+                                      (prog?.stars || 0) >= n
+                                        ? 'text-amber-400 fill-amber-400'
+                                        : 'text-slate-300 fill-slate-100'
+                                    }`}
+                                  />
+                                ))}
+                              </span>
+                            ) : isReviewOnlyPart ? (
+                              <span className="text-amber-700">Tự đối chiếu</span>
+                            ) : (
+                              <span>
+                                {part.partNumber === 12 ? '5 cặp' : `${importedCount} câu`}
+                              </span>
+                            )}
+
+                            <span className="font-semibold text-slate-500 shrink-0">
+                              {part.sourcePage.replace('Trang ', 'Tr.')}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
 
-                {sel.reviewQuestions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => startPart(sel.part, 'review-only')}
-                    className="w-full py-2 text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    Xem thêm Câu {sel.reviewQuestions[0].originalQuestionNumber} (tự đối chiếu)
-                  </button>
+                {/* Legend + Completed/In-Progress Quick Jump */}
+                <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      Đã xong
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
+                      Đang làm
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                      Có câu sai
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5 text-amber-600" />
+                      Tự đối chiếu (P.15, P.22)
+                    </span>
+                  </div>
+
+                  {(completedList.length > 0 || inProgressList.length > 0) && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 space-y-1">
+                      {completedList.length > 0 && (
+                        <div className="font-bold text-slate-700 leading-relaxed">
+                          <span className="text-emerald-700">
+                            Đã xong ({completedList.length}):
+                          </span>{' '}
+                          <span className="font-semibold text-slate-600">
+                            {completedList.map((e, idx) => (
+                              <React.Fragment key={e.part.partNumber}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectPart(e.part.partNumber, true)}
+                                  className="hover:text-[#0284C7] hover:underline cursor-pointer"
+                                >
+                                  P.{e.part.partNumber}
+                                </button>
+                                {idx < completedList.length - 1 ? ', ' : ''}
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        </div>
+                      )}
+                      {inProgressList.length > 0 && (
+                        <div className="font-bold text-slate-700 leading-relaxed">
+                          <span className="text-[#0284C7]">
+                            Đang làm ({inProgressList.length}):
+                          </span>{' '}
+                          <span className="font-semibold text-slate-600">
+                            {inProgressList.map((e, idx) => (
+                              <React.Fragment key={e.part.partNumber}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectPart(e.part.partNumber, true)}
+                                  className="hover:text-[#0284C7] hover:underline cursor-pointer"
+                                >
+                                  P.{e.part.partNumber}
+                                </button>
+                                {idx < inProgressList.length - 1 ? ', ' : ''}
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* RIGHT 5 COLS: COMPACT DETAIL & LAUNCH PANEL (CTA VISIBLE ABOVE THE FOLD) */}
+              <div
+                ref={detailPanelRef}
+                className="lg:col-span-5 lg:sticky lg:top-[84px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 space-y-4"
+              >
+                {!sel ? (
+                  <div className="py-10 text-center space-y-2">
+                    <div className="font-display font-extrabold text-base text-slate-800">
+                      Chưa có phần đề cương nào đang mở
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-500">
+                      Hiện các Unit thuộc Đề cương đang được Admin giới hạn.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Top Breadcrumb + Prev/Next */}
+                    {(() => {
+                      const selIdx = partEntries.findIndex(
+                        (e) => e.part.partNumber === sel.part.partNumber
+                      );
+                      const prevEntry = selIdx > 0 ? partEntries[selIdx - 1] : null;
+                      const nextEntry =
+                        selIdx >= 0 && selIdx < partEntries.length - 1
+                          ? partEntries[selIdx + 1]
+                          : null;
+                      return (
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                          <span className="text-xs font-extrabold text-[#0284C7] truncate">
+                            {selTypeVi} · {selUnitLabel} · {sel.part.sourcePage}
+                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={!prevEntry}
+                              onClick={() => prevEntry && handleSelectPart(prevEntry.part.partNumber)}
+                              className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                              aria-label="Xem phần trước"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1">
+                              {selIdx + 1}/{partEntries.length}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!nextEntry}
+                              onClick={() => nextEntry && handleSelectPart(nextEntry.part.partNumber)}
+                              className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                              aria-label="Xem phần tiếp theo"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Heading + Inline Status (no redundant "Đang chọn khu vực luyện tập" line) */}
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="text-xl font-display font-extrabold text-slate-900 leading-snug">
+                          Phần {sel.part.partNumber}: {sel.part.title}
+                        </h2>
+                        <span
+                          className={`text-xs font-extrabold inline-flex items-center gap-1 shrink-0 pt-1 ${
+                            sel.isReviewOnlyPart
+                              ? 'text-amber-700'
+                              : sel.isCompleted
+                                ? 'text-emerald-600'
+                                : sel.isInProgress
+                                  ? 'text-[#0284C7]'
+                                  : 'text-slate-500'
+                          }`}
+                        >
+                          {sel.isCompleted && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          {sel.isReviewOnlyPart
+                            ? 'Tự đối chiếu'
+                            : sel.isCompleted
+                              ? 'Đã xong'
+                              : sel.isInProgress
+                                ? 'Đang làm'
+                                : 'Chưa làm'}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                        {sel.part.vietnameseTitle}
+                      </p>
+                    </div>
+
+                    {/* Compact Progress & Stats Box */}
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
+                        <span>Quy mô bài tập</span>
+                        <span className="text-slate-900">{selCountLabel}</span>
+                      </div>
+
+                      {sel.isReviewOnlyPart ? (
+                        <p className="text-xs font-semibold text-amber-800 leading-relaxed pt-2 border-t border-slate-200/70">
+                          Chế độ tự đối chiếu: luyện tập tự do và xem hướng dẫn ngay, không trừ điểm hay lưu câu sai.
+                        </p>
+                      ) : selHasProgress ? (
+                        <div className="space-y-2 pt-2 border-t border-slate-200/70">
+                          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold tabular-nums">
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3].map((n) => (
+                                <Star
+                                  key={n}
+                                  className={`w-4 h-4 ${
+                                    (sel.prog?.stars || 0) >= n
+                                      ? 'text-amber-400 fill-amber-400'
+                                      : 'text-slate-200 fill-slate-100'
+                                  }`}
+                                />
+                              ))}
+                              <span className="ml-1.5 text-slate-700">
+                                Cao nhất <strong>{sel.prog?.bestScorePercent || 0}%</strong>
+                              </span>
+                            </div>
+                            <span className="text-slate-600">
+                              Đúng {sel.correctCount}
+                              {sel.wrongCount > 0 ? ` · Sai ${sel.wrongCount}` : ''}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  sel.isCompleted ? 'bg-emerald-500' : 'bg-[#0284C7]'
+                                }`}
+                                style={{ width: `${sel.progressPct}%` }}
+                              />
+                            </div>
+                            <span className="text-xs font-extrabold text-slate-700 tabular-nums shrink-0">
+                              {sel.answeredCount}/{sel.importedCount}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs font-semibold text-slate-500">
+                          <span>Chưa luyện lần nào · Tự lưu tiến độ</span>
+                          <div className="flex items-center gap-0.5" aria-label="Chưa có sao">
+                            {[1, 2, 3].map((n) => (
+                              <Star key={n} className="w-3.5 h-3.5 text-slate-200 fill-slate-100" />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Inline Question Order Toggle */}
+                    {!sel.isReviewOnlyPart && (
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span className="font-bold text-slate-600">Thứ tự câu hỏi:</span>
+                        {sel.part.allowShuffle ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              setShuffleMode((v) => !v);
+                            }}
+                            className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap cursor-pointer ${
+                              shuffleMode
+                                ? 'bg-purple-50 border-[#7C3AED] text-[#6D28D9]'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-sky-300'
+                            }`}
+                          >
+                            <Shuffle className="w-3.5 h-3.5" />
+                            {shuffleMode ? 'Trộn thứ tự câu' : 'Theo đề gốc'}
+                          </button>
+                        ) : (
+                          <span className="font-semibold text-slate-500">Giữ nguyên theo bài</span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Launch Action Buttons (Visible Above the Fold) */}
+                    <div className="space-y-2">
+                      {sel.isReviewOnlyPart ? (
+                        <button
+                          type="button"
+                          onClick={() => startPart(sel.part, 'review-only')}
+                          className="btn-3d btn-3d-orange w-full py-2.5 text-sm sm:text-base whitespace-nowrap"
+                        >
+                          <Eye className="w-4 h-4" />
+                          {sel.activeSession
+                            ? `Tiếp tục Phần ${sel.part.partNumber}`
+                            : `Vào luyện Phần ${sel.part.partNumber}`}
+                        </button>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {sel.activeSession ? (
+                              <button
+                                type="button"
+                                onClick={() => startPart(sel.part, 'continue')}
+                                className="btn-3d btn-3d-green flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap"
+                              >
+                                <Play className="w-4 h-4 fill-current" />
+                                Tiếp tục Phần {sel.part.partNumber}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  startPart(sel.part, sel.isCompleted ? 'restart' : 'start')
+                                }
+                                className="btn-3d btn-3d-gold flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap"
+                              >
+                                <Play className="w-4 h-4 fill-current" />
+                                {sel.isCompleted
+                                  ? `Luyện lại Phần ${sel.part.partNumber}`
+                                  : `Bắt đầu Phần ${sel.part.partNumber}`}
+                              </button>
+                            )}
+
+                            {sel.activeSession && (
+                              <button
+                                type="button"
+                                onClick={() => startPart(sel.part, 'restart')}
+                                className="btn-3d btn-3d-surface px-3.5 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                                title="Làm lại từ câu đầu"
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                                Làm lại
+                              </button>
+                            )}
+                          </div>
+
+                          {sel.wrongCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => startPart(sel.part, 'mistakes')}
+                              className="btn-3d btn-3d-orange w-full py-2 text-xs sm:text-sm whitespace-nowrap"
+                            >
+                              Ôn riêng {sel.wrongCount} câu sai của Phần {sel.part.partNumber}
+                            </button>
+                          )}
+
+                          {sel.reviewQuestions.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => startPart(sel.part, 'review-only')}
+                              className="w-full py-1.5 text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Xem thêm Câu {sel.reviewQuestions[0].originalQuestionNumber} (tự đối chiếu)
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </>
                 )}
-              </>
-            )}
-          </div>
-            </>
+              </div>
+            </section>
+          ) : (
+            /* ── HK2: 10 UNITS & REVIEW 3–4 SYNCED RIGHT INSIDE ĐỀ CƯƠNG CHUYÊN ĐỀ ── */
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* LEFT 7 COLS: HK2 UNITS & REVIEWS GRID */}
+              <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+                {[
+                  {
+                    id: 'hk2-p1',
+                    label: 'Giữa Học kỳ II · Unit 11–15 & Review 3',
+                    items: hk2FirstHalf,
+                  },
+                  {
+                    id: 'hk2-p2',
+                    label: 'Cuối Học kỳ II · Unit 16–20 & Review 4',
+                    items: hk2SecondHalf,
+                  },
+                ]
+                  .filter((g) => g.items.length > 0)
+                  .map((group) => (
+                    <div key={group.id} className="space-y-2.5">
+                      <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 px-0.5">
+                        {group.label}
+                      </h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {group.items.map((item) => {
+                          const isSelected = selectedHk2?.meta.id === item.meta.id;
+                          const isDoneAll =
+                            item.questions.length > 0 && item.doneCount >= item.questions.length;
+                          const isReview = Boolean(item.meta.isReview);
+
+                          return (
+                            <button
+                              key={item.meta.id}
+                              type="button"
+                              onClick={() => handleSelectHk2Unit(item.meta.id, true)}
+                              className={`rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 min-h-[92px] ${
+                                isSelected
+                                  ? 'bg-teal-50/70 border-[#0D9488] ring-2 ring-teal-200 shadow-sm'
+                                  : isReview
+                                    ? 'bg-amber-50/60 border-amber-200 hover:border-amber-400'
+                                    : isDoneAll
+                                      ? 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-400'
+                                      : 'bg-white border-slate-200 hover:border-teal-300 hover:bg-slate-50/60'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span
+                                  className={`text-xs font-display font-extrabold ${
+                                    isReview
+                                      ? 'text-amber-800'
+                                      : isSelected
+                                        ? 'text-[#0D9488]'
+                                        : 'text-slate-900'
+                                  }`}
+                                >
+                                  {item.meta.code}
+                                </span>
+                                {isDoneAll ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                ) : item.mistakeIds.length > 0 ? (
+                                  <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-rose-600 tabular-nums">
+                                    <AlertCircle className="w-3.5 h-3.5" />
+                                    {item.mistakeIds.length}
+                                  </span>
+                                ) : item.activeSession ? (
+                                  <Clock className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />
+                                ) : null}
+                              </div>
+
+                              <div className="space-y-0.5">
+                                <div className="text-xs font-bold text-slate-800 leading-snug line-clamp-1">
+                                  {item.meta.titleEn}
+                                </div>
+                                <div className="text-[11px] font-semibold text-slate-500 line-clamp-1">
+                                  {item.meta.titleVi}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-600 tabular-nums">
+                                <span>{item.questions.length} câu</span>
+                                <span className="text-teal-700">
+                                  {item.doneCount}/{item.questions.length} đúng
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* RIGHT 5 COLS: SELECTED HK2 TOPIC DETAIL & DIRECT LAUNCH */}
+              <div
+                ref={hk2DetailRef}
+                className="lg:col-span-5 lg:sticky lg:top-[84px] rounded-3xl bg-white border-2 border-teal-200 shadow-sm p-5 space-y-4"
+              >
+                {!selectedHk2 ? (
+                  <div className="py-10 text-center text-sm font-semibold text-slate-500">
+                    Chưa có chuyên đề Học kỳ II nào đang mở.
+                  </div>
+                ) : (
+                  <>
+                    {/* Top Breadcrumb + Prev/Next */}
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                      <span className="text-xs font-extrabold text-[#0D9488] truncate">
+                        Học kỳ II · {selectedHk2.meta.code} · {selectedHk2.meta.pageRange}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={selectedHk2Index <= 0}
+                          onClick={() =>
+                            selectedHk2Index > 0 &&
+                            handleSelectHk2Unit(hk2UnitCards[selectedHk2Index - 1].meta.id)
+                          }
+                          className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                          aria-label="Chuyên đề trước"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1">
+                          {selectedHk2Index + 1}/{hk2UnitCards.length}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={selectedHk2Index >= hk2UnitCards.length - 1}
+                          onClick={() =>
+                            selectedHk2Index < hk2UnitCards.length - 1 &&
+                            handleSelectHk2Unit(hk2UnitCards[selectedHk2Index + 1].meta.id)
+                          }
+                          className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-teal-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                          aria-label="Chuyên đề tiếp theo"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Title */}
+                    <div className="space-y-1">
+                      <h2 className="text-xl font-display font-extrabold text-slate-900 leading-snug">
+                        {selectedHk2.meta.code}: {selectedHk2.meta.titleEn}
+                      </h2>
+                      <p className="text-sm font-semibold text-slate-600">
+                        {selectedHk2.meta.titleVi} · {selectedHk2.questions.length} câu hỏi chuẩn SGK Tập 2
+                      </p>
+                    </div>
+
+                    {/* Compact Progress */}
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+                      <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
+                        <span>Đã làm đúng</span>
+                        <span className="text-[#0D9488]">
+                          {selectedHk2.doneCount}/{selectedHk2.questions.length} câu ({selectedHk2.progressPct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0D9488] transition-all duration-300"
+                          style={{ width: `${selectedHk2.progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Primary Launch CTA (Above the fold) */}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startHk2UnitPractice(selectedHk2)}
+                          className={`btn-3d flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap ${
+                            selectedHk2.activeSession ? 'btn-3d-green' : 'btn-3d-gold'
+                          }`}
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          {selectedHk2.activeSession
+                            ? `Tiếp tục ${selectedHk2.meta.code}`
+                            : `Luyện trọn bộ ${selectedHk2.meta.code}`}
+                        </button>
+
+                        {selectedHk2.activeSession && (
+                          <button
+                            type="button"
+                            onClick={() => startHk2UnitPractice(selectedHk2, undefined, true)}
+                            className="btn-3d btn-3d-surface px-3.5 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                            Làm lại
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedHk2.mistakeIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => startHk2UnitPractice(selectedHk2, 'mistakes')}
+                          className="btn-3d btn-3d-orange w-full py-2 text-xs sm:text-sm whitespace-nowrap"
+                        >
+                          Ôn riêng {selectedHk2.mistakeIds.length} câu sai của {selectedHk2.meta.code}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Practice by Part (Quick Breakdown) */}
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+                      <div className="text-xs font-extrabold text-slate-700">
+                        Hoặc luyện nhanh từng kỹ năng trong {selectedHk2.meta.code}:
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {WORKBOOK_PART_ORDER.filter(
+                          (pk) => (selectedHk2.partCounts[pk] || 0) > 0
+                        ).map((pk) => (
+                          <button
+                            key={pk}
+                            type="button"
+                            onClick={() => startHk2UnitPractice(selectedHk2, pk)}
+                            className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0D9488] hover:bg-teal-50/50 text-left transition-colors cursor-pointer flex items-center justify-between gap-1 text-xs font-bold text-slate-700"
+                          >
+                            <span className="truncate">{WORKBOOK_PART_LABELS[pk].labelVi}</span>
+                            <span className="text-[#0D9488] tabular-nums shrink-0">
+                              {selectedHk2.partCounts[pk]} câu
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Link to Extended Practice for deeper custom filtering */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        onNavigate({
+                          page: 'extended-practice',
+                          unitId: selectedHk2.meta.id,
+                        });
+                      }}
+                      className="w-full py-1.5 text-xs font-bold text-[#0284C7] hover:underline inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      Mở bộ lọc nâng cao ở Luyện Đề Mở Rộng
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
           )}
         </div>
-      </section>
       )}
     </div>
   );

@@ -338,8 +338,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             )}
             {renderDirectLink(
               'official-review',
-              'Đề cương',
-              'Ôn Đề Cương & Bộ Đề Thi Thử HK1 · HK2',
+              'Ôn thi',
+              'Ôn Thi & Đề Kiểm Tra HK1 · HK2',
               { page: 'official-review' },
               undefined,
               'official-review'

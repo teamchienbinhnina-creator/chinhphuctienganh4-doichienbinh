@@ -1784,7 +1784,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
             {editingEntry.question.sourceType === 'OFFICIAL_OUTLINE' && (
               <div>
                 <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                  Gắn vào Phần Đề Cương (1–25) hoặc Bộ 5 Mã Đề (101–105)
+                  Gắn vào Phần Đề Cương (1–25) hoặc Bộ 10 Mã Đề HK1 &amp; HK2 (101–205)
                 </label>
                 <select
                   value={editingEntry.question.originalPart}
@@ -1807,10 +1807,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Bộ 5 Mã Đề Thi Thử HK1">
-                    {MOCK_EXAMS.map((m) => (
+                  <optgroup label="Bộ Mã Đề Thi Thử HK1 (101–105)">
+                    {MOCK_EXAMS.filter((m) => m.semester === 'hk1').map((m) => (
                       <option key={m.code} value={m.code}>
-                        {m.title} ({m.code})
+                        {m.title} – HK1 ({m.code})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Bộ Mã Đề Thi Thử HK2 (201–205)">
+                    {MOCK_EXAMS.filter((m) => m.semester === 'hk2').map((m) => (
+                      <option key={m.code} value={m.code}>
+                        {m.title} – HK2 ({m.code})
                       </option>
                     ))}
                   </optgroup>
@@ -2272,7 +2279,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
 
             <div>
               <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                Gắn vào Phần Đề Cương (1–25) hoặc Bộ 5 Mã Đề (101–105)
+                Gắn vào Phần Đề Cương (1–25) hoặc Bộ 10 Mã Đề HK1 &amp; HK2 (101–205)
               </label>
               <select
                 value={bulkEditForm.originalPart}
@@ -2290,10 +2297,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Bộ 5 Mã Đề Thi Thử HK1">
-                  {MOCK_EXAMS.map((m) => (
+                <optgroup label="Bộ Mã Đề Thi Thử HK1 (101–105)">
+                  {MOCK_EXAMS.filter((m) => m.semester === 'hk1').map((m) => (
                     <option key={m.code} value={String(m.code)}>
-                      {m.title} ({m.code})
+                      {m.title} – HK1 ({m.code})
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Bộ Mã Đề Thi Thử HK2 (201–205)">
+                  {MOCK_EXAMS.filter((m) => m.semester === 'hk2').map((m) => (
+                    <option key={m.code} value={String(m.code)}>
+                      {m.title} – HK2 ({m.code})
                     </option>
                   ))}
                 </optgroup>

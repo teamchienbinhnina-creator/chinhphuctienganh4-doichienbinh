@@ -28,6 +28,7 @@ import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { getAllPhonicsBankQuestions } from '../data/phonicsStudioData';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { OFFICIAL_PARTS } from '../data/parts';
+import { MOCK_EXAMS } from '../data/mockExams';
 import { ALL_20_UNITS } from '../data/hk2Units';
 import {
   ACHIEVEMENT_CATALOG,
@@ -390,9 +391,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
       {
         id: 'official-review',
         kingdomTag: 'Cổng 03 · Trọng tâm kiểm tra',
-        title: 'Đề Cương & Đề Thi',
-        countLabel: `${liveOfficialCount} câu · 8 đề`,
-        purposeLine: 'Trọn bộ 25 phần đề cương HK1 và 8 đề thi thử HK1 & HK2 chấm điểm ngay.',
+        title: 'Ôn Thi & Đề Kiểm Tra',
+        countLabel: `${MOCK_EXAMS.length} đề · 25 phần`,
+        purposeLine: `Bộ ${MOCK_EXAMS.length} mã đề thi thử HK1 & HK2 và đề cương chuyên đề chấm điểm ngay.`,
         progressPercent: Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
         accentText: 'text-[#0369A1]',
         progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
@@ -549,7 +550,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     },
     {
       featureId: 'official-review',
-      label: 'Đề Cương & Đề Thi',
+      label: 'Ôn Thi & Đề Kiểm Tra',
       route: { page: 'official-review' },
       icon: <BookOpenCheck className="w-4 h-4 text-[#7DD3FC]" />,
     },
@@ -714,7 +715,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             <button
               type="button"
               onClick={() =>
-                handleOpenFeature('official-review', 'Ôn Đề Cương HK1', {
+                handleOpenFeature('official-review', 'Ôn Thi & Đề Kiểm Tra HK1 · HK2', {
                   page: 'official-review',
                 })
               }
@@ -724,7 +725,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                 {isFeatureLockedForGuest('official-review') && (
                   <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
                 )}
-                <span>Đề cương</span>
+                <span>Ôn thi</span>
               </span>
               <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums">
                 {completedPartsCount}/{OFFICIAL_PARTS.length}

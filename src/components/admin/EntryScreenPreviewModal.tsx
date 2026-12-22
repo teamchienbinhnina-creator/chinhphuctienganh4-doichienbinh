@@ -80,8 +80,8 @@ export const EntryScreenPreviewModal: React.FC<EntryScreenPreviewModalProps> = (
   }
   if (showInGuestNav('official-review')) {
     guestHeaderItems.push({
-      label: 'Đề cương',
-      title: 'Ôn Đề Cương HK1',
+      label: 'Ôn thi',
+      title: 'Ôn Thi & Đề Kiểm Tra HK1 · HK2',
       locked: !hasGuestFeature('official-review'),
     });
   }

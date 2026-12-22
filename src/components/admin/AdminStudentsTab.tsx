@@ -1308,7 +1308,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
               type="button"
               onClick={() => setGradebookModalOpen(true)}
               disabled={filteredStudents.length === 0}
-              title="Tổng hợp và xuất Bảng điểm lớp (XP, Unit, Đề cương & 8 mã đề thi) sang Google Sheets hoặc CSV"
+              title="Tổng hợp và xuất Bảng điểm lớp (XP, Unit, Đề cương & 10 mã đề thi HK1–HK2) sang Google Sheets hoặc CSV"
               className="min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
