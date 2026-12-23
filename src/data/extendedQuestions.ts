@@ -1,11 +1,17 @@
 import type { DifficultyLevel, PassageItem, QuestionItem } from '../types/curriculum';
 import extendedJson from './extendedQuestions.json';
-import { WORKBOOK_PASSAGES_RECORD, WORKBOOK_QUESTIONS, WORKBOOK_SOURCE_DOC } from './workbookBank';
+import {
+  ADV_WORKBOOK_SOURCE_DOC,
+  WORKBOOK_PASSAGES_RECORD,
+  WORKBOOK_QUESTIONS,
+  WORKBOOK_SOURCE_DOC,
+} from './workbookBank';
 import { HK2_LISTENING_QUESTIONS } from './workbookBank/hk2Listening';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
 // Strictly separated Extended Practice Question Bank loaded from extendedQuestions.json
 // + digitized Bài tập Tiếng Anh Lớp 4 – Global Success (HK1 & HK2: Starter, Units 1–20, Reviews 1–4)
+// + Bài tập Bổ trợ & Nâng cao Tiếng Anh 4 – Tập 2 (Global Success) (Units 11–20)
 // + HK2 Audio Listening Bank (Units 11–20).
 // Never mixed with officialQuestions.json.
 export const EXTENDED_PASSAGES: Record<string, PassageItem> = {
@@ -31,7 +37,7 @@ export const EXTENDED_BANK_STATUS = {
   targetGoal: EXTENDED_QUESTIONS.length,
   phase: 'Phase 4',
   sgkLoaded: extendedJson.sgkLoaded,
-  sourceDocument: `${extendedJson.sourceDocument} + ${WORKBOOK_SOURCE_DOC}`,
+  sourceDocument: `${extendedJson.sourceDocument} + ${WORKBOOK_SOURCE_DOC} + ${ADV_WORKBOOK_SOURCE_DOC}`,
   noteVi: extendedJson.noteVi,
 };
 

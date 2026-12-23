@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="212" rx="20" fill="#FEF9C3" stroke="none"/>
+  <!-- Giraffe showing its long NECK with bold red arrow pointing straight at neck -->
+  <ellipse cx="136" cy="196" rx="44" ry="26" fill="#FACC15"/>
+  <!-- Long giraffe neck -->
+  <path d="M108 182 L120 62 L144 62 L140 182 Z" fill="#FACC15"/>
+  <!-- Giraffe spots on neck -->
+  <ellipse cx="128" cy="96" rx="6" ry="8" fill="#B45309" stroke="none"/>
+  <ellipse cx="124" cy="126" rx="7" ry="9" fill="#B45309" stroke="none"/>
+  <ellipse cx="130" cy="156" rx="6" ry="8" fill="#B45309" stroke="none"/>
+  <!-- Giraffe head -->
+  <ellipse cx="134" cy="54" rx="22" ry="16" fill="#FDE047"/>
+  <line x1="124" y1="38" x2="120" y2="26" stroke-width="3"/>
+  <circle cx="120" cy="24" r="4" fill="#B45309"/>
+  <line x1="140" y1="38" x2="144" y2="26" stroke-width="3"/>
+  <circle cx="144" cy="24" r="4" fill="#B45309"/>
+  <circle cx="128" cy="52" r="2.5" fill="#4A3428" stroke="none"/>
+  <path d="M138 60 Q146 64 150 58" fill="none" stroke-width="2.2"/>
+  <!-- Bold red arrow pointing clearly to the NECK -->
+  
+  <g fill="#EF4444" stroke="#4A3428" stroke-width="2.5">
+    <path d="M106 126 L90 114 L90 121 L70 121 L70 131 L90 131 L90 138 Z"/>
+  </g>
+
+  </g>
+</svg>

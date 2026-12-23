@@ -494,16 +494,27 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     [allPhonicsQuestions]
   );
 
-  const visibleUnitsForFilter = useMemo(
-    () =>
-      ALL_20_UNITS.filter((u) => {
-        if (!isUnitVisible(u.id)) return false;
-        if (practiceSemester === 'hk1') return u.number <= 10;
-        if (practiceSemester === 'hk2') return u.number >= 11;
-        return true;
-      }),
-    [isUnitVisible, practiceSemester]
-  );
+  const visibleUnitsForFilter = useMemo(() => {
+    const unitOptions = ALL_20_UNITS.filter((u) => {
+      if (!isUnitVisible(u.id)) return false;
+      if (practiceSemester === 'hk1') return u.number <= 10;
+      if (practiceSemester === 'hk2') return u.number >= 11;
+      return true;
+    }).map((u) => ({ id: u.id, label: `Unit ${u.number}: ${u.title}` }));
+
+    const extraReviews: Array<{ id: string; label: string; sem: 'hk1' | 'hk2' }> = [
+      { id: 'review-3', label: 'Review 3 (Units 11–15)', sem: 'hk2' },
+      { id: 'review-4', label: 'Review 4 (Units 16–20)', sem: 'hk2' },
+    ];
+    for (const rev of extraReviews) {
+      if (practiceSemester !== 'all' && practiceSemester !== rev.sem) continue;
+      if (!isUnitVisible(rev.id)) continue;
+      if (allPhonicsQuestions.some((q) => q.unitId === rev.id)) {
+        unitOptions.push({ id: rev.id, label: rev.label });
+      }
+    }
+    return unitOptions;
+  }, [isUnitVisible, practiceSemester, allPhonicsQuestions]);
 
   const semesterUnitFilteredQuestions = useMemo(
     () =>
@@ -631,8 +642,8 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
       ? [
           {
             id: 'spelling-phonics' as const,
-            title: 'Điền chữ cái ngữ âm',
-            desc: 'Nhìn tranh và điền đúng âm đầu theo cặp âm SGK',
+            title: 'Điền chữ cái & Phiên âm IPA',
+            desc: 'Điền chữ cái ngữ âm, ghép chữ và đọc phiên âm IPA viết từ',
           },
         ]
       : []),
@@ -2124,7 +2135,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                     <option value="all">Tất cả Unit đang mở</option>
                     {visibleUnitsForFilter.map((u) => (
                       <option key={u.id} value={u.id}>
-                        Unit {u.number}: {u.title}
+                        {u.label}
                       </option>
                     ))}
                   </select>

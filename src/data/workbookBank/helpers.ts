@@ -32,6 +32,7 @@ interface BaseCfg {
   passageId?: string;
   imageAsset?: string;
   disableSpeaker?: boolean;
+  sourceDocument?: string;
 }
 
 function defaultSkillForPart(part: WorkbookPartKey): string {
@@ -93,7 +94,7 @@ export function wbFillLetters(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -143,7 +144,7 @@ export function wbMcq(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -184,7 +185,7 @@ export function wbTrueFalse(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -233,7 +234,7 @@ export function wbLetterReorder(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -273,7 +274,7 @@ export function wbWordReorder(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -313,7 +314,7 @@ export function wbWordBank(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -354,7 +355,7 @@ export function wbFillBlank(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -394,7 +395,7 @@ export function wbWordForm(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -428,6 +429,7 @@ export function wbError(
     wrongToken: string;
     replacements: string[];
     correctedSentence: string;
+    isDeletion?: boolean;
   }
 ): QuestionItem {
   const tokens = cfg.sentence.trim().split(/\s+/);
@@ -442,11 +444,11 @@ export function wbError(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
-    rawSource: `${cfg.exerciseLabel}: ${cfg.sentence} (${cfg.wrongToken} -> ${cfg.replacements[0]})`,
+    rawSource: `${cfg.exerciseLabel}: ${cfg.sentence} (${cfg.wrongToken} -> ${cfg.isDeletion ? '[delete]' : cfg.replacements[0]})`,
     unitId: cfg.unitId,
     skillId: 'error-correction',
     questionType: 'ErrorCorrection',
@@ -458,6 +460,7 @@ export function wbError(
       wrongTokenIndex: wrongIdx,
       acceptedReplacements: cfg.replacements,
       correctedSentence: cfg.correctedSentence,
+      isDeletion: cfg.isDeletion,
     },
     explanationVi: cfg.explanationVi,
     grammarPoint: cfg.grammarPoint || 'Error Correction',
@@ -485,7 +488,7 @@ export function wbClock(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -539,7 +542,7 @@ export function wbMatch(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -593,7 +596,7 @@ export function wbColumnSort(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -650,7 +653,7 @@ export function wbWordHighlight(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -706,7 +709,7 @@ export function wbMultiBlank(
   return {
     id: cfg.id,
     sourceType: 'EXTENDED_PRACTICE',
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     originalQuestionNumber: cfg.num,
@@ -740,11 +743,12 @@ export function wbPassage(cfg: {
   page: number;
   content: string;
   imageAsset?: string;
+  sourceDocument?: string;
 }): PassageItem {
   return {
     id: cfg.id,
     title: cfg.title,
-    sourceDocument: WORKBOOK_SOURCE_DOC,
+    sourceDocument: cfg.sourceDocument || WORKBOOK_SOURCE_DOC,
     sourcePage: cfg.page,
     originalPart: 0,
     content: cfg.content,

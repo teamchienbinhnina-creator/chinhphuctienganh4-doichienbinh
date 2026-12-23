@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="212" rx="20" fill="#ECFCCB" stroke="none"/>
+  <ellipse cx="120" cy="196" rx="76" ry="12" fill="#BEF264" stroke="none"/>
+  <!-- Legs -->
+  <rect x="64" y="156" width="22" height="38" rx="6" fill="#94A3B8"/>
+  <rect x="98" y="158" width="20" height="36" rx="6" fill="#64748B"/>
+  <rect x="136" y="156" width="22" height="38" rx="6" fill="#94A3B8"/>
+  <!-- Body -->
+  <ellipse cx="110" cy="132" rx="58" ry="42" fill="#94A3B8"/>
+  <!-- Armor fold lines -->
+  <path d="M92 94 Q86 130 96 164" fill="none" stroke="#64748B" stroke-width="3"/>
+  <path d="M134 96 Q142 130 132 162" fill="none" stroke="#64748B" stroke-width="3"/>
+  <!-- Head -->
+  <ellipse cx="168" cy="126" rx="34" ry="28" fill="#CBD5E1"/>
+  <!-- Ears -->
+  <ellipse cx="146" cy="96" rx="8" ry="14" fill="#94A3B8"/>
+  <!-- Two classic rhino horns! -->
+  <path d="M188 106 Q206 82 204 114 Z" fill="#FEF3C7"/>
+  <path d="M174 102 Q184 90 184 108 Z" fill="#FEF3C7"/>
+  <!-- Eye & smile -->
+  <circle cx="164" cy="120" r="3.2" fill="#4A3428" stroke="none"/>
+  <path d="M172 138 Q182 144 192 138" fill="none" stroke-width="2.5"/>
+  <!-- Cute tail -->
+  <path d="M52 128 Q40 138 44 150" fill="none" stroke-width="3"/>
+
+  </g>
+</svg>

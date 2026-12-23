@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <ellipse cx="120" cy="206" rx="92" ry="12" fill="#E5E7EB" stroke="none"/>
+  <!-- Big grey elephant on left -->
+  <rect x="34" y="160" width="22" height="44" rx="8" fill="#94A3B8"/>
+  <rect x="92" y="160" width="22" height="44" rx="8" fill="#94A3B8"/>
+  <ellipse cx="76" cy="136" rx="48" ry="42" fill="#CBD5E1"/>
+  <ellipse cx="102" cy="112" rx="24" ry="30" fill="#94A3B8"/>
+  <circle cx="116" cy="112" r="28" fill="#CBD5E1"/>
+  <path d="M138 120 Q154 144 138 158 Q130 158 134 148" fill="#CBD5E1"/>
+  <circle cx="124" cy="106" r="3" fill="#4A3428" stroke="none"/>
+  <!-- Tiny cute mouse on right -->
+  <circle cx="184" cy="176" r="8" fill="#FDA4AF"/>
+  <circle cx="198" cy="176" r="8" fill="#FDA4AF"/>
+  <ellipse cx="192" cy="192" rx="16" ry="12" fill="#E2E8F0"/>
+  <circle cx="186" cy="190" r="2" fill="#4A3428" stroke="none"/>
+  <circle cx="176" cy="194" r="2.5" fill="#F43F5E" stroke="none"/>
+  <path d="M208 194 Q222 186 216 176" fill="none" stroke-width="2.2"/>
+  
+  <g fill="#EF4444" stroke="#4A3428" stroke-width="2.5">
+    <path d="M192 160 L180 144 L187 144 L187 126 L197 126 L197 144 L204 144 Z"/>
+  </g>
+
+  </g>
+</svg>

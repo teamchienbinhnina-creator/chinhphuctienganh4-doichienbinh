@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="212" rx="20" fill="#FEF9C3" stroke="none"/>
+  <!-- Thought bubbles & question marks -->
+  <circle cx="152" cy="84" r="6" fill="#FFFFFF"/>
+  <circle cx="168" cy="70" r="10" fill="#FFFFFF"/>
+  <path d="M158 52 C152 38 172 24 188 32 C202 26 218 42 208 56 C214 68 196 78 182 72 C166 76 154 64 158 52 Z" fill="#FFFFFF"/>
+  <text x="184" y="61" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#EF4444" stroke="none">?</text>
+  <!-- Boy touching chin -->
+  <path d="M56 152 C56 134 78 130 104 130 C130 130 152 134 152 152 L156 212 L52 212 Z" fill="#60A5FA"/>
+  <path d="M72 94 C72 58 136 58 136 94 C124 80 84 80 72 94 Z" fill="#451A03"/>
+  
+  <circle cx="104" cy="98" r="28" fill="#FCD5B5"/>
+  <circle cx="94.48" cy="95.76" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="113.52" cy="95.76" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="89.44" cy="101.92" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="118.56" cy="101.92" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M96.16 105 Q104 112 111.84 105" fill="none" stroke-width="2.4"/>
+
+  <!-- Hand under chin -->
+  <ellipse cx="116" cy="128" rx="14" ry="9" fill="#FCD5B5"/>
+
+  </g>
+</svg>

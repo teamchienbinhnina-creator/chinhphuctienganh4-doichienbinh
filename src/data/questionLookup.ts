@@ -4,7 +4,7 @@ import { APPROVED_EXTENDED_QUESTIONS, EXTENDED_PASSAGES, EXTENDED_QUESTIONS, get
 import { getSimulationQuestionById } from './simulationQuestions';
 import { getMockExamQuestionById, MOCK_EXAM_PASSAGES, MOCK_EXAM_QUESTIONS } from './mockExams';
 import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from './outlineSupplementQuestions';
-import { isWorkbookQuestion } from './workbookBank';
+import { isAdvHk2WorkbookQuestion, isWorkbookQuestion } from './workbookBank';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
 /**
@@ -114,8 +114,12 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
     'Ngân hàng Mở rộng SGK'
   );
   pushBuiltIns(
-    EXTENDED_QUESTIONS.filter((q) => isWorkbookQuestion(q)),
+    EXTENDED_QUESTIONS.filter((q) => isWorkbookQuestion(q) && !isAdvHk2WorkbookQuestion(q)),
     'Bài tập Global Success 4 (Bùi Văn Vinh)'
+  );
+  pushBuiltIns(
+    EXTENDED_QUESTIONS.filter((q) => isAdvHk2WorkbookQuestion(q)),
+    'Bài tập Bổ trợ & Nâng cao HK2 (Global Success 4)'
   );
   pushBuiltIns(OUTLINE_SUPPLEMENT_QUESTIONS, 'Bổ trợ Đề cương');
 

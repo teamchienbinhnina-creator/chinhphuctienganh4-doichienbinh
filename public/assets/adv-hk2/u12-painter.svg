@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <ellipse cx="120" cy="212" rx="74" ry="12" fill="#E5E7EB" stroke="none"/>
+  <!-- Easel on right -->
+  <line x1="168" y1="74" x2="146" y2="206" stroke="#B45309" stroke-width="5"/>
+  <line x1="176" y1="74" x2="202" y2="206" stroke="#B45309" stroke-width="5"/>
+  <rect x="136" y="80" width="70" height="84" rx="6" fill="#FFFFFF"/>
+  <!-- Painting inside canvas -->
+  <rect x="142" y="86" width="58" height="44" fill="#BAE6FD" stroke="none"/>
+  <circle cx="184" cy="100" r="8" fill="#FDE047" stroke="none"/>
+  <polygon points="142,142 164,112 184,142" fill="#4ADE80" stroke="none"/>
+  <polygon points="164,142 184,118 200,142" fill="#22C55E" stroke="none"/>
+  <!-- Boy painter on left -->
+  <path d="M46 140 C46 124 62 120 82 120 C102 120 116 124 116 140 L120 206 L42 206 Z" fill="#60A5FA"/>
+  <rect x="58" y="132" width="46" height="66" rx="8" fill="#FEF3C7"/>
+  <!-- Beret hat -->
+  <path d="M52 72 C56 48 106 48 112 72 Z" fill="#EF4444"/>
+  <line x1="82" y1="52" x2="86" y2="44" stroke="#EF4444" stroke-width="4"/>
+  
+  <circle cx="82" cy="92" r="24" fill="#FCD5B5"/>
+  <circle cx="73.84" cy="90.08" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="90.16" cy="90.08" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="69.52" cy="95.36" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="94.48" cy="95.36" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M75.28 98 Q82 104 88.72 98" fill="none" stroke-width="2.4"/>
+
+  <!-- Palette & brush -->
+  <ellipse cx="64" cy="166" rx="22" ry="15" fill="#FDE68A"/>
+  <circle cx="54" cy="162" r="4" fill="#EF4444" stroke="none"/>
+  <circle cx="64" cy="158" r="4" fill="#3B82F6" stroke="none"/>
+  <circle cx="74" cy="163" r="4" fill="#22C55E" stroke="none"/>
+  <line x1="106" y1="152" x2="148" y2="122" stroke="#92400E" stroke-width="4"/>
+  <circle cx="150" cy="120" r="5" fill="#EC4899" stroke="none"/>
+
+  </g>
+</svg>

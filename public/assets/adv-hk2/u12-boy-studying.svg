@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="18" y="20" width="204" height="196" rx="18" fill="#F0FDF4" stroke="none"/>
+  <!-- Boy behind desk -->
+  <path d="M76 134 C76 116 96 112 120 112 C144 112 164 116 164 134 L168 172 L72 172 Z" fill="#38BDF8"/>
+  <!-- Raised hand -->
+  <path d="M156 132 L176 80 L188 86 L168 144 Z" fill="#FCD5B5"/>
+  <circle cx="182" cy="78" r="9" fill="#FCD5B5"/>
+  <path d="M88 80 C88 46 152 46 152 80 C140 68 100 68 88 80 Z" fill="#451A03"/>
+  
+  <circle cx="120" cy="84" r="26" fill="#FCD5B5"/>
+  <circle cx="111.16" cy="81.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="128.84" cy="81.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="106.48" cy="87.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="133.52" cy="87.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M112.72 90.5 Q120 97 127.28 90.5" fill="none" stroke-width="2.4"/>
+
+  <!-- Desk -->
+  <rect x="34" y="164" width="172" height="18" rx="6" fill="#D97706"/>
+  <rect x="48" y="182" width="14" height="32" fill="#B45309"/>
+  <rect x="178" y="182" width="14" height="32" fill="#B45309"/>
+  <!-- Open book on desk -->
+  <path d="M76 152 Q100 144 120 154 Q140 144 164 152 L160 166 Q140 158 120 166 Q100 158 80 166 Z" fill="#FFFFFF"/>
+
+  </g>
+</svg>

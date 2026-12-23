@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="198" rx="20" fill="#FDF2F8" stroke="none"/>
+  <text x="110" y="54" font-size="28" fill="#EC4899" stroke="none">♫</text>
+  <text x="36" y="62" font-size="22" fill="#8B5CF6" stroke="none">♪</text>
+  <text x="184" y="58" font-size="24" fill="#F59E0B" stroke="none">♪</text>
+  <!-- Left singer -->
+  <path d="M46 92 C46 60 98 60 98 92 L102 120 L42 120 Z" fill="#451A03"/>
+  <path d="M42 142 C42 126 56 122 72 122 C88 122 102 126 102 142 L108 202 L36 202 Z" fill="#A855F7"/>
+  
+  <circle cx="72" cy="92" r="22" fill="#FCD5B5"/>
+  <circle cx="64.52" cy="90.24" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="79.48" cy="90.24" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="60.56" cy="95.08" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="83.44" cy="95.08" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M65.84 97.5 Q72 103 78.16 97.5" fill="none" stroke-width="2.4"/>
+
+  <!-- Mic 1 -->
+  <line x1="94" y1="114" x2="94" y2="202" stroke="#334155" stroke-width="4"/>
+  <circle cx="94" cy="110" r="7" fill="#64748B"/>
+  <!-- Right singer -->
+  <path d="M140 92 C140 60 192 60 192 92 L196 120 L136 120 Z" fill="#92400E"/>
+  <path d="M136 142 C136 126 150 122 166 122 C182 122 196 126 196 142 L202 202 L130 202 Z" fill="#EC4899"/>
+  
+  <circle cx="166" cy="92" r="22" fill="#FCD5B5"/>
+  <circle cx="158.52" cy="90.24" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="173.48" cy="90.24" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="154.56" cy="95.08" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="177.44" cy="95.08" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M159.84 97.5 Q166 103 172.16 97.5" fill="none" stroke-width="2.4"/>
+
+  <!-- Mic 2 -->
+  <line x1="144" y1="114" x2="144" y2="202" stroke="#334155" stroke-width="4"/>
+  <circle cx="144" cy="110" r="7" fill="#64748B"/>
+
+  </g>
+</svg>

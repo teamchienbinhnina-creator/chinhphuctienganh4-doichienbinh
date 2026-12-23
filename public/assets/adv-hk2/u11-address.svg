@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="22" y="34" width="196" height="172" rx="20" fill="#EFF6FF" stroke="none"/>
+  <!-- House number plaque (NO word 'address') -->
+  <rect x="38" y="54" width="164" height="114" rx="18" fill="#2563EB"/>
+  <rect x="48" y="64" width="144" height="94" rx="12" fill="#3B82F6" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="58" cy="74" r="3" fill="#FFFFFF" stroke="none"/>
+  <circle cx="182" cy="74" r="3" fill="#FFFFFF" stroke="none"/>
+  <circle cx="58" cy="148" r="3" fill="#FFFFFF" stroke="none"/>
+  <circle cx="182" cy="148" r="3" fill="#FFFFFF" stroke="none"/>
+  <text x="120" y="118" text-anchor="middle" font-family="Arial Rounded MT Bold, Nunito, sans-serif" font-weight="900" font-size="48" fill="#FFFFFF" stroke="none">34</text>
+  <rect x="66" y="130" width="108" height="10" rx="5" fill="#93C5FD" stroke="none"/>
+  <!-- Cute location pin badge -->
+  <path d="M188 148 C176 148 168 156 168 168 C168 182 188 202 188 202 C188 202 208 182 208 168 C208 156 200 148 188 148 Z" fill="#EF4444"/>
+  <circle cx="188" cy="167" r="7" fill="#FFFFFF"/>
+  <!-- Envelope corner accent -->
+  <rect x="32" y="158" width="66" height="44" rx="8" fill="#FEF3C7"/>
+  <polyline points="34,162 65,184 96,162" fill="none"/>
+
+  </g>
+</svg>

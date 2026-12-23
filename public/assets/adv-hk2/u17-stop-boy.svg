@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <ellipse cx="120" cy="212" rx="64" ry="12" fill="#E5E7EB" stroke="none"/>
+  <!-- Boy raising palm & holding blank red octagon paddle (NO 'STOP' text!) -->
+  <path d="M62 138 C62 120 82 116 108 116 C134 116 154 120 154 138 L158 206 L58 206 Z" fill="#38BDF8"/>
+  <path d="M76 82 C76 48 140 48 140 82 C128 68 88 68 76 82 Z" fill="#451A03"/>
+  
+  <circle cx="108" cy="86" r="26" fill="#FCD5B5"/>
+  <circle cx="99.16" cy="83.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="116.84" cy="83.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="94.48" cy="89.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="121.52" cy="89.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M100.72 92.5 Q108 99 115.28 92.5" fill="none" stroke-width="2.4"/>
+
+  <!-- Blank red octagon paddle -->
+  <line x1="176" y1="118" x2="176" y2="188" stroke="#92400E" stroke-width="7"/>
+  <polygon points="158,52 194,52 212,70 212,106 194,124 158,124 140,106 140,70" fill="#EF4444"/>
+  <polygon points="162,59 190,59 205,74 205,102 190,117 162,117 147,102 147,74" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <!-- Raised hand palm inside -->
+  <rect x="165" y="84" width="22" height="22" rx="6" fill="#FFFFFF" stroke="none"/>
+  <rect x="165" y="70" width="4.5" height="16" rx="2" fill="#FFFFFF" stroke="none"/>
+  <rect x="171" y="67" width="4.5" height="19" rx="2" fill="#FFFFFF" stroke="none"/>
+  <rect x="177" y="69" width="4.5" height="17" rx="2" fill="#FFFFFF" stroke="none"/>
+  <rect x="183" y="73" width="4.5" height="13" rx="2" fill="#FFFFFF" stroke="none"/>
+
+  </g>
+</svg>

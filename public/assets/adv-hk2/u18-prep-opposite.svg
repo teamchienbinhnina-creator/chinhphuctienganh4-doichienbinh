@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="212" rx="20" fill="#F0FDF4" stroke="none"/>
+  <!-- Road / divider between them -->
+  <rect x="104" y="34" width="32" height="176" rx="6" fill="#94A3B8"/>
+  <line x1="120" y1="42" x2="120" y2="202" stroke="#FFFFFF" stroke-dasharray="10 8"/>
+  <!-- Left house/person facing right -->
+  <rect x="26" y="108" width="60" height="74" rx="8" fill="#FDBA74"/>
+  <polygon points="20,110 56,76 92,110" fill="#EF4444"/>
+  <rect x="46" y="146" width="20" height="36" rx="3" fill="#9A3412"/>
+  <!-- Right house facing left -->
+  <rect x="154" y="108" width="60" height="74" rx="8" fill="#BAE6FD"/>
+  <polygon points="148,110 184,76 220,110" fill="#2563EB"/>
+  <rect x="174" y="146" width="20" height="36" rx="3" fill="#1E3A8A"/>
+  <!-- Double-headed horizontal arrow across -->
+  <path d="M84 60 L156 60" stroke="#EF4444" stroke-width="5"/>
+  <polygon points="74,60 92,50 92,70" fill="#EF4444" stroke="none"/>
+  <polygon points="166,60 148,50 148,70" fill="#EF4444" stroke="none"/>
+
+  </g>
+</svg>

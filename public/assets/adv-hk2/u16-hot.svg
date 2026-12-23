@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="14" y="14" width="212" height="212" rx="20" fill="#FEF3C7" stroke="none"/>
+  <!-- Blazing sun -->
+  <circle cx="182" cy="54" r="22" fill="#F97316"/>
+  <g stroke="#F97316" stroke-width="3.5">
+    <line x1="182" y1="20" x2="182" y2="28"/>
+    <line x1="182" y1="80" x2="182" y2="88"/>
+    <line x1="148" y1="54" x2="156" y2="54"/>
+    <line x1="208" y1="54" x2="216" y2="54"/>
+    <line x1="158" y1="30" x2="164" y2="36"/>
+    <line x1="200" y1="72" x2="206" y2="78"/>
+  </g>
+  <!-- Boy sweating & holding hand fan -->
+  <path d="M64 146 C64 128 84 124 108 124 C132 124 152 128 152 146 L156 210 L60 210 Z" fill="#FB7185"/>
+  <path d="M76 92 C76 58 140 58 140 92 C128 78 88 78 76 92 Z" fill="#451A03"/>
+  
+  <circle cx="108" cy="96" r="28" fill="#FCD5B5"/>
+  <circle cx="98.48" cy="93.76" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="117.52" cy="93.76" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="93.44" cy="99.92" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="122.56" cy="99.92" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M100.16 103 Q108 110 115.84 103" fill="none" stroke-width="2.4"/>
+
+  <!-- Sweat drops -->
+  <path d="M136 86 C136 86 144 96 140 100 C136 104 132 98 136 86 Z" fill="#38BDF8"/>
+  <path d="M76 96 C76 96 82 104 78 108 C74 110 72 104 76 96 Z" fill="#38BDF8"/>
+  <!-- Hand fan -->
+  <path d="M148 164 L198 130 A52 52 0 0 1 206 186 Z" fill="#38BDF8"/>
+  <line x1="148" y1="164" x2="202" y2="158" stroke="#FFFFFF" stroke-width="2"/>
+  <line x1="148" y1="164" x2="200" y2="144" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Red thermometer -->
+  <rect x="34" y="76" width="14" height="82" rx="7" fill="#FFFFFF"/>
+  <circle cx="41" cy="162" r="14" fill="#EF4444"/>
+  <rect x="38" y="92" width="6" height="66" fill="#EF4444" stroke="none"/>
+
+  </g>
+</svg>

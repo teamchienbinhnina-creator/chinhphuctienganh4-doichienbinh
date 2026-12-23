@@ -60,7 +60,10 @@ export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
     );
   }
 
-  const isWideScene = imageId.startsWith('wb-scene-');
+  const isWideScene =
+    imageId.startsWith('wb-scene-') ||
+    imageId.includes('-map') ||
+    imageId.includes('wb-adv-scene-');
 
   return (
     <>

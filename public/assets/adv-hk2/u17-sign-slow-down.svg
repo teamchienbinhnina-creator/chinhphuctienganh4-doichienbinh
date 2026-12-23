@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <rect x="16" y="16" width="208" height="208" rx="20" fill="#FFFBEB" stroke="none"/>
+  <!-- Pole -->
+  <rect x="114" y="182" width="12" height="36" fill="#64748B"/>
+  <!-- Yellow school zone sign -->
+  <rect x="34" y="28" width="172" height="156" rx="16" fill="#FACC15"/>
+  <rect x="44" y="38" width="152" height="136" rx="10" fill="none" stroke="#1E293B" stroke-width="4"/>
+  <text x="120" y="84" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="26" fill="#1E293B" stroke="none">SLOW DOWN</text>
+  <line x1="58" y1="98" x2="182" y2="98" stroke="#1E293B" stroke-width="3"/>
+  <text x="120" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="18" fill="#1E293B" stroke="none">IN SCHOOL</text>
+  <text x="120" y="154" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="20" fill="#DC2626" stroke="none">ZONES</text>
+
+  </g>
+</svg>

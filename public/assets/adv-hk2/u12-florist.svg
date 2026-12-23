@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    
+  <ellipse cx="120" cy="212" rx="76" ry="12" fill="#E5E7EB" stroke="none"/>
+  <!-- Woman florist -->
+  <path d="M74 134 C74 116 94 112 120 112 C146 112 166 116 166 134 L170 198 L70 198 Z" fill="#F9A8D4"/>
+  <rect x="88" y="128" width="64" height="72" rx="10" fill="#86EFAC"/>
+  <path d="M88 86 C88 46 152 46 152 86 L156 116 L84 116 Z" fill="#78350F"/>
+  
+  <circle cx="120" cy="84" r="26" fill="#FCD5B5"/>
+  <circle cx="111.16" cy="81.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="128.84" cy="81.92" r="2.2" fill="#4A3428" stroke="none"/>
+  <circle cx="106.48" cy="87.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <circle cx="133.52" cy="87.64" r="3.4" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+  <path d="M112.72 90.5 Q120 97 127.28 90.5" fill="none" stroke-width="2.4"/>
+
+  <!-- Flower counter/buckets -->
+  <rect x="30" y="164" width="180" height="44" rx="10" fill="#FED7AA"/>
+  <!-- Colorful flowers -->
+  <g stroke-width="2.2">
+    <line x1="58" y1="164" x2="58" y2="142" stroke="#16A34A"/>
+    <circle cx="58" cy="136" r="10" fill="#F43F5E"/>
+    <circle cx="58" cy="136" r="4" fill="#FDE047"/>
+    <line x1="94" y1="164" x2="94" y2="138" stroke="#16A34A"/>
+    <circle cx="94" cy="132" r="11" fill="#FACC15"/>
+    <circle cx="94" cy="132" r="4" fill="#B45309"/>
+    <line x1="146" y1="164" x2="146" y2="138" stroke="#16A34A"/>
+    <circle cx="146" cy="132" r="11" fill="#A855F7"/>
+    <circle cx="146" cy="132" r="4" fill="#FEF08A"/>
+    <line x1="182" y1="164" x2="182" y2="142" stroke="#16A34A"/>
+    <circle cx="182" cy="136" r="10" fill="#FB923C"/>
+    <circle cx="182" cy="136" r="4" fill="#FFFFFF"/>
+  </g>
+
+  </g>
+</svg>

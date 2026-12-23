@@ -858,7 +858,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               {currentPassage.imageAsset && (
                 <div
                   className={
-                    currentPassage.imageAsset.startsWith('wb-scene-')
+                    currentPassage.imageAsset.startsWith('wb-scene-') ||
+                    currentPassage.imageAsset.includes('-map') ||
+                    currentPassage.imageAsset.includes('wb-adv-scene-')
                       ? 'w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
                       : 'w-full max-w-[320px] mx-auto rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
                   }
@@ -868,7 +870,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                     alt={currentPassage.title}
                     zoomable
                     className={
-                      currentPassage.imageAsset.startsWith('wb-scene-')
+                      currentPassage.imageAsset.startsWith('wb-scene-') ||
+                      currentPassage.imageAsset.includes('-map') ||
+                      currentPassage.imageAsset.includes('wb-adv-scene-')
                         ? 'w-full'
                         : 'w-full h-44 sm:h-48'
                     }

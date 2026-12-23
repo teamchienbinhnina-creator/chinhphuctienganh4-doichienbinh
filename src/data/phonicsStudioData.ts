@@ -431,6 +431,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'live', highlight: 'i', ipa: '/lɪv/', meaningVi: 'Sống ở', sentence: 'Where do you live?', imageKey: 'home' },
         { word: 'village', highlight: 'i', ipa: '/ˈvɪlɪdʒ/', meaningVi: 'Ngôi làng', sentence: 'My village is quiet and green.', imageKey: 'village' },
         { word: 'city', highlight: 'i', ipa: '/ˈsɪti/', meaningVi: 'Thành phố', sentence: 'It is a busy city.', imageKey: 'city' },
+        { word: 'busy', highlight: 'u', ipa: '/ˈbɪzi/', meaningVi: 'Nhộn nhịp / bận rộn', sentence: 'I live in a busy street.', imageKey: 'busy' },
+        { word: 'little', highlight: 'i', ipa: '/ˈlɪtl/', meaningVi: 'Nhỏ bé', sentence: 'We live in a little house.', imageKey: 'little' },
       ],
     },
     soundB: {
@@ -444,6 +446,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'tree', highlight: 'ee', ipa: '/triː/', meaningVi: 'Cái cây', sentence: 'There is a tall tree in the garden.', imageKey: 'tree' },
         { word: 'beach', highlight: 'ea', ipa: '/biːtʃ/', meaningVi: 'Bãi biển', sentence: 'We were on the beach.', imageKey: 'beach' },
         { word: 'teeth', highlight: 'ee', ipa: '/tiːθ/', meaningVi: 'Hàm răng', sentence: 'I clean my teeth every morning.', imageKey: 'clean my teeth' },
+        { word: 'green', highlight: 'ee', ipa: '/ɡriːn/', meaningVi: 'Màu xanh lá', sentence: 'There are many green trees here.', imageKey: 'green' },
+        { word: 'bee', highlight: 'ee', ipa: '/biː/', meaningVi: 'Con ong', sentence: 'Look at the little yellow bee.', imageKey: 'bee' },
       ],
     },
   },
@@ -453,7 +457,7 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     unitTitle: 'Jobs',
     semester: 'hk2',
     sgkPage: 16,
-    pairTitle: 'ar /ɑː/  vs  ur·or /ɜː/',
+    pairTitle: 'ar /ɑː/  vs  ur·or·ir /ɜː/',
     soundA: {
       id: 'A',
       letters: 'ar',
@@ -465,6 +469,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'farm', highlight: 'ar', ipa: '/fɑːm/', meaningVi: 'Nông trại', sentence: 'He works on a big farm.', imageKey: 'farm' },
         { word: 'art', highlight: 'ar', ipa: '/ɑːt/', meaningVi: 'Mỹ thuật', sentence: 'My favourite subject is art.', imageKey: 'art' },
         { word: 'garden', highlight: 'ar', ipa: '/ˈɡɑːdn/', meaningVi: 'Khu vườn', sentence: 'There are flowers in the garden.', imageKey: 'garden' },
+        { word: 'car', highlight: 'ar', ipa: '/kɑː/', meaningVi: 'Xe ô tô', sentence: 'My uncle drives a blue car.', imageKey: 'car' },
+        { word: 'park', highlight: 'ar', ipa: '/pɑːk/', meaningVi: 'Công viên', sentence: 'We walk in the park on Sundays.', imageKey: 'park' },
       ],
     },
     soundB: {
@@ -478,6 +484,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'worker', highlight: 'or', ipa: '/ˈwɜːkə/', meaningVi: 'Công nhân', sentence: 'My uncle is a factory worker.', imageKey: 'worker' },
         { word: 'skirt', highlight: 'ir', ipa: '/skɜːt/', meaningVi: 'Chân váy', sentence: 'How much is this skirt?', imageKey: 'skirt' },
         { word: 'bird', highlight: 'ir', ipa: '/bɜːd/', meaningVi: 'Con chim', sentence: 'The bird sings merrily.', imageKey: 'bird' },
+        { word: 'purple', highlight: 'ur', ipa: '/ˈpɜːpl/', meaningVi: 'Màu tím', sentence: 'Her school bag is purple.', imageKey: 'purple' },
+        { word: 'turtle', highlight: 'ur', ipa: '/ˈtɜːtl/', meaningVi: 'Con rùa', sentence: 'The green turtle walks slowly.', imageKey: 'turtle' },
       ],
     },
   },
@@ -499,6 +507,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'slim', highlight: 'l', ipa: '/slɪm/', meaningVi: 'Mảnh khảnh', sentence: 'She is tall and slim.', imageKey: 'slim' },
         { word: 'tall', highlight: 'l', ipa: '/tɔːl/', meaningVi: 'Cao', sentence: 'My brother is very tall.', imageKey: 'tall' },
         { word: 'lunch', highlight: 'l', ipa: '/lʌntʃ/', meaningVi: 'Bữa trưa', sentence: 'I have lunch at school.', imageKey: 'have lunch' },
+        { word: 'lion', highlight: 'l', ipa: '/ˈlaɪən/', meaningVi: 'Con sư tử', sentence: 'The lion looks big and brave.', imageKey: 'lion' },
+        { word: 'leg', highlight: 'l', ipa: '/leɡ/', meaningVi: 'Cái chân', sentence: 'Giraffes have very long legs.', imageKey: 'leg' },
       ],
     },
     soundB: {
@@ -512,6 +522,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'road', highlight: 'r', ipa: '/rəʊd/', meaningVi: 'Con đường', sentence: 'I live in Quang Trung Road.', imageKey: 'road' },
         { word: 'rain', highlight: 'r', ipa: '/reɪn/', meaningVi: 'Cơn mưa', sentence: 'Listen to the rain outside.', imageKey: 'rainy' },
         { word: 'read', highlight: 'r', ipa: '/riːd/', meaningVi: 'Đọc sách', sentence: 'I read books every night.', imageKey: 'read a book' },
+        { word: 'run', highlight: 'r', ipa: '/rʌn/', meaningVi: 'Chạy', sentence: 'My brother can run very fast.', imageKey: 'run' },
+        { word: 'red', highlight: 'r', ipa: '/red/', meaningVi: 'Màu đỏ', sentence: 'There are red flowers in the garden.', imageKey: 'red' },
       ],
     },
   },
@@ -521,7 +533,7 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     unitTitle: 'Daily activities',
     semester: 'hk2',
     sgkPage: 28,
-    pairTitle: 'sh /ʃ/  vs  ch /tʃ/',
+    pairTitle: 'sh /ʃ/  vs  ch·tch /tʃ/',
     soundA: {
       id: 'A',
       letters: 'sh',
@@ -533,19 +545,23 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'dishes', highlight: 'sh', ipa: '/ˈdɪʃɪz/', meaningVi: 'Bát đĩa', sentence: 'She helps Mum wash the dishes.', imageKey: 'wash the dishes' },
         { word: 'shop', highlight: 'sh', ipa: '/ʃɒp/', meaningVi: 'Cửa hàng', sentence: 'The shop is opposite the bakery.', imageKey: 'opposite' },
         { word: 'fish', highlight: 'sh', ipa: '/fɪʃ/', meaningVi: 'Con cá / món cá', sentence: 'I like fish for dinner.', imageKey: 'fish' },
+        { word: 'shoes', highlight: 'sh', ipa: '/ʃuːz/', meaningVi: 'Đôi giày', sentence: 'He cleans his shoes on Sundays.', imageKey: 'shoes' },
+        { word: 'sheep', highlight: 'sh', ipa: '/ʃiːp/', meaningVi: 'Con cừu', sentence: 'There are white sheep on the farm.', imageKey: 'sheep' },
       ],
     },
     soundB: {
       id: 'B',
-      letters: 'ch',
+      letters: 'ch / tch',
       ipa: '/tʃ/',
       labelVi: 'Âm bật mạnh /tʃ/',
       mouthTipVi: 'Chặn hơi nhẹ bằng đầu lưỡi rồi bật mạnh dứt khoát qua đôi môi chu tròn.',
       words: [
-        { word: 'watch', highlight: 'ch', ipa: '/wɒtʃ/', meaningVi: 'Xem (TV)', sentence: 'I watch TV with my family.', imageKey: 'watch tv' },
-        { word: 'kitchen', highlight: 'ch', ipa: '/ˈkɪtʃɪn/', meaningVi: 'Nhà bếp', sentence: 'Mum is cooking in the kitchen.', imageKey: 'cook meals' },
+        { word: 'watch', highlight: 'tch', ipa: '/wɒtʃ/', meaningVi: 'Xem (TV)', sentence: 'I watch TV with my family.', imageKey: 'watch tv' },
+        { word: 'kitchen', highlight: 'tch', ipa: '/ˈkɪtʃɪn/', meaningVi: 'Nhà bếp', sentence: 'Mum is cooking in the kitchen.', imageKey: 'cook meals' },
         { word: 'chicken', highlight: 'ch', ipa: '/ˈtʃɪkɪn/', meaningVi: 'Thịt gà', sentence: 'We have chicken for lunch.', imageKey: 'chicken' },
         { word: 'chips', highlight: 'ch', ipa: '/tʃɪps/', meaningVi: 'Khoai tây chiên', sentence: 'I want some chips, please.', imageKey: 'chips' },
+        { word: 'catch', highlight: 'tch', ipa: '/kætʃ/', meaningVi: 'Bắt lấy', sentence: 'Can you catch the ball?', imageKey: 'catch' },
+        { word: 'switch', highlight: 'tch', ipa: '/swɪtʃ/', meaningVi: 'Công tắc / bật tắt', sentence: 'Switch off the light before bed.', imageKey: 'switch' },
       ],
     },
   },
@@ -567,6 +583,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'garden', highlight: 'g', ipa: '/ˈɡɑːdn/', meaningVi: 'Khu vườn', sentence: 'Grandpa waters the garden.', imageKey: 'garden' },
         { word: 'grapes', highlight: 'g', ipa: '/ɡreɪps/', meaningVi: 'Chùm nho', sentence: 'I want some grapes.', imageKey: 'grapes' },
         { word: 'guitar', highlight: 'g', ipa: '/ɡɪˈtɑː/', meaningVi: 'Đàn ghi-ta', sentence: 'He can play the guitar.', imageKey: 'play the guitar' },
+        { word: 'girl', highlight: 'g', ipa: '/ɡɜːl/', meaningVi: 'Cô bé / bạn gái', sentence: 'The little girl plays in the garden.', imageKey: 'girl' },
+        { word: 'game', highlight: 'g', ipa: '/ɡeɪm/', meaningVi: 'Trò chơi', sentence: 'We play a fun board game together.', imageKey: 'game' },
       ],
     },
     soundB: {
@@ -580,6 +598,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
         { word: 'garage', highlight: 'ge', ipa: '/ˈɡærɑːʒ/', meaningVi: 'Nhà để xe', sentence: 'Dad cleans the car in the garage.', imageKey: 'house' },
         { word: 'usually', highlight: 's', ipa: '/ˈjuːʒuəli/', meaningVi: 'Thường xuyên', sentence: 'I usually go to school at seven.', imageKey: 'every school day' },
         { word: 'treasure', highlight: 's', ipa: '/ˈtreʒə/', meaningVi: 'Kho báu / quà quý', sentence: 'We play a treasure hunt game.', imageKey: 'gift shop' },
+        { word: 'pleasure', highlight: 's', ipa: '/ˈpleʒə/', meaningVi: 'Niềm vui thích', sentence: 'It is a pleasure to meet you.', imageKey: 'pleasure' },
+        { word: 'visual', highlight: 's', ipa: '/ˈvɪʒuəl/', meaningVi: 'Thị giác / trực quan', sentence: 'We learn with visual picture cards.', imageKey: 'visual' },
       ],
     },
   },
@@ -587,7 +607,8 @@ export const PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
 
 /**
  * 5 Syllable & Word Stress Units (Unit 16 – Unit 20, Học kỳ 2)
- * Every word carries an exact VOCAB_PNG_MAP imageKey for full visual parity with Tab 1.
+ * Synced with Global Success 4 + HK2 Review PDFs + Bổ trợ & Nâng cao HK2.
+ * Every word carries a verified VOCAB_PNG_MAP imageKey for full visual parity with Tab 1.
  */
 export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
   {
@@ -595,8 +616,8 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
     unitNumber: 16,
     unitTitle: 'Weather',
     sgkPage: 44,
-    focusTitleVi: 'Từ 1 âm tiết & 2 âm tiết nhấn âm 1',
-    ruleTipVi: 'Tính từ thời tiết đuôi -y (sunny, rainy, windy, cloudy) luôn có 2 âm tiết và nhấn mạnh vào âm tiết ĐẦU TIÊN (● ○).',
+    focusTitleVi: 'Từ 1 âm tiết & 2 âm tiết nhấn âm 1 (bẫy: to-DAY)',
+    ruleTipVi: 'Tính từ thời tiết đuôi -y (sunny, rainy, windy, cloudy) và danh từ quen thuộc (weather, homework) nhấn âm 1 (● ○); chú ý bẫy "to-DAY" nhấn âm 2 (○ ●).',
     words: [
       { word: 'sunny', syllables: ['sun', 'ny'], stressIndex: 0, ipa: '/ˈsʌni/', meaningVi: 'Có nắng', sentence: 'It is sunny today.', tipVi: 'Nhấn mạnh "SUN", đọc nhẹ "ny".', imageKey: 'sunny' },
       { word: 'rainy', syllables: ['rai', 'ny'], stressIndex: 0, ipa: '/ˈreɪni/', meaningVi: 'Có mưa', sentence: 'It was rainy yesterday.', tipVi: 'Nhấn âm 1 "RAI-ny".', imageKey: 'rainy' },
@@ -605,6 +626,9 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'weather', syllables: ['wea', 'ther'], stressIndex: 0, ipa: '/ˈweðə/', meaningVi: 'Thời tiết', sentence: 'What is the weather like?', tipVi: 'Danh từ 2 âm tiết nhấn âm 1 "WEA-ther".', imageKey: 'weather' },
       { word: 'bookshop', syllables: ['book', 'shop'], stressIndex: 0, ipa: '/ˈbʊkʃɒp/', meaningVi: 'Hiệu sách', sentence: 'Let us go to the bookshop.', tipVi: 'Danh từ ghép nhấn mạnh từ đầu "BOOK-shop".', imageKey: 'bookshop' },
       { word: 'hot', syllables: ['hot'], stressIndex: 0, ipa: '/hɒt/', meaningVi: 'Nóng bức', sentence: 'It is hot in summer.', tipVi: 'Từ chỉ có 1 nhịp vỗ tay duy nhất.', imageKey: 'july' },
+      { word: 'today', syllables: ['to', 'day'], stressIndex: 1, ipa: '/təˈdeɪ/', meaningVi: 'Hôm nay', sentence: 'What is the weather like today?', tipVi: 'Bẫy hay thi! Nhấn âm 2: to-DAY (○ ●).', imageKey: 'today' },
+      { word: 'homework', syllables: ['home', 'work'], stressIndex: 0, ipa: '/ˈhəʊmwɜːk/', meaningVi: 'Bài tập về nhà', sentence: 'I am doing my homework now.', tipVi: 'Danh từ ghép nhấn âm 1: HOME-work (● ○).', imageKey: 'do homework' },
+      { word: 'quiet', syllables: ['qui', 'et'], stressIndex: 0, ipa: '/ˈkwaɪət/', meaningVi: 'Yên tĩnh', sentence: 'Our village is quiet and lovely.', tipVi: 'Tính từ 2 âm tiết nhấn âm 1: QUI-et (● ○).', imageKey: 'quiet' },
     ],
   },
   {
@@ -612,8 +636,8 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
     unitNumber: 17,
     unitTitle: 'In the city',
     sgkPage: 50,
-    focusTitleVi: 'Trọng âm danh từ & tính từ thành phố (2–3 âm tiết)',
-    ruleTipVi: 'Đa số danh từ và tính từ chỉ địa điểm thành phố (city, station, noisy, bakery, cinema) đều nhấn trọng âm ở âm tiết ĐẦU TIÊN.',
+    focusTitleVi: 'Trọng âm danh từ địa điểm thành phố (bẫy: ho-TEL)',
+    ruleTipVi: 'Đa số danh từ và tính từ chỉ địa điểm (city, village, campsite, bakery, cinema, library) nhấn âm 1; nhớ ngoại lệ hay gặp "ho-TEL" nhấn âm 2 (○ ●).',
     words: [
       { word: 'city', syllables: ['ci', 'ty'], stressIndex: 0, ipa: '/ˈsɪti/', meaningVi: 'Thành phố', sentence: 'I live in a big city.', tipVi: '2 âm tiết · nhấn âm 1 "CI-ty".', imageKey: 'city' },
       { word: 'noisy', syllables: ['noi', 'sy'], stressIndex: 0, ipa: '/ˈnɔɪzi/', meaningVi: 'Ồn ào', sentence: 'The street is noisy.', tipVi: '2 âm tiết · nhấn âm 1 "NOI-sy".', imageKey: 'noisy' },
@@ -622,6 +646,9 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'bakery', syllables: ['ba', 'ke', 'ry'], stressIndex: 0, ipa: '/ˈbeɪkəri/', meaningVi: 'Tiệm bánh', sentence: 'How can I get to the bakery?', tipVi: '3 âm tiết · nhấn âm 1 "BA-ke-ry".', imageKey: 'bakery' },
       { word: 'cinema', syllables: ['ci', 'ne', 'ma'], stressIndex: 0, ipa: '/ˈsɪnəmə/', meaningVi: 'Rạp chiếu phim', sentence: 'Go straight to the cinema.', tipVi: '3 âm tiết · nhấn âm 1 "CI-ne-ma".', imageKey: 'cinema' },
       { word: 'library', syllables: ['li', 'bra', 'ry'], stressIndex: 0, ipa: '/ˈlaɪbrəri/', meaningVi: 'Thư viện', sentence: 'The library is on your right.', tipVi: '3 âm tiết · nhấn âm 1 "LI-bra-ry".', imageKey: 'library' },
+      { word: 'campsite', syllables: ['camp', 'site'], stressIndex: 0, ipa: '/ˈkæmpsaɪt/', meaningVi: 'Khu cắm trại', sentence: 'Turn left to get to the campsite.', tipVi: 'Danh từ ghép nhấn âm 1: CAMP-site (● ○).', imageKey: 'campsite' },
+      { word: 'village', syllables: ['vil', 'lage'], stressIndex: 0, ipa: '/ˈvɪlɪdʒ/', meaningVi: 'Ngôi làng', sentence: 'My grandparents live in a quiet village.', tipVi: '2 âm tiết · nhấn âm 1 "VIL-lage" (● ○).', imageKey: 'village' },
+      { word: 'hotel', syllables: ['ho', 'tel'], stressIndex: 1, ipa: '/həʊˈtel/', meaningVi: 'Khách sạn', sentence: 'There is a big hotel near the park.', tipVi: 'Ngoại lệ cực hay thi! Nhấn âm 2: ho-TEL (○ ●).', imageKey: 'hotel' },
     ],
   },
   {
@@ -629,16 +656,19 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
     unitNumber: 18,
     unitTitle: 'At the shopping centre',
     sgkPage: 56,
-    focusTitleVi: 'Bẫy trọng âm: Giới từ 2 âm tiết nhấn âm 2 (○ ●)',
-    ruleTipVi: 'Cực kỳ dễ nhầm trong đề thi! Các giới từ vị trí 2 âm tiết bắt đầu bằng be-/a- (behind, between, around) nhấn âm tiết THỨ 2 (○ ●).',
+    focusTitleVi: 'Bẫy trọng âm: Giới từ be-/a- (○ ●) vs under/T-shirt (● ○)',
+    ruleTipVi: 'Các giới từ vị trí bắt đầu bằng be-/a- (behind, between, beside, around) nhấn âm 2 (○ ●), còn under, opposite, T-shirt, shopping nhấn âm 1 (● ○).',
     words: [
       { word: 'behind', syllables: ['be', 'hind'], stressIndex: 1, ipa: '/bɪˈhaɪnd/', meaningVi: 'Ở phía sau', sentence: 'The bookshop is behind the bakery.', tipVi: 'Nhấn âm 2: be-HIND (○ ●).', imageKey: 'behind' },
       { word: 'between', syllables: ['be', 'tween'], stressIndex: 1, ipa: '/bɪˈtwiːn/', meaningVi: 'Ở giữa (2 vật)', sentence: 'The gift shop is between the bakery and the bookshop.', tipVi: 'Nhấn âm 2: be-TWEEN (○ ●).', imageKey: 'between' },
-      { word: 'around', syllables: ['a', 'round'], stressIndex: 1, ipa: '/əˈraʊnd/', meaningVi: 'Xung quanh', sentence: 'Walk around the shopping centre.', tipVi: 'Nhấn âm 2: a-ROUND (○ ●).', imageKey: 'turn round' },
+      { word: 'beside', syllables: ['be', 'side'], stressIndex: 1, ipa: '/bɪˈsaɪd/', meaningVi: 'Ở bên cạnh', sentence: 'The shoe shop is beside the gift shop.', tipVi: 'Bắt đầu bằng be- → nhấn âm 2: be-SIDE (○ ●).', imageKey: 'beside' },
+      { word: 'around', syllables: ['a', 'round'], stressIndex: 1, ipa: '/əˈraʊnd/', meaningVi: 'Xung quanh', sentence: 'Walk around the shopping centre.', tipVi: 'Nhấn âm 2: a-ROUND (○ ●).', imageKey: 'around' },
+      { word: 'under', syllables: ['un', 'der'], stressIndex: 0, ipa: '/ˈʌndə/', meaningVi: 'Ở bên dưới', sentence: 'The ball is under the table.', tipVi: 'Phân biệt với be-hind! Nhấn âm 1: UN-der (● ○).', imageKey: 'under' },
       { word: 'opposite', syllables: ['op', 'po', 'site'], stressIndex: 0, ipa: '/ˈɒpəzɪt/', meaningVi: 'Đối diện', sentence: 'The shoe shop is opposite the bakery.', tipVi: '3 âm tiết · nhấn âm 1: OP-po-site (● ○ ○).', imageKey: 'opposite' },
       { word: 'supermarket', syllables: ['su', 'per', 'mar', 'ket'], stressIndex: 0, ipa: '/ˈsuːpəmɑːkɪt/', meaningVi: 'Siêu thị', sentence: 'My mum is at the supermarket.', tipVi: '4 âm tiết · nhấn âm 1: SU-per-mar-ket.', imageKey: 'supermarket' },
       { word: 'shopping', syllables: ['shop', 'ping'], stressIndex: 0, ipa: '/ˈʃɒpɪŋ/', meaningVi: 'Mua sắm', sentence: 'We are at the shopping centre.', tipVi: '2 âm tiết · nhấn âm 1: SHOP-ping.', imageKey: 'shopping centre' },
       { word: 'thousand', syllables: ['thou', 'sand'], stressIndex: 0, ipa: '/ˈθaʊznd/', meaningVi: 'Một nghìn (đồng)', sentence: 'This T-shirt is ninety thousand dong.', tipVi: '2 âm tiết · nhấn âm 1: THOU-sand.', imageKey: 'thousand' },
+      { word: 'T-shirt', syllables: ['T', 'shirt'], stressIndex: 0, ipa: '/ˈtiːʃɜːt/', meaningVi: 'Áo phông', sentence: 'How much is this yellow T-shirt?', tipVi: 'Danh từ ghép nhấn âm 1: T-shirt (● ○).', imageKey: 't-shirt' },
     ],
   },
   {
@@ -646,8 +676,8 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
     unitNumber: 19,
     unitTitle: 'The animal world',
     sgkPage: 62,
-    focusTitleVi: 'Tên động vật & Trạng từ: Phân biệt "giraffe" (○ ●)!',
-    ruleTipVi: 'Hầu hết tên động vật (lion, hippo, peacock, tiger, crocodile) nhấn âm 1, nhưng hãy nhớ ngoại lệ kinh điển: gi-RAFFE nhấn âm 2 (○ ●)!',
+    focusTitleVi: 'Động vật & Trạng từ -ly: Phân biệt "giraffe", "because" (○ ●)!',
+    ruleTipVi: 'Tên động vật (lion, hippo, peacock) và trạng từ đuôi -ly (loudly, quickly, slowly) nhấn âm 1; ghi nhớ 2 ngoại lệ hay thi: gi-RAFFE và be-CAUSE nhấn âm 2 (○ ●)!',
     words: [
       { word: 'lion', syllables: ['li', 'on'], stressIndex: 0, ipa: '/ˈlaɪən/', meaningVi: 'Sư tử', sentence: 'Lions roar loudly.', tipVi: '2 âm tiết · nhấn âm 1 "LI-on".', imageKey: 'lion' },
       { word: 'giraffe', syllables: ['gi', 'raffe'], stressIndex: 1, ipa: '/dʒəˈrɑːf/', meaningVi: 'Hươu cao cổ', sentence: 'Giraffes run quickly.', tipVi: 'Ngoại lệ hay thi! Nhấn âm 2: gi-RAFFE (○ ●).', imageKey: 'giraffe' },
@@ -656,6 +686,9 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'tiger', syllables: ['ti', 'ger'], stressIndex: 0, ipa: '/ˈtaɪɡə/', meaningVi: 'Con hổ', sentence: 'Tigers are strong and fast.', tipVi: '2 âm tiết · nhấn âm 1 "TI-ger".', imageKey: 'tiger' },
       { word: 'crocodile', syllables: ['cro', 'co', 'dile'], stressIndex: 0, ipa: '/ˈkrɒkədaɪl/', meaningVi: 'Cá sấu', sentence: 'Look at the green crocodile.', tipVi: '3 âm tiết · nhấn âm 1 "CRO-co-dile".', imageKey: 'crocodile' },
       { word: 'loudly', syllables: ['loud', 'ly'], stressIndex: 0, ipa: '/ˈlaʊdli/', meaningVi: 'To tiếng', sentence: 'The lion roars loudly.', tipVi: 'Đuôi -ly không đổi trọng âm gốc: LOUD-ly.', imageKey: 'roar loudly' },
+      { word: 'quickly', syllables: ['quick', 'ly'], stressIndex: 0, ipa: '/ˈkwɪkli/', meaningVi: 'Nhanh chóng', sentence: 'Those giraffes are running quickly.', tipVi: 'Trạng từ đuôi -ly nhấn âm 1: QUICK-ly (● ○).', imageKey: 'run quickly' },
+      { word: 'slowly', syllables: ['slow', 'ly'], stressIndex: 0, ipa: '/ˈsləʊli/', meaningVi: 'Chậm rãi', sentence: 'The hippos are walking slowly.', tipVi: 'Trạng từ đuôi -ly nhấn âm 1: SLOW-ly (● ○).', imageKey: 'slowly' },
+      { word: 'because', syllables: ['be', 'cause'], stressIndex: 1, ipa: '/bɪˈkɒz/', meaningVi: 'Bởi vì', sentence: 'I like peacocks because they dance beautifully.', tipVi: 'Bắt đầu bằng be- → nhấn âm 2: be-CAUSE (○ ●).', imageKey: 'because' },
     ],
   },
   {
@@ -663,14 +696,17 @@ export const STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
     unitNumber: 20,
     unitTitle: 'At summer camp',
     sgkPage: 68,
-    focusTitleVi: 'Đếm nhịp 1 – 2 – 3 âm tiết trong chủ đề Cắm trại',
-    ruleTipVi: 'Đếm số nhịp vỗ tay theo số nguyên âm phát ra: 1 nhịp (tent), 2 nhịp (pho-to, camp-fire), 3 nhịp (fa-mi-ly, beau-ti-ful).',
+    focusTitleVi: 'Đếm nhịp 1–3 âm tiết & Động từ 2 âm tiết (visit vs de-CIDE)',
+    ruleTipVi: 'Đếm nhịp theo nguyên âm: 1 nhịp (tent), 2 nhịp (pho-to, vi-sit, lis-ten, camp-fire), 3 nhịp (fa-mi-ly, beau-ti-ful). Chú ý động từ 2 âm tiết như "de-CIDE" nhấn âm 2 (○ ●).',
     words: [
       { word: 'tent', syllables: ['tent'], stressIndex: 0, ipa: '/tent/', meaningVi: 'Cái lều', sentence: 'Nam is putting up a tent.', tipVi: '1 nhịp vỗ tay duy nhất.', imageKey: 'tent' },
       { word: 'photo', syllables: ['pho', 'to'], stressIndex: 0, ipa: '/ˈfəʊtəʊ/', meaningVi: 'Bức ảnh', sentence: 'Hoa is taking a photo.', tipVi: '2 nhịp · nhấn âm 1 "PHO-to".', imageKey: 'take a photo' },
       { word: 'email', syllables: ['e', 'mail'], stressIndex: 0, ipa: '/ˈiːmeɪl/', meaningVi: 'Thư điện tử', sentence: 'He is writing an email.', tipVi: '2 nhịp · nhấn âm 1 "E-mail".', imageKey: 'email' },
       { word: 'campfire', syllables: ['camp', 'fire'], stressIndex: 0, ipa: '/ˈkæmpfaɪə/', meaningVi: 'Lửa trại', sentence: 'They are dancing around the campfire.', tipVi: 'Danh từ ghép · nhấn âm 1 "CAMP-fire".', imageKey: 'campfire' },
       { word: 'campsite', syllables: ['camp', 'site'], stressIndex: 0, ipa: '/ˈkæmpsaɪt/', meaningVi: 'Khu cắm trại', sentence: 'We are at the campsite.', tipVi: 'Danh từ ghép · nhấn âm 1 "CAMP-site".', imageKey: 'campsite' },
+      { word: 'visit', syllables: ['vi', 'sit'], stressIndex: 0, ipa: '/ˈvɪzɪt/', meaningVi: 'Đến thăm', sentence: 'They visit their grandparents in summer.', tipVi: 'Động từ 2 âm tiết quen thuộc nhấn âm 1: VI-sit (● ○).', imageKey: 'visit' },
+      { word: 'listen', syllables: ['lis', 'ten'], stressIndex: 0, ipa: '/ˈlɪsn/', meaningVi: 'Lắng nghe', sentence: 'Listen to the birds singing in the trees.', tipVi: 'Động từ 2 âm tiết nhấn âm 1: LIS-ten (● ○).', imageKey: 'listen' },
+      { word: 'decide', syllables: ['de', 'cide'], stressIndex: 1, ipa: '/dɪˈsaɪd/', meaningVi: 'Quyết định', sentence: 'We decide to put up a tent near the tree.', tipVi: 'Động từ 2 âm tiết nhấn âm 2: de-CIDE (○ ●).', imageKey: 'decide' },
       { word: 'family', syllables: ['fa', 'mi', 'ly'], stressIndex: 0, ipa: '/ˈfæməli/', meaningVi: 'Gia đình', sentence: 'I love my family.', tipVi: '3 nhịp · nhấn âm 1 "FA-mi-ly".', imageKey: 'old' },
       { word: 'beautiful', syllables: ['beau', 'ti', 'ful'], stressIndex: 0, ipa: '/ˈbjuːtɪfl/', meaningVi: 'Xinh đẹp', sentence: 'The summer camp is beautiful.', tipVi: '3 nhịp · nhấn âm 1 "BEAU-ti-ful".', imageKey: 'beautiful' },
     ],
@@ -717,14 +753,19 @@ function classifyPhonicsQuestion(q: QuestionItem): Exclude<PhonicsPracticeCatego
   if (/trọng âm|âm tiết|stress|syllable|nhịp/i.test(combined)) {
     return 'stress-syllable';
   }
-  if (q.questionType === 'FillMissingLetters') {
+  if (
+    q.questionType === 'FillMissingLetters' ||
+    q.questionType === 'LetterReorder' ||
+    (q.questionType === 'FillBlank' &&
+      /phiên âm|ipa|phonetic transcription|điền chữ|missing letter/i.test(combined))
+  ) {
     return 'spelling-phonics';
   }
   return 'odd-sound';
 }
 
 export function isPhonicsQuestion(q: QuestionItem): boolean {
-  if (q.skillId === 'phonics') return true;
+  if (q.skillId === 'phonics' || q.workbookPart === 'phonetics') return true;
   const combined = `${q.instruction || ''} ${q.questionText || ''} ${q.grammarPoint || ''}`;
   return /phonics|phát âm|trọng âm|âm tiết|sound|pronounced|stress|syllable|underlined part/i.test(
     combined
@@ -773,9 +814,18 @@ export function filterPhonicsBankQuestions(
         const num = Number(m[1]);
         if (options.semester === 'hk1' && num > 10) return false;
         if (options.semester === 'hk2' && num <= 10) return false;
-      } else if (options.semester === 'hk1' && q.unitId === 'review-4') {
+      } else if (
+        options.semester === 'hk1' &&
+        (q.unitId === 'review-3' || q.unitId === 'review-4')
+      ) {
         return false;
-      } else if (options.semester === 'hk2' && q.unitId === 'review') {
+      } else if (
+        options.semester === 'hk2' &&
+        (q.unitId === 'starter' ||
+          q.unitId === 'review' ||
+          q.unitId === 'review-1' ||
+          q.unitId === 'review-2')
+      ) {
         return false;
       }
     }

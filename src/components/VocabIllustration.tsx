@@ -356,6 +356,33 @@ const VOCAB_PNG_MAP: Record<string, string> = {
   'dance around the campfire': 'wb-act-dance.png',
   'sing songs': 'wb-sing.png',
   email: 'wb-email.png',
+
+  // Enriched HK2 Phonics & Stress words (Unit 11–20 + Bổ trợ & Nâng cao HK2)
+  little: 'wb-u11-little.png',
+  green: 'wb-u11-green.png',
+  bee: 'wb-u11-bee.png',
+  car: 'wb-u12-car.png',
+  park: 'wb-u12-park.png',
+  purple: 'wb-u12-purple.png',
+  turtle: 'wb-u12-turtle.png',
+  leg: 'wb-u13-leg.png',
+  red: 'wb-u13-red-flowers.png',
+  shoes: 'wb-u14-shoes.png',
+  sheep: 'wb-u14-sheep.png',
+  catch: 'wb-u14-catch.png',
+  switch: 'wb-u14-switch.png',
+  girl: 'wb-u15-girl.png',
+  game: 'wb-u15-game.png',
+  visual: 'wb-u15-glasses.png',
+  pleasure: 'wb-party.png',
+  hotel: 'wb-hotel.png',
+  around: 'wb-u17-turn-round.png',
+  beside: '/assets/adv-hk2/u18-prep-beside.svg',
+  under: '/assets/adv-hk2/u18-prep-under.svg',
+  slowly: 'wb-u19-slowly.png',
+  visit: 'wb-u20-visit.png',
+  listen: '/assets/adv-hk2/u17-listen.svg',
+  decide: '/assets/adv-hk2/u17-think.svg',
 };
 
 const CATEGORY_FALLBACK_PNG: Record<string, string> = {
@@ -380,18 +407,22 @@ export const VocabIllustration: React.FC<VocabIllustrationProps> = ({
 }) => {
   const rawKey = word.trim().toLowerCase().replace(/’/g, "'");
   const key = ILLUSTRATION_ALIASES[rawKey] || rawKey;
-  const pngAsset = VOCAB_PNG_MAP[key] || CATEGORY_FALLBACK_PNG[category] || 'wb-books.png';
+  const assetPath = VOCAB_PNG_MAP[key] || CATEGORY_FALLBACK_PNG[category] || 'wb-books.png';
+  const isCustomSvg = assetPath.startsWith('/');
+  const src = isCustomSvg ? assetPath : `/assets/illustrations/${assetPath}`;
 
   return (
     <div
-      className={`${className} rounded-2xl overflow-hidden bg-sky-50 border border-slate-200/80 shadow-xs shrink-0`}
+      className={`${className} rounded-2xl overflow-hidden ${
+        isCustomSvg ? 'bg-white p-1' : 'bg-sky-50'
+      } border border-slate-200/80 shadow-xs shrink-0`}
     >
       <img
-        src={`/assets/illustrations/${pngAsset}`}
+        src={src}
         alt={word}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="w-full h-full object-cover"
+        className={`w-full h-full ${isCustomSvg ? 'object-contain' : 'object-cover'}`}
       />
     </div>
   );

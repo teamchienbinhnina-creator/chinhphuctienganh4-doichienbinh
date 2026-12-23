@@ -1,5 +1,5 @@
 import type { PassageItem, QuestionItem } from '../../types/curriculum';
-import { WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
+import { ADV_WORKBOOK_SOURCE_DOC, WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
 import { HK1_PART1_PASSAGES, HK1_PART1_QUESTIONS } from './hk1Part1';
 import { HK1_PART2_PASSAGES, HK1_PART2_QUESTIONS } from './hk1Part2';
 import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
@@ -16,6 +16,11 @@ import { UNIT19_PDF_PASSAGES, UNIT19_PDF_QUESTIONS } from './unit19Supplement';
 import { UNIT20_PDF_PASSAGES, UNIT20_PDF_QUESTIONS } from './unit20Supplement';
 import { REVIEW3_PDF_PASSAGES, REVIEW3_PDF_QUESTIONS } from './review3Supplement';
 import { REVIEW4_PDF_PASSAGES, REVIEW4_PDF_QUESTIONS } from './review4Supplement';
+import { ADV_HK2_U11_U12_PASSAGES, ADV_HK2_U11_U12_QUESTIONS } from './advHk2Units11to12';
+import { ADV_HK2_U13_U14_PASSAGES, ADV_HK2_U13_U14_QUESTIONS } from './advHk2Units13to14';
+import { ADV_HK2_U15_U16_PASSAGES, ADV_HK2_U15_U16_QUESTIONS } from './advHk2Units15to16';
+import { ADV_HK2_U17_U18_PASSAGES, ADV_HK2_U17_U18_QUESTIONS } from './advHk2Units17to18';
+import { ADV_HK2_U19_U20_PASSAGES, ADV_HK2_U19_U20_QUESTIONS } from './advHk2Units19to20';
 
 export * from './catalog';
 
@@ -36,6 +41,11 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...UNIT20_PDF_PASSAGES,
   ...REVIEW3_PDF_PASSAGES,
   ...REVIEW4_PDF_PASSAGES,
+  ...ADV_HK2_U11_U12_PASSAGES,
+  ...ADV_HK2_U13_U14_PASSAGES,
+  ...ADV_HK2_U15_U16_PASSAGES,
+  ...ADV_HK2_U17_U18_PASSAGES,
+  ...ADV_HK2_U19_U20_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -57,6 +67,11 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...UNIT20_PDF_QUESTIONS,
   ...REVIEW3_PDF_QUESTIONS,
   ...REVIEW4_PDF_QUESTIONS,
+  ...ADV_HK2_U11_U12_QUESTIONS,
+  ...ADV_HK2_U13_U14_QUESTIONS,
+  ...ADV_HK2_U15_U16_QUESTIONS,
+  ...ADV_HK2_U17_U18_QUESTIONS,
+  ...ADV_HK2_U19_U20_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
 ];
@@ -67,6 +82,10 @@ export function isUnit11PdfQuestion(q: QuestionItem): boolean {
 
 export function isUnitPdfReviewQuestion(q: QuestionItem): boolean {
   return /^(?:u|r)\d+-pdf-/.test(q.id);
+}
+
+export function isAdvHk2WorkbookQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('adv-u') || q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC;
 }
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
@@ -99,5 +118,9 @@ export function getWorkbookQuestionsByUnitAndPart(
 }
 
 export function isWorkbookQuestion(q: QuestionItem): boolean {
-  return Boolean(q.workbookPart) || q.sourceDocument === WORKBOOK_SOURCE_DOC;
+  return (
+    Boolean(q.workbookPart) ||
+    q.sourceDocument === WORKBOOK_SOURCE_DOC ||
+    q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC
+  );
 }
