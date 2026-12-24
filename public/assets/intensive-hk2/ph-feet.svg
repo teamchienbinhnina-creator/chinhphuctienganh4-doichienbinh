@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFF7ED" stroke="#E2E8F0" stroke-width="3"/>
+  
+  <ellipse cx="86" cy="136" rx="26" ry="52" transform="rotate(-10 86 136)" fill="#FDBA74" stroke="#4A3428" stroke-width="4"/>
+  <circle cx="62" cy="74" r="10" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="78" cy="68" r="8" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="92" cy="70" r="7" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="104" cy="76" r="6" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="114" cy="84" r="5.5" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <ellipse cx="156" cy="136" rx="26" ry="52" transform="rotate(10 156 136)" fill="#FDBA74" stroke="#4A3428" stroke-width="4"/>
+  <circle cx="180" cy="74" r="10" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="164" cy="68" r="8" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="150" cy="70" r="7" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="138" cy="76" r="6" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+  <circle cx="128" cy="84" r="5.5" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+
+</svg>

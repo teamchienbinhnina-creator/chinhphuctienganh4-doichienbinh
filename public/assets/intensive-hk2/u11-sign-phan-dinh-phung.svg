@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#EFF6FF" stroke="#E2E8F0" stroke-width="3"/>
+  
+    <rect x="20" y="154" width="200" height="58" rx="12" fill="#94A3B8" stroke="#4A3428" stroke-width="3.5"/>
+    <line x1="42" y1="184" x2="80" y2="184" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="16 12"/>
+    <line x1="106" y1="184" x2="198" y2="184" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="16 12"/>
+    <rect x="28" y="96" width="54" height="58" rx="6" fill="#FDBA74" stroke="#4A3428" stroke-width="3.5"/>
+    <polygon points="24,98 55,68 86,98" fill="#FB7185" stroke="#4A3428" stroke-width="3.5"/>
+    <circle cx="198" cy="112" r="24" fill="#86EFAC" stroke="#4A3428" stroke-width="3.5"/>
+    <rect x="193" y="132" width="10" height="24" fill="#92400E" stroke="#4A3428" stroke-width="3"/>
+    <rect x="116" y="108" width="10" height="60" fill="#64748B" stroke="#4A3428" stroke-width="3"/>
+    <rect x="34" y="34" width="172" height="76" rx="12" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="4"/>
+    <rect x="38" y="38" width="164" height="68" rx="9" fill="none" stroke="#93C5FD" stroke-width="2"/>
+    <text x="120" y="64" text-anchor="middle" fill="#DBEAFE" font-family="Arial, sans-serif" font-size="14" font-weight="700">Đường</text>
+    <text x="120" y="90" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="16" font-weight="800">PHAN ĐÌNH PHÙNG</text>
+  
+</svg>

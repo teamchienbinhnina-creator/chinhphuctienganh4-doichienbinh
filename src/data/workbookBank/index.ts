@@ -3,6 +3,7 @@ import {
   ADV_HK1_WORKBOOK_SOURCE_DOC,
   ADV_WORKBOOK_SOURCE_DOC,
   INTENSIVE_HK1_WORKBOOK_SOURCE_DOC,
+  INTENSIVE_HK2_WORKBOOK_SOURCE_DOC,
   WORKBOOK_SOURCE_DOC,
   type WorkbookPartKey,
 } from './catalog';
@@ -36,6 +37,10 @@ import { ADV_HK2_U13_U14_PASSAGES, ADV_HK2_U13_U14_QUESTIONS } from './advHk2Uni
 import { ADV_HK2_U15_U16_PASSAGES, ADV_HK2_U15_U16_QUESTIONS } from './advHk2Units15to16';
 import { ADV_HK2_U17_U18_PASSAGES, ADV_HK2_U17_U18_QUESTIONS } from './advHk2Units17to18';
 import { ADV_HK2_U19_U20_PASSAGES, ADV_HK2_U19_U20_QUESTIONS } from './advHk2Units19to20';
+import { INTENSIVE_HK2_U11_U12_PASSAGES, INTENSIVE_HK2_U11_U12_QUESTIONS } from './intensiveHk2Units11to12';
+import { INTENSIVE_HK2_U13_U15_PASSAGES, INTENSIVE_HK2_U13_U15_QUESTIONS } from './intensiveHk2Units13to15';
+import { INTENSIVE_HK2_U16_U18_PASSAGES, INTENSIVE_HK2_U16_U18_QUESTIONS } from './intensiveHk2Units16to18';
+import { INTENSIVE_HK2_U19_U20_PASSAGES, INTENSIVE_HK2_U19_U20_QUESTIONS } from './intensiveHk2Units19to20';
 
 export * from './catalog';
 
@@ -70,6 +75,10 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...ADV_HK2_U15_U16_PASSAGES,
   ...ADV_HK2_U17_U18_PASSAGES,
   ...ADV_HK2_U19_U20_PASSAGES,
+  ...INTENSIVE_HK2_U11_U12_PASSAGES,
+  ...INTENSIVE_HK2_U13_U15_PASSAGES,
+  ...INTENSIVE_HK2_U16_U18_PASSAGES,
+  ...INTENSIVE_HK2_U19_U20_PASSAGES,
 ];
 
 export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.fromEntries(
@@ -105,6 +114,10 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...ADV_HK2_U15_U16_QUESTIONS,
   ...ADV_HK2_U17_U18_QUESTIONS,
   ...ADV_HK2_U19_U20_QUESTIONS,
+  ...INTENSIVE_HK2_U11_U12_QUESTIONS,
+  ...INTENSIVE_HK2_U13_U15_QUESTIONS,
+  ...INTENSIVE_HK2_U16_U18_QUESTIONS,
+  ...INTENSIVE_HK2_U19_U20_QUESTIONS,
   ...HK2_PART1_QUESTIONS,
   ...HK2_PART2_QUESTIONS,
 ];
@@ -127,6 +140,10 @@ export function isIntensiveHk1WorkbookQuestion(q: QuestionItem): boolean {
 
 export function isAdvHk2WorkbookQuestion(q: QuestionItem): boolean {
   return q.id.startsWith('adv-u') || q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC;
+}
+
+export function isIntensiveHk2WorkbookQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('lcs2-') || q.sourceDocument === INTENSIVE_HK2_WORKBOOK_SOURCE_DOC;
 }
 
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
@@ -164,6 +181,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
     q.sourceDocument === WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_HK1_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === INTENSIVE_HK1_WORKBOOK_SOURCE_DOC ||
+    q.sourceDocument === INTENSIVE_HK2_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC
   );
 }

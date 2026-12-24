@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFFBEB" stroke="#E2E8F0" stroke-width="3"/>
+  
+  <rect x="44" y="48" width="88" height="76" rx="8" fill="#FDE68A" stroke="#4A3428" stroke-width="3.5"/>
+  <rect x="50" y="56" width="76" height="20" rx="5" fill="#FFFFFF" stroke="#4A3428" stroke-width="2"/>
+  <text x="88" y="70" text-anchor="middle" fill="#4A3428" font-family="Arial, sans-serif" font-size="10.5" font-weight="800">TIỆM BÁNH</text>
+  <rect x="78" y="98" width="20" height="26" rx="3" fill="#FEF3C7" stroke="#4A3428" stroke-width="2.5"/>
+  <rect x="104" y="108" width="96" height="82" rx="8" fill="#F9A8D4" stroke="#4A3428" stroke-width="3.5"/>
+  <rect x="110" y="116" width="84" height="20" rx="5" fill="#FFFFFF" stroke="#4A3428" stroke-width="2"/>
+  <text x="152" y="130" text-anchor="middle" fill="#4A3428" font-family="Arial, sans-serif" font-size="10.5" font-weight="800">RẠP PHIM</text>
+  <rect x="142" y="164" width="20" height="26" rx="3" fill="#FEF3C7" stroke="#4A3428" stroke-width="2.5"/>
+  <path d="M36 164 L64 134 M50 134 L64 134 L64 148" fill="none" stroke="#E11D48" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>

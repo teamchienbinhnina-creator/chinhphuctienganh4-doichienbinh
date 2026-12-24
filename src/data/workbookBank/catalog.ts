@@ -19,6 +19,8 @@ export const ADV_WORKBOOK_SOURCE_DOC =
   'Bài tập Bổ trợ & Nâng cao Tiếng Anh 4 – Tập 2 (Global Success)';
 export const INTENSIVE_HK1_WORKBOOK_SOURCE_DOC =
   'Luyện chuyên sâu Ngữ pháp & Từ vựng Tiếng Anh 4 – Tập 1 (Global Success)';
+export const INTENSIVE_HK2_WORKBOOK_SOURCE_DOC =
+  'Luyện chuyên sâu Ngữ pháp & Từ vựng Tiếng Anh 4 – Tập 2 (Global Success)';
 
 export const WORKBOOK_PART_LABELS: Record<WorkbookPartKey, { labelVi: string; labelEn: string }> = {
   phonetics: { labelVi: 'Ngữ âm', labelEn: 'Phonetics' },

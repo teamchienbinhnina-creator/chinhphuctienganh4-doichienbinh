@@ -296,7 +296,7 @@ const VOCAB_PNG_MAP: Record<string, string> = {
   rainy: 'wb-rainy.png',
   windy: 'wb-windy.png',
   cloudy: 'wb-cloudy.png',
-  stormy: 'wb-rainy.png',
+  stormy: '/assets/adv-hk2/u16-stormy.svg',
   weather: 'wb-weather.png',
   bookshop: 'wb-bookstore.png',
   'food stall': 'wb-bread.png',
@@ -477,6 +477,23 @@ const VOCAB_PNG_MAP: Record<string, string> = {
   playgrounds: 'scene-playground.png',
   horses: 'wb-horse.png',
   fly: 'wb-kite.png',
+  // Luyện chuyên sâu Ngữ pháp & Từ vựng 4 – Tập 2 Phonics & Stress Studio illustrations
+  seeds: '/assets/intensive-hk2/ph-seeds.svg',
+  feet: '/assets/intensive-hk2/ph-feet.svg',
+  him: '/assets/intensive-hk2/ph-him.svg',
+  lemon: '/assets/intensive-hk2/ph-lemon.svg',
+  lightbulb: '/assets/intensive-hk2/ph-lightbulb.svg',
+  shape: '/assets/intensive-hk2/ph-shape.svg',
+  matchstick: '/assets/intensive-hk2/ph-matchstick.svg',
+  hatch: '/assets/intensive-hk2/ph-hatch.svg',
+  shine: '/assets/intensive-hk2/ph-shine.svg',
+  sugar: '/assets/intensive-hk2/ph-sugar.svg',
+  before: '/assets/intensive-hk2/ph-before.svg',
+  canteen: '/assets/intensive-hk2/ph-canteen.svg',
+  become: '/assets/intensive-hk2/ph-become.svg',
+  apply: '/assets/intensive-hk2/ph-apply.svg',
+  snowy: '/assets/adv-hk2/u16-snowy.svg',
+  good: '/assets/adv-hk1/ph-happy.svg',
 };
 
 const CATEGORY_FALLBACK_PNG: Record<string, string> = {

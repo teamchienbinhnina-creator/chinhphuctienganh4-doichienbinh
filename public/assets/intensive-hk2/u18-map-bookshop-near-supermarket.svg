@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#F0F9FF" stroke="#E2E8F0" stroke-width="3"/>
+  
+  <rect x="24" y="78" width="86" height="84" rx="8" fill="#93C5FD" stroke="#4A3428" stroke-width="3.5"/>
+  <rect x="30" y="86" width="74" height="20" rx="5" fill="#FFFFFF" stroke="#4A3428" stroke-width="2"/>
+  <text x="67" y="100" text-anchor="middle" fill="#4A3428" font-family="Arial, sans-serif" font-size="10.5" font-weight="800">HIỆU SÁCH</text>
+  <rect x="57" y="136" width="20" height="26" rx="3" fill="#FEF3C7" stroke="#4A3428" stroke-width="2.5"/>
+  <rect x="122" y="78" width="94" height="84" rx="8" fill="#86EFAC" stroke="#4A3428" stroke-width="3.5"/>
+  <rect x="128" y="86" width="82" height="20" rx="5" fill="#FFFFFF" stroke="#4A3428" stroke-width="2"/>
+  <text x="169" y="100" text-anchor="middle" fill="#4A3428" font-family="Arial, sans-serif" font-size="10.5" font-weight="800">SIÊU THỊ</text>
+  <rect x="159" y="136" width="20" height="26" rx="3" fill="#FEF3C7" stroke="#4A3428" stroke-width="2.5"/>
+  <path d="M50 198 L66 170 M54 176 L66 170 L72 182" fill="none" stroke="#E11D48" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>
