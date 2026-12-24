@@ -13,6 +13,8 @@ export interface WorkbookUnitMeta {
 }
 
 export const WORKBOOK_SOURCE_DOC = 'Bài tập Tiếng Anh Lớp 4 – Global Success (Thầy Bùi Văn Vinh)';
+export const ADV_HK1_WORKBOOK_SOURCE_DOC =
+  'Bài tập Bổ trợ & Nâng cao Tiếng Anh 4 – Tập 1 (Global Success)';
 export const ADV_WORKBOOK_SOURCE_DOC =
   'Bài tập Bổ trợ & Nâng cao Tiếng Anh 4 – Tập 2 (Global Success)';
 

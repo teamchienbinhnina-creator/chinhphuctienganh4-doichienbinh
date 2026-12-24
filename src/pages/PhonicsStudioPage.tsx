@@ -503,6 +503,9 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     }).map((u) => ({ id: u.id, label: `Unit ${u.number}: ${u.title}` }));
 
     const extraReviews: Array<{ id: string; label: string; sem: 'hk1' | 'hk2' }> = [
+      { id: 'starter', label: 'Starter (Khởi động)', sem: 'hk1' },
+      { id: 'review-1', label: 'Review 1 (Units 1–5)', sem: 'hk1' },
+      { id: 'review-2', label: 'Review 2 (Units 6–10)', sem: 'hk1' },
       { id: 'review-3', label: 'Review 3 (Units 11–15)', sem: 'hk2' },
       { id: 'review-4', label: 'Review 4 (Units 16–20)', sem: 'hk2' },
     ];

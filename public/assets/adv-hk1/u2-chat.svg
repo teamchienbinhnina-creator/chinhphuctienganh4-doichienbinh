@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+
+  <ellipse cx="120" cy="208" rx="74" ry="11" fill="#E5E7EB" stroke="none"/>
+  <path d="M40 156 C40 140 94 140 94 156 L98 202 L36 202 Z" fill="#60A5FA"/>
+  <path d="M146 156 C146 140 200 140 200 156 L204 202 L142 202 Z" fill="#F472B6"/>
+  
+    <circle cx="67" cy="118" r="22" fill="#FCD5B5"/>
+    <circle cx="59.5" cy="116.2" r="2.2" fill="#4A3428" stroke="none"/>
+    <circle cx="74.5" cy="116.2" r="2.2" fill="#4A3428" stroke="none"/>
+    <circle cx="55.6" cy="122.8" r="3.2" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+    <circle cx="78.4" cy="122.8" r="3.2" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+    <path d="M60.8 124.2 Q67 129.4 73.2 124.2" fill="none" stroke-width="2.4"/>
+  
+    <circle cx="173" cy="118" r="22" fill="#FCD5B5"/>
+    <circle cx="165.5" cy="116.2" r="2.2" fill="#4A3428" stroke="none"/>
+    <circle cx="180.5" cy="116.2" r="2.2" fill="#4A3428" stroke="none"/>
+    <circle cx="161.6" cy="122.8" r="3.2" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+    <circle cx="184.4" cy="122.8" r="3.2" fill="#FCA5A5" opacity="0.7" stroke="none"/>
+    <path d="M166.8 124.2 Q173 129.4 179.2 124.2" fill="none" stroke-width="2.4"/>
+  <rect x="64" y="34" width="64" height="36" rx="14" fill="#FEF08A"/>
+  <polygon points="84,70 76,84 96,70" fill="#FEF08A"/>
+  <rect x="116" y="54" width="66" height="34" rx="14" fill="#BAE6FD"/>
+  <polygon points="154,88 164,100 142,88" fill="#BAE6FD"/>
+  <circle cx="84" cy="52" r="3" fill="#4A3428" stroke="none"/>
+  <circle cx="96" cy="52" r="3" fill="#4A3428" stroke="none"/>
+  <circle cx="108" cy="52" r="3" fill="#4A3428" stroke="none"/>
+
+  </g>
+</svg>

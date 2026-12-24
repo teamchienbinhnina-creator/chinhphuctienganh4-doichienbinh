@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+
+  <ellipse cx="120" cy="206" rx="84" ry="11" fill="#E5E7EB" stroke="none"/>
+  <rect x="34" y="138" width="172" height="46" rx="10" fill="#93C5FD"/>
+  <rect x="34" y="114" width="22" height="82" rx="6" fill="#B45309"/>
+  <rect x="184" y="132" width="22" height="64" rx="6" fill="#B45309"/>
+  <ellipse cx="78" cy="134" rx="22" ry="12" fill="#FFFFFF"/>
+  <circle cx="80" cy="124" r="18" fill="#FCD5B5"/>
+  <path d="M72 124 Q76 128 80 124" fill="none" stroke-width="2.2"/>
+  <path d="M84 124 Q88 128 92 124" fill="none" stroke-width="2.2"/>
+  <path d="M98 136 C122 126 168 128 184 142 L184 176 L96 176 Z" fill="#F472B6"/>
+  <text x="128" y="88" font-family="Nunito, sans-serif" font-size="22" font-weight="900" fill="#6366F1" stroke="none">Z</text>
+  <text x="150" y="70" font-family="Nunito, sans-serif" font-size="28" font-weight="900" fill="#4F46E5" stroke="none">Z</text>
+  <text x="176" y="54" font-family="Nunito, sans-serif" font-size="18" font-weight="900" fill="#818CF8" stroke="none">z</text>
+
+  </g>
+</svg>

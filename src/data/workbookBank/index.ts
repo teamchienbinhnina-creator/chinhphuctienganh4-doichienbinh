@@ -1,7 +1,17 @@
 import type { PassageItem, QuestionItem } from '../../types/curriculum';
-import { ADV_WORKBOOK_SOURCE_DOC, WORKBOOK_SOURCE_DOC, type WorkbookPartKey } from './catalog';
+import {
+  ADV_HK1_WORKBOOK_SOURCE_DOC,
+  ADV_WORKBOOK_SOURCE_DOC,
+  WORKBOOK_SOURCE_DOC,
+  type WorkbookPartKey,
+} from './catalog';
 import { HK1_PART1_PASSAGES, HK1_PART1_QUESTIONS } from './hk1Part1';
 import { HK1_PART2_PASSAGES, HK1_PART2_QUESTIONS } from './hk1Part2';
+import { ADV_HK1_U1_U2_PASSAGES, ADV_HK1_U1_U2_QUESTIONS } from './advHk1Units1to2';
+import { ADV_HK1_U3_U4_PASSAGES, ADV_HK1_U3_U4_QUESTIONS } from './advHk1Units3to4';
+import { ADV_HK1_U5_U6_PASSAGES, ADV_HK1_U5_U6_QUESTIONS } from './advHk1Units5to6';
+import { ADV_HK1_U7_U8_PASSAGES, ADV_HK1_U7_U8_QUESTIONS } from './advHk1Units7to8';
+import { ADV_HK1_U9_U10_PASSAGES, ADV_HK1_U9_U10_QUESTIONS } from './advHk1Units9to10';
 import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
 import { HK2_PART2_PASSAGES, HK2_PART2_QUESTIONS } from './hk2Part2';
 import { UNIT11_PDF_PASSAGES, UNIT11_PDF_QUESTIONS } from './unit11Supplement';
@@ -27,6 +37,11 @@ export * from './catalog';
 export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...HK1_PART1_PASSAGES,
   ...HK1_PART2_PASSAGES,
+  ...ADV_HK1_U1_U2_PASSAGES,
+  ...ADV_HK1_U3_U4_PASSAGES,
+  ...ADV_HK1_U5_U6_PASSAGES,
+  ...ADV_HK1_U7_U8_PASSAGES,
+  ...ADV_HK1_U9_U10_PASSAGES,
   ...HK2_PART1_PASSAGES,
   ...HK2_PART2_PASSAGES,
   ...UNIT11_PDF_PASSAGES,
@@ -55,6 +70,11 @@ export const WORKBOOK_PASSAGES_RECORD: Record<string, PassageItem> = Object.from
 export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...HK1_PART1_QUESTIONS,
   ...HK1_PART2_QUESTIONS,
+  ...ADV_HK1_U1_U2_QUESTIONS,
+  ...ADV_HK1_U3_U4_QUESTIONS,
+  ...ADV_HK1_U5_U6_QUESTIONS,
+  ...ADV_HK1_U7_U8_QUESTIONS,
+  ...ADV_HK1_U9_U10_QUESTIONS,
   ...UNIT11_PDF_QUESTIONS,
   ...UNIT12_PDF_QUESTIONS,
   ...UNIT13_PDF_QUESTIONS,
@@ -82,6 +102,10 @@ export function isUnit11PdfQuestion(q: QuestionItem): boolean {
 
 export function isUnitPdfReviewQuestion(q: QuestionItem): boolean {
   return /^(?:u|r)\d+-pdf-/.test(q.id);
+}
+
+export function isAdvHk1WorkbookQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('adv1-u') || q.sourceDocument === ADV_HK1_WORKBOOK_SOURCE_DOC;
 }
 
 export function isAdvHk2WorkbookQuestion(q: QuestionItem): boolean {
@@ -121,6 +145,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
   return (
     Boolean(q.workbookPart) ||
     q.sourceDocument === WORKBOOK_SOURCE_DOC ||
+    q.sourceDocument === ADV_HK1_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC
   );
 }

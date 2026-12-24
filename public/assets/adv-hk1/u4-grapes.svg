@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+
+  <ellipse cx="120" cy="212" rx="58" ry="10" fill="#E5E7EB" stroke="none"/>
+  <path d="M120 44 L120 74" stroke="#78350F" stroke-width="5"/>
+  <path d="M120 56 C144 38 172 48 164 68 C148 76 128 70 120 56 Z" fill="#4ADE80"/>
+  <circle cx="96" cy="96" r="18" fill="#9333EA"/>
+  <circle cx="120" cy="94" r="18" fill="#A855F7"/>
+  <circle cx="144" cy="96" r="18" fill="#9333EA"/>
+  <circle cx="86" cy="124" r="18" fill="#A855F7"/>
+  <circle cx="110" cy="124" r="18" fill="#7E22CE"/>
+  <circle cx="134" cy="124" r="18" fill="#A855F7"/>
+  <circle cx="154" cy="124" r="18" fill="#9333EA"/>
+  <circle cx="98" cy="152" r="17" fill="#9333EA"/>
+  <circle cx="122" cy="152" r="17" fill="#A855F7"/>
+  <circle cx="144" cy="152" r="17" fill="#7E22CE"/>
+  <circle cx="110" cy="178" r="16" fill="#A855F7"/>
+  <circle cx="132" cy="178" r="16" fill="#9333EA"/>
+  <circle cx="120" cy="198" r="14" fill="#7E22CE"/>
+
+  </g>
+</svg>

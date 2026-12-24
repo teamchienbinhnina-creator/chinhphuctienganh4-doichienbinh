@@ -357,6 +357,17 @@ const VOCAB_PNG_MAP: Record<string, string> = {
   'sing songs': 'wb-sing.png',
   email: 'wb-email.png',
 
+  // Enriched HK1 Phonics words (Unit 1–10 + Bổ trợ & Nâng cao HK1)
+  time: 'wb-time.png',
+  beard: '/assets/adv-hk1/ph-beard.svg',
+  deer: '/assets/adv-hk1/ph-deer.svg',
+  uniform: '/assets/adv-hk1/ph-uniform.svg',
+  cube: '/assets/adv-hk1/ph-cube.svg',
+  orange: '/assets/adv-hk1/ph-orange.svg',
+  sky: '/assets/adv-hk1/ph-sky.svg',
+  chair: '/assets/adv-hk1/ph-chair.svg',
+  bear: '/assets/adv-hk1/ph-bear.svg',
+
   // Enriched HK2 Phonics & Stress words (Unit 11–20 + Bổ trợ & Nâng cao HK2)
   little: 'wb-u11-little.png',
   green: 'wb-u11-green.png',

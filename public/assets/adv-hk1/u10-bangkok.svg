@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <rect x="6" y="6" width="308" height="308" rx="24" fill="#FFF8E1" stroke="#4A3428" stroke-width="3"/>
+  <circle cx="248" cy="74" r="28" fill="#FFE082"/>
+  <rect x="26" y="236" width="268" height="56" rx="14" fill="#B3E5FC" stroke="#4A3428" stroke-width="3"/>
+  <path d="M46 258 Q80 248 114 258 T182 258 T250 258" fill="none" stroke="#4FC3F7" stroke-width="4" stroke-linecap="round"/>
+  <!-- Thai Golden Temple / Wat Arun style spires -->
+  <polygon points="160,52 174,104 146,104" fill="#FFD54F" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="136" y="104" width="48" height="34" rx="4" fill="#FFCA28" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="118,138 202,138 192,120 128,120" fill="#EF5350" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="122" y="138" width="76" height="98" rx="6" fill="#FFFDF8" stroke="#4A3428" stroke-width="3"/>
+  <path d="M144 236 V186 C144 176 176 176 176 186 V236 Z" fill="#FFB74D" stroke="#4A3428" stroke-width="3"/>
+  <!-- Side pagodas -->
+  <polygon points="88,108 102,150 74,150" fill="#FFD54F" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="70" y="150" width="36" height="86" rx="4" fill="#FFECB3" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="232,108 246,150 218,150" fill="#FFD54F" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="214" y="150" width="36" height="86" rx="4" fill="#FFECB3" stroke="#4A3428" stroke-width="3"/>
+  <!-- Palm trees -->
+  <path d="M44 236 Q48 204 54 190" fill="none" stroke="#8D6E63" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="44" cy="186" rx="16" ry="8" fill="#66BB6A" stroke="#4A3428" stroke-width="2.5"/>
+  <ellipse cx="62" cy="188" rx="14" ry="7" fill="#81C784" stroke="#4A3428" stroke-width="2.5"/>
+  <path d="M276 236 Q272 204 266 190" fill="none" stroke="#8D6E63" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="276" cy="186" rx="16" ry="8" fill="#66BB6A" stroke="#4A3428" stroke-width="2.5"/>
+  <ellipse cx="258" cy="188" rx="14" ry="7" fill="#81C784" stroke="#4A3428" stroke-width="2.5"/>
+</svg>

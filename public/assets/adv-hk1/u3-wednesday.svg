@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+
+  <ellipse cx="120" cy="208" rx="74" ry="11" fill="#E5E7EB" stroke="none"/>
+  <rect x="42" y="46" width="156" height="148" rx="18" fill="#FFFFFF"/>
+  <rect x="42" y="46" width="156" height="44" rx="18" fill="#38BDF8"/>
+  <rect x="42" y="72" width="156" height="18" fill="#38BDF8" stroke="none"/>
+  <line x1="42" y1="90" x2="198" y2="90"/>
+  <rect x="74" y="34" width="12" height="24" rx="6" fill="#FDE68A"/>
+  <rect x="154" y="34" width="12" height="24" rx="6" fill="#FDE68A"/>
+  <text x="120" y="76" text-anchor="middle" font-family="Nunito, sans-serif" font-size="18" font-weight="900" fill="#FFFFFF" stroke="none">THỨ TƯ</text>
+  <text x="120" y="158" text-anchor="middle" font-family="Nunito, sans-serif" font-size="56" font-weight="900" fill="#0284C7" stroke="none">4</text>
+
+  </g>
+</svg>
