@@ -156,7 +156,10 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   }, [progress.attemptsHistory, progress.awardedEventIds]);
 
   const completedPartsCount = useMemo(
-    () => Object.values(progress.partProgress).filter((p) => p.status === 'COMPLETED').length,
+    () =>
+      Object.values(progress.partProgress).filter(
+        (p) => p.partNumber >= 1 && p.partNumber <= 25 && p.status === 'COMPLETED'
+      ).length,
     [progress.partProgress]
   );
 
@@ -557,7 +560,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         <div className="pt-3 border-t border-purple-200/70 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="text-xs font-extrabold text-[#7C3AED]">
-              THỰC HÀNH TƯƠNG TÁC (10 BÀI MÔ PHỎNG)
+              THỰC HÀNH TƯƠNG TÁC &amp; PHÒNG PHONICS
             </div>
             <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums">
               Nhiệm vụ thực hành: {interactiveLabStats.attempts} lượt (
@@ -575,7 +578,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             className="no-print btn-3d btn-3d-sky px-4 py-2 text-xs whitespace-nowrap"
           >
             <Play className="w-3.5 h-3.5" />
-            Mở 10 bài thực hành
+            Mở Thực hành &amp; Phonics
           </button>
         </div>
       </section>

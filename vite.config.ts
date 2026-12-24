@@ -26,7 +26,7 @@ export default defineConfig(() => {
           name: 'Tiếng Anh Lớp 4 – Global Success',
           short_name: 'Tiếng Anh 4',
           description:
-            'Ôn tập học kỳ I môn Tiếng Anh lớp 4 Global Success: trọn bộ 25 phần đề cương, 10 Unit SGK, luyện đề mở rộng và trò chơi học tập.',
+            'Ôn tập trọn năm Học kỳ I & II môn Tiếng Anh lớp 4 Global Success: trọn bộ 20 Unit SGK, 25 phần đề cương, 10 đề thi thử, Phòng Phonics, 13 góc thực hành và 8 trò chơi học tập.',
           lang: 'vi',
           theme_color: '#0F1E3F',
           background_color: '#F0F9FF',
@@ -167,7 +167,20 @@ export default defineConfig(() => {
               return 'vendor-motion';
             }
             if (id.includes('/src/data/workbookBank/')) {
-              return 'data-workbook-bank';
+              if (id.includes('intensiveHk1')) return 'data-wb-intensive-hk1';
+              if (id.includes('intensiveHk2')) return 'data-wb-intensive-hk2';
+              if (id.includes('advHk1')) return 'data-wb-adv-hk1';
+              if (id.includes('advHk2')) return 'data-wb-adv-hk2';
+              if (
+                id.includes('hk2') ||
+                id.includes('unit1') ||
+                id.includes('unit20') ||
+                id.includes('review3Supplement') ||
+                id.includes('review4Supplement')
+              ) {
+                return 'data-wb-hk2-core';
+              }
+              return 'data-wb-hk1-core';
             }
             return undefined;
           },

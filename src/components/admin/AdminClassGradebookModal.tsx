@@ -125,7 +125,7 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
                 Xuất Bảng Điểm Lớp (Google Sheets / CSV)
               </h3>
               <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
-                Phạm vi: <strong className="text-slate-900">{scopeLabel}</strong> · {students.length} học sinh · Gồm XP, Tỉ lệ đúng, Unit, Đề cương HK1 &amp; điểm {GRADEBOOK_MOCK_CODES.length} mã đề thi (101–205)
+                Phạm vi: <strong className="text-slate-900">{scopeLabel}</strong> · {students.length} học sinh · Gồm XP, Tỉ lệ đúng, 20 Unit (HK1 &amp; HK2), Đề cương &amp; {GRADEBOOK_MOCK_CODES.length} mã đề thi (101–205)
               </p>
             </div>
           </div>
@@ -248,7 +248,7 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
                         Đề {code}
                       </th>
                     ))}
-                    <th className="py-2.5 px-3 text-right">ĐTB Đề</th>
+                    <th className="py-2.5 px-3 text-right">ĐTB HK1 / HK2</th>
                     <th className="py-2.5 px-3 text-right">Câu sai</th>
                   </tr>
                 </thead>
@@ -271,8 +271,11 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
                       <td className="py-2.5 px-3 text-right font-extrabold text-[#0284C7]">
                         {row.accuracyPercent != null ? `${row.accuracyPercent}%` : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-slate-700">
-                        {row.completedUnitsCount}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="font-bold text-slate-800">{row.completedUnitsCount}/20</div>
+                        <div className="text-[10px] font-semibold text-slate-500">
+                          HK1: {row.completedHk1UnitsCount} · HK2: {row.completedHk2UnitsCount}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-bold text-slate-700">
                         {row.completedOutlineParts}
@@ -296,8 +299,14 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
                           </td>
                         );
                       })}
-                      <td className="py-2.5 px-3 text-right font-black text-emerald-700">
-                        {row.avgMockScore10 != null ? row.avgMockScore10.toFixed(1) : '—'}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="font-black text-emerald-700">
+                          {row.avgMockScore10 != null ? row.avgMockScore10.toFixed(1) : '—'}
+                        </div>
+                        <div className="text-[10px] font-semibold text-slate-500">
+                          {row.avgHk1MockScore10 != null ? row.avgHk1MockScore10.toFixed(1) : '—'} /{' '}
+                          {row.avgHk2MockScore10 != null ? row.avgHk2MockScore10.toFixed(1) : '—'}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-bold text-rose-600">
                         {row.unresolvedMistakes}

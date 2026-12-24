@@ -176,6 +176,24 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
     ],
   });
 
+  const hk1Rows = data.unitRows.filter((u) => u.unitNumber <= 10);
+  const hk2Rows = data.unitRows.filter((u) => u.unitNumber >= 11);
+  const summarizeSemester = (rows: UnitReportRow[]) => {
+    const practiced = rows.filter((r) => r.attempts > 0);
+    const totalAttempts = rows.reduce((sum, r) => sum + r.attempts, 0);
+    const totalCorrect = rows.reduce((sum, r) => sum + r.correct, 0);
+    const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null;
+    return {
+      practicedCount: practiced.length,
+      totalCount: rows.length,
+      totalAttempts,
+      totalCorrect,
+      accuracy,
+    };
+  };
+  const hk1Summary = summarizeSemester(hk1Rows);
+  const hk2Summary = summarizeSemester(hk2Rows);
+
   const summaryTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: tableBorders,
@@ -204,11 +222,23 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       }),
       new TableRow({
         children: [
-          makeTableCell('2. Ngân hàng Mở rộng SGK', { bold: true }),
+          makeTableCell('2. Ngân hàng Mở rộng SGK (20 Unit)', { bold: true }),
           makeTableCell(
             `${data.extendedAttempts} lượt luyện · Chính xác: ${
               data.extendedAttempts > 0 ? `${data.extendedAccuracy}%` : 'Chưa có dữ liệu'
             } · Chinh phục ${data.extendedMasteredCount}/${data.extendedTotalInBank} câu`
+          ),
+        ],
+      }),
+      new TableRow({
+        children: [
+          makeTableCell('Tiến độ theo học kỳ (HK1 & HK2)'),
+          makeTableCell(
+            `HK1 (Unit 1–10): ${hk1Summary.practicedCount}/${hk1Summary.totalCount} Unit${
+              hk1Summary.accuracy !== null ? ` (${hk1Summary.accuracy}%)` : ''
+            }  |  HK2 (Unit 11–20): ${hk2Summary.practicedCount}/${hk2Summary.totalCount} Unit${
+              hk2Summary.accuracy !== null ? ` (${hk2Summary.accuracy}%)` : ''
+            }`
           ),
         ],
       }),
@@ -224,7 +254,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       }),
       new TableRow({
         children: [
-          makeTableCell('3. Thực hành tương tác (10 bài)', { bold: true }),
+          makeTableCell('3. Thực hành tương tác & Phòng Phonics', { bold: true }),
           makeTableCell(
             `${data.labAttempts} lượt${
               data.labAccuracy !== null ? ` (${data.labAccuracy}% đúng)` : ''
@@ -247,10 +277,11 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
     rows: [
       new TableRow({
         children: [
+          makeTableCell('HK', { bold: true, shaded: true, align: AlignmentType.CENTER, widthPct: 8 }),
           makeTableCell('Unit', { bold: true, shaded: true, widthPct: 12 }),
-          makeTableCell('Chủ đề bài học', { bold: true, shaded: true, widthPct: 38 }),
-          makeTableCell('Số lượt', { bold: true, shaded: true, align: AlignmentType.CENTER, widthPct: 14 }),
-          makeTableCell('Tỉ lệ đúng', { bold: true, shaded: true, align: AlignmentType.CENTER, widthPct: 14 }),
+          makeTableCell('Chủ đề bài học', { bold: true, shaded: true, widthPct: 34 }),
+          makeTableCell('Số lượt', { bold: true, shaded: true, align: AlignmentType.CENTER, widthPct: 12 }),
+          makeTableCell('Tỉ lệ đúng', { bold: true, shaded: true, align: AlignmentType.CENTER, widthPct: 12 }),
           makeTableCell('Nhận xét', { bold: true, shaded: true, widthPct: 22 }),
         ],
       }),
@@ -258,6 +289,11 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
         (u) =>
           new TableRow({
             children: [
+              makeTableCell(u.unitNumber <= 10 ? 'HK1' : 'HK2', {
+                bold: true,
+                shaded: u.unitNumber >= 11,
+                align: AlignmentType.CENTER,
+              }),
               makeTableCell(`Unit ${u.unitNumber}`, { bold: true }),
               makeTableCell(u.title),
               makeTableCell(
@@ -306,7 +342,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       ? `Gợi ý ôn tập ưu tiên cho phụ huynh: Nên cho con ôn lại Từ vựng & Ngữ pháp ở ${data.suggestedUnitNumbers
           .map((n) => `Unit ${n}`)
           .join(', ')} và luyện lại các câu trong Sổ tay Câu sai để đạt trên 85%.`
-      : 'Nhận xét chung: Con đang giữ tiến độ học tập rất tốt. Hãy duy trì luyện đều 10–15 phút mỗi ngày và hoàn thành trọn bộ 25 Phần Đề cương HK1.';
+      : 'Nhận xét chung: Con đang giữ tiến độ học tập rất tốt. Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn bộ 20 Unit SGK (HK1 & HK2) và 25 Phần Đề cương.';
 
   const doc = new Document({
     sections: [
@@ -318,7 +354,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             spacing: { after: 60 },
             children: [
               new TextRun({
-                text: 'ĐỘI CHIẾN BINH · TIẾNG ANH LỚP 4 – GLOBAL SUCCESS (HK1)',
+                text: 'ĐỘI CHIẾN BINH · TIẾNG ANH LỚP 4 – GLOBAL SUCCESS (HK1 & HK2)',
                 bold: true,
                 color: '0369A1',
                 size: 20,
@@ -351,7 +387,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             ],
           }),
           new Paragraph({
-            text: 'II. ĐỘ THÀNH THẠO THEO 10 UNIT SGK',
+            text: 'II. ĐỘ THÀNH THẠO THEO 20 UNIT SGK (HK1 & HK2)',
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 180, after: 120 },
           }),
@@ -367,7 +403,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             spacing: { before: 240 },
             children: [
               new TextRun({
-                text: 'Tiếng Anh Lớp 4 – Global Success · Đội Chiến binh (Created by FB Sương Bạch)',
+                text: 'Tiếng Anh Lớp 4 – Global Success (HK1 & HK2) · Đội Chiến binh (Created by FB Sương Bạch)',
                 italics: true,
                 color: '64748B',
                 size: 18,
@@ -390,18 +426,37 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
   const nameSlug = sanitizeFileSlug(data.studentName);
   const filename = `Ban_In_PDF_Bao_Cao_TA4_${nameSlug}_${dateSlug}.html`;
 
-  const unitRowsHtml = data.unitRows
-    .map((u) => {
-      const pct = u.accuracy ?? 0;
-      const barColor =
-        u.accuracy === null
-          ? '#cbd5e1'
-          : u.accuracy >= 80
-            ? '#16a34a'
-            : u.accuracy >= 50
-              ? '#f59e0b'
-              : '#ef4444';
-      return `
+  const hk1Rows = data.unitRows.filter((u) => u.unitNumber <= 10);
+  const hk2Rows = data.unitRows.filter((u) => u.unitNumber >= 11);
+
+  const summarizeSemester = (rows: UnitReportRow[]) => {
+    const practiced = rows.filter((r) => r.attempts > 0);
+    const totalAttempts = rows.reduce((sum, r) => sum + r.attempts, 0);
+    const totalCorrect = rows.reduce((sum, r) => sum + r.correct, 0);
+    const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null;
+    return {
+      practicedCount: practiced.length,
+      totalCount: rows.length,
+      totalAttempts,
+      totalCorrect,
+      accuracy,
+    };
+  };
+
+  const hk1Summary = summarizeSemester(hk1Rows);
+  const hk2Summary = summarizeSemester(hk2Rows);
+
+  const renderUnitRowHtml = (u: UnitReportRow) => {
+    const pct = u.accuracy ?? 0;
+    const barColor =
+      u.accuracy === null
+        ? '#cbd5e1'
+        : u.accuracy >= 80
+          ? '#16a34a'
+          : u.accuracy >= 50
+            ? '#f59e0b'
+            : '#ef4444';
+    return `
         <tr>
           <td><strong>Unit ${u.unitNumber}</strong></td>
           <td>${escapeHtml(u.title)}</td>
@@ -412,8 +467,22 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
           </td>
           <td>${escapeHtml(getUnitRemarkVi(u.attempts, u.accuracy))}</td>
         </tr>`;
-    })
-    .join('');
+  };
+
+  const unitRowsHtml = [
+    hk1Rows.length > 0
+      ? `<tr class="sem-row"><td colspan="6"><strong>HỌC KỲ I (Unit 1 – Unit 10)</strong> · Đã luyện ${hk1Summary.practicedCount}/${hk1Summary.totalCount} Unit${
+          hk1Summary.accuracy !== null ? ` · Chính xác TB: ${hk1Summary.accuracy}%` : ''
+        }</td></tr>`
+      : '',
+    ...hk1Rows.map(renderUnitRowHtml),
+    hk2Rows.length > 0
+      ? `<tr class="sem-row hk2"><td colspan="6"><strong>HỌC KỲ II (Unit 11 – Unit 20)</strong> · Đã luyện ${hk2Summary.practicedCount}/${hk2Summary.totalCount} Unit${
+          hk2Summary.accuracy !== null ? ` · Chính xác TB: ${hk2Summary.accuracy}%` : ''
+        }</td></tr>`
+      : '',
+    ...hk2Rows.map(renderUnitRowHtml),
+  ].join('');
 
   const partBoxesHtml = data.partRows
     .map((p) => {
@@ -435,7 +504,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
       ? `<div class="advice"><strong>Gợi ý ôn tập ưu tiên:</strong> Phụ huynh nên cho con ôn lại Từ vựng &amp; Ngữ pháp ở <strong>${escapeHtml(
           data.suggestedUnitNumbers.map((n) => `Unit ${n}`).join(', ')
         )}</strong> và luyện lại Sổ tay Câu sai để nâng tỉ lệ đúng lên trên 85%.</div>`
-      : `<div class="advice ok"><strong>Nhận xét chung:</strong> Con đang giữ tiến độ học tập rất tốt! Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn vẹn 25 Phần Đề cương HK1.</div>`;
+      : `<div class="advice ok"><strong>Nhận xét chung:</strong> Con đang giữ tiến độ học tập rất tốt! Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn vẹn 20 Unit SGK (HK1 &amp; HK2) và 25 Phần Đề cương.</div>`;
 
   const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -537,6 +606,16 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
     th { background: #f1f5f9; color: #334155; font-weight: 800; }
+    tr.sem-row td {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+    tr.sem-row.hk2 td {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
     td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; }
     .bar { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; min-width: 70px; }
     .bar-fill { height: 100%; border-radius: 999px; }
@@ -591,7 +670,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
 
   <div class="sheet">
     <div class="header">
-      <div class="brand">Đội Chiến binh · Tiếng Anh Lớp 4 – Global Success (HK1)</div>
+      <div class="brand">Đội Chiến binh · Tiếng Anh Lớp 4 – Global Success (HK1 &amp; HK2)</div>
       <h1>BÁO CÁO KẾT QUẢ HỌC TẬP</h1>
     </div>
 
@@ -626,7 +705,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
       </div>
     </div>
 
-    <h2>2. Ngân hàng Mở rộng SGK &amp; Thực hành tương tác</h2>
+    <h2>2. Ngân hàng Mở rộng SGK (20 Unit) &amp; Thực hành tương tác</h2>
     <div class="kpis">
       <div class="kpi">
         <div class="kpi-label">Lượt luyện mở rộng</div>
@@ -639,7 +718,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
         <div class="kpi-sub">Chinh phục ${data.extendedMasteredCount}/${data.extendedTotalInBank} câu</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Thực hành tương tác</div>
+        <div class="kpi-label">Thực hành &amp; Phonics</div>
         <div class="kpi-val">${data.labAttempts}</div>
         <div class="kpi-sub">${data.labAccuracy !== null ? `${data.labAccuracy}% đúng` : 'Chưa làm'}</div>
       </div>
@@ -672,7 +751,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
     <div class="parts-grid">${partBoxesHtml}</div>
 
     <div class="footer">
-      <span>Tiếng Anh Lớp 4 – Global Success (HK1) · Đội Chiến binh</span>
+      <span>Tiếng Anh Lớp 4 – Global Success (HK1 &amp; HK2) · Đội Chiến binh</span>
       <span>Created by FB Sương Bạch</span>
     </div>
   </div>

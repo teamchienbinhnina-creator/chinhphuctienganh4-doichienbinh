@@ -23,12 +23,16 @@ export interface ClassGradebookRow {
   totalAttempts: number;
   correctAttempts: number;
   accuracyPercent: number | null;
+  completedHk1UnitsCount: number;
+  completedHk2UnitsCount: number;
   completedUnitsCount: number;
   completedOutlineParts: number;
   outlineStars: number;
-  /** Map from mock exam code (101..105, 201..203) -> score on 10-point scale, or null if not attempted */
+  /** Map from mock exam code (101..105, 201..205) -> score on 10-point scale, or null if not attempted */
   mockScores: Record<number, number | null>;
   completedMocksCount: number;
+  avgHk1MockScore10: number | null;
+  avgHk2MockScore10: number | null;
   avgMockScore10: number | null;
   unresolvedMistakes: number;
   lastActiveVi: string;
@@ -75,6 +79,11 @@ function escapeTsvCell(value: string | number | null | undefined): string {
   return safe.replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
 }
 
+function computeAverage10(values: number[]): number | null {
+  if (values.length === 0) return null;
+  return Number((values.reduce((s, v) => s + v, 0) / values.length).toFixed(1));
+}
+
 function computeRowFromProgress(
   stt: number,
   student: StudentAccount,
@@ -99,11 +108,15 @@ function computeRowFromProgress(
       totalAttempts: 0,
       correctAttempts: 0,
       accuracyPercent: null,
+      completedHk1UnitsCount: 0,
+      completedHk2UnitsCount: 0,
       completedUnitsCount: 0,
       completedOutlineParts: 0,
       outlineStars: 0,
       mockScores: emptyMocks,
       completedMocksCount: 0,
+      avgHk1MockScore10: null,
+      avgHk2MockScore10: null,
       avgMockScore10: null,
       unresolvedMistakes: 0,
       lastActiveVi: formatDateTimeShortVi(student.lastLoginAtMs),
@@ -117,7 +130,13 @@ function computeRowFromProgress(
     totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : null;
 
   const unitStats = getUnitCompletionStats(progress);
-  const completedUnitsCount = unitStats.filter((u) => u.isCompleted).length;
+  const completedHk1UnitsCount = unitStats.filter(
+    (u) => u.isCompleted && u.unit.number <= 10
+  ).length;
+  const completedHk2UnitsCount = unitStats.filter(
+    (u) => u.isCompleted && u.unit.number >= 11
+  ).length;
+  const completedUnitsCount = completedHk1UnitsCount + completedHk2UnitsCount;
 
   let completedOutlineParts = 0;
   let outlineStars = 0;
@@ -129,21 +148,27 @@ function computeRowFromProgress(
 
   const mockScores: Record<number, number | null> = {};
   const scoredValues: number[] = [];
+  const hk1ScoredValues: number[] = [];
+  const hk2ScoredValues: number[] = [];
   for (const code of GRADEBOOK_MOCK_CODES) {
     const mp = progress.partProgress?.[code];
     if (mp && (mp.attemptsCount > 0 || mp.status === 'COMPLETED' || mp.bestScorePercent > 0)) {
       const score10 = Number((mp.bestScorePercent / 10).toFixed(1));
       mockScores[code] = score10;
       scoredValues.push(score10);
+      if (code < 200) {
+        hk1ScoredValues.push(score10);
+      } else {
+        hk2ScoredValues.push(score10);
+      }
     } else {
       mockScores[code] = null;
     }
   }
 
-  const avgMockScore10 =
-    scoredValues.length > 0
-      ? Number((scoredValues.reduce((s, v) => s + v, 0) / scoredValues.length).toFixed(1))
-      : null;
+  const avgHk1MockScore10 = computeAverage10(hk1ScoredValues);
+  const avgHk2MockScore10 = computeAverage10(hk2ScoredValues);
+  const avgMockScore10 = computeAverage10(scoredValues);
 
   const unresolvedMistakes = Object.values(progress.mistakes || {}).filter(
     (m) => !m.resolved
@@ -164,11 +189,15 @@ function computeRowFromProgress(
     totalAttempts,
     correctAttempts,
     accuracyPercent,
+    completedHk1UnitsCount,
+    completedHk2UnitsCount,
     completedUnitsCount,
     completedOutlineParts,
     outlineStars,
     mockScores,
     completedMocksCount: scoredValues.length,
+    avgHk1MockScore10,
+    avgHk2MockScore10,
     avgMockScore10,
     unresolvedMistakes,
     lastActiveVi: formatDateTimeShortVi(lastActiveMs),
@@ -231,11 +260,15 @@ function getGradebookHeaders(): string[] {
     'Tổng XP',
     'Tổng lượt làm',
     'Tỉ lệ đúng (%)',
-    'Unit hoàn thành (/20)',
+    'Unit HK1 (/10)',
+    'Unit HK2 (/10)',
+    'Tổng Unit (/20)',
     'Đề cương HK1 (/25)',
     'Sao Đề cương',
     ...GRADEBOOK_MOCK_CODES.map((code) => `Mã đề ${code} (/10)`),
-    'ĐTB Mã đề (/10)',
+    'ĐTB Mã đề HK1 (/10)',
+    'ĐTB Mã đề HK2 (/10)',
+    'ĐTB Mã đề chung (/10)',
     'Câu sai chưa sửa',
     'Học gần nhất',
   ];
@@ -252,6 +285,8 @@ function rowToCells(row: ClassGradebookRow): Array<string | number> {
     row.xp,
     row.totalAttempts,
     row.accuracyPercent != null ? `${row.accuracyPercent}%` : '',
+    row.completedHk1UnitsCount,
+    row.completedHk2UnitsCount,
     row.completedUnitsCount,
     row.completedOutlineParts,
     row.outlineStars,
@@ -259,6 +294,8 @@ function rowToCells(row: ClassGradebookRow): Array<string | number> {
       const val = row.mockScores[code];
       return val != null ? val.toFixed(1) : '';
     }),
+    row.avgHk1MockScore10 != null ? row.avgHk1MockScore10.toFixed(1) : '',
+    row.avgHk2MockScore10 != null ? row.avgHk2MockScore10.toFixed(1) : '',
     row.avgMockScore10 != null ? row.avgMockScore10.toFixed(1) : '',
     row.unresolvedMistakes,
     row.lastActiveVi,
