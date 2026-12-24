@@ -7,6 +7,7 @@ import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from '
 import {
   isAdvHk1WorkbookQuestion,
   isAdvHk2WorkbookQuestion,
+  isIntensiveHk1WorkbookQuestion,
   isWorkbookQuestion,
 } from './workbookBank';
 import { questionOverlayStore } from '../services/questionOverlayStore';
@@ -122,6 +123,7 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
       (q) =>
         isWorkbookQuestion(q) &&
         !isAdvHk1WorkbookQuestion(q) &&
+        !isIntensiveHk1WorkbookQuestion(q) &&
         !isAdvHk2WorkbookQuestion(q)
     ),
     'Bài tập Global Success 4 (Bùi Văn Vinh)'
@@ -129,6 +131,10 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   pushBuiltIns(
     EXTENDED_QUESTIONS.filter((q) => isAdvHk1WorkbookQuestion(q)),
     'Bài tập Bổ trợ & Nâng cao HK1 (Global Success 4)'
+  );
+  pushBuiltIns(
+    EXTENDED_QUESTIONS.filter((q) => isIntensiveHk1WorkbookQuestion(q)),
+    'Luyện chuyên sâu Ngữ pháp & Từ vựng 4 – Tập 1 (Global Success)'
   );
   pushBuiltIns(
     EXTENDED_QUESTIONS.filter((q) => isAdvHk2WorkbookQuestion(q)),

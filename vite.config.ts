@@ -61,7 +61,7 @@ export default defineConfig(() => {
           // so initial student page load stays fast on 4G/Wi-Fi.
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**', '**/src/assets/**'],
-          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -165,6 +165,9 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
               return 'vendor-motion';
+            }
+            if (id.includes('/src/data/workbookBank/')) {
+              return 'data-workbook-bank';
             }
             return undefined;
           },

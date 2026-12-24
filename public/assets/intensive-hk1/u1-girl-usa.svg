@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <rect width="100%" height="100%" rx="24" fill="#FFFDF8"/>
+  <g stroke="#4A3428" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+
+    <rect x="116" y="40" width="86" height="7.714285714285714" fill="#EF4444" stroke="none"/><rect x="116" y="47.714285714285715" width="86" height="7.714285714285714" fill="#FFFFFF" stroke="none"/><rect x="116" y="55.42857142857143" width="86" height="7.714285714285714" fill="#EF4444" stroke="none"/><rect x="116" y="63.14285714285714" width="86" height="7.714285714285714" fill="#FFFFFF" stroke="none"/><rect x="116" y="70.85714285714286" width="86" height="7.714285714285714" fill="#EF4444" stroke="none"/><rect x="116" y="78.57142857142857" width="86" height="7.714285714285714" fill="#FFFFFF" stroke="none"/><rect x="116" y="86.28571428571428" width="86" height="7.714285714285714" fill="#EF4444" stroke="none"/><rect x="116" y="40" width="37.84" height="29.160000000000004" fill="#1D4ED8" stroke="none"/><circle cx="128.04" cy="49.72" r="2.2" fill="#FFF" stroke="none"/><circle cx="141.8" cy="49.72" r="2.2" fill="#FFF" stroke="none"/><circle cx="134.92000000000002" cy="59.44" r="2.2" fill="#FFF" stroke="none"/><rect x="116" y="40" width="86" height="54" fill="none" stroke="#4A3428" stroke-width="2.5"/>
+    <line x1="116" y1="40" x2="116" y2="148" stroke="#78350F" stroke-width="4"/>
+    
+    <ellipse cx="96" cy="208" rx="24" ry="6" fill="#E2E8F0" stroke="none"/>
+    <circle cx="72" cy="138" r="11" fill="#92400E"/><circle cx="120" cy="138" r="11" fill="#92400E"/>
+    <rect x="81" y="162" width="30" height="32" rx="10" fill="#F472B6"/>
+    <line x1="88" y1="194" x2="86" y2="206" stroke="#4A3428" stroke-width="5"/>
+    <line x1="104" y1="194" x2="106" y2="206" stroke="#4A3428" stroke-width="5"/>
+    <circle cx="96" cy="140" r="22" fill="#FCD5B5"/>
+    <path d="M74 136 C78 114 114 114 118 136 C106 126 86 126 74 136 Z" fill="#92400E"/>
+    <circle cx="89" cy="140" r="2.8" fill="#4A3428" stroke="none"/>
+    <circle cx="103" cy="140" r="2.8" fill="#4A3428" stroke="none"/>
+    <path d="M90 149 Q96 156 102 149" fill="none"/>
+  
+  
+  </g>
+</svg>

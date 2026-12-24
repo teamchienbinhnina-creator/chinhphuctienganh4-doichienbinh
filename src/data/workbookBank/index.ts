@@ -2,6 +2,7 @@ import type { PassageItem, QuestionItem } from '../../types/curriculum';
 import {
   ADV_HK1_WORKBOOK_SOURCE_DOC,
   ADV_WORKBOOK_SOURCE_DOC,
+  INTENSIVE_HK1_WORKBOOK_SOURCE_DOC,
   WORKBOOK_SOURCE_DOC,
   type WorkbookPartKey,
 } from './catalog';
@@ -12,6 +13,10 @@ import { ADV_HK1_U3_U4_PASSAGES, ADV_HK1_U3_U4_QUESTIONS } from './advHk1Units3t
 import { ADV_HK1_U5_U6_PASSAGES, ADV_HK1_U5_U6_QUESTIONS } from './advHk1Units5to6';
 import { ADV_HK1_U7_U8_PASSAGES, ADV_HK1_U7_U8_QUESTIONS } from './advHk1Units7to8';
 import { ADV_HK1_U9_U10_PASSAGES, ADV_HK1_U9_U10_QUESTIONS } from './advHk1Units9to10';
+import { INTENSIVE_HK1_U1_U2_PASSAGES, INTENSIVE_HK1_U1_U2_QUESTIONS } from './intensiveHk1Units1to2';
+import { INTENSIVE_HK1_U3_U5_PASSAGES, INTENSIVE_HK1_U3_U5_QUESTIONS } from './intensiveHk1Units3to5';
+import { INTENSIVE_HK1_U6_U8_PASSAGES, INTENSIVE_HK1_U6_U8_QUESTIONS } from './intensiveHk1Units6to8';
+import { INTENSIVE_HK1_U9_U10_PASSAGES, INTENSIVE_HK1_U9_U10_QUESTIONS } from './intensiveHk1Units9to10';
 import { HK2_PART1_PASSAGES, HK2_PART1_QUESTIONS } from './hk2Part1';
 import { HK2_PART2_PASSAGES, HK2_PART2_QUESTIONS } from './hk2Part2';
 import { UNIT11_PDF_PASSAGES, UNIT11_PDF_QUESTIONS } from './unit11Supplement';
@@ -42,6 +47,10 @@ export const WORKBOOK_PASSAGES: PassageItem[] = [
   ...ADV_HK1_U5_U6_PASSAGES,
   ...ADV_HK1_U7_U8_PASSAGES,
   ...ADV_HK1_U9_U10_PASSAGES,
+  ...INTENSIVE_HK1_U1_U2_PASSAGES,
+  ...INTENSIVE_HK1_U3_U5_PASSAGES,
+  ...INTENSIVE_HK1_U6_U8_PASSAGES,
+  ...INTENSIVE_HK1_U9_U10_PASSAGES,
   ...HK2_PART1_PASSAGES,
   ...HK2_PART2_PASSAGES,
   ...UNIT11_PDF_PASSAGES,
@@ -75,6 +84,10 @@ export const WORKBOOK_QUESTIONS: QuestionItem[] = [
   ...ADV_HK1_U5_U6_QUESTIONS,
   ...ADV_HK1_U7_U8_QUESTIONS,
   ...ADV_HK1_U9_U10_QUESTIONS,
+  ...INTENSIVE_HK1_U1_U2_QUESTIONS,
+  ...INTENSIVE_HK1_U3_U5_QUESTIONS,
+  ...INTENSIVE_HK1_U6_U8_QUESTIONS,
+  ...INTENSIVE_HK1_U9_U10_QUESTIONS,
   ...UNIT11_PDF_QUESTIONS,
   ...UNIT12_PDF_QUESTIONS,
   ...UNIT13_PDF_QUESTIONS,
@@ -106,6 +119,10 @@ export function isUnitPdfReviewQuestion(q: QuestionItem): boolean {
 
 export function isAdvHk1WorkbookQuestion(q: QuestionItem): boolean {
   return q.id.startsWith('adv1-u') || q.sourceDocument === ADV_HK1_WORKBOOK_SOURCE_DOC;
+}
+
+export function isIntensiveHk1WorkbookQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('lcs1-') || q.sourceDocument === INTENSIVE_HK1_WORKBOOK_SOURCE_DOC;
 }
 
 export function isAdvHk2WorkbookQuestion(q: QuestionItem): boolean {
@@ -146,6 +163,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
     Boolean(q.workbookPart) ||
     q.sourceDocument === WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_HK1_WORKBOOK_SOURCE_DOC ||
+    q.sourceDocument === INTENSIVE_HK1_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC
   );
 }

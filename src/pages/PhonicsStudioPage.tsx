@@ -1038,8 +1038,8 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                                       Chữ &ldquo;{group.letters}&rdquo; · {group.labelVi}
                                     </span>
                                   </div>
-                                  <span className="text-xs font-extrabold text-white/80 whitespace-nowrap">
-                                    {sideLabel}
+                                  <span className="text-xs font-extrabold text-white/85 whitespace-nowrap tabular-nums">
+                                    {sideLabel} · {group.words.length} từ
                                   </span>
                                 </div>
                               </div>
