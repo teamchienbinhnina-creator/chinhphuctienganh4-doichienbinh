@@ -28,13 +28,23 @@ import {
 export function stripFormattingTags(text: string): string {
   return (text || '')
     .replace(/\[\/?(?:u|b)\]/gi, '')
-    .replace(/<\/?(?:u|b)>/gi, '');
+    .replace(/<\/?(?:u|b)>/gi, '')
+    .replace(/(?<=[a-zA-Z])\[([a-zA-Z]{1,3})\]|\[([a-zA-Z]{1,3})\](?=[a-zA-Z])/g, '$1$2');
 }
 
+const IPA_BADGE_TEST_RE = /(?:^|\s)\/[a-zA-Zˈˌɪʊəɛæɔɑʌɜːʃʒθðŋɡː.,-]{1,22}\/(?=$|[\s.,!?:;→])/;
+
 export function renderFormattedText(text: string): React.ReactNode {
-  if (!text || !/(\[(?:u|b)\]|<(?:u|b)>)/i.test(text)) return text;
+  if (
+    !text ||
+    (!/(\[(?:u|b)\]|<(?:u|b)>)/i.test(text) &&
+      !/(?<=[a-zA-Z])\[[a-zA-Z]{1,3}\]|\[[a-zA-Z]{1,3}\](?=[a-zA-Z])/.test(text) &&
+      !IPA_BADGE_TEST_RE.test(text))
+  ) {
+    return text;
+  }
   const tokens = text.split(
-    /(\[u\][\s\S]*?\[\/u\]|<u>[\s\S]*?<\/u>|\[b\][\s\S]*?\[\/b\]|<b>[\s\S]*?<\/b>)/gi
+    /(\[u\][\s\S]*?\[\/u\]|<u>[\s\S]*?<\/u>|\[b\][\s\S]*?\[\/b\]|<b>[\s\S]*?<\/b>|(?<=[a-zA-Z])\[[a-zA-Z]{1,3}\]|\[[a-zA-Z]{1,3}\](?=[a-zA-Z])|(?<=^|\s)\/[a-zA-Zˈˌɪʊəɛæɔɑʌɜːʃʒθðŋɡː.,-]{1,22}\/(?=$|[\s.,!?:;→]))/gi
   );
   return tokens.map((tok, i) => {
     const uMatch = /^(?:\[u\]([\s\S]*?)\[\/u\]|<u>([\s\S]*?)<\/u>)$/i.exec(tok);
@@ -48,6 +58,17 @@ export function renderFormattedText(text: string): React.ReactNode {
         </u>
       );
     }
+    const bracketUnderMatch = /^\[([a-zA-Z]{1,3})\]$/.exec(tok);
+    if (bracketUnderMatch) {
+      return (
+        <u
+          key={i}
+          className="underline decoration-[2.5px] decoration-[#0284C7] underline-offset-4 font-black text-[#0369A1]"
+        >
+          {bracketUnderMatch[1]}
+        </u>
+      );
+    }
     const bMatch = /^(?:\[b\]([\s\S]*?)\[\/b\]|<b>([\s\S]*?)<\/b>)$/i.exec(tok);
     if (bMatch) {
       return (
@@ -56,8 +77,81 @@ export function renderFormattedText(text: string): React.ReactNode {
         </strong>
       );
     }
+    if (/^\/[a-zA-Zˈˌɪʊəɛæɔɑʌɜːʃʒθðŋɡː.,-]{1,22}\/$/.test(tok)) {
+      return (
+        <span
+          key={i}
+          className="inline-flex items-center px-3 py-0.5 mx-0.5 rounded-xl bg-sky-50 border-2 border-sky-200 text-[#0369A1] font-sans font-extrabold tracking-wide align-baseline"
+        >
+          {tok}
+        </span>
+      );
+    }
     return <React.Fragment key={i}>{tok}</React.Fragment>;
   });
+}
+
+// Phonetic 2nd-syllable split map for 2-syllable stress-marking FillBlank tap chips
+const SECOND_SYLLABLE_STRESS_DISTRACTOR: Record<string, string> = {
+  sunny: "sun'ny",
+  weather: "wea'ther",
+  quiet: "qui'et",
+  centre: "cen'tre",
+  happy: "hap'py",
+  water: "wa'ter",
+  homework: "home'work",
+  chicken: "chick'en",
+  cloudy: "cloud'y",
+  campsite: "camp'site",
+  bookshop: "book'shop",
+  shopping: "shop'ping",
+  sunday: "Sun'day",
+  listen: "lis'ten",
+  city: "ci'ty",
+  village: "vil'lage",
+  market: "mar'ket",
+  under: "un'der",
+  after: "af'ter",
+  over: "o'ver",
+  into: "in'to",
+  badly: "bad'ly",
+  never: "ne'ver",
+  quickly: "quick'ly",
+  loudly: "loud'ly",
+  lately: "late'ly",
+  slowly: "slow'ly",
+  softly: "soft'ly",
+  rarely: "rare'ly",
+  visit: "vi'sit",
+  open: "o'pen",
+  enter: "en'ter",
+  study: "stu'dy",
+};
+
+function buildStressMarkCandidates(questionId: string, canonicalAnswer: string): string[] {
+  const clean = canonicalAnswer.trim();
+  if (!/^[a-zA-Z]*'[a-zA-Z]+$/.test(clean)) return [];
+  const plainWord = clean.replace(/'/g, '');
+  let distractor = '';
+  if (clean.startsWith("'")) {
+    const mapped = SECOND_SYLLABLE_STRESS_DISTRACTOR[plainWord.toLowerCase()];
+    if (mapped) {
+      distractor = mapped;
+    } else {
+      // Heuristic: insert apostrophe after first vowel-consonant boundary
+      const m = plainWord.match(/^([^aeiouy]*[aeiouy]+[^aeiouy]?)(.+)$/i);
+      distractor = m && m[2].length >= 2 ? `${m[1]}'${m[2]}` : `${plainWord.slice(0, Math.ceil(plainWord.length / 2))}'${plainWord.slice(Math.ceil(plainWord.length / 2))}`;
+    }
+  } else {
+    distractor = `'${plainWord}`;
+  }
+  if (!distractor || distractor.toLowerCase() === clean.toLowerCase()) return [];
+  // Deterministic ordering seeded by questionId so the correct answer is never predictable by position
+  let hash = 0;
+  for (let i = 0; i < questionId.length; i++) {
+    hash = (hash * 31 + questionId.charCodeAt(i)) >>> 0;
+  }
+  return hash % 2 === 0 ? [clean, distractor] : [distractor, clean];
 }
 
 const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
@@ -515,6 +609,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     return (
       <WordBankCompletionBlock
         question={question}
+        prompt={prompt}
         value={value}
         onChange={onChange}
         locked={locked}
@@ -860,6 +955,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   // ===================== 15. FILL BLANK / TRANSLATION =====================
   const textVal = typeof value === 'string' ? value : '';
   const isPart23WasWere = question.originalPart === 23 && question.questionType === 'FillBlank';
+  const isStressMarkFill =
+    question.questionType === 'FillBlank' &&
+    Boolean(question.acceptedAnswers?.[0]) &&
+    /^[a-zA-Z]*'[a-zA-Z]+$/.test(question.acceptedAnswers![0].trim()) &&
+    /trọng âm|stress/i.test(`${question.instruction || ''} ${question.grammarPoint || ''}`);
+  const stressCandidates = isStressMarkFill
+    ? buildStressMarkCandidates(question.id, question.acceptedAnswers![0])
+    : [];
 
   return (
     <div className="space-y-4">
@@ -889,6 +992,55 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         </div>
       )}
 
+      {stressCandidates.length >= 2 && (
+        <div className="p-4 rounded-2xl bg-sky-50/70 border-2 border-sky-200 space-y-2.5">
+          <div className="text-xs sm:text-sm font-extrabold text-[#0369A1]">
+            Chạm nhanh vào cách đặt dấu trọng âm (&apos;) đúng hoặc tự gõ ở ô bên dưới:
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            {stressCandidates.map((cand) => {
+              const isPicked = textVal.trim().toLowerCase() === cand.toLowerCase();
+              const isCorrectChoice =
+                locked &&
+                (question.acceptedAnswers || []).some(
+                  (a) => a.trim().toLowerCase() === cand.toLowerCase()
+                );
+              let btnCls =
+                'bg-white border-2 border-sky-300 text-slate-900 shadow-[0_3px_0_#38BDF8] hover:bg-sky-50';
+              if (locked) {
+                if (isCorrectChoice) {
+                  btnCls =
+                    'bg-emerald-50 border-2 border-emerald-500 text-emerald-900 shadow-[0_3px_0_#16A34A]';
+                } else if (isPicked) {
+                  btnCls =
+                    'bg-rose-50 border-2 border-rose-500 text-rose-900 shadow-[0_3px_0_#E11D48]';
+                } else {
+                  btnCls = 'bg-slate-50 border-2 border-slate-200 text-slate-500 opacity-80';
+                }
+              } else if (isPicked) {
+                btnCls = 'bg-[#0284C7] border-2 border-[#0369A1] text-white shadow-[0_3px_0_#0369A1]';
+              }
+              return (
+                <button
+                  key={cand}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    soundService.playClick();
+                    onChange(cand);
+                  }}
+                  className={`min-h-[50px] px-6 py-2 rounded-2xl font-display font-extrabold text-xl sm:text-2xl tracking-wide transition-all cursor-pointer disabled:cursor-default inline-flex items-center gap-2 ${btnCls}`}
+                >
+                  <span>{cand}</span>
+                  {locked && isCorrectChoice && <Check className="w-5 h-5 text-emerald-600 shrink-0" />}
+                  {locked && isPicked && !isCorrectChoice && <X className="w-5 h-5 text-rose-600 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <input
         ref={singleInputRef}
         type="text"
@@ -902,12 +1054,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           }
         }}
         aria-label={
-          question.questionType === 'Translation' ? 'Write the English translation' : 'Type your answer'
+          question.questionType === 'Translation'
+            ? 'Write the English translation'
+            : isStressMarkFill
+              ? "Type the word with stress mark (e.g. 'sunny or to'day)"
+              : 'Type your answer'
         }
         placeholder={
           question.questionType === 'Translation'
             ? 'Write the English translation...'
-            : 'Type your answer...'
+            : isStressMarkFill
+              ? "e.g. 'sunny or to'day..."
+              : 'Type your answer...'
         }
         className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
       />
@@ -1342,12 +1500,18 @@ const FillMissingLettersBlock: React.FC<{
   }, [question.id, locked]);
 
   let blankCursor = 0;
+  const underscoreCount = template.split('').filter((c) => c === '_').length;
+  const runCount = (template.match(/_+/g) || []).length;
+  const collapseRuns = blanks.length === runCount && underscoreCount !== blanks.length;
   const parts: Array<
     { type: 'text'; text: string } | { type: 'blank'; blankId: string; expectedLength: number; blankIndex: number }
   > = [];
   for (let i = 0; i < template.length; i++) {
     const ch = template[i];
     if (ch === '_') {
+      if (collapseRuns) {
+        while (i + 1 < template.length && template[i + 1] === '_') i++;
+      }
       const idx = blankCursor++;
       const b = blanks[idx];
       if (b) parts.push({ type: 'blank', blankId: b.id, expectedLength: b.expectedLength || 1, blankIndex: idx });
@@ -1633,15 +1797,17 @@ const MultipleBlanksBlock: React.FC<{
 // ============================================================================
 const WordBankCompletionBlock: React.FC<{
   question: QuestionItem;
+  prompt: NormalizedQuestionPrompt;
   value: unknown;
   onChange: (val: unknown) => void;
   locked: boolean;
   onTriggerCheck?: () => void;
-}> = ({ question, value, onChange, locked, onTriggerCheck }) => {
+}> = ({ question, prompt, value, onChange, locked, onTriggerCheck }) => {
   const selectedWord = typeof value === 'string' ? value : '';
   const bank = question.wordBank || [];
+  const displaySentence = prompt.questionTextEn || question.questionText;
 
-  const parts = question.questionText.split(/_+/);
+  const parts = displaySentence.split(/_+/);
 
   // Keyboard 1-9 to quickly select a word from the Word Bank when not typing
   useEffect(() => {
@@ -1699,18 +1865,18 @@ const WordBankCompletionBlock: React.FC<{
       <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-200 flex items-start gap-2.5">
         <button
           type="button"
-          onClick={() => soundService.speakEnglish(question.questionText.replace(/_+/g, selectedWord || 'blank'))}
+          onClick={() => soundService.speakEnglish(displaySentence.replace(/_+/g, selectedWord || 'blank'))}
           className="shrink-0 w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center cursor-pointer mt-1"
           aria-label="Nghe đọc câu"
         >
           <Volume2 className="w-4 h-4" />
         </button>
         <p className="text-[20px] sm:text-[24px] font-bold text-slate-900 leading-relaxed">
-          {parts[0]}
+          {renderFormattedText(parts[0])}
           <span className="inline-block min-w-[100px] mx-1.5 px-3 py-0.5 text-center rounded-xl border-b-4 border-[#0284C7] bg-sky-50 text-[#0284C7] font-display font-extrabold">
             {selectedWord || '_____'}
           </span>
-          {parts[1] || ''}
+          {renderFormattedText(parts[1] || '')}
         </p>
       </div>
 

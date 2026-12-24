@@ -1295,11 +1295,11 @@ export const INTENSIVE_HK2_U13_U15_QUESTIONS: QuestionItem[] = [
   // Part I: Phonics – Circle word with different underlined sound (5 items)
   ...(
     [
-      { num: 1, opts: ['b[i]g', 'sw[i]m', 'h[i]de', 'h[i]m'], ans: 2, vi: 'hide có i đọc là /aɪ/; big, swim, him đọc là /ɪ/.' },
-      { num: 2, opts: ['f[ar]mer', '[Ar]ab', 'g[ar]dener', 'f[ar]m'], ans: 1, vi: 'Arab có Ar đọc là /ær/; farmer, gardener, farm đọc là /ɑː/.' },
-      { num: 3, opts: ['[r]ound', '[r]un', '[r]ed', 'bi[r]d'], ans: 3, vi: 'bird có r đứng cuối nguyên âm dài /ɜː/ (âm r câm trong tiếng Anh-Anh); round, run, red đọc phụ âm đầu /r/.' },
-      { num: 4, opts: ['[s]ugar', '[s]ee', '[s]ea', '[s]end'], ans: 0, vi: 'sugar có s đọc là /ʃ/; see, sea, send đọc là /s/.' },
-      { num: 5, opts: ['televi[s]ion', 'deci[s]ion', 'vi[s]ion', '[sh]ell'], ans: 3, vi: 'shell có sh đọc là /ʃ/; television, decision, vision đọc là /ʒ/.' },
+      { num: 1, opts: ['b[u]i[/u]g', 'sw[u]i[/u]m', 'h[u]i[/u]de', 'h[u]i[/u]m'], ans: 2, vi: 'hide có i đọc là /aɪ/; big, swim, him đọc là /ɪ/.' },
+      { num: 2, opts: ['f[u]ar[/u]mer', '[u]Ar[/u]ab', 'g[u]ar[/u]dener', 'f[u]ar[/u]m'], ans: 1, vi: 'Arab có Ar đọc là /ær/; farmer, gardener, farm đọc là /ɑː/.' },
+      { num: 3, opts: ['[u]r[/u]ound', '[u]r[/u]un', '[u]r[/u]ed', 'bi[u]r[/u]d'], ans: 3, vi: 'bird có r đứng cuối nguyên âm dài /ɜː/ (âm r câm trong tiếng Anh-Anh); round, run, red đọc phụ âm đầu /r/.' },
+      { num: 4, opts: ['[u]s[/u]ugar', '[u]s[/u]ee', '[u]s[/u]ea', '[u]s[/u]end'], ans: 0, vi: 'sugar có s đọc là /ʃ/; see, sea, send đọc là /s/.' },
+      { num: 5, opts: ['televi[u]s[/u]ion', 'deci[u]s[/u]ion', 'vi[u]s[/u]ion', '[u]sh[/u]ell'], ans: 3, vi: 'shell có sh đọc là /ʃ/; television, decision, vision đọc là /ʒ/.' },
     ] as const
   ).map((it) =>
     wbMcq({
@@ -1312,7 +1312,7 @@ export const INTENSIVE_HK2_U13_U15_QUESTIONS: QuestionItem[] = [
       num: it.num,
       sourceDocument: SRC,
       instruction: 'Chọn từ có phần gạch chân phát âm KHÁC với các từ còn lại (Circle the word that has an underlined part different from others).',
-      questionText: `Câu ${it.num}: Chọn từ có phần in nổi [ ] phát âm khác các từ còn lại.`,
+      questionText: `Câu ${it.num}: Chọn từ có phần gạch chân phát âm khác.`,
       options: [...it.opts],
       correctIndex: it.ans,
       grammarPoint: 'Review 3 Phonics (Units 11–15)',

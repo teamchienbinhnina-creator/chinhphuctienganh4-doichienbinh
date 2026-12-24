@@ -841,11 +841,11 @@ export const INTENSIVE_HK1_U9_U10_QUESTIONS: QuestionItem[] = [
   // Part I: Phonics – Odd underlined sound out (auto-syncs to Phonics Studio!)
   ...(
     [
-      { num: 1, opts: ['mountain[s]', 'town[s]', 'playground[s]', 'book[s]'], c: 3, vi: 'books có -s sau âm vô thanh /k/ nên đọc là /s/, còn mountains, towns, playgrounds đọc là /z/.' },
-      { num: 2, opts: ['bi[ke]', 'li[ke]', 'stri[ke]', '[k]eyboard'], c: 3, vi: 'bike, like, strike đều có vần -ike (/aɪk/), còn keyboard có chữ k đứng đầu phát âm /kiː/.' },
-      { num: 3, opts: ['Scien[ce]', '[ce]lebrate', 'fa[ce]', 'fen[ce]'], c: 1, vi: 'celebrate có "ce" đọc là /se/ ở đầu từ, còn Science, face, fence có -ce đọc là /s/ ở cuối từ.' },
-      { num: 4, opts: ['Ma[y]', 'fl[y]', 'm[y]', 'Jul[y]'], c: 0, vi: 'May có -ay đọc là /eɪ/, còn fly, my, July có chữ y đọc là /aɪ/.' },
-      { num: 5, opts: ['wh[ere]', 'w[ere]', 'th[ere]', 'anywh[ere]'], c: 1, vi: 'were có ere đọc là /ɜː/, còn where, there, anywhere có ere đọc là /eə/.' },
+      { num: 1, opts: ['mountain[u]s[/u]', 'town[u]s[/u]', 'playground[u]s[/u]', 'book[u]s[/u]'], c: 3, vi: 'books có -s sau âm vô thanh /k/ nên đọc là /s/, còn mountains, towns, playgrounds đọc là /z/.' },
+      { num: 2, opts: ['bi[u]ke[/u]', 'li[u]ke[/u]', 'stri[u]ke[/u]', '[u]k[/u]eyboard'], c: 3, vi: 'bike, like, strike đều có vần -ike (/aɪk/), còn keyboard có chữ k đứng đầu phát âm /kiː/.' },
+      { num: 3, opts: ['Scien[u]ce[/u]', '[u]ce[/u]lebrate', 'fa[u]ce[/u]', 'fen[u]ce[/u]'], c: 1, vi: 'celebrate có "ce" đọc là /se/ ở đầu từ, còn Science, face, fence có -ce đọc là /s/ ở cuối từ.' },
+      { num: 4, opts: ['Ma[u]y[/u]', 'fl[u]y[/u]', 'm[u]y[/u]', 'Jul[u]y[/u]'], c: 0, vi: 'May có -ay đọc là /eɪ/, còn fly, my, July có chữ y đọc là /aɪ/.' },
+      { num: 5, opts: ['wh[u]ere[/u]', 'w[u]ere[/u]', 'th[u]ere[/u]', 'anywh[u]ere[/u]'], c: 1, vi: 'were có ere đọc là /ɜː/, còn where, there, anywhere có ere đọc là /eə/.' },
     ] as const
   ).map((it) =>
     wbMcq({
@@ -858,7 +858,7 @@ export const INTENSIVE_HK1_U9_U10_QUESTIONS: QuestionItem[] = [
       num: it.num,
       sourceDocument: SRC,
       instruction: 'Chọn từ có phần gạch chân phát âm khác với các từ còn lại (Circle the word that has an underlined part different from others).',
-      questionText: `Câu ${it.num}: Chọn từ có phần phát âm trong ngoặc vuông khác nhất.`,
+      questionText: `Câu ${it.num}: Chọn từ có phần gạch chân phát âm khác.`,
       options: [...it.opts],
       correctIndex: it.c,
       grammarPoint: 'Review 2 Phonics (Units 6–10)',

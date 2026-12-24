@@ -1226,11 +1226,11 @@ export const INTENSIVE_HK1_U3_U5_QUESTIONS: QuestionItem[] = [
   // Part I: Phonics – Odd underlined sound out (auto-syncs to Phonics Studio!)
   ...(
     [
-      { num: 1, opts: ['Americ[a]', 'Asi[a]', 'Malays[ia]', 'Austral[ia]'], c: 0, vi: 'Wait: America /ə/, Asia /ə/ vs Malaysia /ɪə/ hoặc /ʒə/, Australia /ɪə/. Trong bộ đề Test Yourself I, America (-ca) phát âm /ə/, còn nhóm từ kết thúc -sia/-lia; kiểm tra chính xác: America /ə/ khác âm cuối /ɪə/ hoặc theo đáp án sách là B/A — thực tế: America /əˈmerɪkə/ (a=/ə/), Asia /ˈeɪʒə/ (a=/ə/), Malaysia /məˈleɪʒə/ hoặc /məˈleɪziə/, Australia /ɒˈstreɪliə/ (ia=/ɪə/). Chọn D (Australia) có âm /ɪə/ rõ rệt nhất!' },
-      { num: 2, opts: ['cha[t]', '[t]eacher', 'mo[th]er', 'ge[t]'], c: 2, vi: 'mother có "th" đọc là /ð/, còn chat, teacher, get đọc là /t/.' },
-      { num: 3, opts: ['m[u]sic', 'T[u]esday', 'st[u]dy', 'conf[u]se'], c: 2, vi: 'study có u đọc là /ʌ/, còn music, Tuesday, confuse có u đọc là /juː/.' },
-      { num: 4, opts: ['h[ou]r', 'cl[ou]d', 'h[ou]se', 'y[ou]r'], c: 3, vi: 'your có ou đọc là /ɔː/, còn hour, cloud, house đọc là /aʊ/.' },
-      { num: 5, opts: ['rea[d]', 'da[d]', 'be[d]', 'looke[d]'], c: 3, vi: 'looked có đuôi -ed đọc là /t/, còn read, dad, bed có chữ d đọc là /d/.' },
+      { num: 1, opts: ['Americ[u]a[/u]', 'Asi[u]a[/u]', 'Malays[u]ia[/u]', 'Austral[u]ia[/u]'], c: 0, vi: 'Australia (/ɒˈstreɪliə/) có phần gạch chân ia đọc là /ɪə/, còn America, Asia, Malaysia (dạng /məˈleɪʒə/) đều kết thúc bằng âm /ə/.' },
+      { num: 2, opts: ['cha[u]t[/u]', '[u]t[/u]eacher', 'mo[u]th[/u]er', 'ge[u]t[/u]'], c: 2, vi: 'mother có "th" đọc là /ð/, còn chat, teacher, get đọc là /t/.' },
+      { num: 3, opts: ['m[u]u[/u]sic', 'T[u]u[/u]esday', 'st[u]u[/u]dy', 'conf[u]u[/u]se'], c: 2, vi: 'study có u đọc là /ʌ/, còn music, Tuesday, confuse có u đọc là /juː/.' },
+      { num: 4, opts: ['h[u]ou[/u]r', 'cl[u]ou[/u]d', 'h[u]ou[/u]se', 'y[u]ou[/u]r'], c: 3, vi: 'your có ou đọc là /ɔː/, còn hour, cloud, house đọc là /aʊ/.' },
+      { num: 5, opts: ['rea[u]d[/u]', 'da[u]d[/u]', 'be[u]d[/u]', 'looke[u]d[/u]'], c: 3, vi: 'looked có đuôi -ed đọc là /t/, còn read, dad, bed có chữ d đọc là /d/.' },
     ] as const
   ).map((it, idx) =>
     wbMcq({
@@ -1243,7 +1243,7 @@ export const INTENSIVE_HK1_U3_U5_QUESTIONS: QuestionItem[] = [
       num: it.num,
       sourceDocument: SRC,
       instruction: 'Chọn từ có phần gạch chân phát âm khác với các từ còn lại (Circle the word whose underlined part is pronounced differently).',
-      questionText: `Câu ${it.num}: Chọn từ có phần phát âm trong ngoặc vuông khác nhất.`,
+      questionText: `Câu ${it.num}: Chọn từ có phần gạch chân phát âm khác.`,
       options: [...it.opts],
       correctIndex: idx === 0 ? 3 : it.c,
       grammarPoint: 'Review 1 Phonics (Units 1–5)',

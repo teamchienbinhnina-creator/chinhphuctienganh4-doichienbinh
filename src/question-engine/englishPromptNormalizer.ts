@@ -27,6 +27,40 @@ export interface NormalizedQuestionPrompt {
   ttsText: string;
 }
 
+const DAY_VI_TO_EN: Record<string, string> = {
+  'hai': 'Monday',
+  'ba': 'Tuesday',
+  'tư': 'Wednesday',
+  'năm': 'Thursday',
+  'sáu': 'Friday',
+  'bảy': 'Saturday',
+};
+
+function translateTableSubjectVi(subjectVi: string): string {
+  const s = subjectVi.trim();
+  const parentsMatch = s.match(/^bố và mẹ của\s+(.+)$/i);
+  if (parentsMatch) return `${parentsMatch[1].trim()}'s parents`;
+  const fatherMatch = s.match(/^bố của\s+(.+)$/i);
+  if (fatherMatch) return `${fatherMatch[1].trim()}'s father`;
+  const motherMatch = s.match(/^mẹ của\s+(.+)$/i);
+  if (motherMatch) return `${motherMatch[1].trim()}'s mother`;
+  const brotherMatch = s.match(/^anh\/em trai của\s+(.+)$/i);
+  if (brotherMatch) return `${brotherMatch[1].trim()}'s brother`;
+  const sisterMatch = s.match(/^chị\/em gái của\s+(.+)$/i);
+  if (sisterMatch) return `${sisterMatch[1].trim()}'s sister`;
+  return s;
+}
+
+function isSimpleWasWereFill(question: QuestionItem, combined: string): boolean {
+  if (question.originalPart === 23) return true;
+  if (!(combined.includes('was') && combined.includes('were'))) return false;
+  const answers = question.acceptedAnswers || [];
+  return (
+    answers.length > 0 &&
+    answers.every((a) => /^(was|were|wasn't|weren't)$/i.test(a.trim()))
+  );
+}
+
 function buildInstructionEn(question: QuestionItem): string {
   const rawInstr = stripExamPrefix(question.instruction || '');
   const rawQ = question.questionText || '';
@@ -46,19 +80,38 @@ function buildInstructionEn(question: QuestionItem): string {
   switch (question.questionType) {
     case 'MultipleChoice':
     case 'MultipleAcceptedChoice': {
+      // Check underlined-sound phonics BEFORE odd-one-out because some phonics instructions include "(Odd one out)"
+      if (
+        combined.includes('phát âm khác') ||
+        combined.includes('different sound') ||
+        combined.includes('gạch chân phát âm') ||
+        combined.includes('underlined part') ||
+        combined.includes('phần phát âm trong ngoặc vuông') ||
+        combined.includes('phần in nổi')
+      ) {
+        return 'Choose the word with a different underlined sound.';
+      }
+      // Check different stress pattern BEFORE stressed syllable
+      if (
+        combined.includes('trọng âm khác') ||
+        combined.includes('different stress')
+      ) {
+        return 'Choose the word with a different stress pattern.';
+      }
+      // Check misspelled / wrong-word questions BEFORE generic default
+      if (
+        combined.includes('sai chính tả') ||
+        combined.includes('circle the wrong word') ||
+        combined.includes('chọn đáp án sai')
+      ) {
+        return 'Choose the misspelled word.';
+      }
       if (
         combined.includes('khác loại') ||
         combined.includes('khác nhóm') ||
         combined.includes('odd one out')
       ) {
         return 'Choose the odd one out.';
-      }
-      if (
-        combined.includes('phát âm khác') ||
-        combined.includes('different sound') ||
-        combined.includes('gạch chân phát âm')
-      ) {
-        return 'Choose the word with a different underlined sound.';
       }
       if (combined.includes('trọng âm') || combined.includes('stressed syllable')) {
         return 'Choose the stressed syllable.';
@@ -106,8 +159,24 @@ function buildInstructionEn(question: QuestionItem): string {
       return 'Put the words in the correct order.';
 
     case 'FillMissingLetters': {
-      if (combined.includes('điền j hoặc w')) {
-        return 'Look at the picture and fill in "J" or "W".';
+      const pairMatch = `${rawInstr} ${rawQ}`.match(
+        /điền\s+(?:các\s+)?(?:chữ cái\s+|cụm chữ cái\s+)?([a-z]{1,4})\s+hoặc\s+([a-z]{1,4})/i
+      );
+      if (pairMatch) {
+        const a = pairMatch[1];
+        const b = pairMatch[2];
+        return hasImage
+          ? `Look at the picture and fill in "${a}" or "${b}".`
+          : `Fill in "${a}" or "${b}".`;
+      }
+      const singleClusterMatch = `${rawInstr} ${rawQ}`.match(
+        /điền\s+(?:chữ cái|cụm chữ cái)\s+([a-z]{1,4})\s+(?:còn thiếu|vào chỗ trống)/i
+      );
+      if (singleClusterMatch) {
+        const c = singleClusterMatch[1];
+        return hasImage
+          ? `Look at the picture and fill in "${c}".`
+          : `Fill in "${c}".`;
       }
       return hasImage
         ? 'Look at the picture and fill in the missing letters.'
@@ -117,6 +186,15 @@ function buildInstructionEn(question: QuestionItem): string {
     case 'MultipleBlanks':
       if (question.originalPart === 15) {
         return 'Fill in "is", "isn\'t", "are", or "aren\'t".';
+      }
+      if (/^Động từ gốc:/i.test(rawQ.trim())) {
+        return 'Write the Vs/Ves and V-ing forms of the verb.';
+      }
+      if (/^Câu gốc:/i.test(rawQ.trim())) {
+        return 'Write the negative (-) and question (?) forms of the sentence.';
+      }
+      if (/^Thông tin bảng:/i.test(rawQ.trim())) {
+        return 'Use the table cues to write the question and answer.';
       }
       if (question.wordBank && question.wordBank.length > 0) {
         return hasPassage
@@ -131,6 +209,9 @@ function buildInstructionEn(question: QuestionItem): string {
         : 'Choose a word from the box to complete the sentence.';
 
     case 'WordForm':
+      if (combined.includes('v-ing')) {
+        return 'Write the -ing form of the verb.';
+      }
       return 'Write the correct form of the word in brackets.';
 
     case 'ImageCompletion':
@@ -162,6 +243,12 @@ function buildInstructionEn(question: QuestionItem): string {
       return 'Find and correct the mistake.';
 
     case 'ReadingComprehension':
+      if (/^Câu sai:/i.test(rawQ.trim())) {
+        return 'Find the mistake and rewrite the correct sentence.';
+      }
+      if (/^Điền vào ô\s*\(/i.test(rawQ.trim())) {
+        return 'Read the passage and complete the table.';
+      }
       if ((question.options?.length ?? 0) >= 2) {
         return 'Read and choose the best answer.';
       }
@@ -173,14 +260,32 @@ function buildInstructionEn(question: QuestionItem): string {
       return 'Translate into English.';
 
     case 'FillBlank': {
-      if (question.originalPart === 23 || (combined.includes('was') && combined.includes('were'))) {
+      if (combined.includes('phiên âm') || (/\/[^/\s]{2,20}\//.test(rawQ) && !hasImage)) {
+        return 'Look at the phonetic transcription (IPA) and write the English word.';
+      }
+      if (combined.includes('đánh dấu trọng âm') || combined.includes('dấu trọng âm')) {
+        return "Mark the stressed syllable with ' before it (e.g. 'sunny, to'day).";
+      }
+      if (combined.includes('từ trái nghĩa')) {
+        return 'Write the opposite word in meaning.';
+      }
+      if (
+        (combined.includes('tính từ') && combined.includes('trạng từ')) ||
+        (combined.includes('adjective') && combined.includes('adverb'))
+      ) {
+        return 'Write the corresponding adjective or adverb.';
+      }
+      if (combined.includes('theo bảng') || /^viết câu cho sofia/i.test(rawQ.trim())) {
+        return 'Look at the table and write a complete sentence.';
+      }
+      if (isSimpleWasWereFill(question, combined)) {
         return 'Fill in "was" or "were".';
       }
       if (combined.includes('v-ing')) {
         return 'Write the -ing form of the verb.';
       }
-      if (rawQ.startsWith('Gợi ý:')) {
-        if (combined.includes('câu hỏi và câu trả lời')) {
+      if (rawQ.startsWith('Gợi ý:') || /^\d+\.\s+[^/]+\s*\/\s*/.test(rawQ.trim())) {
+        if (combined.includes('câu hỏi') || rawQ.includes('?')) {
           return 'Write the question and answer using the prompt.';
         }
         return 'Write a complete sentence using the prompt.';
@@ -199,6 +304,8 @@ function buildInstructionEn(question: QuestionItem): string {
 function buildQuestionTextEn(question: QuestionItem, instructionEn: string): string {
   const raw = (question.questionText || '').trim();
   if (!raw) return '';
+
+  const hasImage = Boolean(question.imageAssets && question.imageAssets.length > 0);
 
   // Translation questions intentionally show the Vietnamese source sentence to translate into English
   if (question.questionType === 'Translation') {
@@ -222,7 +329,19 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
   }
 
   if (question.questionType === 'FillMissingLetters') {
-    return hasVietnameseChars(raw) ? '' : raw;
+    if (!hasVietnameseChars(raw)) return raw;
+    // When there is NO picture, preserve meaningful Vietnamese vocabulary hints (e.g., "trượt patin", "thân thiện")
+    if (!hasImage) {
+      const quotedHint = raw.match(/cho\s+(.+?)(?:\s*\([^)]*\))?:?$/i);
+      if (quotedHint && quotedHint[1].trim()) {
+        return `Gợi ý nghĩa: ${quotedHint[1].trim()}`;
+      }
+      const completeHint = raw.match(/^Hoàn thành\s+(?:tên\s+|từ\s+chỉ\s+|cụm từ\s+)(.+?)(?:\s+trong Tiếng Anh)?:?$/i);
+      if (completeHint && completeHint[1].trim()) {
+        return `Gợi ý nghĩa: ${completeHint[1].trim()}`;
+      }
+    }
+    return '';
   }
 
   if (
@@ -240,20 +359,90 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return hasVietnameseChars(raw) ? 'What time is it?' : raw;
   }
 
-  // Workbook & Extended specific Vietnamese questionText patterns that contain an English word/clue
-  // 1. Syllable / claps count: `Từ "bookshop" thuộc nhóm mấy âm tiết?` / `Từ "bookshop" có mấy nhịp vỗ tay (claps)?`
+  // ===================== EXPLICIT STRUCTURED PATTERNS =====================
+
+  // 1. IPA-to-Spelling: `Viết từ ứng với phiên âm: /ˈfɪksɪz/ → ______` or `Phiên âm: /ɡəʊ/  →  Từ tiếng Anh là gì?`
+  const ipaPromptMatch = raw.match(/(?:Viết từ ứng với phiên âm|Phiên âm)\s*:\s*(\/[^/\s]+\/)/i);
+  if (ipaPromptMatch) {
+    return `${ipaPromptMatch[1]}  →  ______`;
+  }
+
+  // 2. Word Stress Marking: `Đánh dấu trọng âm cho từ: sunny`
+  const stressMarkMatch = raw.match(/Đánh dấu trọng âm cho từ\s*:\s*([a-zA-Z-]+)/i);
+  if (stressMarkMatch) {
+    return `Word: ${stressMarkMatch[1]}`;
+  }
+
+  // 3. Opposite word: `Từ trái nghĩa của "noisy": ______ ↔ noisy`
+  const oppositeMatch = raw.match(/Từ trái nghĩa của\s+"([^"]+)"/i);
+  if (oppositeMatch) {
+    return `Opposite of "${oppositeMatch[1]}": ______ ↔ ${oppositeMatch[1]}`;
+  }
+
+  // 4. Adjective ↔ Adverb conversion
+  const adjFromAdvMatch = raw.match(/Viết TÍNH TỪ\s*\(Adjective\)\s*tương ứng với trạng từ\s+"([^"]+)"/i);
+  if (adjFromAdvMatch) {
+    return `Adjective of "${adjFromAdvMatch[1]}": ______`;
+  }
+  const advFromAdjMatch = raw.match(/Viết TRẠNG TỪ\s*\(Adverb\)\s*tương ứng với tính từ\s+"([^"]+)"/i);
+  if (advFromAdjMatch) {
+    return `Adverb of "${advFromAdjMatch[1]}": ______`;
+  }
+
+  // 5. Rewrite incorrect sentence: `Câu sai: "When she goes to the gym?" → Viết lại câu đúng:`
+  const wrongSentenceMatch = raw.match(/^Câu sai\s*:\s*"([^"]+)"/i);
+  if (wrongSentenceMatch) {
+    return `Incorrect sentence: "${wrongSentenceMatch[1]}"`;
+  }
+
+  // 5b. MultipleBlanks structured prompts (Base verb / Original sentence / Table cues)
+  const baseVerbMatch = raw.match(/^Động từ gốc\s*:\s*"([^"]+)"/i);
+  if (baseVerbMatch) {
+    return `Base verb: "${baseVerbMatch[1]}"`;
+  }
+  const origSentMatch = raw.match(/^Câu gốc\s*:\s*"([^"]+)"/i);
+  if (origSentMatch) {
+    return `Sentence: "${origSentMatch[1]}"`;
+  }
+  const tableInfoMatch = raw.match(/^Thông tin bảng\s*:\s*(.+)$/i);
+  if (tableInfoMatch) {
+    const cleanedCue = tableInfoMatch[1]
+      .replace(/\(nam\)/gi, '(boy)')
+      .replace(/\(nữ\)/gi, '(girl)')
+      .replace(/Hoạt động\s*:/gi, 'Activity:')
+      .replace(/Thời gian\s*:/gi, 'Time:');
+    return `Table cues: ${cleanedCue}`;
+  }
+
+  // 6. Table-based writing prompts (18 items across lcs1-u7/u10 & lcs2-u12/u13/u15)
+  const sofiaDayMatch = raw.match(/^Viết câu cho\s+([A-Za-z]+)\s+vào thứ\s+([^\s(]+)\s*\([^)]+\)\s*:\s*(.+)$/i);
+  if (sofiaDayMatch) {
+    const dayEn = DAY_VI_TO_EN[sofiaDayMatch[2].toLowerCase()] || sofiaDayMatch[2];
+    return `${sofiaDayMatch[1]} (${dayEn}): ${sofiaDayMatch[3].trim()}`;
+  }
+  const tableAboutMatch = raw.match(/^Viết câu về\s+(.+?)\s+theo bảng thông tin:?$/i);
+  if (tableAboutMatch) {
+    return `Write a sentence about ${tableAboutMatch[1].trim()} using the table.`;
+  }
+  const tableCueMatch = raw.match(/^Viết câu theo bảng về\s+(.+?)\s*\(([^)]+)\)\.?$/i);
+  if (tableCueMatch) {
+    const subjectEn = translateTableSubjectVi(tableCueMatch[1]);
+    return `${subjectEn} — Cues: ${tableCueMatch[2].trim()}`;
+  }
+
+  // 7. Syllable / claps count
   const syllableMatch = raw.match(/Từ\s+"([^"]+)"\s+(?:thuộc nhóm mấy âm tiết|có mấy nhịp vỗ tay)/i);
   if (syllableMatch) {
     return `How many syllables does "${syllableMatch[1]}" have?`;
   }
 
-  // 2. Word stress: `Từ "animal" nhấn trọng âm vào âm tiết thứ mấy?`
+  // 8. Word stress MCQ: `Từ "animal" nhấn trọng âm vào âm tiết thứ mấy?`
   const stressMatch = raw.match(/Từ\s+"([^"]+)"\s+nhấn trọng âm/i);
   if (stressMatch) {
     return `Which syllable is stressed in "${stressMatch[1]}"?`;
   }
 
-  // 3. Phonics sound identification:
+  // 9. Phonics sound identification
   const endingSoundMatch = raw.match(/Từ\s+"([^"]+)"\s+có âm cuối là âm nào/i);
   if (endingSoundMatch) {
     return `What is the ending sound of "${endingSoundMatch[1]}"?`;
@@ -271,13 +460,32 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return `Which sound is in "${containsSoundMatch[1]}"?`;
   }
 
-  // 4. Passage blank number: `Chỗ trống (1) trong đoạn văn điền từ nào?`
-  const blankNumMatch = raw.match(/Chỗ trống\s*\((\d+)\)\s*trong đoạn văn/i);
+  // 10. Reading comprehension cloze / blanks / table cells / game matching
+  const clozeSentenceMatch = raw.match(/^Chỗ trống\s*\((\d+)\)\s*:\s*(.+)$/i);
+  if (clozeSentenceMatch) {
+    return `Blank (${clozeSentenceMatch[1]}): ${clozeSentenceMatch[2].trim()}`;
+  }
+  const blankNumMatch = raw.match(
+    /(?:Chỗ trống\s*\((\d+)\)\s*(?:trong (?:đoạn văn|bài đọc)|cần điền từ nào)|Chọn từ điền vào chỗ trống\s*\((\d+)\))/i
+  );
   if (blankNumMatch) {
-    return `Which word completes blank (${blankNumMatch[1]})?`;
+    const num = blankNumMatch[1] || blankNumMatch[2];
+    return `Which word completes blank (${num})?`;
+  }
+  const gameItemMatch = raw.match(/Tên trò chơi phù hợp cho mục\s*\((\d+)\)/i);
+  if (gameItemMatch) {
+    return `Which game matches item (${gameItemMatch[1]}) in the passage?`;
+  }
+  const sentencePosMatch = raw.match(/Chọn câu thích hợp cho vị trí\s*\((\d+)\)/i);
+  if (sentencePosMatch) {
+    return `Choose the best sentence for blank (${sentencePosMatch[1]}).`;
+  }
+  const tableBlankMatch = raw.match(/^Điền vào ô\s*\((\d+)\)\s*(.+)$/i);
+  if (tableBlankMatch) {
+    return `Table blank (${tableBlankMatch[1]}) ${tableBlankMatch[2].trim()}`;
   }
 
-  // 5. Country flags / landmarks
+  // 11. Country flags / landmarks
   if (/^Quốc kỳ số\s*\d+/i.test(raw)) {
     return 'What country is this flag from?';
   }
@@ -285,40 +493,49 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return 'Which country is this landmark in? ______';
   }
 
-  // 6. V-ing form: `Viết dạng V-ing của động từ (swim): ______`
-  const vingMatch = raw.match(/Viết dạng V-ing của động từ\s*\(([^)]+)\)/i);
+  // 12. V-ing form: `Viết dạng V-ing của động từ (swim): ______` or `Chuyển động từ "tell" sang dạng V-ing:`
+  const vingMatch = raw.match(
+    /(?:Viết dạng V-ing của động từ\s*\(([^)]+)\)|Chuyển động từ\s+"([^"]+)"\s+sang dạng V-ing)/i
+  );
   if (vingMatch) {
-    return `Write the -ing form of "${vingMatch[1]}": ______`;
+    const verb = vingMatch[1] || vingMatch[2];
+    return `Write the -ing form of "${verb}": ______`;
   }
 
-  // 7. Writing prompts: `Gợi ý: Daisy / Australia\n→ Viết câu hỏi và câu trả lời:`
+  // 13. Writing prompts: `Gợi ý: Daisy / Australia\n→ Viết câu hỏi và câu trả lời:`
   if (/^Gợi ý:/i.test(raw)) {
     const firstLine = raw.split('\n')[0].replace(/^Gợi ý:\s*/i, '').trim();
     return firstLine;
   }
 
-  // 8. Redundant odd-one-out / different-sound headings that duplicate instructionEn
+  // 14. Redundant MCQ/instruction headings that duplicate instructionEn
   const lower = raw.toLowerCase();
   if (
     lower.startsWith('chọn từ khác loại') ||
     lower.startsWith('choose the odd one out') ||
     lower.startsWith('chọn từ có phần gạch chân phát âm khác') ||
     lower.startsWith('find the word which has a different sound') ||
-    lower.startsWith('fill in the blanks with the suitable words in the box')
+    lower.startsWith('fill in the blanks with the suitable words in the box') ||
+    /^(?:câu\s*\d+\s*[:.]|\d+\.)\s*(?:chọn từ khác (?:loại|nhóm)|chọn \d+ từ khác nhóm|chọn từ có phần|chọn từ có vị trí trọng âm khác|chọn từ viết sai chính tả|chọn đáp án sai|chọn từ đúng mô tả bức tranh|bức tranh minh họa từ nào|chọn giới từ mô tả đúng vị trí|con vật trong tranh là gì)/i.test(
+      raw
+    ) ||
+    /^biển báo\s*\d+\s*có ý nghĩa là gì/i.test(raw)
   ) {
     return '';
   }
 
-  // 9. Picture/paragraph captions in Vietnamese (the image or blanks already show the content)
+  // 15. Picture/paragraph/dialogue captions in Vietnamese (only hide when the image or inline blanks already show the content)
   if (
     /^Hình\s*\d+/i.test(raw) ||
     /^Quan sát hình/i.test(raw) ||
-    /^Hoàn thành đoạn văn/i.test(raw)
+    /^Hoàn thành đoạn văn/i.test(raw) ||
+    (question.questionType === 'MultipleBlanks' &&
+      /^(?:Điền \d+ cụm|Hoàn thành (?:câu|hội thoại|đoạn hội thoại|\d+ chỗ trống|các câu))/i.test(raw))
   ) {
     return '';
   }
 
-  // 10. Clean any Vietnamese parenthetical from an English sentence
+  // 16. Clean any Vietnamese parenthetical from an English sentence
   const cleaned = stripVietnameseParentheticals(raw);
   if (!hasVietnameseChars(cleaned)) {
     // Avoid duplicating exact instruction text
@@ -328,14 +545,24 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return cleaned;
   }
 
-  // 11. Any remaining pure Vietnamese question text on a non-Translation item is hidden
-  return '';
+  // 17. SAFETY NET: NEVER blank out essential stems on open/fill/reading questions!
+  // Only MultipleChoice / ListeningChoice with self-contained options can safely omit redundant Vietnamese labels.
+  if (
+    question.questionType === 'MultipleChoice' ||
+    question.questionType === 'MultipleAcceptedChoice' ||
+    question.questionType === 'ListeningChoice'
+  ) {
+    return '';
+  }
+
+  return raw;
 }
 
 function buildTtsText(questionTextEn: string): string {
   return questionTextEn
     .replace(/\[\/?(?:u|b)\]/gi, '')
-    .replace(/\/[^/\s]{1,12}\//g, '') // Strip IPA phonetic slashes so speech synthesis sounds natural
+    .replace(/(?<=[a-zA-Z])\[([a-zA-Z]{1,3})\]|\[([a-zA-Z]{1,3})\](?=[a-zA-Z])/g, '$1$2')
+    .replace(/\/[^/\s]{1,20}\//g, '') // Strip IPA phonetic slashes so speech synthesis sounds natural
     .replace(/_+/g, 'blank')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -348,15 +575,19 @@ export function getNormalizedQuestionPrompt(question: QuestionItem): NormalizedQ
   const isListening =
     question.questionType === 'ListeningChoice' || question.questionType === 'ListeningDictation';
   const isTranslation = question.questionType === 'Translation';
+  const isStressMarkingTask =
+    question.questionType === 'FillBlank' &&
+    /trọng âm|stress/i.test(`${question.instruction || ''} ${question.grammarPoint || ''}`);
 
   const ttsText = buildTtsText(questionTextEn);
   const isNonReadingPhonicsOrTask =
     Boolean(question.disableSpeaker) ||
+    isStressMarkingTask ||
     question.questionType === 'FillMissingLetters' ||
     question.questionType === 'ColumnSort' ||
     question.questionType === 'Matching' ||
-    /\/[^/\s]{1,12}\//.test(questionTextEn) ||
-    /^(?:Complete with|Sound\b)/i.test(questionTextEn);
+    /\/[^/\s]{1,20}\//.test(questionTextEn) ||
+    /^(?:Complete with|Sound\b|Word:)/i.test(questionTextEn);
 
   const showSpeaker = Boolean(
     questionTextEn &&
