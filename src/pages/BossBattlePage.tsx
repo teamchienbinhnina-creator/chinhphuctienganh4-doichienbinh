@@ -22,7 +22,7 @@ import {
 } from '../games/gamePool';
 import { BossArenaArt, BossSprite, type BossVisualState } from '../games/GameArt';
 import { BOSS_ARENA_IMAGES } from '../data/assets';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { getUnitsForGrade } from '../data/gradeRegistry';
 import { GameSetupPanel } from '../games/GameSetupPanel';
 import { QuestionRenderer } from '../question-engine/QuestionRenderer';
 import { getNormalizedQuestionPrompt } from '../question-engine/englishPromptNormalizer';
@@ -30,6 +30,7 @@ import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-eng
 import { getAnyPassageById } from '../data/questionLookup';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 import { AvatarBadge, PetBadge } from '../components/AvatarPetArt';
 
@@ -43,7 +44,7 @@ type BattleStage = 'select' | 'setup' | 'battle' | 'summary';
 
 function formatUnitLabel(unitId: string): string {
   if (unitId === 'review') return 'Review SGK';
-  const match = unitId.match(/^unit-(\d+)$/);
+  const match = unitId.match(/^(?:g5-)?unit-(\d+)$/);
   return match ? `Unit ${match[1]}` : unitId;
 }
 
@@ -53,6 +54,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   onNavigate,
 }) => {
   const { progress, recordQuestionResult, awardBonusOnce } = useGame();
+  const { activeGrade } = useGrade();
   const {
     overlayVersion,
     isBossVisible,
@@ -64,12 +66,16 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
   } = useAdmin();
 
   const allowedUnitIds = useMemo(() => {
-    const ids = ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
-    for (const extraId of ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4']) {
+    const ids = getUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    const extras =
+      activeGrade === 5
+        ? ['g5-starter', 'g5-review-1', 'g5-review-2', 'g5-review-3', 'g5-review-4']
+        : ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4'];
+    for (const extraId of extras) {
       if (isUnitVisible(extraId)) ids.push(extraId);
     }
     return ids;
-  }, [isUnitVisible]);
+  }, [activeGrade, isUnitVisible]);
 
   const visibleBosses = useMemo(
     () => BOSSES_CATALOG.filter((b) => isBossVisible(b.id)),

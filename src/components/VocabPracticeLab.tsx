@@ -13,12 +13,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { UnitMeta, VocabItem } from '../types/curriculum';
-import { STARTER_UNIT_DATA } from '../data/units';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { getStarterUnitForGrade, getUnitsForGrade } from '../data/gradeRegistry';
 import { VocabIllustration } from './VocabIllustration';
 import { soundService } from '../services/soundService';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 
 type DrillMode = 'scramble' | 'fill' | 'matching';
 type ScopeMode = 'unit' | 'all';
@@ -82,7 +82,7 @@ function getPoolForScope(
   allowedUnits?: UnitMeta[]
 ): ScopedVocab[] {
   const allScopeUnits =
-    allowedUnits && allowedUnits.length > 0 ? allowedUnits : [STARTER_UNIT_DATA, ...ALL_20_UNITS];
+    allowedUnits && allowedUnits.length > 0 ? allowedUnits : [unit];
   const rawPool: ScopedVocab[] =
     scope === 'unit'
       ? unit.vocabulary.map((v) => ({ ...v, unitNumber: unit.number }))
@@ -195,12 +195,16 @@ function buildNextRound(
 export const VocabPracticeLab: React.FC<VocabPracticeLabProps> = ({ unit }) => {
   const { awardBonusOnce } = useGame();
   const { isVocabUnitVisible } = useAdmin();
+  const { activeGrade } = useGrade();
   const [mode, setMode] = useState<DrillMode>('scramble');
   const [scope, setScope] = useState<ScopeMode>('unit');
 
   const allowedVocabUnits = useMemo(
-    () => [STARTER_UNIT_DATA, ...ALL_20_UNITS].filter((u) => isVocabUnitVisible(u.id)),
-    [isVocabUnitVisible]
+    () =>
+      [getStarterUnitForGrade(activeGrade), ...getUnitsForGrade(activeGrade)].filter((u) =>
+        isVocabUnitVisible(u.id)
+      ),
+    [activeGrade, isVocabUnitVisible]
   );
 
   const [session, setSession] = useState<{

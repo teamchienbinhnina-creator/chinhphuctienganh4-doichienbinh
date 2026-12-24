@@ -334,7 +334,7 @@ function buildCloudProgressFields(
     ownedItemIds: cleanStringList(progress.ownedItemIds, 200, 64),
     unlockedAchievementIds: cleanStringList(progress.unlockedAchievementIds, 150, 64),
     claimedAchievementIds: cleanStringList(progress.claimedAchievementIds, 150, 64),
-    completedUnitIds: cleanStringList(progress.completedUnitIds, 30, 32),
+    completedUnitIds: cleanStringList(progress.completedUnitIds, 60, 32),
     awardedEventIds: compactAwardedEventIdsForCloud(progress.awardedEventIds),
     partProgress: serializePartProgressList(progress.partProgress),
     mistakes: serializeMistakesList(progress.mistakes),

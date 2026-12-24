@@ -41,6 +41,7 @@ import { formatDateVi } from './services/gmailApprovalService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
 import { AdminProvider, useAdmin } from './game-engine/AdminContext';
+import { GradeProvider } from './game-engine/GradeContext';
 import { HeaderHUD } from './components/HeaderHUD';
 import { LevelUpModal } from './components/LevelUpModal';
 import { AchievementUnlockModal } from './components/AchievementUnlockModal';
@@ -81,8 +82,11 @@ function getRequiredFeatureForPracticeSource(
 }
 
 function formatUnitPromptLabel(unitId: string): string {
-  if (unitId === 'starter') return 'Bài Mở Đầu (Starter)';
+  if (unitId === 'starter') return 'Bài Mở Đầu (Starter · Lớp 4)';
+  if (unitId === 'g5-starter') return 'Bài Mở Đầu (Starter · Lớp 5)';
   if (unitId === 'review') return 'Review 1 & 2';
+  const g5m = unitId.match(/^g5-unit-(\d+)$/);
+  if (g5m) return `Lớp 5 · Unit ${g5m[1]}`;
   const m = unitId.match(/^unit-(\d+)$/);
   return m ? `Unit ${m[1]}` : unitId;
 }
@@ -758,9 +762,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AdminProvider>
-        <GameProvider>
-          <AppShell />
-        </GameProvider>
+        <GradeProvider>
+          <GameProvider>
+            <AppShell />
+          </GameProvider>
+        </GradeProvider>
       </AdminProvider>
     </ErrorBoundary>
   );

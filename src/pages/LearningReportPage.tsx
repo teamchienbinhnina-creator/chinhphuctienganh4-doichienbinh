@@ -17,25 +17,26 @@ import {
   Table2,
   X,
 } from 'lucide-react';
-import type { AppRoute } from '../types/curriculum';
+import { getUnitGrade, type AppRoute } from '../types/curriculum';
 import { OFFICIAL_PARTS, SOURCE_ANOMALIES } from '../data/parts';
 import {
   getAllQuestionsByPart,
   getApprovedQuestionsByPart,
   getExamplesByPart,
-  getLiveApprovedOfficialQuestions,
   getLiveReviewOfficialQuestions,
   getReviewQuestionsByPart,
   OFFICIAL_EXAMPLES,
 } from '../data/officialQuestions';
+import { EXTENDED_BANK_STATUS } from '../data/extendedQuestions';
+import { getAnyQuestionById } from '../data/questionLookup';
 import {
-  EXTENDED_BANK_STATUS,
-  getExtendedQuestionById,
-  getLiveApprovedExtendedQuestions,
-} from '../data/extendedQuestions';
-import { ALL_20_UNITS } from '../data/hk2Units';
+  getLiveExtendedQuestionsForGrade,
+  getLiveOfficialQuestionsForGrade,
+  getUnitsForGrade,
+} from '../data/gradeRegistry';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { formatDateVi } from '../services/gmailApprovalService';
 import {
   exportLearningReportToDocx,
@@ -51,28 +52,33 @@ interface LearningReportPageProps {
 export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
   const { isAdmin, user, currentStudent, overlayVersion } = useAdmin();
+  const { activeGrade } = useGrade();
+  const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
   const [adminAuditOpen, setAdminAuditOpen] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const liveApprovedOfficial = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedOfficialQuestions();
-  }, [overlayVersion]);
+    return getLiveOfficialQuestionsForGrade(activeGrade);
+  }, [overlayVersion, activeGrade]);
 
   const liveReviewOfficial = useMemo(() => {
     void overlayVersion;
-    return getLiveReviewOfficialQuestions();
-  }, [overlayVersion]);
+    return activeGrade === 5 ? [] : getLiveReviewOfficialQuestions();
+  }, [overlayVersion, activeGrade]);
 
   const liveApprovedExtended = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedExtendedQuestions();
-  }, [overlayVersion]);
+    return getLiveExtendedQuestionsForGrade(activeGrade);
+  }, [overlayVersion, activeGrade]);
 
   const officialAttempts = useMemo(
-    () => progress.attemptsHistory.filter((a) => a.sourceType === 'OFFICIAL_OUTLINE'),
-    [progress.attemptsHistory]
+    () =>
+      progress.attemptsHistory.filter(
+        (a) => a.sourceType === 'OFFICIAL_OUTLINE' && getUnitGrade(a.unitId) === activeGrade
+      ),
+    [progress.attemptsHistory, activeGrade]
   );
 
   const officialCorrect = useMemo(
@@ -85,8 +91,11 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     officialAttempts.length > 0 ? Math.round((officialCorrect / officialAttempts.length) * 100) : 0;
 
   const extendedAttempts = useMemo(
-    () => progress.attemptsHistory.filter((a) => a.sourceType === 'EXTENDED_PRACTICE'),
-    [progress.attemptsHistory]
+    () =>
+      progress.attemptsHistory.filter(
+        (a) => a.sourceType === 'EXTENDED_PRACTICE' && getUnitGrade(a.unitId) === activeGrade
+      ),
+    [progress.attemptsHistory, activeGrade]
   );
 
   const extendedCorrect = useMemo(
@@ -107,7 +116,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       const totalInBank = liveApprovedExtended.filter((q) => q.difficulty === lvl).length;
       const mastered = new Set(
         extendedAttempts
-          .filter((a) => a.isCorrect && getExtendedQuestionById(a.questionId)?.difficulty === lvl)
+          .filter((a) => a.isCorrect && getAnyQuestionById(a.questionId)?.difficulty === lvl)
           .map((a) => a.questionId)
       ).size;
       return { lvl, totalInBank, mastered };
@@ -119,15 +128,15 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       extendedAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)
     );
     const groups = [
-      ...ALL_20_UNITS.map((u) => ({ id: u.id, label: `U${u.number}` })),
-      { id: 'review', label: 'Rev' },
+      ...gradeUnits.map((u) => ({ id: u.id, label: `U${u.number}` })),
+      ...(activeGrade === 4 ? [{ id: 'review', label: 'Rev' }] : []),
     ];
     return groups.map((g) => {
       const inUnit = liveApprovedExtended.filter((q) => q.unitId === g.id);
       const done = inUnit.filter((q) => correctIds.has(q.id)).length;
       return { ...g, total: inUnit.length, done };
     });
-  }, [extendedAttempts, liveApprovedExtended]);
+  }, [extendedAttempts, liveApprovedExtended, gradeUnits, activeGrade]);
 
   const extendedListeningCount = useMemo(
     () =>
@@ -164,7 +173,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   );
 
   const unitAnalytics = useMemo(() => {
-    return ALL_20_UNITS.map((u) => {
+    return gradeUnits.map((u) => {
       const list = progress.attemptsHistory.filter((a) => a.unitId === u.id);
       const ok = list.filter((a) => a.isCorrect).length;
       const pct = list.length > 0 ? Math.round((ok / list.length) * 100) : null;
@@ -175,7 +184,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         accuracy: pct,
       };
     });
-  }, [progress.attemptsHistory]);
+  }, [progress.attemptsHistory, gradeUnits]);
 
   const suggestedUnits = useMemo(
     () =>
@@ -206,7 +215,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
 
   const studentDisplayName =
     currentStudent?.fullName || user?.displayName || 'Học sinh Đội Chiến binh';
-  const studentClassName = currentStudent?.className || 'Lớp 4';
+  const studentClassName = currentStudent?.className || `Lớp ${activeGrade}`;
   const reportDateVi = formatDateVi(Date.now());
 
   const isEmbeddedIframe = useMemo(() => {

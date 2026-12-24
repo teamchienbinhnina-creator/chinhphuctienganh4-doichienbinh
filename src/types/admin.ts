@@ -1,6 +1,7 @@
 import type {
   AppRoute,
   DifficultyLevel,
+  GradeLevel,
   GradingPolicy,
   QuestionItem,
   QuestionOption,
@@ -107,7 +108,7 @@ export const SITE_FEATURE_CATALOG: SiteFeatureMeta[] = [
 
 export const ALL_FEATURE_IDS: SiteFeatureId[] = SITE_FEATURE_CATALOG.map((f) => f.id);
 
-export const ALL_UNIT_IDS: string[] = [
+export const ALL_G4_UNIT_IDS: string[] = [
   'starter',
   'unit-1',
   'unit-2',
@@ -136,7 +137,37 @@ export const ALL_UNIT_IDS: string[] = [
   'review-4',
 ];
 
-export const ALL_VOCAB_UNIT_IDS: string[] = [
+export const ALL_G5_UNIT_IDS: string[] = [
+  'g5-starter',
+  'g5-unit-1',
+  'g5-unit-2',
+  'g5-unit-3',
+  'g5-unit-4',
+  'g5-unit-5',
+  'g5-review-1',
+  'g5-unit-6',
+  'g5-unit-7',
+  'g5-unit-8',
+  'g5-unit-9',
+  'g5-unit-10',
+  'g5-review-2',
+  'g5-unit-11',
+  'g5-unit-12',
+  'g5-unit-13',
+  'g5-unit-14',
+  'g5-unit-15',
+  'g5-review-3',
+  'g5-unit-16',
+  'g5-unit-17',
+  'g5-unit-18',
+  'g5-unit-19',
+  'g5-unit-20',
+  'g5-review-4',
+];
+
+export const ALL_UNIT_IDS: string[] = [...ALL_G4_UNIT_IDS, ...ALL_G5_UNIT_IDS];
+
+export const ALL_G4_VOCAB_UNIT_IDS: string[] = [
   'starter',
   'unit-1',
   'unit-2',
@@ -160,6 +191,32 @@ export const ALL_VOCAB_UNIT_IDS: string[] = [
   'unit-20',
 ];
 
+export const ALL_G5_VOCAB_UNIT_IDS: string[] = [
+  'g5-starter',
+  'g5-unit-1',
+  'g5-unit-2',
+  'g5-unit-3',
+  'g5-unit-4',
+  'g5-unit-5',
+  'g5-unit-6',
+  'g5-unit-7',
+  'g5-unit-8',
+  'g5-unit-9',
+  'g5-unit-10',
+  'g5-unit-11',
+  'g5-unit-12',
+  'g5-unit-13',
+  'g5-unit-14',
+  'g5-unit-15',
+  'g5-unit-16',
+  'g5-unit-17',
+  'g5-unit-18',
+  'g5-unit-19',
+  'g5-unit-20',
+];
+
+export const ALL_VOCAB_UNIT_IDS: string[] = [...ALL_G4_VOCAB_UNIT_IDS, ...ALL_G5_VOCAB_UNIT_IDS];
+
 export const ALL_MINI_GAME_IDS: string[] = [
   'rabbit-harvest',
   'english-racing',
@@ -172,6 +229,8 @@ export const ALL_MINI_GAME_IDS: string[] = [
 ];
 
 export interface SiteConfigData {
+  enabledGrades: GradeLevel[];
+  guestAllowedGrades: GradeLevel[];
   hiddenFeatures: SiteFeatureId[];
   hiddenUnitIds: string[];
   hiddenQuestionIds: string[];
@@ -196,19 +255,32 @@ export interface SiteConfigData {
   unitHeyzineLinks: Record<string, string>;
 }
 
+export const DEFAULT_ENABLED_GRADES: GradeLevel[] = [4, 5];
+
+export const DEFAULT_GUEST_ALLOWED_GRADES: GradeLevel[] = [4, 5];
+
 export const DEFAULT_GUEST_ALLOWED_FEATURES: SiteFeatureId[] = [
   'vocab-grammar',
   'adventure-map',
   'interactive-lab',
 ];
 
-export const DEFAULT_GUEST_ALLOWED_UNIT_IDS: string[] = ['unit-1', 'unit-2'];
+export const DEFAULT_GUEST_ALLOWED_UNIT_IDS: string[] = ['unit-1', 'unit-2', 'g5-unit-1', 'g5-unit-2'];
 
 export const DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS: string[] = ['rabbit-harvest', 'memory-cards'];
 
-export const DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS: string[] = ['starter', 'unit-1', 'unit-2'];
+export const DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS: string[] = [
+  'starter',
+  'unit-1',
+  'unit-2',
+  'g5-starter',
+  'g5-unit-1',
+  'g5-unit-2',
+];
 
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
+  enabledGrades: [...DEFAULT_ENABLED_GRADES],
+  guestAllowedGrades: [...DEFAULT_GUEST_ALLOWED_GRADES],
   hiddenFeatures: [],
   hiddenUnitIds: [],
   hiddenQuestionIds: [],
@@ -246,13 +318,16 @@ export function sanitizeSupportContactUrl(raw: unknown): string {
     const digits = trimmed.replace(/[^0-9+]/g, '');
     return digits.length >= 8 ? `tel:${digits}` : '';
   }
-  if (/^(https?:\/\/|tel:|mailto:)[^\s]+$/i.test(trimmed)) {
-    return trimmed;
+  const schemeMatch = /^(https?:\/\/|tel:|mailto:)([^\s]+)$/i.exec(trimmed);
+  if (schemeMatch) {
+    return `${schemeMatch[1].toLowerCase()}${schemeMatch[2]}`;
   }
   return '';
 }
 
-export const HEYZINE_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `unit-${i + 1}`);
+export const HEYZINE_G4_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `unit-${i + 1}`);
+export const HEYZINE_G5_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `g5-unit-${i + 1}`);
+export const HEYZINE_UNIT_IDS: string[] = [...HEYZINE_G4_UNIT_IDS, ...HEYZINE_G5_UNIT_IDS];
 
 /**
  * Extracts and validates a Heyzine flipbook URL from either a direct link or a
@@ -333,6 +408,7 @@ export interface StudentAccount {
   uid: string;
   maxDevices: 1 | 2;
   devices: StudentDevice[];
+  allowedGrades?: GradeLevel[];
   useCustomPermissions: boolean;
   allowedFeatures: SiteFeatureId[];
   allowedUnitIds: string[];

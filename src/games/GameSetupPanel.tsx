@@ -1,9 +1,10 @@
 import React from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, Gamepad2, Play, Target } from 'lucide-react';
 import type { DifficultyLevel } from '../types/curriculum';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { getUnitsForGrade } from '../data/gradeRegistry';
 import { GAME_SKILL_OPTIONS, type GameFilterConfig, type GameSkillFilter } from './gamePool';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 
 interface GameSetupPanelProps {
@@ -59,9 +60,10 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
   ];
 
   const { isUnitVisible } = useAdmin();
+  const { activeGrade } = useGrade();
   const visibleUnits = React.useMemo(
-    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
-    [isUnitVisible]
+    () => getUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.id)),
+    [activeGrade, isUnitVisible]
   );
 
   const selectedUnitMeta = visibleUnits.find((u) => u.id === filter.unitId);
@@ -175,8 +177,8 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
                 <span className="font-bold text-slate-500 truncate">
                   {selectedUnitMeta
                     ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
-                    : visibleUnits.length === ALL_20_UNITS.length
-                      ? 'Toàn bộ Unit 1–20'
+                    : visibleUnits.length === getUnitsForGrade(activeGrade).length
+                      ? `Toàn bộ Unit 1–20 (Lớp ${activeGrade})`
                       : `Toàn bộ ${visibleUnits.length} Unit đang mở`}
                 </span>
               </div>

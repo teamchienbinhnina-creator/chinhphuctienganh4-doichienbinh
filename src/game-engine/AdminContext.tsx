@@ -8,7 +8,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import type { QuestionItem } from '../types/curriculum';
+import type { GradeLevel, QuestionItem } from '../types/curriculum';
 import {
   DEFAULT_SITE_CONFIG,
   type AdminQuestionRecord,
@@ -187,6 +187,7 @@ interface AdminContextValue {
     role: StudentRole;
     maxDevices?: 1 | 2;
     devices?: StudentDevice[];
+    allowedGrades?: GradeLevel[];
     expiresAtMs?: number;
     useCustomPermissions: boolean;
     allowedFeatures: SiteFeatureId[];
@@ -1477,6 +1478,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       role: StudentRole;
       maxDevices?: 1 | 2;
       devices?: StudentDevice[];
+      allowedGrades?: GradeLevel[];
       expiresAtMs?: number;
       useCustomPermissions: boolean;
       allowedFeatures: SiteFeatureId[];

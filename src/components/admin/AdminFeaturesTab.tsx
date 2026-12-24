@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import {
   ALL_FEATURE_IDS,
+  ALL_G4_UNIT_IDS,
+  ALL_G5_UNIT_IDS,
   ALL_MINI_GAME_IDS,
   ALL_UNIT_IDS,
   ALL_VOCAB_UNIT_IDS,
@@ -29,14 +31,16 @@ import {
   DEFAULT_GUEST_ALLOWED_UNIT_IDS,
   DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS,
   DEFAULT_SITE_CONFIG,
+  HEYZINE_G4_UNIT_IDS,
+  HEYZINE_G5_UNIT_IDS,
   HEYZINE_UNIT_IDS,
   sanitizeHeyzineUrl,
   sanitizeSupportContactUrl,
   SITE_FEATURE_CATALOG,
   type SiteFeatureId,
 } from '../../types/admin';
-import { STARTER_UNIT_DATA } from '../../data/units';
-import { ALL_20_UNITS } from '../../data/hk2Units';
+import type { GradeLevel } from '../../types/curriculum';
+import { getStarterUnitForGrade, getUnitByIdAnyGrade, getUnitsForGrade } from '../../data/gradeRegistry';
 import { getUnitShortLabel, WORKBOOK_UNIT_MAP } from '../../data/workbookBank';
 import { MINI_GAMES_CATALOG } from '../../games/gamePool';
 import { useAdmin } from '../../game-engine/AdminContext';
@@ -68,6 +72,7 @@ export const AdminFeaturesTab: React.FC = () => {
     () => ({ ...(siteConfig.unitHeyzineLinks || {}) })
   );
   const [heyzineSemester, setHeyzineSemester] = useState<'hk1' | 'hk2' | 'all'>('hk1');
+  const [adminGradeTab, setAdminGradeTab] = useState<GradeLevel>(4);
   const [heyzineBulkError, setHeyzineBulkError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
@@ -100,6 +105,53 @@ export const AdminFeaturesTab: React.FC = () => {
         next
           ? 'Đã bật chế độ Khách học thử. Người chưa đăng nhập có thể học các phần Admin đã chọn.'
           : 'Đã tắt chế độ Khách. Người dùng cần đăng nhập tài khoản học sinh để vào học.'
+      );
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const enabledGrades: GradeLevel[] =
+    Array.isArray(siteConfig.enabledGrades) && siteConfig.enabledGrades.length > 0
+      ? siteConfig.enabledGrades
+      : [4, 5];
+  const guestAllowedGrades: GradeLevel[] =
+    Array.isArray(siteConfig.guestAllowedGrades) && siteConfig.guestAllowedGrades.length > 0
+      ? siteConfig.guestAllowedGrades
+      : [4, 5];
+
+  const handleToggleEnabledGrade = async (grade: GradeLevel) => {
+    const has = enabledGrades.includes(grade);
+    const next = has ? enabledGrades.filter((g) => g !== grade) : [...enabledGrades, grade].sort((a, b) => a - b);
+    if (next.length === 0) {
+      flashNotice('Cần giữ ít nhất 1 khối lớp đang hoạt động trên website.');
+      return;
+    }
+    setSavingKey(`grade-enabled-${grade}`);
+    try {
+      await saveSiteConfig({ enabledGrades: next });
+      flashNotice(has ? `Đã tạm ẩn chương trình Lớp ${grade}.` : `Đã bật chương trình Lớp ${grade} trên website.`);
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  const handleToggleGuestGrade = async (grade: GradeLevel) => {
+    const has = guestAllowedGrades.includes(grade);
+    const next = has
+      ? guestAllowedGrades.filter((g) => g !== grade)
+      : [...guestAllowedGrades, grade].sort((a, b) => a - b);
+    if (next.length === 0) {
+      flashNotice('Khách học thử cần được chọn ít nhất 1 khối lớp.');
+      return;
+    }
+    setSavingKey(`grade-guest-${grade}`);
+    try {
+      await saveSiteConfig({ guestAllowedGrades: next });
+      flashNotice(
+        has
+          ? `Đã khóa Lớp ${grade} với Khách học thử.`
+          : `Đã mở Lớp ${grade} cho Khách học thử.`
       );
     } finally {
       setSavingKey(null);
@@ -429,10 +481,15 @@ export const AdminFeaturesTab: React.FC = () => {
     }
   };
 
-  const heyzineConfiguredCount = HEYZINE_UNIT_IDS.filter((uid) =>
+  const gradeUnitsForAdmin = getUnitsForGrade(adminGradeTab);
+  const gradeStarterForAdmin = getStarterUnitForGrade(adminGradeTab);
+  const gradeUnitIdsForAdmin = adminGradeTab === 5 ? ALL_G5_UNIT_IDS : ALL_G4_UNIT_IDS;
+  const gradeHeyzineIdsForAdmin = adminGradeTab === 5 ? HEYZINE_G5_UNIT_IDS : HEYZINE_G4_UNIT_IDS;
+
+  const heyzineConfiguredCount = gradeHeyzineIdsForAdmin.filter((uid) =>
     Boolean(sanitizeHeyzineUrl(heyzineDrafts[uid]))
   ).length;
-  const heyzineFilteredUnits = ALL_20_UNITS.filter((u) =>
+  const heyzineFilteredUnits = gradeUnitsForAdmin.filter((u) =>
     heyzineSemester === 'all' ? true : heyzineSemester === 'hk1' ? u.number <= 10 : u.number >= 11
   );
 
@@ -565,6 +622,56 @@ export const AdminFeaturesTab: React.FC = () => {
               <Lock className="w-3.5 h-3.5 shrink-0 text-slate-600" />
               <span>Khi KHÔNG BẬT Chế độ Khách</span>
             </button>
+          </div>
+        </div>
+
+        {/* Multi-Grade Global Control Bar: Grade 4 + Grade 5 */}
+        <div className="rounded-xl bg-purple-50/60 border border-purple-200/80 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs sm:text-sm font-display font-extrabold text-slate-900">
+              Hệ thống Đa khối Lớp 4 &amp; Lớp 5 (Global Success)
+            </div>
+            <p className="text-xs font-medium text-slate-600">
+              Bật/tắt từng khối lớp cho toàn hệ thống và cho Khách học thử. Học sinh có thể tự chuyển lớp nếu được cấp quyền cả 2 khối.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {([4, 5] as const).map((g) => {
+              const isEnabled = enabledGrades.includes(g);
+              const isGuestOk = guestAllowedGrades.includes(g);
+              return (
+                <div
+                  key={g}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-purple-200 px-2.5 py-1.5"
+                >
+                  <span className="text-xs font-extrabold text-slate-800 mr-1">Lớp {g}:</span>
+                  <button
+                    type="button"
+                    disabled={savingKey === `grade-enabled-${g}`}
+                    onClick={() => void handleToggleEnabledGrade(g)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                      isEnabled
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {isEnabled ? 'TV: Mở' : 'TV: Tắt'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingKey === `grade-guest-${g}`}
+                    onClick={() => void handleToggleGuestGrade(g)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                      isGuestOk
+                        ? 'bg-[#0284C7] text-white hover:bg-[#0369A1]'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {isGuestOk ? 'Khách: Mở' : 'Khách: Khóa'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -1119,14 +1226,34 @@ export const AdminFeaturesTab: React.FC = () => {
           </div>
         )}
 
+        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+          {([4, 5] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setAdminGradeTab(g)}
+              className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
+                adminGradeTab === g
+                  ? g === 5
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'bg-[#0F1E3F] text-[#FCD34D]'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Khối Lớp {g} (Starter + U1–20)
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {[STARTER_UNIT_DATA, ...ALL_20_UNITS].map((unitMeta) => {
+          {[gradeStarterForAdmin, ...gradeUnitsForAdmin].map((unitMeta) => {
             const uid = unitMeta.id;
+            const isStarter = uid === 'starter' || uid === 'g5-starter';
             const guestAllowed = guestAllowedVocabUnitIds.includes(uid);
             const memberAllowed = !hiddenVocabUnitIds.includes(uid);
             const busyGuest = savingKey === `guest-vocab-${uid}`;
             const busyMember = savingKey === `member-vocab-${uid}`;
-            const semesterTag = uid === 'starter' || unitMeta.number <= 10 ? 'HK1' : 'HK2';
+            const semesterTag = isStarter || unitMeta.number <= 10 ? 'HK1' : 'HK2';
 
             return (
               <div
@@ -1136,14 +1263,14 @@ export const AdminFeaturesTab: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display font-extrabold text-sm text-slate-900">
-                      {uid === 'starter' ? 'Starter' : `Unit ${unitMeta.number}`}
+                      {isStarter ? `Lớp ${adminGradeTab} · Starter` : `L${adminGradeTab} · Unit ${unitMeta.number}`}
                     </span>
                     <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
                       {semesterTag} · {unitMeta.vocabulary.length} từ
                     </span>
                   </div>
                   <div className="text-xs font-medium text-slate-500 truncate mt-0.5">
-                    {uid === 'starter' ? 'Khởi động đầu năm' : unitMeta.title}
+                    {isStarter ? 'Khởi động đầu năm' : unitMeta.title}
                   </div>
                 </div>
 
@@ -1249,9 +1376,28 @@ export const AdminFeaturesTab: React.FC = () => {
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+          {([4, 5] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setAdminGradeTab(g)}
+              className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
+                adminGradeTab === g
+                  ? g === 5
+                    ? 'bg-[#7C3AED] text-white'
+                    : 'bg-[#0F1E3F] text-[#FCD34D]'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Khối Lớp {g} ({g === 5 ? ALL_G5_UNIT_IDS.length : ALL_G4_UNIT_IDS.length} mục)
+            </button>
+          ))}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {ALL_UNIT_IDS.map((uid) => {
-            const unitMeta = ALL_20_UNITS.find((u) => u.id === uid);
+          {gradeUnitIdsForAdmin.map((uid) => {
+            const unitMeta = getUnitByIdAnyGrade(uid);
             const wbMeta = WORKBOOK_UNIT_MAP[uid];
             const unitLabel =
               uid === 'review' ? 'Review HK1 (SGK)' : getUnitShortLabel(uid);
@@ -1260,7 +1406,9 @@ export const AdminFeaturesTab: React.FC = () => {
                 ? 'Ôn tập tổng hợp HK1 (SGK)'
                 : wbMeta
                   ? `${wbMeta.titleEn} · ${wbMeta.semester === 'hk1' ? 'HK1' : 'HK2'}`
-                  : unitMeta?.title || '';
+                  : unitMeta
+                    ? `${unitMeta.title} · ${unitMeta.number <= 10 ? 'HK1' : 'HK2'}`
+                    : '';
             const guestAllowed = guestAllowedUnitIds.includes(uid);
             const memberAllowed = !hiddenUnitIds.includes(uid);
             const busyGuest = savingKey === `guest-unit-${uid}`;
@@ -1335,19 +1483,38 @@ export const AdminFeaturesTab: React.FC = () => {
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
               <h3 className="text-base font-display font-extrabold text-slate-900">
-                Slide bài học điện tử theo từng Unit (Unit 1–20)
+                Slide bài học điện tử theo từng Unit · Lớp {adminGradeTab} (Unit 1–20)
               </h3>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-500">
               Dán link Heyzine (<code className="text-indigo-700">https://doichienbinh.aflip.in/...</code> hoặc{' '}
               <code className="text-indigo-700">https://heyzine.com/flip-book/...</code>) hoặc mã nhúng{' '}
-              <code>&lt;iframe&gt;</code>. Đã gắn{' '}
+              <code>&lt;iframe&gt;</code>. Lớp {adminGradeTab} đã gắn{' '}
               <strong className="text-slate-800 tabular-nums">{heyzineConfiguredCount}/20 Unit</strong>.
               Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ xem Slide bài học ngay trong web.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              {([4, 5] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setAdminGradeTab(g)}
+                  className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    adminGradeTab === g
+                      ? g === 5
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-[#0F1E3F] text-[#FCD34D]'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Lớp {g}
+                </button>
+              ))}
+            </div>
+
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
               {(
                 [

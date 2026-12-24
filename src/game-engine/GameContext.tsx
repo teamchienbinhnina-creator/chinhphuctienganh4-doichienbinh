@@ -871,7 +871,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextAttemptsHistory = [attemptRecord, ...prev.attemptsHistory].slice(0, 500);
       const nextCompletedUnitIds = [...(prev.completedUnitIds || [])];
 
-      if (isCorrect && /^unit-([1-9]|1[0-9]|20)$/.test(question.unitId)) {
+      if (isCorrect && /^(g5-)?unit-([1-9]|1[0-9]|20)$/.test(question.unitId)) {
         const unitEventId = `unit-complete:${question.unitId}`;
         if (!nextAwardedEvents.includes(unitEventId)) {
           const uniqueCorrectInUnit = new Set(
@@ -879,7 +879,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               .filter((a) => a.unitId === question.unitId && a.isCorrect)
               .map((a) => a.questionId)
           ).size;
-          if (uniqueCorrectInUnit >= 8) {
+          const requiredCount = question.unitId.startsWith('g5-') ? 2 : 8;
+          if (uniqueCorrectInUnit >= requiredCount) {
             nextAwardedEvents.push(unitEventId);
             if (!nextCompletedUnitIds.includes(question.unitId)) {
               nextCompletedUnitIds.push(question.unitId);
@@ -887,7 +888,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             xpAwarded += 100;
             goldAwarded += 50;
             gemsAwarded += 3;
-            bonusLabel = `Hoàn thành ${question.unitId.toUpperCase()}!`;
+            bonusLabel = `Hoàn thành ${question.unitId.replace(/^g5-/, 'L5 ').toUpperCase()}!`;
           }
         }
       }

@@ -21,9 +21,6 @@ import {
 } from 'lucide-react';
 import type { AppRoute, QuestionItem } from '../types/curriculum';
 import {
-  PHONICS_PAIR_UNITS,
-  STRESS_GOLDEN_RULES,
-  STRESS_SYLLABLE_UNITS,
   filterPhonicsBankQuestions,
   formatStressPattern,
   getAllPhonicsBankQuestions,
@@ -31,11 +28,18 @@ import {
   type PhonicsPracticeCategory,
   type PhonicsWordExample,
 } from '../data/phonicsStudioData';
+import {
+  getPhonicsPairsForGrade,
+  getStressGoldenRulesForGrade,
+  getStressUnitsForGrade,
+  getUnitsForGrade,
+} from '../data/gradeRegistry';
 import { SPEAKING_STUDIO_CARDS } from '../data/simulationQuestions';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { G5_SPEAKING_STUDIO_CARDS } from '../data/grade5Units';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 
 export type PhonicsStudioTab = 'pairs' | 'stress' | 'speaking' | 'practice';
@@ -106,7 +110,7 @@ function shuffleArray<T>(items: T[]): T[] {
 }
 
 function getUnitNumFromId(unitId: string): number {
-  const m = /^unit-(\d+)$/.exec(unitId);
+  const m = /^(?:g5-)?unit-(\d+)$/.exec(unitId);
   return m ? Number(m[1]) : 0;
 }
 
@@ -117,23 +121,24 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
 }) => {
   const { awardBonusOnce } = useGame();
   const { overlayVersion, isUnitVisible, isFeatureVisible } = useAdmin();
+  const { activeGrade } = useGrade();
 
   const visiblePairUnits = useMemo(
-    () => PHONICS_PAIR_UNITS.filter((u) => isUnitVisible(u.unitId)),
-    [isUnitVisible]
+    () => getPhonicsPairsForGrade(activeGrade).filter((u) => isUnitVisible(u.unitId)),
+    [activeGrade, isUnitVisible]
   );
   const visibleStressUnits = useMemo(
-    () => STRESS_SYLLABLE_UNITS.filter((u) => isUnitVisible(u.unitId)),
-    [isUnitVisible]
+    () => getStressUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.unitId)),
+    [activeGrade, isUnitVisible]
   );
-  const visibleSpeakCards = useMemo(
-    () => SPEAKING_STUDIO_CARDS.filter((c) => isUnitVisible(c.unitId)),
-    [isUnitVisible]
-  );
+  const visibleSpeakCards = useMemo(() => {
+    const cards = activeGrade === 5 ? G5_SPEAKING_STUDIO_CARDS : SPEAKING_STUDIO_CARDS;
+    return cards.filter((c) => isUnitVisible(c.unitId));
+  }, [activeGrade, isUnitVisible]);
   const allPhonicsQuestions = useMemo(() => {
     void overlayVersion;
-    return getAllPhonicsBankQuestions(isUnitVisible);
-  }, [overlayVersion, isUnitVisible]);
+    return getAllPhonicsBankQuestions(isUnitVisible, activeGrade);
+  }, [overlayVersion, isUnitVisible, activeGrade]);
 
   const resolvedDefaultTab: PhonicsStudioTab = useMemo(() => {
     if (initialTab) return initialTab;
@@ -280,6 +285,11 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   const [pickedCount, setPickedCount] = useState<number | null>(null);
   const [solvedStressWords, setSolvedStressWords] = useState<string[]>([]);
   const [showGoldenRules, setShowGoldenRules] = useState(false);
+
+  const activeGoldenRules = useMemo(
+    () => getStressGoldenRulesForGrade(activeGrade),
+    [activeGrade]
+  );
 
   useEffect(() => {
     setStressWordIdx(0);
@@ -485,6 +495,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   const [practiceCategory, setPracticeCategory] = useState<PhonicsPracticeCategory>('all');
   const [practiceLength, setPracticeLength] = useState<10 | 20 | 999>(10);
 
+  useEffect(() => {
+    setPracticeUnitId('all');
+  }, [activeGrade]);
+
   const hk1PhonicsCount = useMemo(
     () => filterPhonicsBankQuestions(allPhonicsQuestions, { semester: 'hk1' }).length,
     [allPhonicsQuestions]
@@ -495,19 +509,22 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   );
 
   const visibleUnitsForFilter = useMemo(() => {
-    const unitOptions = ALL_20_UNITS.filter((u) => {
-      if (!isUnitVisible(u.id)) return false;
-      if (practiceSemester === 'hk1') return u.number <= 10;
-      if (practiceSemester === 'hk2') return u.number >= 11;
-      return true;
-    }).map((u) => ({ id: u.id, label: `Unit ${u.number}: ${u.title}` }));
+    const unitOptions = getUnitsForGrade(activeGrade)
+      .filter((u) => {
+        if (!isUnitVisible(u.id)) return false;
+        if (practiceSemester === 'hk1') return u.number <= 10;
+        if (practiceSemester === 'hk2') return u.number >= 11;
+        return true;
+      })
+      .map((u) => ({ id: u.id, label: `Unit ${u.number}: ${u.title}` }));
 
+    const prefix = activeGrade === 5 ? 'g5-' : '';
     const extraReviews: Array<{ id: string; label: string; sem: 'hk1' | 'hk2' }> = [
-      { id: 'starter', label: 'Starter (Khởi động)', sem: 'hk1' },
-      { id: 'review-1', label: 'Review 1 (Units 1–5)', sem: 'hk1' },
-      { id: 'review-2', label: 'Review 2 (Units 6–10)', sem: 'hk1' },
-      { id: 'review-3', label: 'Review 3 (Units 11–15)', sem: 'hk2' },
-      { id: 'review-4', label: 'Review 4 (Units 16–20)', sem: 'hk2' },
+      { id: `${prefix}starter`, label: 'Starter (Khởi động)', sem: 'hk1' },
+      { id: `${prefix}review-1`, label: 'Review 1 (Units 1–5)', sem: 'hk1' },
+      { id: `${prefix}review-2`, label: 'Review 2 (Units 6–10)', sem: 'hk1' },
+      { id: `${prefix}review-3`, label: 'Review 3 (Units 11–15)', sem: 'hk2' },
+      { id: `${prefix}review-4`, label: 'Review 4 (Units 16–20)', sem: 'hk2' },
     ];
     for (const rev of extraReviews) {
       if (practiceSemester !== 'all' && practiceSemester !== rev.sem) continue;
@@ -517,7 +534,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
       }
     }
     return unitOptions;
-  }, [isUnitVisible, practiceSemester, allPhonicsQuestions]);
+  }, [activeGrade, isUnitVisible, practiceSemester, allPhonicsQuestions]);
 
   const semesterUnitFilteredQuestions = useMemo(
     () =>
@@ -557,9 +574,9 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
       page: 'practice',
       sourceMode: 'EXTENDED',
       title: customTitle || 'Luyện đề Phonics – Ngữ âm & Trọng âm',
-      subtitle: `${chosen.length} câu hỏi chuẩn SGK Tiếng Anh 4 Global Success`,
+      subtitle: `${chosen.length} câu hỏi chuẩn SGK Tiếng Anh ${activeGrade} Global Success`,
       questionIds: chosen.map((q) => q.id),
-      sessionKey: `phonics-studio-${practiceSemester}-${practiceUnitId}-${practiceCategory}`,
+      sessionKey: `phonics-studio-g${activeGrade}-${practiceSemester}-${practiceUnitId}-${practiceCategory}`,
       forceRestart: true,
       shuffleQuestions: false,
       returnTo: 'phonics-studio',
@@ -571,7 +588,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
       id: 'pairs' as const,
       num: '01.',
       title: 'Cặp âm (U1–15)',
-      subtitle: 'So sánh 15 cặp âm & Tai thính',
+      subtitle:
+        activeGrade === 5
+          ? 'So sánh 15 cặp âm/nhịp & Tai thính'
+          : 'So sánh 15 cặp âm & Tai thính',
       icon: Ear,
       activeCard:
         'bg-gradient-to-br from-[#0284C7] to-[#0369A1] border-[#0284C7] text-white shadow-md shadow-sky-600/20',
@@ -584,7 +604,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'stress' as const,
       num: '02.',
-      title: 'Trọng âm (U16–20)',
+      title: activeGrade === 5 ? 'Trọng âm (U1–20)' : 'Trọng âm (U16–20)',
       subtitle: 'Đếm nhịp & Bấm ô trọng âm',
       icon: AudioWaveform,
       activeCard:
@@ -634,12 +654,18 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'odd-sound' as const,
       title: 'Phân biệt âm / Chọn từ khác',
-      desc: 'So sánh nguyên âm, phụ âm cuối & cặp âm Unit 1–15',
+      desc:
+        activeGrade === 5
+          ? 'So sánh cặp âm, nhịp điệu & phát âm khác Unit 1–15'
+          : 'So sánh nguyên âm, phụ âm cuối & cặp âm Unit 1–15',
     },
     {
       id: 'stress-syllable' as const,
       title: 'Trọng âm & Âm tiết',
-      desc: 'Đếm số nhịp & chọn từ nhấn trọng âm khác Unit 16–20',
+      desc:
+        activeGrade === 5
+          ? 'Đếm số nhịp, phân loại & chọn từ nhấn trọng âm khác Unit 1–20 & Review'
+          : 'Đếm số nhịp & chọn từ nhấn trọng âm khác Unit 16–20',
     },
     ...(categoryCounts['spelling-phonics'] > 0
       ? [
@@ -674,7 +700,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
               Phòng Phonics – Ngữ âm &amp; Trọng âm
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums truncate">
-              {visiblePairUnits.length} cặp âm (U1–15) · {visibleStressUnits.length} bài trọng âm (U16–20) · {allPhonicsQuestions.length} câu luyện đề
+              {visiblePairUnits.length} cặp âm (U1–15) · {visibleStressUnits.length} bài trọng âm ({activeGrade === 5 ? 'U1–20' : 'U16–20'}) · {allPhonicsQuestions.length} câu luyện đề
             </p>
           </div>
         </div>
@@ -1315,7 +1341,9 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
           {visibleStressUnits.length === 0 ? (
             <div className="rounded-3xl bg-white border border-slate-200 p-8 text-center space-y-3">
               <div className="font-display font-bold text-lg text-slate-800">
-                Khu 02 · Trọng âm (Unit 16–20 · Học kỳ 2) hiện chưa mở cho tài khoản Khách.
+                {activeGrade === 5
+                  ? 'Khu 02 · Trọng âm Lớp 5 (Unit 1–20) hiện chưa mở cho tài khoản Khách.'
+                  : 'Khu 02 · Trọng âm (Unit 16–20 · Học kỳ 2) hiện chưa mở cho tài khoản Khách.'}
               </div>
               <p className="text-sm font-semibold text-slate-600">
                 Em có thể luyện các cặp âm Học kỳ 1 ở Khu 01 hoặc đăng nhập tài khoản lớp để mở khóa trọn bộ 20 Unit.
@@ -1330,11 +1358,13 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             </div>
           ) : (
             <>
-              {/* Unit 16–20 Picker + Mode Toggle */}
+              {/* Unit Stress Picker + Mode Toggle */}
               <div className="rounded-2xl bg-white border border-amber-300/90 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
                 <div className="space-y-1.5">
                   <div className="text-xs font-extrabold text-amber-800">
-                    Khu 02 · Học kỳ 2 (Unit 16 – Unit 20)
+                    {activeGrade === 5
+                      ? 'Khu 02 · Trọng âm Lớp 5 (Unit 1–10 Tập 1 & HK2)'
+                      : 'Khu 02 · Học kỳ 2 (Unit 16 – Unit 20)'}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {visibleStressUnits.map((u) => {
@@ -1713,10 +1743,12 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                 >
                   <div>
                     <div className="text-xs font-extrabold text-amber-800">
-                      Bảng ghi nhớ nhanh · Học kỳ 2
+                      {activeGrade === 5
+                        ? 'Bảng ghi nhớ nhanh · Lớp 5 (Tập 1 & Tập 2)'
+                        : 'Bảng ghi nhớ nhanh · Học kỳ 2'}
                     </div>
                     <h3 className="font-display font-black text-base sm:text-lg text-amber-950">
-                      4 Quy tắc Trọng âm dễ trúng đề thi Lớp 4
+                      {activeGoldenRules.length} Quy tắc Trọng âm dễ trúng đề thi Lớp {activeGrade}
                     </h3>
                   </div>
                   <span className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 inline-flex items-center gap-1 text-xs font-extrabold text-amber-900 whitespace-nowrap shrink-0">
@@ -1727,7 +1759,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                       </>
                     ) : (
                       <>
-                        <span>Mở xem 4 quy tắc</span>
+                        <span>Mở xem {activeGoldenRules.length} quy tắc</span>
                         <ChevronDown className="w-4 h-4" />
                       </>
                     )}
@@ -1736,7 +1768,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
 
                 {showGoldenRules && (
                   <div className="p-4 sm:p-5 border-t border-amber-200 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {STRESS_GOLDEN_RULES.map((rule) => (
+                    {activeGoldenRules.map((rule) => (
                       <div
                         key={rule.id}
                         className="rounded-2xl bg-amber-50/50 border border-amber-200 p-4 space-y-2"
@@ -1910,7 +1942,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-center gap-2">
-                      {speakTokens.map((token, idx) => {
+                      {speakTokens.map((token: string, idx: number) => {
                         const cleaned = normalizeWords(token)[0] || '';
                         const isMatched = Boolean(
                           spokenTranscript && cleaned && spokenWordSet.has(cleaned)

@@ -43,6 +43,7 @@ import {
   type StudentRole,
   type StudentStatus,
 } from '../../types/admin';
+import { inferGradesFromClassName, type GradeLevel } from '../../types/curriculum';
 import { useAdmin } from '../../game-engine/AdminContext';
 import {
   getEffectiveStudentExpiresAtMs,
@@ -96,6 +97,7 @@ interface StudentFormState {
   createdAtMs?: number;
   expiresAtDate: string;
   useCustomPermissions: boolean;
+  gradeAccessMode: 'auto' | '4' | '5' | 'both';
   allowedFeatures: SiteFeatureId[];
   allowedUnitIds: string[];
   note: string;
@@ -145,6 +147,7 @@ function createEmptyStudentForm(defaultMaxDevices: 1 | 2): StudentFormState {
     createdAtMs: now,
     expiresAtDate: toDateInputValue(addOneYearFromMs(now)),
     useCustomPermissions: false,
+    gradeAccessMode: 'auto',
     allowedFeatures: [...ALL_FEATURE_IDS],
     allowedUnitIds: [...ALL_UNIT_IDS],
     note: '',
@@ -774,6 +777,14 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
       createdAtMs: regMs,
       expiresAtDate: toDateInputValue(expMs),
       useCustomPermissions: student.useCustomPermissions,
+      gradeAccessMode:
+        !student.allowedGrades || student.allowedGrades.length === 0
+          ? 'auto'
+          : student.allowedGrades.includes(4) && student.allowedGrades.includes(5)
+            ? 'both'
+            : student.allowedGrades.includes(5)
+              ? '5'
+              : '4',
       allowedFeatures:
         student.allowedFeatures.length > 0 ? [...student.allowedFeatures] : [...ALL_FEATURE_IDS],
       allowedUnitIds:
@@ -801,6 +812,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
       fromDateInputValueEndOfDay(formState.expiresAtDate) ??
       addOneYearFromMs(formState.createdAtMs ?? Date.now());
 
+    const resolvedAllowedGrades: GradeLevel[] | undefined =
+      formState.gradeAccessMode === 'auto'
+        ? undefined
+        : formState.gradeAccessMode === 'both'
+          ? [4, 5]
+          : formState.gradeAccessMode === '5'
+            ? [5]
+            : [4];
+
     setSubmitting(true);
     try {
       const saved = await saveStudent({
@@ -813,6 +833,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
         devices: formState.devices.slice(0, formState.maxDevices),
         expiresAtMs: parsedExpiresMs,
         useCustomPermissions: formState.useCustomPermissions,
+        allowedGrades: resolvedAllowedGrades,
         allowedFeatures: formState.useCustomPermissions
           ? formState.allowedFeatures
           : [...ALL_FEATURE_IDS],
@@ -1602,6 +1623,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                             Theo cấu hình chung
                           </span>
                         )}
+                        <div className="text-[11px] font-extrabold text-purple-700 mt-0.5">
+                          Khối:{' '}
+                          {(stu.allowedGrades && stu.allowedGrades.length > 0
+                            ? stu.allowedGrades
+                            : inferGradesFromClassName(stu.className)
+                          )
+                            .map((g) => `Lớp ${g}`)
+                            .join(' & ')}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-3">
@@ -2047,9 +2077,36 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                     type="text"
                     value={formState.className}
                     onChange={(e) => setFormState({ ...formState, className: e.target.value })}
-                    placeholder="4A1"
+                    placeholder="VD: 4A1 hoặc 5A2"
                     className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-extrabold text-slate-800 mb-1.5">
+                    Khối chương trình được học (Lớp 4 / Lớp 5)
+                  </label>
+                  <select
+                    value={formState.gradeAccessMode}
+                    onChange={(e) =>
+                      setFormState({
+                        ...formState,
+                        gradeAccessMode: e.target.value as 'auto' | '4' | '5' | 'both',
+                      })
+                    }
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 bg-white"
+                  >
+                    <option value="auto">
+                      Tự động theo tên lớp (hiện nhận:{' '}
+                      {inferGradesFromClassName(formState.className)
+                        .map((g) => `Lớp ${g}`)
+                        .join(' & ')}
+                      )
+                    </option>
+                    <option value="4">Chỉ Tiếng Anh Lớp 4</option>
+                    <option value="5">Chỉ Tiếng Anh Lớp 5</option>
+                    <option value="both">Cả Lớp 4 &amp; Lớp 5 (Học liên thông)</option>
+                  </select>
                 </div>
 
                 <div>

@@ -21,17 +21,17 @@ import {
   Type,
 } from 'lucide-react';
 import type { AppRoute, QuestionType } from '../types/curriculum';
+import { getLiveReviewOfficialQuestions } from '../data/officialQuestions';
 import {
-  getLiveApprovedOfficialQuestions,
-  getLiveReviewOfficialQuestions,
-} from '../data/officialQuestions';
-import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
-import { UNITS_DATA } from '../data/units';
-import { ALL_20_UNITS } from '../data/hk2Units';
+  getLiveExtendedQuestionsForGrade,
+  getLiveOfficialQuestionsForGrade,
+  getUnitsForGrade,
+} from '../data/gradeRegistry';
 import { getUnitDisplayLabel, getUnitShortLabel } from '../data/workbookBank';
-import { ALL_UNIT_IDS } from '../types/admin';
+import { ALL_G4_UNIT_IDS, ALL_G5_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
@@ -237,16 +237,18 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
   const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
+  const { activeGrade } = useGrade();
   const canUseOfficialBank = isFeatureVisible('official-review');
   const canUseExtendedBank = isFeatureVisible('extended-practice');
   const canUseMistakes = isFeatureVisible('mistakes');
   const visibleUnits = useMemo(
-    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
-    [isUnitVisible]
+    () => getUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.id)),
+    [activeGrade, isUnitVisible]
   );
+  const gradeUnitIds = activeGrade === 5 ? ALL_G5_UNIT_IDS : ALL_G4_UNIT_IDS;
   const visibleExtendedUnitIds = useMemo(
-    () => ALL_UNIT_IDS.filter((id) => isUnitVisible(id)),
-    [isUnitVisible]
+    () => gradeUnitIds.filter((id) => isUnitVisible(id)),
+    [gradeUnitIds, isUnitVisible]
   );
 
   const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>(() =>
@@ -262,9 +264,9 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       setSourceBank('EXTENDED');
     } else if (sourceBank === 'EXTENDED' && !canUseExtendedBank && canUseOfficialBank) {
       setSourceBank('OFFICIAL');
-      if (!UNITS_DATA.some((u) => u.id === unitFilter)) setUnitFilter('all');
+      if (!visibleUnits.some((u) => u.id === unitFilter)) setUnitFilter('all');
     }
-  }, [sourceBank, canUseOfficialBank, canUseExtendedBank, unitFilter]);
+  }, [sourceBank, canUseOfficialBank, canUseExtendedBank, unitFilter, visibleUnits]);
 
   useEffect(() => {
     if (unitFilter !== 'all' && !isUnitVisible(unitFilter)) {
@@ -274,18 +276,20 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
 
   const liveApprovedOfficial = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
-  }, [overlayVersion, isUnitVisible]);
+    return getLiveOfficialQuestionsForGrade(activeGrade).filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, activeGrade, isUnitVisible]);
 
   const liveReviewOfficial = useMemo(() => {
     void overlayVersion;
-    return getLiveReviewOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
-  }, [overlayVersion, isUnitVisible]);
+    return activeGrade === 5
+      ? []
+      : getLiveReviewOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, activeGrade, isUnitVisible]);
 
   const liveApprovedExtended = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedExtendedQuestions().filter((q) => isUnitVisible(q.unitId));
-  }, [overlayVersion, isUnitVisible]);
+    return getLiveExtendedQuestionsForGrade(activeGrade).filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, activeGrade, isUnitVisible]);
 
   // Personal mastery & unresolved mistake lookups
   const correctIdSet = useMemo(() => {
@@ -307,9 +311,11 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
   const visibleCategories = useMemo(
     () =>
       sourceBank === 'OFFICIAL'
-        ? SKILL_CATEGORIES.filter((c) => !c.extendedOnly)
-        : SKILL_CATEGORIES.filter((c) => !c.includeReview && c.id !== 'image-tasks'),
-    [sourceBank]
+        ? SKILL_CATEGORIES.filter((c) => !c.extendedOnly || activeGrade === 5)
+        : SKILL_CATEGORIES.filter(
+            (c) => !c.includeReview && (activeGrade === 5 || c.id !== 'image-tasks')
+          ),
+    [sourceBank, activeGrade]
   );
 
   const categoryStats = useMemo(() => {
@@ -398,8 +404,8 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
   }, [visibleCategories, categoryStats, groupFilter]);
 
   const selectedUnitMeta = useMemo(
-    () => ALL_20_UNITS.find((u) => u.id === unitFilter),
-    [unitFilter]
+    () => visibleUnits.find((u) => u.id === unitFilter),
+    [visibleUnits, unitFilter]
   );
 
   const combinedUnitQuestionIds = useMemo(() => {
@@ -460,8 +466,10 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       subtitle: isMistakeDrill
         ? 'Làm đúng lại các câu sai để nhận +5 XP mỗi câu!'
         : sourceBank === 'OFFICIAL'
-          ? `${cat.officialPartsVi || 'Đề cương HK1'} · Nguồn Đề cương chính thức`
-          : `${cat.titleVi} · Nguồn Mở rộng SGK`,
+          ? activeGrade === 5
+            ? `${cat.titleVi} · Chuẩn SGK Tiếng Anh 5 Global Success`
+            : `${cat.officialPartsVi || 'Đề cương HK1'} · Nguồn Đề cương chính thức`
+          : `${cat.titleVi} · Nguồn Mở rộng SGK Lớp ${activeGrade}`,
       sourceMode: isMistakeDrill ? 'MISTAKES' : sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
       questionIds: chosenIds,
       forceRestart: true,

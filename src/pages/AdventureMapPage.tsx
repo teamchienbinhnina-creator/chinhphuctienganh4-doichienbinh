@@ -30,16 +30,18 @@ import {
 } from 'lucide-react';
 import type { AppRoute, SimulationId, UnitMeta } from '../types/curriculum';
 import { sanitizeHeyzineUrl } from '../types/admin';
-import { ALL_20_UNITS } from '../data/hk2Units';
-import { UNIT_ISLAND_IMAGES } from '../data/assets';
 import {
-  getApprovedQuestionsByUnit,
-  getReviewQuestionsByPart,
-} from '../data/officialQuestions';
-import { getExtendedQuestionsByUnit } from '../data/extendedQuestions';
+  getGradeMeta,
+  getLiveExtendedQuestionsForGrade,
+  getLiveOfficialQuestionsForGrade,
+  getUnitsForGrade,
+} from '../data/gradeRegistry';
+import { UNIT_ISLAND_IMAGES } from '../data/assets';
+import { getReviewQuestionsByPart } from '../data/officialQuestions';
 import { BOSSES_CATALOG, getBossForUnit, MINI_GAMES_CATALOG } from '../games/gamePool';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { UnitSceneArt } from '../components/UnitSceneArt';
 import { soundService } from '../services/soundService';
@@ -348,9 +350,13 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     };
   }, [stopVocabAudio]);
 
+  const { activeGrade } = useGrade();
+  const gradeMeta = getGradeMeta(activeGrade);
+  const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
+
   const visibleUnits = useMemo(
-    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
-    [isUnitVisible]
+    () => gradeUnits.filter((u) => isUnitVisible(u.id)),
+    [gradeUnits, isUnitVisible]
   );
 
   const displayUnits = useMemo(() => {
@@ -358,8 +364,8 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     const hiddenForMembers = Array.isArray(siteConfig.hiddenUnitIds)
       ? siteConfig.hiddenUnitIds
       : [];
-    return ALL_20_UNITS.filter((u) => !hiddenForMembers.includes(u.id));
-  }, [isGuestMode, visibleUnits, siteConfig.hiddenUnitIds]);
+    return gradeUnits.filter((u) => !hiddenForMembers.includes(u.id));
+  }, [isGuestMode, visibleUnits, gradeUnits, siteConfig.hiddenUnitIds]);
 
   const hk1DisplayUnits = useMemo(
     () => displayUnits.filter((u) => u.number <= 10),
@@ -448,16 +454,29 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       string,
       { total: number; mastered: number; officialCount: number; extendedCount: number; stars: number }
     > = {};
-    ALL_20_UNITS.forEach((u) => {
-      const official = getApprovedQuestionsByUnit(u.id);
-      const extended = getExtendedQuestionsByUnit(u.id);
+    gradeUnits.forEach((u) => {
+      const official = getLiveOfficialQuestionsForGrade(activeGrade, u.id);
+      const extended = getLiveExtendedQuestionsForGrade(activeGrade, u.id);
       const masteredSet = new Set(
         progress.attemptsHistory
           .filter((a) => a.unitId === u.id && a.isCorrect)
           .map((a) => a.questionId)
       );
       const mastered = masteredSet.size;
-      const stars = mastered >= 12 ? 3 : mastered >= 6 ? 2 : mastered >= 2 ? 1 : 0;
+      const stars =
+        activeGrade === 5
+          ? mastered >= 2
+            ? 3
+            : mastered >= 1
+            ? 2
+            : 0
+          : mastered >= 12
+          ? 3
+          : mastered >= 6
+          ? 2
+          : mastered >= 2
+          ? 1
+          : 0;
       map[u.id] = {
         total: official.length + extended.length,
         mastered,
@@ -467,11 +486,11 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       };
     });
     return map;
-  }, [progress.attemptsHistory, overlayVersion]);
+  }, [progress.attemptsHistory, overlayVersion, gradeUnits, activeGrade]);
 
   const totalVisibleUnits = visibleUnits.length;
   const totalMasteredUnits = visibleUnits.filter(
-    (u) => (unitStatsByUnitId[u.id]?.mastered || 0) >= 6
+    (u) => (unitStatsByUnitId[u.id]?.mastered || 0) >= (activeGrade === 5 ? 2 : 6)
   ).length;
   const totalUnitStars = visibleUnits.reduce(
     (acc, u) => acc + (unitStatsByUnitId[u.id]?.stars || 0),
@@ -491,13 +510,15 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
 
   const modalQuestions = useMemo(() => {
     void overlayVersion;
-    return activeModalUnit ? getApprovedQuestionsByUnit(activeModalUnit.id) : [];
-  }, [activeModalUnit, overlayVersion]);
+    return activeModalUnit ? getLiveOfficialQuestionsForGrade(activeGrade, activeModalUnit.id) : [];
+  }, [activeModalUnit, overlayVersion, activeGrade]);
 
   const modalExtendedQuestions = useMemo(() => {
     void overlayVersion;
-    return activeModalUnit ? getExtendedQuestionsByUnit(activeModalUnit.id) : [];
-  }, [activeModalUnit, overlayVersion]);
+    return activeModalUnit ? getLiveExtendedQuestionsForGrade(activeGrade, activeModalUnit.id) : [];
+  }, [activeModalUnit, overlayVersion, activeGrade]);
+
+  void gradeMeta;
 
   const hk2PhoneticsVocabQuestions = useMemo(
     () =>

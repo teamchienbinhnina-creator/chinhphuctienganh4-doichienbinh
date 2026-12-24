@@ -34,6 +34,18 @@ import unit17InTheCityImg from '../assets/images/unit_17_in_the_city.jpg';
 import unit18AtTheShoppingCentreImg from '../assets/images/unit_18_at_the_shopping_centre.jpg';
 import unit19TheAnimalWorldImg from '../assets/images/unit_19_the_animal_world.jpg';
 import unit20AtSummerCampImg from '../assets/images/unit_20_at_summer_camp.jpg';
+import g5Unit01AboutMeImg from '../assets/images/g5_unit_01_about_me_1798111254358.jpg';
+import g5Unit08ClassroomImg from '../assets/images/g5_unit_08_classroom_1798111257056.jpg';
+import g5Unit10SchoolTripImg from '../assets/images/g5_unit_10_school_trip_1798111257916.jpg';
+import g5Unit12TetHolidayImg from '../assets/images/g5_unit_12_tet_holiday_1798111259376.jpg';
+import g5Unit17StoriesImg from '../assets/images/g5_unit_17_stories_1798111261244.jpg';
+import g5Unit18TransportImg from '../assets/images/g5_unit_18_transport_1798111260293.jpg';
+import g5SceneSchoolFloorsImg from '../assets/images/g5_scene_school_floors_1798118565791.jpg';
+import g5SceneClassroomPrepsImg from '../assets/images/g5_scene_classroom_prepositions_1798118571359.jpg';
+import g5SceneHaLongBayImg from '../assets/images/g5_scene_ha_long_bay_1798118567763.jpg';
+import g5SceneHealthyHabitsImg from '../assets/images/g5_scene_healthy_habits_1798118570500.jpg';
+import g5SceneHealthClinicImg from '../assets/images/g5_scene_health_clinic_1798118570612.jpg';
+import g5SceneVietnamLandmarksImg from '../assets/images/g5_scene_vietnam_landmarks_1798118569691.jpg';
 import gameRabbitHarvestImg from '../assets/images/game_rabbit_harvest_1796741615575.jpg';
 import gameTreasureHuntImg from '../assets/images/game_treasure_hunt_1796741597727.jpg';
 import gameSpaceAdventureImg from '../assets/images/game_space_adventure_1796741599706.jpg';
@@ -89,6 +101,21 @@ export const PORTAL_ISLAND_IMAGES = {
   'boss-battle': hqPortalBossBattleImg,
 } as const;
 
+export const G5_SCENE_IMAGES = {
+  aboutMe: g5Unit01AboutMeImg,
+  classroom: g5Unit08ClassroomImg,
+  schoolTrip: g5Unit10SchoolTripImg,
+  tetHoliday: g5Unit12TetHolidayImg,
+  stories: g5Unit17StoriesImg,
+  transport: g5Unit18TransportImg,
+  schoolFloors: g5SceneSchoolFloorsImg,
+  classroomPreps: g5SceneClassroomPrepsImg,
+  haLongBay: g5SceneHaLongBayImg,
+  healthyHabits: g5SceneHealthyHabitsImg,
+  healthClinic: g5SceneHealthClinicImg,
+  vietnamLandmarks: g5SceneVietnamLandmarksImg,
+} as const;
+
 export const UNIT_ISLAND_IMAGES: Record<string, string> = {
   'unit-1': unit01MyFriendsImg,
   'unit-2': unit02DailyRoutinesImg,
@@ -110,6 +137,27 @@ export const UNIT_ISLAND_IMAGES: Record<string, string> = {
   'unit-18': unit18AtTheShoppingCentreImg,
   'unit-19': unit19TheAnimalWorldImg,
   'unit-20': unit20AtSummerCampImg,
+  // Grade 5 Global Success (20 Units — synchronized Pixar 3D storybook style)
+  'g5-unit-1': g5Unit01AboutMeImg,
+  'g5-unit-2': unit11MyHomeImg,
+  'g5-unit-3': unit01MyFriendsImg,
+  'g5-unit-4': unit05ThingsWeCanDoImg,
+  'g5-unit-5': unit12JobsImg,
+  'g5-unit-6': g5SceneSchoolFloorsImg,
+  'g5-unit-7': unit08MyFavouriteSubjectsImg,
+  'g5-unit-8': g5Unit08ClassroomImg,
+  'g5-unit-9': unit20AtSummerCampImg,
+  'g5-unit-10': g5Unit10SchoolTripImg,
+  'g5-unit-11': g5SceneHaLongBayImg,
+  'g5-unit-12': g5Unit12TetHolidayImg,
+  'g5-unit-13': unit04BirthdayPartyImg,
+  'g5-unit-14': g5SceneHealthyHabitsImg,
+  'g5-unit-15': g5SceneHealthClinicImg,
+  'g5-unit-16': unit16WeatherImg,
+  'g5-unit-17': g5Unit17StoriesImg,
+  'g5-unit-18': g5Unit18TransportImg,
+  'g5-unit-19': g5SceneVietnamLandmarksImg,
+  'g5-unit-20': unit10OurSummerHolidaysImg,
 };
 
 export const MINI_GAME_IMAGES: Partial<Record<string, string>> = {

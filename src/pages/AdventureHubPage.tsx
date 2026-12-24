@@ -20,16 +20,19 @@ import {
   Swords,
   UserCheck,
 } from 'lucide-react';
-import type { AppRoute } from '../types/curriculum';
+import { getUnitGrade, type AppRoute } from '../types/curriculum';
 import type { SiteFeatureId } from '../types/admin';
 import { GENERATED_IMAGES, HUB_SECTION_IMAGES } from '../data/assets';
-import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
-import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
 import { getAllPhonicsBankQuestions } from '../data/phonicsStudioData';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { MOCK_EXAMS } from '../data/mockExams';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import {
+  getGradeMeta,
+  getLiveExtendedQuestionsForGrade,
+  getLiveOfficialQuestionsForGrade,
+  getUnitsForGrade,
+} from '../data/gradeRegistry';
 import {
   ACHIEVEMENT_CATALOG,
   DAILY_QUEST_CATALOG,
@@ -40,6 +43,7 @@ import {
 } from '../data/gamificationCatalog';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { PetBadge } from '../components/AvatarPetArt';
 import { IslandPortalArt, type PortalIslandVariant } from '../components/IslandPortalArt';
 import { PWAInstallSection } from '../components/PWAInstallUI';
@@ -73,6 +77,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 }) => {
   const { progress, claimDailyQuest } = useGame();
   const { isGuestMode, isFeatureVisible, isUnitVisible, siteConfig, overlayVersion } = useAdmin();
+  const { activeGrade, availableGrades, canSwitchGrade, setActiveGrade } = useGrade();
+  const gradeMeta = getGradeMeta(activeGrade);
+  const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
   const [heroImgError, setHeroImgError] = useState(false);
   const [failedToolImages, setFailedToolImages] = useState<Record<string, boolean>>({});
 
@@ -122,47 +129,54 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   const liveOfficialQuestions = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedOfficialQuestions();
-  }, [overlayVersion]);
+    return getLiveOfficialQuestionsForGrade(activeGrade);
+  }, [overlayVersion, activeGrade]);
 
   const liveExtendedQuestions = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedExtendedQuestions();
-  }, [overlayVersion]);
+    return getLiveExtendedQuestionsForGrade(activeGrade);
+  }, [overlayVersion, activeGrade]);
 
   const liveOfficialCount = liveOfficialQuestions.length;
   const liveExtendedCount = liveExtendedQuestions.length;
   const livePhonicsCount = useMemo(() => {
     void overlayVersion;
+    if (activeGrade === 5) return 24;
     return getAllPhonicsBankQuestions(isUnitVisible).length;
-  }, [overlayVersion, isUnitVisible]);
+  }, [overlayVersion, isUnitVisible, activeGrade]);
 
   const lvl = getLevelInfo(previewAsGuest ? 0 : progress.xp);
   const completedPartsCount = useMemo(
-    () => (previewAsGuest ? 0 : getCompletedOfficialPartsCount(progress)),
-    [previewAsGuest, progress]
+    () => (previewAsGuest ? 0 : activeGrade === 5 ? 0 : getCompletedOfficialPartsCount(progress)),
+    [previewAsGuest, progress, activeGrade]
   );
   const unresolvedMistakesCount = useMemo(
     () =>
       previewAsGuest
         ? 0
-        : Object.values(progress.mistakes).filter((m) => !m.resolved).length,
-    [previewAsGuest, progress.mistakes]
+        : Object.values(progress.mistakes).filter(
+            (m) => !m.resolved && getUnitGrade(m.unitId) === activeGrade
+          ).length,
+    [previewAsGuest, progress.mistakes, activeGrade]
   );
 
   const officialMistakesCount = useMemo(
     () =>
       previewAsGuest
         ? 0
-        : Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber > 0).length,
-    [previewAsGuest, progress.mistakes]
+        : Object.values(progress.mistakes).filter(
+            (m) => !m.resolved && m.partNumber > 0 && getUnitGrade(m.unitId) === activeGrade
+          ).length,
+    [previewAsGuest, progress.mistakes, activeGrade]
   );
   const extendedMistakesCount = useMemo(
     () =>
       previewAsGuest
         ? 0
-        : Object.values(progress.mistakes).filter((m) => !m.resolved && m.partNumber === 0).length,
-    [previewAsGuest, progress.mistakes]
+        : Object.values(progress.mistakes).filter(
+            (m) => !m.resolved && m.partNumber === 0 && getUnitGrade(m.unitId) === activeGrade
+          ).length,
+    [previewAsGuest, progress.mistakes, activeGrade]
   );
 
   const extendedCorrectCount = useMemo(
@@ -173,19 +187,20 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
     () => (previewAsGuest ? 0 : getExploredSimLabsCount(progress)),
     [previewAsGuest, progress]
   );
-  const totalUnitsCount = ALL_20_UNITS.length;
+  const totalUnitsCount = gradeUnits.length;
   const completedUnitsCount = useMemo(() => {
     if (previewAsGuest) return 0;
-    return ALL_20_UNITS.filter((unit) => {
+    const threshold = activeGrade === 5 ? 2 : 6;
+    return gradeUnits.filter((unit) => {
       if ((progress.completedUnitIds || []).includes(unit.id)) return true;
       const mastered = new Set(
         progress.attemptsHistory
           .filter((a) => a.unitId === unit.id && a.isCorrect)
           .map((a) => a.questionId)
       ).size;
-      return mastered >= 6;
+      return mastered >= threshold;
     }).length;
-  }, [previewAsGuest, progress.completedUnitIds, progress.attemptsHistory]);
+  }, [previewAsGuest, gradeUnits, activeGrade, progress.completedUnitIds, progress.attemptsHistory]);
 
   const wonMiniGamesCount = useMemo(
     () =>
@@ -620,14 +635,48 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/96 via-[#0E1E40]/85 to-[#0F1E3F]/55" />
 
           <div className="relative z-10 space-y-2.5 max-w-xl">
-            <div className="text-xs font-extrabold tracking-wide text-[#7DD3FC]">
-              Global Success 4 · 20 Unit (HK1 &amp; HK2)
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-extrabold tracking-wide text-[#7DD3FC]">
+                {gradeMeta.bookTitleVi} · 20 Unit
+              </div>
+              {canSwitchGrade && (
+                <div
+                  role="group"
+                  aria-label="Chuyển đổi khối lớp trên trang chủ"
+                  className="inline-flex items-center rounded-xl bg-white/12 p-0.5 border border-white/20"
+                >
+                  {availableGrades.map((g) => {
+                    const active = activeGrade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setActiveGrade(g);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? g === 5
+                              ? 'bg-[#6366F1] text-white shadow-sm'
+                              : 'bg-[#FBBF24] text-[#0F1E3F] shadow-sm'
+                            : 'text-slate-200 hover:text-white'
+                        }`}
+                      >
+                        Lớp {g}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance">
-              Chiến binh Tiếng Anh Lớp 4
+              {gradeMeta.heroTitleVi}
             </h1>
             <p className="text-xs sm:text-sm text-slate-100 font-semibold leading-snug">
-              Học từ vựng &amp; 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.
+              {activeGrade === 5
+                ? 'Khung chuẩn 20 Unit Tiếng Anh 5 Global Success (HK1 & HK2): Từ vựng, Ngữ pháp, Ngữ âm trọng âm & bài tập tương tác.'
+                : 'Học từ vựng & 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">

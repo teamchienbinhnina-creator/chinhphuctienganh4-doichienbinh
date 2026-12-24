@@ -1,7 +1,9 @@
-import type { QuestionItem } from '../types/curriculum';
+import type { GradeLevel, QuestionItem } from '../types/curriculum';
 import { getLiveApprovedOfficialQuestions } from './officialQuestions';
 import { getLiveApprovedExtendedQuestions } from './extendedQuestions';
 import { MOCK_EXAM_QUESTIONS } from './mockExams';
+import { ALL_GRADE_5_QUESTIONS } from './grade5StarterQuestions';
+import { questionOverlayStore } from '../services/questionOverlayStore';
 
 export interface PhonicsWordExample {
   word: string;
@@ -1028,7 +1030,7 @@ export function formatStressPattern(syllablesCount: number, stressIndex: number)
 
 function classifyPhonicsQuestion(q: QuestionItem): Exclude<PhonicsPracticeCategory, 'all'> {
   const combined = `${q.instruction || ''} ${q.questionText || ''} ${q.grammarPoint || ''}`;
-  if (/trọng âm|âm tiết|stress|syllable|nhịp/i.test(combined)) {
+  if (/trọng âm|âm tiết|stress|syllable|nhịp|ngữ điệu|intonation|rhythm/i.test(combined)) {
     return 'stress-syllable';
   }
   if (
@@ -1043,25 +1045,31 @@ function classifyPhonicsQuestion(q: QuestionItem): Exclude<PhonicsPracticeCatego
 }
 
 export function isPhonicsQuestion(q: QuestionItem): boolean {
-  if (q.skillId === 'phonics' || q.workbookPart === 'phonetics') return true;
+  if (q.skillId === 'phonics' || q.skillId === 'g5-phonetics' || q.workbookPart === 'phonetics') {
+    return true;
+  }
   const combined = `${q.instruction || ''} ${q.questionText || ''} ${q.grammarPoint || ''}`;
-  return /phonics|phát âm|trọng âm|âm tiết|sound|pronounced|stress|syllable|underlined part/i.test(
+  return /phonics|phát âm|trọng âm|âm tiết|ngữ điệu|nhịp điệu|sound|pronounced|stress|syllable|intonation|rhythm|underlined part/i.test(
     combined
   );
 }
 
 /**
- * Pulls all live, approved Phonics / Pronunciation / Stress / Syllable questions across the entire bank
- * (Official + Extended + Mock Exams), deduplicated by question id.
+ * Pulls all live, approved Phonics / Pronunciation / Stress / Rhythm / Intonation questions
+ * scoped to the active grade, deduplicated by question id.
  */
 export function getAllPhonicsBankQuestions(
-  isUnitVisible: (unitId: string) => boolean
+  isUnitVisible: (unitId: string) => boolean,
+  grade: GradeLevel = 4
 ): QuestionItem[] {
-  const combined = [
-    ...getLiveApprovedOfficialQuestions(),
-    ...getLiveApprovedExtendedQuestions(),
-    ...MOCK_EXAM_QUESTIONS,
-  ];
+  const combined =
+    grade === 5
+      ? questionOverlayStore.applyOverlayToList(ALL_GRADE_5_QUESTIONS)
+      : [
+          ...getLiveApprovedOfficialQuestions(),
+          ...getLiveApprovedExtendedQuestions(),
+          ...MOCK_EXAM_QUESTIONS,
+        ];
   const seen = new Set<string>();
   const result: QuestionItem[] = [];
   for (const q of combined) {
@@ -1087,22 +1095,28 @@ export function filterPhonicsBankQuestions(
       return false;
     }
     if (options.semester && options.semester !== 'all') {
-      const m = /^unit-(\d+)$/.exec(q.unitId);
+      const m = /^(?:g5-)?unit-(\d+)$/.exec(q.unitId);
       if (m) {
         const num = Number(m[1]);
         if (options.semester === 'hk1' && num > 10) return false;
         if (options.semester === 'hk2' && num <= 10) return false;
       } else if (
         options.semester === 'hk1' &&
-        (q.unitId === 'review-3' || q.unitId === 'review-4')
+        (q.unitId === 'review-3' ||
+          q.unitId === 'review-4' ||
+          q.unitId === 'g5-review-3' ||
+          q.unitId === 'g5-review-4')
       ) {
         return false;
       } else if (
         options.semester === 'hk2' &&
         (q.unitId === 'starter' ||
+          q.unitId === 'g5-starter' ||
           q.unitId === 'review' ||
           q.unitId === 'review-1' ||
-          q.unitId === 'review-2')
+          q.unitId === 'review-2' ||
+          q.unitId === 'g5-review-1' ||
+          q.unitId === 'g5-review-2')
       ) {
         return false;
       }

@@ -24,6 +24,7 @@ import type { StudentAccount } from '../../types/admin';
 import type { PlayerProgressData } from '../../types/curriculum';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { ALL_20_UNITS } from '../../data/hk2Units';
+import { GRADE_5_UNITS } from '../../data/grade5Units';
 import {
   getExtendedQuestionById,
   getLiveApprovedExtendedQuestions,
@@ -55,6 +56,8 @@ type MistakeFilter = 'UNRESOLVED' | 'RESOLVED' | 'ALL';
 
 const UNIT_LABEL_MAP: Record<string, string> = {
   ...Object.fromEntries(ALL_20_UNITS.map((u) => [u.id, `Unit ${u.number}`])),
+  ...Object.fromEntries(GRADE_5_UNITS.map((u) => [u.id, `L5 · Unit ${u.number}`])),
+  'g5-starter': 'L5 · Starter',
   review: 'Ôn tập HK1',
 };
 

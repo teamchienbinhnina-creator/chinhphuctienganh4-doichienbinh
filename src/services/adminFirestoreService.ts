@@ -13,13 +13,20 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import type { QuestionItem } from '../types/curriculum';
+import {
+  getUnitGrade,
+  inferGradesFromClassName,
+  type GradeLevel,
+  type QuestionItem,
+} from '../types/curriculum';
 import {
   ALL_FEATURE_IDS,
   ALL_MINI_GAME_IDS,
   ALL_UNIT_IDS,
   ALL_VOCAB_UNIT_IDS,
+  DEFAULT_ENABLED_GRADES,
   DEFAULT_GUEST_ALLOWED_FEATURES,
+  DEFAULT_GUEST_ALLOWED_GRADES,
   DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS,
   DEFAULT_GUEST_ALLOWED_UNIT_IDS,
   DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS,
@@ -78,6 +85,18 @@ function cleanStringArray(arr: unknown, maxItems: number, maxItemLen = 128): str
     .map((v) => String(v ?? '').trim().slice(0, maxItemLen))
     .filter(Boolean)
     .slice(0, maxItems);
+}
+
+function cleanGradeArray(arr: unknown, fallback: GradeLevel[]): GradeLevel[] {
+  if (!Array.isArray(arr)) return [...fallback];
+  const out: GradeLevel[] = [];
+  for (const v of arr) {
+    const num = Number(v);
+    if ((num === 4 || num === 5) && !out.includes(num)) {
+      out.push(num);
+    }
+  }
+  return out.length > 0 ? out : [...fallback];
 }
 
 const IMAGE_ASSET_SAFE_RE =
@@ -139,10 +158,12 @@ function cleanDeviceList(raw: unknown, maxItems = 2): StudentDevice[] {
 
 export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined): SiteConfigData {
   if (!raw) return DEFAULT_SITE_CONFIG;
+  const enabledGrades = cleanGradeArray(raw.enabledGrades, DEFAULT_ENABLED_GRADES);
+  const guestAllowedGrades = cleanGradeArray(raw.guestAllowedGrades, DEFAULT_GUEST_ALLOWED_GRADES);
   const hiddenFeatures = cleanStringArray(raw.hiddenFeatures, 30).filter((id): id is SiteFeatureId =>
     (ALL_FEATURE_IDS as string[]).includes(id)
   );
-  const hiddenUnitIds = cleanStringArray(raw.hiddenUnitIds, 40).filter((id) =>
+  const hiddenUnitIds = cleanStringArray(raw.hiddenUnitIds, 80).filter((id) =>
     ALL_UNIT_IDS.includes(id)
   );
   const hiddenQuestionIds = cleanStringArray(raw.hiddenQuestionIds, 1000);
@@ -164,22 +185,24 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
       )
     : [...DEFAULT_GUEST_ALLOWED_FEATURES];
   const guestAllowedUnitIds = Array.isArray(raw.guestAllowedUnitIds)
-    ? cleanStringArray(raw.guestAllowedUnitIds, 40).filter((id) => ALL_UNIT_IDS.includes(id))
+    ? cleanStringArray(raw.guestAllowedUnitIds, 80).filter((id) => ALL_UNIT_IDS.includes(id))
     : [...DEFAULT_GUEST_ALLOWED_UNIT_IDS];
   const guestAllowedMiniGameIds = Array.isArray(raw.guestAllowedMiniGameIds)
     ? cleanStringArray(raw.guestAllowedMiniGameIds, 20).filter((id) =>
         ALL_MINI_GAME_IDS.includes(id)
       )
     : [...DEFAULT_GUEST_ALLOWED_MINI_GAME_IDS];
-  const hiddenVocabUnitIds = cleanStringArray(raw.hiddenVocabUnitIds, 20).filter((id) =>
+  const hiddenVocabUnitIds = cleanStringArray(raw.hiddenVocabUnitIds, 50).filter((id) =>
     ALL_VOCAB_UNIT_IDS.includes(id)
   );
   const guestAllowedVocabUnitIds = Array.isArray(raw.guestAllowedVocabUnitIds)
-    ? cleanStringArray(raw.guestAllowedVocabUnitIds, 20).filter((id) =>
+    ? cleanStringArray(raw.guestAllowedVocabUnitIds, 50).filter((id) =>
         ALL_VOCAB_UNIT_IDS.includes(id)
       )
     : [...DEFAULT_GUEST_ALLOWED_VOCAB_UNIT_IDS];
   return {
+    enabledGrades,
+    guestAllowedGrades,
     hiddenFeatures,
     hiddenUnitIds,
     hiddenQuestionIds,
@@ -231,25 +254,24 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
 
   const path = 'siteConfig/global';
   const payload = {
-    hiddenFeatures: Array.from(new Set(nextConfig.hiddenFeatures)).slice(0, 30),
-    hiddenUnitIds: Array.from(new Set(nextConfig.hiddenUnitIds)).slice(0, 40),
-    hiddenQuestionIds: Array.from(new Set(nextConfig.hiddenQuestionIds)).slice(0, 1000),
-    deletedQuestionIds: Array.from(new Set(nextConfig.deletedQuestionIds)).slice(0, 1000),
-    hiddenMiniGameIds: Array.from(new Set(nextConfig.hiddenMiniGameIds || [])).slice(0, 20),
-    hiddenBossIds: Array.from(new Set(nextConfig.hiddenBossIds || [])).slice(0, 20),
-    hiddenVocabUnitIds: Array.from(new Set(nextConfig.hiddenVocabUnitIds || [])).slice(0, 20),
+    enabledGrades: cleanGradeArray(nextConfig.enabledGrades, DEFAULT_ENABLED_GRADES),
+    guestAllowedGrades: cleanGradeArray(
+      nextConfig.guestAllowedGrades,
+      DEFAULT_GUEST_ALLOWED_GRADES
+    ),
+    hiddenFeatures: cleanStringArray(Array.from(new Set(nextConfig.hiddenFeatures || [])), 30),
+    hiddenUnitIds: cleanStringArray(Array.from(new Set(nextConfig.hiddenUnitIds || [])), 80),
+    hiddenQuestionIds: cleanStringArray(Array.from(new Set(nextConfig.hiddenQuestionIds || [])), 1000),
+    deletedQuestionIds: cleanStringArray(Array.from(new Set(nextConfig.deletedQuestionIds || [])), 1000),
+    hiddenMiniGameIds: cleanStringArray(Array.from(new Set(nextConfig.hiddenMiniGameIds || [])), 20),
+    hiddenBossIds: cleanStringArray(Array.from(new Set(nextConfig.hiddenBossIds || [])), 20),
+    hiddenVocabUnitIds: cleanStringArray(Array.from(new Set(nextConfig.hiddenVocabUnitIds || [])), 50),
     requireStudentLogin: Boolean(nextConfig.requireStudentLogin),
     guestAccessEnabled: Boolean(nextConfig.guestAccessEnabled),
-    guestAllowedFeatures: Array.from(new Set(nextConfig.guestAllowedFeatures || [])).slice(0, 30),
-    guestAllowedUnitIds: Array.from(new Set(nextConfig.guestAllowedUnitIds || [])).slice(0, 40),
-    guestAllowedMiniGameIds: Array.from(new Set(nextConfig.guestAllowedMiniGameIds || [])).slice(
-      0,
-      20
-    ),
-    guestAllowedVocabUnitIds: Array.from(new Set(nextConfig.guestAllowedVocabUnitIds || [])).slice(
-      0,
-      20
-    ),
+    guestAllowedFeatures: cleanStringArray(Array.from(new Set(nextConfig.guestAllowedFeatures || [])), 30),
+    guestAllowedUnitIds: cleanStringArray(Array.from(new Set(nextConfig.guestAllowedUnitIds || [])), 80),
+    guestAllowedMiniGameIds: cleanStringArray(Array.from(new Set(nextConfig.guestAllowedMiniGameIds || [])), 20),
+    guestAllowedVocabUnitIds: cleanStringArray(Array.from(new Set(nextConfig.guestAllowedVocabUnitIds || [])), 50),
     allowSelfRequestAccess: Boolean(nextConfig.allowSelfRequestAccess),
     defaultMaxDevices: nextConfig.defaultMaxDevices === 1 ? 1 : 2,
     contentVersion: Math.max(0, Math.min(1_000_000_000, Math.floor(nextConfig.contentVersion || 0))),
@@ -271,6 +293,21 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
       category: 'adminOps',
     });
   } catch (error) {
+    console.error('writeSiteConfig diagnostics:', {
+      enabledGrades: payload.enabledGrades,
+      guestAllowedGrades: payload.guestAllowedGrades,
+      counts: {
+        hiddenFeatures: payload.hiddenFeatures.length,
+        hiddenUnitIds: payload.hiddenUnitIds.length,
+        hiddenQuestionIds: payload.hiddenQuestionIds.length,
+        deletedQuestionIds: payload.deletedQuestionIds.length,
+        guestAllowedUnitIds: payload.guestAllowedUnitIds.length,
+        guestAllowedVocabUnitIds: payload.guestAllowedVocabUnitIds.length,
+        heyzineKeys: Object.keys(payload.unitHeyzineLinks).length,
+      },
+      supportContactUrlLen: payload.supportContactUrl.length,
+      updatedByUidMatchesAuth: payload.updatedByUid === uid,
+    });
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
@@ -279,8 +316,11 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
 
 export function parseAdminQuestionDoc(raw: Record<string, unknown>): AdminQuestionRecord | null {
   if (!raw || typeof raw.id !== 'string' || typeof raw.questionText !== 'string') return null;
+  const unitId = typeof raw.unitId === 'string' ? raw.unitId : 'unit-1';
+  const grade: GradeLevel = raw.grade === 5 ? 5 : raw.grade === 4 ? 4 : getUnitGrade(unitId);
   const rec: AdminQuestionRecord = {
     id: raw.id,
+    grade,
     origin: raw.origin === 'BUILTIN_OVERRIDE' ? 'BUILTIN_OVERRIDE' : 'CUSTOM',
     isHidden: Boolean(raw.isHidden),
     sourceType: raw.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
@@ -289,7 +329,7 @@ export function parseAdminQuestionDoc(raw: Record<string, unknown>): AdminQuesti
     originalPart: typeof raw.originalPart === 'number' ? raw.originalPart : 0,
     originalQuestionNumber: typeof raw.originalQuestionNumber === 'number' ? raw.originalQuestionNumber : 1,
     rawSource: typeof raw.rawSource === 'string' ? raw.rawSource : '',
-    unitId: typeof raw.unitId === 'string' ? raw.unitId : 'unit-1',
+    unitId,
     skillId: typeof raw.skillId === 'string' ? raw.skillId : 'admin-custom',
     questionType: (typeof raw.questionType === 'string'
       ? raw.questionType
@@ -333,6 +373,7 @@ export function parseAdminQuestionDoc(raw: Record<string, unknown>): AdminQuesti
 function serializeQuestionForBundle(q: AdminQuestionRecord): Record<string, unknown> {
   const out: Record<string, unknown> = {
     id: q.id,
+    grade: q.grade === 5 ? 5 : getUnitGrade(q.unitId),
     origin: q.origin,
     isHidden: false,
     sourceType: q.sourceType,
@@ -592,9 +633,11 @@ function buildQuestionFirestorePayload(
 ): Record<string, unknown> {
   const safeId = sanitizeFirestoreId(item.id, 'custom_q');
   const safeUnitId = sanitizeFirestoreId(item.unitId || 'unit-1', 'unit-1').slice(0, 32);
+  const resolvedGrade: GradeLevel = item.grade === 5 ? 5 : item.grade === 4 ? 4 : getUnitGrade(safeUnitId);
 
   const payload: Record<string, unknown> = {
     id: safeId,
+    grade: resolvedGrade,
     origin,
     isHidden: Boolean(isHidden),
     sourceType: item.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
@@ -1094,11 +1137,15 @@ export async function batchDeleteAdminQuestionsFromFirestore(questionIds: string
 export function parseStudentDoc(raw: Record<string, unknown>): StudentAccount | null {
   if (!raw || typeof raw.studentKey !== 'string' || typeof raw.email !== 'string') return null;
   const maxDevices: 1 | 2 = raw.maxDevices === 1 ? 1 : 2;
+  const className = typeof raw.className === 'string' ? raw.className : '';
+  const allowedGrades = Array.isArray(raw.allowedGrades)
+    ? cleanGradeArray(raw.allowedGrades, inferGradesFromClassName(className))
+    : undefined;
   return {
     studentKey: raw.studentKey,
     email: raw.email.toLowerCase(),
     fullName: typeof raw.fullName === 'string' ? raw.fullName : raw.email,
-    className: typeof raw.className === 'string' ? raw.className : '',
+    className,
     status: (['ACTIVE', 'PENDING', 'SUSPENDED'].includes(String(raw.status))
       ? raw.status
       : 'PENDING') as StudentStatus,
@@ -1106,11 +1153,12 @@ export function parseStudentDoc(raw: Record<string, unknown>): StudentAccount | 
     uid: typeof raw.uid === 'string' ? raw.uid : '',
     maxDevices,
     devices: cleanDeviceList(raw.devices, 2),
+    allowedGrades,
     useCustomPermissions: Boolean(raw.useCustomPermissions),
     allowedFeatures: cleanStringArray(raw.allowedFeatures, 30).filter((id): id is SiteFeatureId =>
       (ALL_FEATURE_IDS as string[]).includes(id)
     ),
-    allowedUnitIds: cleanStringArray(raw.allowedUnitIds, 40).filter((id) =>
+    allowedUnitIds: cleanStringArray(raw.allowedUnitIds, 80).filter((id) =>
       ALL_UNIT_IDS.includes(id)
     ),
     note: typeof raw.note === 'string' ? raw.note : '',
@@ -1425,6 +1473,7 @@ export async function upsertStudentByAdmin(input: {
   role: StudentRole;
   maxDevices?: 1 | 2;
   devices?: StudentDevice[];
+  allowedGrades?: GradeLevel[];
   expiresAtMs?: number;
   useCustomPermissions: boolean;
   allowedFeatures: SiteFeatureId[];
@@ -1445,7 +1494,11 @@ export async function upsertStudentByAdmin(input: {
   const path = `students/${studentKey}`;
 
   const cleanAllowedFeatures = Array.from(new Set(input.allowedFeatures)).slice(0, 30);
-  const cleanAllowedUnits = Array.from(new Set(input.allowedUnitIds)).slice(0, 40);
+  const cleanAllowedUnits = Array.from(new Set(input.allowedUnitIds)).slice(0, 80);
+  const cleanAllowedGrades = cleanGradeArray(
+    input.allowedGrades,
+    inferGradesFromClassName(input.className)
+  );
 
   try {
     const snap = await getDoc(docRef);
@@ -1485,6 +1538,7 @@ export async function upsertStudentByAdmin(input: {
         uid: finalUid,
         maxDevices: finalMaxDevices,
         devices: finalDevices,
+        allowedGrades: cleanAllowedGrades,
         expiresAt: Timestamp.fromMillis(finalExpiresAtMs),
         useCustomPermissions: Boolean(input.useCustomPermissions),
         allowedFeatures: cleanAllowedFeatures,
@@ -1503,6 +1557,7 @@ export async function upsertStudentByAdmin(input: {
         uid: finalUid,
         maxDevices: finalMaxDevices,
         devices: finalDevices,
+        allowedGrades: cleanAllowedGrades,
         expiresAt: Timestamp.fromMillis(finalExpiresAtMs),
         useCustomPermissions: Boolean(input.useCustomPermissions),
         allowedFeatures: cleanAllowedFeatures,
@@ -1546,6 +1601,7 @@ export async function upsertStudentByAdmin(input: {
       uid: finalUid,
       maxDevices: finalMaxDevices,
       devices: finalDevices,
+      allowedGrades: cleanAllowedGrades,
       useCustomPermissions: Boolean(input.useCustomPermissions),
       allowedFeatures: cleanAllowedFeatures,
       allowedUnitIds: cleanAllowedUnits,
@@ -1682,6 +1738,7 @@ export async function batchUpsertStudentsByAdmin(
         });
       } else {
         const maxDev: 1 | 2 = defaultMaxDevices === 1 ? 1 : 2;
+        const inferredGrades = inferGradesFromClassName(row.className);
         batch.set(ref, {
           studentKey,
           email: row.email,
@@ -1692,6 +1749,7 @@ export async function batchUpsertStudentsByAdmin(
           uid: '',
           maxDevices: maxDev,
           devices: [],
+          allowedGrades: inferredGrades,
           expiresAt: Timestamp.fromMillis(defaultExpiresMs),
           useCustomPermissions: false,
           allowedFeatures: [...ALL_FEATURE_IDS],
@@ -1710,6 +1768,7 @@ export async function batchUpsertStudentsByAdmin(
           uid: '',
           maxDevices: maxDev,
           devices: [],
+          allowedGrades: inferredGrades,
           useCustomPermissions: false,
           allowedFeatures: [...ALL_FEATURE_IDS],
           allowedUnitIds: [...ALL_UNIT_IDS],

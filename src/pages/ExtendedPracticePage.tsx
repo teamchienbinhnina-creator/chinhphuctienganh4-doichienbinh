@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,13 +24,16 @@ import {
 import type { AppRoute, DifficultyLevel } from '../types/curriculum';
 import {
   EXTENDED_BANK_STATUS,
-  getLiveApprovedExtendedQuestions,
   getSimilarExtendedQuestions,
   selectExtendedSessionQuestions,
 } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
 import { UNITS_DATA } from '../data/units';
+import { GRADE_5_UNITS } from '../data/grade5Units';
+import { GRADE_5_PASSAGES } from '../data/grade5Passages';
 import {
+  G5_WORKBOOK_UNIT_MAP,
+  G5_WORKBOOK_UNITS,
   getUnitDisplayLabel,
   getUnitShortLabel,
   WORKBOOK_PART_LABELS,
@@ -39,9 +42,11 @@ import {
   type WorkbookPartKey,
   type WorkbookSemester,
 } from '../data/workbookBank';
-import { ALL_UNIT_IDS } from '../types/admin';
+import { getLiveExtendedQuestionsForGrade } from '../data/gradeRegistry';
+import { ALL_G4_UNIT_IDS, ALL_G5_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 
 interface ExtendedPracticePageProps {
@@ -126,16 +131,19 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const { progress } = useGame();
   const { overlayVersion, isUnitVisible, isFeatureVisible, isVocabUnitVisible, isGuestMode } =
     useAdmin();
+  const { activeGrade } = useGrade();
+
+  const gradeUnitIds = activeGrade === 5 ? ALL_G5_UNIT_IDS : ALL_G4_UNIT_IDS;
 
   const visibleAllUnitIds = useMemo(
-    () => ALL_UNIT_IDS.filter((id) => isUnitVisible(id)),
-    [isUnitVisible]
+    () => gradeUnitIds.filter((id) => isUnitVisible(id)),
+    [gradeUnitIds, isUnitVisible]
   );
 
   const liveExtendedQuestions = useMemo(() => {
     void overlayVersion;
-    return getLiveApprovedExtendedQuestions().filter((q) => isUnitVisible(q.unitId));
-  }, [overlayVersion, isUnitVisible]);
+    return getLiveExtendedQuestionsForGrade(activeGrade).filter((q) => isUnitVisible(q.unitId));
+  }, [overlayVersion, activeGrade, isUnitVisible]);
 
   // Default to Tab 1 (Luyện nhanh); if deep-linked with difficulty/unit, open the matching tab cleanly
   const [activeTab, setActiveTab] = useState<PracticeTabId>(() => {
@@ -151,10 +159,18 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
   // Tab 2 (Units & Reviews across HK1 & HK2) selected unit + part filter state
   const [semesterTab, setSemesterTab] = useState<WorkbookSemester>(() => {
-    if (initialUnitId && WORKBOOK_UNIT_MAP[initialUnitId]?.semester === 'hk2') return 'hk2';
+    if (
+      initialUnitId &&
+      (WORKBOOK_UNIT_MAP[initialUnitId]?.semester === 'hk2' ||
+        G5_WORKBOOK_UNIT_MAP[initialUnitId]?.semester === 'hk2')
+    ) {
+      return 'hk2';
+    }
     return 'hk1';
   });
-  const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(
+    initialUnitId || (activeGrade === 5 ? 'g5-unit-1' : 'unit-1')
+  );
   const [selectedWorkbookPart, setSelectedWorkbookPart] = useState<'all' | WorkbookPartKey>('all');
   const unitDetailRef = useRef<HTMLDivElement | null>(null);
 
@@ -167,6 +183,18 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilterId>('all');
   const [shuffleEnabled, setShuffleEnabled] = useState(true);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(() => Boolean(initialDifficulty));
+
+  useEffect(() => {
+    const isCurrentValid = gradeUnitIds.includes(selectedUnitId);
+    if (!isCurrentValid) {
+      setSelectedUnitId(activeGrade === 5 ? 'g5-unit-1' : 'unit-1');
+      setSelectedWorkbookPart('all');
+      setSemesterTab('hk1');
+    }
+    if (unitFilter !== 'all' && !gradeUnitIds.includes(unitFilter)) {
+      setUnitFilter('all');
+    }
+  }, [activeGrade, gradeUnitIds, selectedUnitId, unitFilter]);
 
   // Per-question attempt & mastery statistics (EXTENDED_PRACTICE only)
   const masteryStats = useMemo(() => {
@@ -238,11 +266,70 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       if (unitFilter !== 'all' && q.unitId !== unitFilter) return false;
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
       if (skillDef && skillDef.skills.length > 0) {
+        const normSkill = (q.skillId || '').replace(/^g5-/i, '');
         if (skillDef.id === 'phonics') {
-          if (q.skillId !== 'phonics' && q.workbookPart !== 'phonetics') return false;
+          if (
+            normSkill !== 'phonics' &&
+            normSkill !== 'phonetics' &&
+            q.workbookPart !== 'phonetics'
+          ) {
+            return false;
+          }
+        } else if (skillDef.id === 'listening') {
+          if (
+            normSkill !== 'listening' &&
+            q.questionType !== 'ListeningChoice' &&
+            q.questionType !== 'ListeningDictation'
+          ) {
+            return false;
+          }
         } else if (skillDef.id === 'vocab-spelling') {
-          if (q.workbookPart === 'phonetics' || !skillDef.skills.includes(q.skillId)) return false;
-        } else if (!skillDef.skills.includes(q.skillId)) {
+          const isVocabSpell =
+            skillDef.skills.includes(normSkill) ||
+            normSkill === 'image-completion' ||
+            normSkill === 'picture-tf' ||
+            normSkill === 'vocab-grammar' ||
+            q.workbookPart === 'vocabulary' ||
+            q.questionType === 'LetterReorder' ||
+            q.questionType === 'FillMissingLetters' ||
+            q.questionType === 'ImageCompletion';
+          if (q.workbookPart === 'phonetics' || !isVocabSpell) return false;
+        } else if (skillDef.id === 'grammar') {
+          const isGrammar =
+            skillDef.skills.includes(normSkill) ||
+            normSkill === 'past-simple' ||
+            normSkill === 'future-will' ||
+            normSkill === 'future-going-to' ||
+            normSkill === 'vocab-grammar' ||
+            q.workbookPart === 'grammar' ||
+            q.questionType === 'FillBlank' ||
+            q.questionType === 'WordForm' ||
+            q.questionType === 'WordBankCompletion';
+          if (!isGrammar) return false;
+        } else if (skillDef.id === 'reading') {
+          const isReading =
+            normSkill === 'reading' ||
+            q.workbookPart === 'reading' ||
+            q.questionType === 'ReadingComprehension' ||
+            q.questionType === 'ReadingTrueFalse' ||
+            Boolean(q.passageId);
+          if (!isReading) return false;
+        } else if (skillDef.id === 'order-matching') {
+          const isOrderMatch =
+            skillDef.skills.includes(normSkill) ||
+            normSkill === 'word-order' ||
+            normSkill === 'column-sort' ||
+            q.questionType === 'WordReorder' ||
+            q.questionType === 'Matching' ||
+            q.questionType === 'ColumnSort';
+          if (!isOrderMatch) return false;
+        } else if (skillDef.id === 'error-translation') {
+          const isErrTrans =
+            skillDef.skills.includes(normSkill) ||
+            q.questionType === 'ErrorCorrection' ||
+            q.questionType === 'Translation';
+          if (!isErrTrans) return false;
+        } else if (!skillDef.skills.includes(normSkill)) {
           return false;
         }
       }
@@ -271,23 +358,38 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     skillFilter !== 'all' ||
     masteryFilter !== 'all';
 
-  // Adaptive non-forcing recommendation based on unresolved mistakes (strictly scoped to visible units)
+  // Adaptive non-forcing recommendation based on unresolved mistakes (strictly scoped to active grade & visible units)
   const adaptiveRecommendation = useMemo(() => {
+    const gradeUnitSet = new Set(gradeUnitIds);
     const unresolvedMistakeQuestions = Object.values(progress.mistakes)
       .filter((m) => !m.resolved)
       .map((m) => getAnyQuestionById(m.questionId))
-      .filter((q): q is NonNullable<typeof q> => Boolean(q && isUnitVisible(q.unitId)));
+      .filter((q): q is NonNullable<typeof q> =>
+        Boolean(q && gradeUnitSet.has(q.unitId) && isUnitVisible(q.unitId))
+      );
 
     if (unresolvedMistakeQuestions.length === 0) return null;
 
-    const alreadyStrongIds = masteryStats.masteredStrongQuestions.map((q) => q.id);
-    const similar = getSimilarExtendedQuestions(
-      unresolvedMistakeQuestions,
-      alreadyStrongIds,
-      10
-    )
-      .filter((q) => isUnitVisible(q.unitId))
-      .slice(0, 5);
+    const alreadyStrongSet = new Set(masteryStats.masteredStrongQuestions.map((q) => q.id));
+    const mistakeIdSet = new Set(unresolvedMistakeQuestions.map((q) => q.id));
+
+    let similar: typeof liveExtendedQuestions;
+    if (activeGrade === 5) {
+      const targetUnits = new Set(unresolvedMistakeQuestions.map((q) => q.unitId));
+      const targetTypes = new Set(unresolvedMistakeQuestions.map((q) => q.questionType));
+      similar = liveExtendedQuestions
+        .filter((q) => !alreadyStrongSet.has(q.id) && !mistakeIdSet.has(q.id))
+        .filter((q) => targetUnits.has(q.unitId) || targetTypes.has(q.questionType))
+        .slice(0, 5);
+    } else {
+      similar = getSimilarExtendedQuestions(
+        unresolvedMistakeQuestions,
+        Array.from(alreadyStrongSet),
+        10
+      )
+        .filter((q) => isUnitVisible(q.unitId))
+        .slice(0, 5);
+    }
     if (similar.length === 0) return null;
 
     const unitNames = Array.from(
@@ -298,24 +400,36 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       questions: similar,
       unitSummary: unitNames.join(', '),
     };
-  }, [progress.mistakes, masteryStats.masteredStrongQuestions, isUnitVisible]);
+  }, [
+    progress.mistakes,
+    masteryStats.masteredStrongQuestions,
+    isUnitVisible,
+    activeGrade,
+    gradeUnitIds,
+    liveExtendedQuestions,
+  ]);
 
   // All Unit & Review entries across HK1 & HK2 for Tab 2
   const allUnitCards = useMemo(() => {
-    const hk1Workbook = WORKBOOK_UNITS.filter((w) => w.semester === 'hk1').map((w) => {
-      const sgk = UNITS_DATA.find((u) => u.id === w.id);
-      return {
-        id: w.id,
-        shortLabel: w.code,
-        label: w.code,
-        title: w.titleEn,
-        subtitle: sgk ? `${w.titleVi} · ${w.pageRange}` : `${w.titleVi} · ${w.pageRange}`,
-        accent: w.accentColor,
-        semester: 'hk1' as WorkbookSemester,
-        isReview: Boolean(w.isReview),
-        hasVocabUnit: w.id === 'starter' || Boolean(sgk),
-      };
-    });
+    const activeWorkbookUnits = activeGrade === 5 ? G5_WORKBOOK_UNITS : WORKBOOK_UNITS;
+    const activeSgkUnits = activeGrade === 5 ? GRADE_5_UNITS : UNITS_DATA;
+
+    const hk1Workbook = activeWorkbookUnits
+      .filter((w) => w.semester === 'hk1')
+      .map((w) => {
+        const sgk = activeSgkUnits.find((u) => u.id === w.id);
+        return {
+          id: w.id,
+          shortLabel: w.code,
+          label: w.code,
+          title: w.titleEn,
+          subtitle: `${w.titleVi} · ${w.pageRange}`,
+          accent: w.accentColor,
+          semester: 'hk1' as WorkbookSemester,
+          isReview: Boolean(w.isReview),
+          hasVocabUnit: w.id === 'starter' || w.id === 'g5-starter' || Boolean(sgk),
+        };
+      });
 
     const hk1SgkReview = {
       id: 'review',
@@ -329,19 +443,24 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       hasVocabUnit: false,
     };
 
-    const hk2Workbook = WORKBOOK_UNITS.filter((w) => w.semester === 'hk2').map((w) => ({
-      id: w.id,
-      shortLabel: w.code,
-      label: w.code,
-      title: w.titleEn,
-      subtitle: `${w.titleVi} · ${w.pageRange}`,
-      accent: w.accentColor,
-      semester: 'hk2' as WorkbookSemester,
-      isReview: Boolean(w.isReview),
-      hasVocabUnit: !w.isReview,
-    }));
+    const hk2Workbook = activeWorkbookUnits
+      .filter((w) => w.semester === 'hk2')
+      .map((w) => ({
+        id: w.id,
+        shortLabel: w.code,
+        label: w.code,
+        title: w.titleEn,
+        subtitle: `${w.titleVi} · ${w.pageRange}`,
+        accent: w.accentColor,
+        semester: 'hk2' as WorkbookSemester,
+        isReview: Boolean(w.isReview),
+        hasVocabUnit: !w.isReview,
+      }));
 
-    const items = [...hk1Workbook, hk1SgkReview, ...hk2Workbook];
+    const items =
+      activeGrade === 5
+        ? [...hk1Workbook, ...hk2Workbook]
+        : [...hk1Workbook, hk1SgkReview, ...hk2Workbook];
 
     return items
       .filter((item) => isUnitVisible(item.id))
@@ -375,6 +494,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       })
       .filter((item) => item.questions.length > 0);
   }, [
+    activeGrade,
     masteryStats.correctCount,
     masteryStats.unresolvedMistakes,
     progress.activeSessions,
@@ -460,9 +580,9 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       sessionKey: `ext-filter-${unitFilter}-${difficultyFilter}-${skillFilter}-${masteryFilter}-${sessionSize}-${Date.now()}`,
       title:
         unitFilter === 'all'
-          ? 'Luyện mở rộng Tiếng Anh 4 Global Success'
+          ? `Luyện mở rộng Tiếng Anh ${activeGrade} Global Success`
           : `Luyện mở rộng: ${getUnitDisplayLabel(unitFilter)}`,
-      subtitle: 'Ngân hàng SGK & Bài tập Global Success 4',
+      subtitle: `Ngân hàng SGK & Bài tập Global Success ${activeGrade}`,
       limit: sessionSize,
       shuffle: shuffleEnabled,
       forceRestart: true,
@@ -516,7 +636,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
               Ngân Hàng Bài Tập Mở Rộng – {liveExtendedQuestions.length} Câu
             </h1>
             <p className="text-sm font-semibold text-slate-600">
-              Trọn bộ SGK &amp; Bài tập Global Success Lớp 4 (HK1 &amp; HK2: Starter, Unit 1–20, Review 1–4 · {EXTENDED_BANK_STATUS.totalPassages} bài đọc có hình minh họa màu).
+              Trọn bộ SGK &amp; Bài tập Global Success Lớp {activeGrade} (HK1 &amp; HK2: Starter, Unit 1–20, Review 1–4 ·{' '}
+              {activeGrade === 5 ? GRADE_5_PASSAGES.length : EXTENDED_BANK_STATUS.totalPassages} bài đọc có hình minh họa màu).
             </p>
           </div>
 

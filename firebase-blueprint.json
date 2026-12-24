@@ -40,13 +40,21 @@
       "description": "Global feature visibility toggles, hidden units, hidden built-in question IDs, and student access control mode.",
       "type": "object",
       "properties": {
+        "enabledGrades": {
+          "type": "array",
+          "description": "Globally enabled grade levels (4, 5) visible to learners (max 2)."
+        },
+        "guestAllowedGrades": {
+          "type": "array",
+          "description": "Allowed grade levels (4, 5) for guest visitors when guestAccessEnabled is true (max 2)."
+        },
         "hiddenFeatures": {
           "type": "array",
           "description": "List of disabled page/module feature IDs (max 30)."
         },
         "hiddenUnitIds": {
           "type": "array",
-          "description": "List of hidden unit IDs (max 20)."
+          "description": "List of hidden unit IDs across Grade 4 and Grade 5 (max 80)."
         },
         "hiddenQuestionIds": {
           "type": "array",
@@ -78,7 +86,7 @@
         },
         "guestAllowedUnitIds": {
           "type": "array",
-          "description": "Allowed unit IDs for guest visitors when guestAccessEnabled is true (max 20)."
+          "description": "Allowed unit IDs across Grade 4 and Grade 5 for guest visitors when guestAccessEnabled is true (max 80)."
         },
         "guestAllowedMiniGameIds": {
           "type": "array",
@@ -86,11 +94,11 @@
         },
         "hiddenVocabUnitIds": {
           "type": "array",
-          "description": "Hidden unit IDs (starter, unit-1..unit-10) specifically for registered members inside the Vocabulary, Phonics & Grammar Notebook (max 20)."
+          "description": "Hidden vocab unit IDs across Grade 4 and Grade 5 inside the Vocabulary, Phonics & Grammar Notebook (max 50)."
         },
         "guestAllowedVocabUnitIds": {
           "type": "array",
-          "description": "Allowed unit IDs (starter, unit-1..unit-10) for guest visitors inside the Vocabulary, Phonics & Grammar Notebook when guestAccessEnabled is true (max 20)."
+          "description": "Allowed vocab unit IDs across Grade 4 and Grade 5 for guest visitors inside the Vocabulary, Phonics & Grammar Notebook (max 50)."
         },
         "allowSelfRequestAccess": {
           "type": "boolean",
@@ -129,7 +137,7 @@
         },
         "unitHeyzineLinks": {
           "type": "object",
-          "description": "Optional map of unitId (unit-1..unit-20) to validated https://*.heyzine.com or https://*.aflip.in flipbook lesson URLs."
+          "description": "Optional map of unitId (unit-1..unit-20, g5-unit-1..g5-unit-20) to validated https://*.heyzine.com or https://*.aflip.in flipbook lesson URLs."
         },
         "updatedAt": {
           "type": "string",
@@ -163,6 +171,11 @@
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grade": {
+          "type": "integer",
+          "enum": [4, 5],
+          "description": "Optional curriculum grade level (4 or 5; defaults to 4 when omitted or inferred from unitId)."
         },
         "origin": {
           "type": "string",
@@ -377,6 +390,10 @@
           "type": "array",
           "description": "Bound student devices (max 2 objects with deviceId, label, firstSeenAtMs, lastSeenAtMs)."
         },
+        "allowedGrades": {
+          "type": "array",
+          "description": "Optional grade levels (4, 5) allowed for this student account (max 2)."
+        },
         "useCustomPermissions": {
           "type": "boolean"
         },
@@ -386,7 +403,7 @@
         },
         "allowedUnitIds": {
           "type": "array",
-          "description": "Allowed unit IDs when useCustomPermissions is true (max 20)."
+          "description": "Allowed unit IDs across Grade 4 and Grade 5 when useCustomPermissions is true (max 80)."
         },
         "note": {
           "type": "string",
@@ -569,7 +586,7 @@
         },
         "completedUnitIds": {
           "type": "array",
-          "description": "Completed unit IDs (max 30)."
+          "description": "Completed unit IDs across Grade 4 and Grade 5 (max 60)."
         },
         "awardedEventIds": {
           "type": "array",

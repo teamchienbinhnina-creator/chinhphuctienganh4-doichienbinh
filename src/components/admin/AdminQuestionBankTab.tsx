@@ -26,15 +26,17 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type {
-  DifficultyLevel,
-  QuestionItem,
-  QuestionOption,
-  QuestionType,
-  SourceType,
+import {
+  getQuestionGrade,
+  type DifficultyLevel,
+  type GradeLevel,
+  type QuestionItem,
+  type QuestionOption,
+  type QuestionType,
+  type SourceType,
 } from '../../types/curriculum';
-import { ALL_UNIT_IDS } from '../../types/admin';
-import { ALL_20_UNITS } from '../../data/hk2Units';
+import { ALL_G4_UNIT_IDS, ALL_G5_UNIT_IDS, ALL_UNIT_IDS } from '../../types/admin';
+import { getUnitByIdAnyGrade } from '../../data/gradeRegistry';
 import { getUnitDisplayLabel, getUnitShortLabel } from '../../data/workbookBank';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { MOCK_EXAMS } from '../../data/mockExams';
@@ -182,6 +184,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   } = useAdmin();
 
   const [search, setSearch] = useState('');
+  const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
   const [unitFilter, setUnitFilter] = useState(initialUnitFilter || 'all');
   const [originFilter, setOriginFilter] = useState<
     'all' | 'CUSTOM' | 'BUILTIN_OVERRIDE' | 'HIDDEN' | 'DELETED' | 'OFFICIAL' | 'EXTENDED'
@@ -273,6 +276,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
         if (entry.isDeleted) return false;
       }
 
+      if (gradeFilter !== 'all' && getQuestionGrade(entry.question) !== gradeFilter) return false;
       if (unitFilter !== 'all' && entry.question.unitId !== unitFilter) return false;
       if (typeFilter !== 'all' && entry.question.questionType !== typeFilter) return false;
       if (originFilter === 'CUSTOM' && entry.origin !== 'CUSTOM') return false;
@@ -286,7 +290,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       }
       return true;
     });
-  }, [catalog, search, unitFilter, originFilter, typeFilter]);
+  }, [catalog, search, gradeFilter, unitFilter, originFilter, typeFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -340,8 +344,18 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   }, [catalog]);
 
   const activeUnitMeta = useMemo(
-    () => ALL_20_UNITS.find((u) => u.id === unitFilter) || null,
+    () => (unitFilter === 'all' ? null : getUnitByIdAnyGrade(unitFilter) || null),
     [unitFilter]
+  );
+
+  const visibleUnitFilterIds = useMemo(
+    () =>
+      gradeFilter === 5
+        ? ALL_G5_UNIT_IDS
+        : gradeFilter === 4
+          ? ALL_G4_UNIT_IDS
+          : ALL_UNIT_IDS,
+    [gradeFilter]
   );
 
   const isSelectedUnitHidden = unitFilter !== 'all' && siteConfig.hiddenUnitIds.includes(unitFilter);
@@ -946,8 +960,38 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
           </div>
         </div>
 
-        {/* Row 2: 10-Unit + Review Compact Selector */}
+        {/* Row 2: Multi-Grade + Unit Compact Selector */}
         <div className="border-y border-slate-100 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'Tất cả khối' },
+                { id: 4, label: 'Tiếng Anh Lớp 4' },
+                { id: 5, label: 'Tiếng Anh Lớp 5' },
+              ] as const
+            ).map((gOpt) => (
+              <button
+                key={String(gOpt.id)}
+                type="button"
+                onClick={() => {
+                  setGradeFilter(gOpt.id);
+                  setUnitFilter('all');
+                  setPage(1);
+                  setSelectedIds(new Set());
+                }}
+                className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                  gradeFilter === gOpt.id
+                    ? gOpt.id === 5
+                      ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                      : 'bg-[#0F1E3F] text-[#FCD34D] border-[#0F1E3F]'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {gOpt.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -962,16 +1006,18 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              Tất cả ({unitCounts.all?.active ?? 0})
+              Tất cả ({gradeFilter === 'all' ? unitCounts.all?.active ?? 0 : visibleUnitFilterIds.reduce((s, id) => s + (unitCounts[id]?.active ?? 0), 0)})
             </button>
 
-            {ALL_UNIT_IDS.map((uid) => {
+            {visibleUnitFilterIds.map((uid) => {
               const active = unitFilter === uid;
               const cnt = unitCounts[uid]?.active ?? 0;
               const uHidden = siteConfig.hiddenUnitIds.includes(uid);
-              const shortText = uid.startsWith('unit-')
-                ? `U${uid.replace('unit-', '')}`
-                : getUnitShortLabel(uid);
+              const shortText = uid.startsWith('g5-unit-')
+                ? `L5·U${uid.replace('g5-unit-', '')}`
+                : uid.startsWith('unit-')
+                  ? `U${uid.replace('unit-', '')}`
+                  : getUnitShortLabel(uid);
               return (
                 <button
                   key={uid}
@@ -984,7 +1030,9 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   }}
                   className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
                     active
-                      ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                      ? uid.startsWith('g5-')
+                        ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                        : 'bg-[#0284C7] text-white border-[#0284C7]'
                       : uHidden
                         ? 'bg-rose-50/70 text-rose-700 border-rose-200 hover:border-rose-300'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'

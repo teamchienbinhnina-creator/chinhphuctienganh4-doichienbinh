@@ -1,3 +1,5 @@
+import { GRADE_5_UNITS } from '../grade5Units';
+
 export type WorkbookSemester = 'hk1' | 'hk2';
 export type WorkbookPartKey = 'phonetics' | 'vocabulary' | 'grammar' | 'reading' | 'writing' | 'review';
 
@@ -21,6 +23,10 @@ export const INTENSIVE_HK1_WORKBOOK_SOURCE_DOC =
   'Luyện chuyên sâu Ngữ pháp & Từ vựng Tiếng Anh 4 – Tập 1 (Global Success)';
 export const INTENSIVE_HK2_WORKBOOK_SOURCE_DOC =
   'Luyện chuyên sâu Ngữ pháp & Từ vựng Tiếng Anh 4 – Tập 2 (Global Success)';
+export const G5_WB_T1_SOURCE_DOC =
+  'Bài tập Tiếng Anh Lớp 5 Global Success – Tập 1 (Bùi Văn Vinh – NXB Hà Nội)';
+export const G5_WB_T2_SOURCE_DOC =
+  'Bài tập Tiếng Anh Lớp 5 Global Success – Tập 2 (Bùi Văn Vinh – NXB Hà Nội)';
 
 export const WORKBOOK_PART_LABELS: Record<WorkbookPartKey, { labelVi: string; labelEn: string }> = {
   phonetics: { labelVi: 'Ngữ âm', labelEn: 'Phonetics' },
@@ -66,8 +72,49 @@ export const WORKBOOK_UNIT_MAP: Record<string, WorkbookUnitMeta> = Object.fromEn
   WORKBOOK_UNITS.map((u) => [u.id, u])
 );
 
+export const G5_WORKBOOK_UNITS: WorkbookUnitMeta[] = [
+  // Học kỳ 1 (Tập 1 — Tiếng Anh 5 Global Success)
+  { id: 'g5-starter', code: 'Starter', titleEn: 'Back to School', titleVi: 'Khởi động – Trở lại trường', semester: 'hk1', pageRange: 'tr. 7–9', accentColor: '#0EA5E9' },
+  { id: 'g5-unit-1', code: 'Unit 1', titleEn: 'All about me!', titleVi: 'Tất tần tật về mình!', semester: 'hk1', pageRange: 'tr. 10–15', accentColor: '#0284C7' },
+  { id: 'g5-unit-2', code: 'Unit 2', titleEn: 'Our homes', titleVi: 'Ngôi nhà của chúng mình', semester: 'hk1', pageRange: 'tr. 16–21', accentColor: '#2563EB' },
+  { id: 'g5-unit-3', code: 'Unit 3', titleEn: 'My foreign friends', titleVi: 'Những người bạn nước ngoài', semester: 'hk1', pageRange: 'tr. 22–27', accentColor: '#7C3AED' },
+  { id: 'g5-unit-4', code: 'Unit 4', titleEn: 'Our free-time activities', titleVi: 'Hoạt động thời gian rảnh', semester: 'hk1', pageRange: 'tr. 28–33', accentColor: '#EC4899' },
+  { id: 'g5-unit-5', code: 'Unit 5', titleEn: 'My future job', titleVi: 'Nghề nghiệp tương lai', semester: 'hk1', pageRange: 'tr. 34–39', accentColor: '#10B981' },
+  { id: 'g5-review-1', code: 'Review 1', titleEn: 'Review 1 (Units 1–5)', titleVi: 'Ôn tập Tổng hợp 1 (Unit 1–5)', semester: 'hk1', isReview: true, pageRange: 'tr. 40–43', accentColor: '#F59E0B' },
+  { id: 'g5-unit-6', code: 'Unit 6', titleEn: 'Our school rooms', titleVi: 'Các phòng học ở trường', semester: 'hk1', pageRange: 'tr. 44–49', accentColor: '#0D9488' },
+  { id: 'g5-unit-7', code: 'Unit 7', titleEn: 'Our favourite school activities', titleVi: 'Hoạt động yêu thích ở trường', semester: 'hk1', pageRange: 'tr. 50–55', accentColor: '#4F46E5' },
+  { id: 'g5-unit-8', code: 'Unit 8', titleEn: 'In our classroom', titleVi: 'Trong lớp học của chúng mình', semester: 'hk1', pageRange: 'tr. 56–61', accentColor: '#D97706' },
+  { id: 'g5-unit-9', code: 'Unit 9', titleEn: 'Our outdoor activities', titleVi: 'Hoạt động ngoài trời', semester: 'hk1', pageRange: 'tr. 62–67', accentColor: '#EA580C' },
+  { id: 'g5-unit-10', code: 'Unit 10', titleEn: 'Our school trip', titleVi: 'Chuyến dã ngoại của trường', semester: 'hk1', pageRange: 'tr. 68–73', accentColor: '#0891B2' },
+  { id: 'g5-review-2', code: 'Review 2', titleEn: 'Review 2 (Units 6–10)', titleVi: 'Ôn tập Tổng hợp 2 (Unit 6–10)', semester: 'hk1', isReview: true, pageRange: 'tr. 74–77', accentColor: '#F59E0B' },
+
+  // Học kỳ 2 (Tập 2 — Tiếng Anh 5 Global Success)
+  { id: 'g5-unit-11', code: 'Unit 11', titleEn: 'Family time', titleVi: 'Thời gian bên gia đình', semester: 'hk2', pageRange: 'tr. 6–11', accentColor: '#0EA5E9' },
+  { id: 'g5-unit-12', code: 'Unit 12', titleEn: 'Our Tet holiday', titleVi: 'Ngày Tết của chúng mình', semester: 'hk2', pageRange: 'tr. 12–17', accentColor: '#DC2626' },
+  { id: 'g5-unit-13', code: 'Unit 13', titleEn: 'Our special days', titleVi: 'Những ngày đặc biệt', semester: 'hk2', pageRange: 'tr. 18–23', accentColor: '#EC4899' },
+  { id: 'g5-unit-14', code: 'Unit 14', titleEn: 'Staying healthy', titleVi: 'Giữ gìn sức khỏe', semester: 'hk2', pageRange: 'tr. 24–29', accentColor: '#16A34A' },
+  { id: 'g5-unit-15', code: 'Unit 15', titleEn: 'Our health', titleVi: 'Sức khỏe của chúng mình', semester: 'hk2', pageRange: 'tr. 30–35', accentColor: '#0284C7' },
+  { id: 'g5-review-3', code: 'Review 3', titleEn: 'Review 3 (Units 11–15)', titleVi: 'Ôn tập Tổng hợp 3 (Unit 11–15)', semester: 'hk2', isReview: true, pageRange: 'tr. 36–39', accentColor: '#F59E0B' },
+  { id: 'g5-unit-16', code: 'Unit 16', titleEn: 'Seasons and the weather', titleVi: 'Các mùa và thời tiết', semester: 'hk2', pageRange: 'tr. 40–45', accentColor: '#0EA5E9' },
+  { id: 'g5-unit-17', code: 'Unit 17', titleEn: 'Stories for children', titleVi: 'Truyện hay cho thiếu nhi', semester: 'hk2', pageRange: 'tr. 46–51', accentColor: '#7C3AED' },
+  { id: 'g5-unit-18', code: 'Unit 18', titleEn: 'Means of transport', titleVi: 'Phương tiện giao thông', semester: 'hk2', pageRange: 'tr. 52–57', accentColor: '#4F46E5' },
+  { id: 'g5-unit-19', code: 'Unit 19', titleEn: 'Places of interest', titleVi: 'Danh lam thắng cảnh', semester: 'hk2', pageRange: 'tr. 58–63', accentColor: '#0D9488' },
+  { id: 'g5-unit-20', code: 'Unit 20', titleEn: 'Our summer holidays', titleVi: 'Kỳ nghỉ hè của chúng mình', semester: 'hk2', pageRange: 'tr. 64–69', accentColor: '#EA580C' },
+  { id: 'g5-review-4', code: 'Review 4', titleEn: 'Review 4 (Units 16–20)', titleVi: 'Ôn tập Tổng hợp 4 (Unit 16–20)', semester: 'hk2', isReview: true, pageRange: 'tr. 70–73', accentColor: '#F59E0B' },
+];
+
+export const G5_WORKBOOK_UNIT_MAP: Record<string, WorkbookUnitMeta> = Object.fromEntries(
+  G5_WORKBOOK_UNITS.map((u) => [u.id, u])
+);
+
+const G5_UNIT_MAP = Object.fromEntries(GRADE_5_UNITS.map((u) => [u.id, u]));
+
 export function getUnitDisplayLabel(unitId: string): string {
   if (unitId === 'review') return 'Review tổng hợp HK1 (Đề cương)';
+  const g5Wb = G5_WORKBOOK_UNIT_MAP[unitId];
+  if (g5Wb) return `Lớp 5 · ${g5Wb.code}: ${g5Wb.titleEn}`;
+  const g5Meta = G5_UNIT_MAP[unitId];
+  if (g5Meta) return `Lớp 5 · Unit ${g5Meta.number}: ${g5Meta.title}`;
   const meta = WORKBOOK_UNIT_MAP[unitId];
   if (meta) return `${meta.code}: ${meta.titleEn}`;
   return unitId;
@@ -75,6 +122,10 @@ export function getUnitDisplayLabel(unitId: string): string {
 
 export function getUnitShortLabel(unitId: string): string {
   if (unitId === 'review') return 'Review HK1';
+  const g5Wb = G5_WORKBOOK_UNIT_MAP[unitId];
+  if (g5Wb) return `L5 · ${g5Wb.code}`;
+  const g5Meta = G5_UNIT_MAP[unitId];
+  if (g5Meta) return `L5 · Unit ${g5Meta.number}`;
   const meta = WORKBOOK_UNIT_MAP[unitId];
   return meta ? meta.code : unitId;
 }

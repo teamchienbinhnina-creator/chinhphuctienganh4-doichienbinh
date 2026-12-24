@@ -19,7 +19,8 @@ import { WordPuzzleGame } from '../games/WordPuzzleGame';
 import { MemoryCardsGame } from '../games/MemoryCardsGame';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { useGrade } from '../game-engine/GradeContext';
+import { getUnitsForGrade } from '../data/gradeRegistry';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
@@ -37,6 +38,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   onNavigate,
 }) => {
   const { progress } = useGame();
+  const { activeGrade } = useGrade();
   const {
     overlayVersion,
     isMiniGameVisible,
@@ -51,12 +53,16 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
   } = useAdmin();
 
   const allowedUnitIds = useMemo(() => {
-    const ids = ALL_20_UNITS.filter((u) => isUnitVisible(u.id)).map((u) => u.id);
-    for (const extraId of ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4']) {
+    const ids = getUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.id)).map((u) => u.id);
+    const extras =
+      activeGrade === 5
+        ? ['g5-starter', 'g5-review-1', 'g5-review-2', 'g5-review-3', 'g5-review-4']
+        : ['starter', 'review', 'review-1', 'review-2', 'review-3', 'review-4'];
+    for (const extraId of extras) {
       if (isUnitVisible(extraId)) ids.push(extraId);
     }
     return ids;
-  }, [isUnitVisible]);
+  }, [activeGrade, isUnitVisible]);
 
   const visibleGames = useMemo(
     () => MINI_GAMES_CATALOG.filter((g) => isMiniGameVisible(g.id)),

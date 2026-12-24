@@ -9,12 +9,13 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import type { AppRoute } from '../types/curriculum';
+import { getUnitGrade, type AppRoute } from '../types/curriculum';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyQuestionById } from '../data/questionLookup';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { getUnitsForGrade } from '../data/gradeRegistry';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 
 interface MistakeNotebookPageProps {
@@ -24,12 +25,14 @@ interface MistakeNotebookPageProps {
 export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
   const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
+  const { activeGrade } = useGrade();
+  const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
   const [statusFilter, setStatusFilter] = useState<'unresolved' | 'resolved' | 'all'>('unresolved');
   const [unitFilter, setUnitFilter] = useState<string>('all');
 
   const visibleUnits = useMemo(
-    () => ALL_20_UNITS.filter((u) => isUnitVisible(u.id)),
-    [isUnitVisible]
+    () => gradeUnits.filter((u) => isUnitVisible(u.id)),
+    [gradeUnits, isUnitVisible]
   );
   const canOpenExtended = isFeatureVisible('extended-practice');
   const canOpenOfficial = isFeatureVisible('official-review');
@@ -38,11 +41,12 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     void overlayVersion;
     return Object.values(progress.mistakes)
       .filter((m) => {
+        if (getUnitGrade(m.unitId) !== activeGrade) return false;
         const q = getAnyQuestionById(m.questionId);
         return Boolean(q && isUnitVisible(q.unitId));
       })
       .sort((a, b) => b.lastPracticedAt - a.lastPracticedAt);
-  }, [progress.mistakes, overlayVersion, isUnitVisible]);
+  }, [progress.mistakes, overlayVersion, isUnitVisible, activeGrade]);
 
   const unresolvedMistakes = useMemo(
     () => allMistakes.filter((m) => !m.resolved),
@@ -68,13 +72,13 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
     const topEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
     if (!topEntry) return null;
     const [unitId, count] = topEntry;
-    const unitMeta = ALL_20_UNITS.find((u) => u.id === unitId);
+    const unitMeta = gradeUnits.find((u) => u.id === unitId);
     return {
       unitId,
       count,
       label: unitMeta ? `Unit ${unitMeta.number}: ${unitMeta.title}` : 'Review & Tổng hợp',
     };
-  }, [unresolvedMistakes]);
+  }, [unresolvedMistakes, gradeUnits]);
 
   const filtered = useMemo(() => {
     return allMistakes.filter((m) => {
@@ -87,8 +91,8 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
 
   const filteredIds = useMemo(() => filtered.map((m) => m.questionId), [filtered]);
   const selectedUnitMeta = useMemo(
-    () => ALL_20_UNITS.find((u) => u.id === unitFilter),
-    [unitFilter]
+    () => gradeUnits.find((u) => u.id === unitFilter),
+    [gradeUnits, unitFilter]
   );
 
   const hasReviewMistakes = useMemo(
@@ -322,7 +326,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           {filtered.map((m) => {
             const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
-            const unit = ALL_20_UNITS.find((u) => u.id === m.unitId);
+            const unit = gradeUnits.find((u) => u.id === m.unitId);
             const similarQuestions = getSimilarExtendedQuestions([q], [q.id], 4).filter((sq) =>
               isUnitVisible(sq.unitId)
             );

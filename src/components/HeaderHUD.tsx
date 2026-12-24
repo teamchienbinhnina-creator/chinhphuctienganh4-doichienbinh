@@ -20,10 +20,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { AppRoute } from '../types/curriculum';
+import type { AppRoute, GradeLevel } from '../types/curriculum';
 import type { SiteFeatureId } from '../types/admin';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import {
   ACHIEVEMENT_CATALOG,
   getTotalOfficialStars,
@@ -53,6 +54,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
     recheckStudentAccess,
     exitGuestMode,
   } = useAdmin();
+  const { activeGrade, availableGrades, canSwitchGrade, setActiveGrade } = useGrade();
+
+  const handleSwitchGrade = (nextGrade: GradeLevel) => {
+    if (nextGrade === activeGrade) return;
+    soundService.playClick();
+    setActiveGrade(nextGrade);
+    setOpenMenu(null);
+    // Return to Hub if currently inside a specific practice session or unit deep-link
+    if (route.page === 'practice' || route.page === 'adventure-map' || route.page === 'vocab-grammar') {
+      onNavigate({ page: 'hub' });
+    }
+  };
 
   const shouldShowFeatureInNav = (featureId: SiteFeatureId) => {
     if (isGuestMode) {
@@ -285,25 +298,58 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
       className="sticky top-0 z-40 bg-[#0F1E3F]/98 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)]"
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[72px] flex items-center justify-between gap-2.5 xl:gap-5">
-        {/* Zone 1: Custom Brand Emblem & Wordmark */}
-        <button
-          type="button"
-          onClick={() => handleSelectNav({ page: 'hub' })}
-          aria-label="Tiếng Anh Lớp 4 — Về Trang chủ"
-          className="flex items-center gap-2.5 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-xl pr-1"
-        >
-          <span className="relative w-10 h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
-            <img
-              src="/pwa-192x192.png"
-              alt="Logo Đội Chiến Binh Tiếng Anh"
-              className="w-10 h-10 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
-            />
-          </span>
-          <span className="font-display font-extrabold text-base xl:text-xl tracking-tight whitespace-nowrap leading-none">
-            <span className="text-white">Tiếng Anh </span>
-            <span className="text-[#FCD34D]">Lớp 4</span>
-          </span>
-        </button>
+        {/* Zone 1: Custom Brand Emblem, Wordmark & Compact Multi-Grade Switcher */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleSelectNav({ page: 'hub' })}
+            aria-label={`Tiếng Anh Lớp ${activeGrade} — Về Trang chủ`}
+            className="flex items-center gap-2 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-xl pr-0.5"
+          >
+            <span className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
+              <img
+                src="/pwa-192x192.png"
+                alt="Logo Đội Chiến Binh Tiếng Anh"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
+              />
+            </span>
+            <span className="font-display font-extrabold text-sm sm:text-base xl:text-lg tracking-tight whitespace-nowrap leading-none">
+              <span className="text-white">Tiếng Anh </span>
+              <span className={activeGrade === 5 ? 'text-[#A5B4FC]' : 'text-[#FCD34D]'}>
+                Lớp {activeGrade}
+              </span>
+            </span>
+          </button>
+
+          {!isLocked && canSwitchGrade && (
+            <div
+              role="group"
+              aria-label="Chọn khối lớp học"
+              className="inline-flex items-center rounded-xl bg-white/10 p-0.5 border border-white/15 shrink-0"
+            >
+              {availableGrades.map((g) => {
+                const isSelected = activeGrade === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => handleSwitchGrade(g)}
+                    aria-pressed={isSelected}
+                    className={`px-2 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                      isSelected
+                        ? g === 5
+                          ? 'bg-[#6366F1] text-white shadow-sm'
+                          : 'bg-[#FBBF24] text-[#0F1E3F] shadow-sm'
+                        : 'text-slate-200 hover:text-white'
+                    }`}
+                  >
+                    Lớp {g}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Zone 2: Learning-First Navigation — Hidden when Access Gate is locked */}
         {!isLocked && (

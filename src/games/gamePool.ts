@@ -5,13 +5,15 @@ import type {
   QuestionItem,
   VocabItem,
 } from '../types/curriculum';
-import { getLiveApprovedOfficialQuestions } from '../data/officialQuestions';
-import { getLiveApprovedExtendedQuestions } from '../data/extendedQuestions';
+import { getLiveOfficialQuestions, getLiveExtendedQuestions } from '../data/questionLookup';
 import { MOCK_EXAM_QUESTIONS } from '../data/mockExams';
 import { OUTLINE_SUPPLEMENT_QUESTIONS } from '../data/outlineSupplementQuestions';
 import { ALL_20_UNITS } from '../data/hk2Units';
+import { GRADE_5_UNITS } from '../data/grade5Units';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 import { getNormalizedQuestionPrompt } from '../question-engine/englishPromptNormalizer';
+
+const ALL_MULTI_GRADE_UNITS = [...ALL_20_UNITS, ...GRADE_5_UNITS];
 
 export type GameSkillFilter =
   | 'all'
@@ -467,7 +469,8 @@ export const BOSSES_CATALOG: BossMeta[] = [
 ];
 
 export function getBossForUnit(unitId: string): BossId {
-  switch (unitId) {
+  const normalizedUnit = unitId.replace(/^g5-/i, '');
+  switch (normalizedUnit) {
     case 'unit-2':
       return 'clock-robot';
     case 'unit-1':
@@ -512,9 +515,9 @@ export function getAllSharedApprovedQuestions(): QuestionItem[] {
   const mockLive = questionOverlayStore.applyOverlayToList(GAME_READY_MOCK_EXAM_QUESTIONS);
   const supplementLive = questionOverlayStore.applyOverlayToList(OUTLINE_SUPPLEMENT_QUESTIONS);
   const merged = [
-    ...getLiveApprovedOfficialQuestions(),
+    ...getLiveOfficialQuestions(),
     ...mockLive,
-    ...getLiveApprovedExtendedQuestions(),
+    ...getLiveExtendedQuestions(),
     ...supplementLive,
   ];
   const seen = new Set<string>();
@@ -647,10 +650,15 @@ function matchesSkillCategory(q: QuestionItem, skill: GameSkillFilter): boolean 
     case 'time':
       return (
         q.unitId === 'unit-2' ||
+        q.unitId === 'g5-unit-2' ||
+        q.unitId === 'g5-unit-4' ||
+        q.unitId === 'g5-unit-14' ||
         q.questionType === 'ClockReading' ||
         q.questionType === 'ClockSetting' ||
         gp.includes('time') ||
-        gp.includes('giờ')
+        gp.includes('giờ') ||
+        gp.includes('frequency') ||
+        gp.includes('how often')
       );
     case 'spelling':
       return (
@@ -843,9 +851,9 @@ function buildDistractorsForAnswer(
 
   // 3. Fallback to same-unit vocabulary, then general curriculum vocabulary
   if (unique.length < 3) {
-    const unitObj = ALL_20_UNITS.find((u) => u.id === unitId);
+    const unitObj = ALL_MULTI_GRADE_UNITS.find((u) => u.id === unitId);
     const unitWords = unitObj ? unitObj.vocabulary.map((v) => v.word) : [];
-    const allUnitWords = ALL_20_UNITS.flatMap((u) => u.vocabulary.map((v) => v.word));
+    const allUnitWords = ALL_MULTI_GRADE_UNITS.flatMap((u) => u.vocabulary.map((v) => v.word));
     const pool = [...unitWords, ...DISTRACTOR_FALLBACK_WORDS, ...allUnitWords];
 
     for (const candidate of shuffleArray(pool)) {
@@ -865,9 +873,16 @@ function buildDistractorsForAnswer(
  * while preserving `sourceQuestion` so XP, Achievements & Mistake Notebook stay 100% authentic.
  */
 export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
-  // Exclude picture-dependent True/False or ImageCompletion questions since text-only arcade UI does not show scene drawings
+  // Exclude picture-dependent True/False, ImageCompletion, or visual-lookup prompts since text-only arcade UI does not show scene drawings
   if (q.imageAssets && q.imageAssets.length > 0) {
-    return null;
+    const isSelfContainedChoice =
+      (q.questionType === 'MultipleChoice' || q.questionType === 'ListeningChoice') &&
+      !/look at the (?:picture|school|classroom|photo|map|sign)/i.test(
+        `${q.instruction || ''} ${q.questionText || ''}`
+      );
+    if (!isSelfContainedChoice) {
+      return null;
+    }
   }
 
   // 1. Native multiple choice / listening choice / reading comprehension with options
@@ -1006,7 +1021,9 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
 
 export function countMatchingPool(filter: GameFilterConfig, gameId: MiniGameId): number {
   if (gameId === 'memory-cards') {
-    const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
+    const allowedUnits = ALL_MULTI_GRADE_UNITS.filter((u) =>
+      isUnitAllowed(u.id, filter.allowedUnitIds)
+    );
     const units =
       filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
     const seen = new Set<string>();
@@ -1209,17 +1226,19 @@ export function buildWordPuzzleRounds(
   const allCandidates: WordPuzzleRound[] = [];
   const usedWords = new Set<string>();
 
-  // Build quick lookup from ALL_20_UNITS for category/illustration metadata
+  // Build quick lookup from ALL_MULTI_GRADE_UNITS for category/illustration metadata
   const vocabMetaByWord = new Map<string, VocabItem>();
-  for (const u of ALL_20_UNITS) {
+  for (const u of ALL_MULTI_GRADE_UNITS) {
     for (const v of u.vocabulary) {
       const key = v.word.replace(/[^a-zA-Z]/g, '').toLowerCase();
       if (!vocabMetaByWord.has(key)) vocabMetaByWord.set(key, v);
     }
   }
 
-  // 1. Enrich with Global Success Grade 4 & Outline vocabulary items strictly within allowed units
-  const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, filter.allowedUnitIds));
+  // 1. Enrich with Global Success Grade 4 & Grade 5 vocabulary items strictly within allowed units
+  const allowedUnits = ALL_MULTI_GRADE_UNITS.filter((u) =>
+    isUnitAllowed(u.id, filter.allowedUnitIds)
+  );
   const targetUnits =
     filter.unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === filter.unitId);
 
@@ -1281,7 +1300,7 @@ export function buildWordPuzzleRounds(
       matchedMeta?.meaningVi ||
       standaloneOverride?.meaningVi ||
       extractSafeVietnameseMeaning(q.explanationVi, rawWord, clean);
-    const unitObj = ALL_20_UNITS.find((u) => u.id === q.unitId);
+    const unitObj = ALL_MULTI_GRADE_UNITS.find((u) => u.id === q.unitId);
     const rawHint = q.questionText || '';
     const isGenericDrillPrompt = /điền chữ cái còn thiếu|ghép chữ cái|sắp xếp/i.test(rawHint);
     const hintLeaks =
@@ -1352,14 +1371,16 @@ export function buildMemoryCardPairs(
 ): MemoryCardPair[] {
   const recordHistory = options?.recordHistory ?? true;
   const pairCount = difficulty === 1 ? 6 : difficulty === 3 ? 10 : 8;
-  const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
+  const allowedUnits = ALL_MULTI_GRADE_UNITS.filter((u) =>
+    isUnitAllowed(u.id, options?.allowedUnitIds)
+  );
   const targetUnits =
     unitId === 'all' ? allowedUnits : allowedUnits.filter((u) => u.id === unitId);
 
   const pool: MemoryCardPair[] = [];
   const seenWords = new Set<string>();
 
-  const collectFromUnits = (units: typeof ALL_20_UNITS) => {
+  const collectFromUnits = (units: typeof ALL_MULTI_GRADE_UNITS) => {
     for (const u of units) {
       for (const v of u.vocabulary) {
         const key = v.word.trim().toLowerCase();
@@ -1429,13 +1450,18 @@ export function buildBossQuestions(
         return (
           q.questionType === 'ClockSetting' ||
           q.questionType === 'ClockReading' ||
-          q.unitId === 'unit-2'
+          q.unitId === 'unit-2' ||
+          q.unitId === 'g5-unit-2' ||
+          q.unitId === 'g5-unit-4' ||
+          q.unitId === 'g5-unit-14' ||
+          q.unitId === 'g5-unit-16'
         );
       case 'sentence-dragon':
         return (
           q.questionType === 'WordReorder' ||
           q.questionType === 'Translation' ||
-          q.questionType === 'Matching'
+          q.questionType === 'Matching' ||
+          q.questionType === 'ColumnSort'
         );
       case 'grammar-giant':
         return (
@@ -1495,7 +1521,9 @@ export function buildBossQuestions(
     const picked: QuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    const allowedUnits = ALL_20_UNITS.filter((u) => isUnitAllowed(u.id, options?.allowedUnitIds));
+    const allowedUnits = ALL_MULTI_GRADE_UNITS.filter((u) =>
+      isUnitAllowed(u.id, options?.allowedUnitIds)
+    );
     for (const u of shuffleArray(allowedUnits)) {
       const unitAll = standalonePool.filter((q) => q.unitId === u.id && !usedIds.has(q.id));
       const unitFresh = unitAll.filter((q) => !recentSet.has(q.id));

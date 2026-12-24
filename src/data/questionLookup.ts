@@ -7,15 +7,22 @@ import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from '
 import {
   isAdvHk1WorkbookQuestion,
   isAdvHk2WorkbookQuestion,
+  isG5WorkbookT1Question,
   isIntensiveHk1WorkbookQuestion,
   isIntensiveHk2WorkbookQuestion,
   isWorkbookQuestion,
 } from './workbookBank';
 import { questionOverlayStore } from '../services/questionOverlayStore';
+import {
+  ALL_GRADE_5_QUESTIONS,
+  getGrade5QuestionById,
+} from './grade5StarterQuestions';
+import { getGrade5PassageById } from './grade5Passages';
 
 /**
  * Unified lookup across Official Outline, Mock Exams (101-105 & 201-203), Extended Practice,
- * Outline Supplements, Interactive Simulation challenges, AND live Admin-created / edited questions.
+ * Outline Supplements, Interactive Simulation challenges, Grade 5 HK1/HK2 banks,
+ * AND live Admin-created / edited questions.
  */
 export function getAnyQuestionById(id: string): QuestionItem | undefined {
   const base =
@@ -23,21 +30,27 @@ export function getAnyQuestionById(id: string): QuestionItem | undefined {
     getMockExamQuestionById(id) ||
     getExtendedQuestionById(id) ||
     getOutlineSupplementQuestionById(id) ||
-    getSimulationQuestionById(id);
+    getSimulationQuestionById(id) ||
+    getGrade5QuestionById(id);
   return questionOverlayStore.resolveQuestion(base, id);
 }
 
 export function getAnyPassageById(passageId: string): PassageItem | undefined {
-  return OFFICIAL_PASSAGES[passageId] || MOCK_EXAM_PASSAGES[passageId] || EXTENDED_PASSAGES[passageId];
+  return (
+    OFFICIAL_PASSAGES[passageId] ||
+    MOCK_EXAM_PASSAGES[passageId] ||
+    EXTENDED_PASSAGES[passageId] ||
+    getGrade5PassageById(passageId)
+  );
 }
 
 /**
  * Live visible Official questions (filters hidden items, applies Admin edits, appends Admin-added official questions).
  */
 export function getLiveOfficialQuestions(unitId?: string): QuestionItem[] {
-  const base = unitId
-    ? APPROVED_OFFICIAL_QUESTIONS.filter((q) => q.unitId === unitId)
-    : APPROVED_OFFICIAL_QUESTIONS;
+  const g5Official = ALL_GRADE_5_QUESTIONS.filter((q) => q.sourceType === 'OFFICIAL_OUTLINE');
+  const combined = [...APPROVED_OFFICIAL_QUESTIONS, ...g5Official];
+  const base = unitId ? combined.filter((q) => q.unitId === unitId) : combined;
   return questionOverlayStore.applyOverlayToList(base, {
     appendCustomSource: 'OFFICIAL_OUTLINE',
     unitFilter: unitId,
@@ -48,9 +61,9 @@ export function getLiveOfficialQuestions(unitId?: string): QuestionItem[] {
  * Live visible Extended questions (filters hidden items, applies Admin edits, appends Admin-added extended questions).
  */
 export function getLiveExtendedQuestions(unitId?: string): QuestionItem[] {
-  const base = unitId
-    ? APPROVED_EXTENDED_QUESTIONS.filter((q) => q.unitId === unitId)
-    : APPROVED_EXTENDED_QUESTIONS;
+  const g5Extended = ALL_GRADE_5_QUESTIONS.filter((q) => q.sourceType === 'EXTENDED_PRACTICE');
+  const combined = [...APPROVED_EXTENDED_QUESTIONS, ...g5Extended];
+  const base = unitId ? combined.filter((q) => q.unitId === unitId) : combined;
   return questionOverlayStore.applyOverlayToList(base, {
     appendCustomSource: 'EXTENDED_PRACTICE',
     unitFilter: unitId,
@@ -147,6 +160,20 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
     'Luyện chuyên sâu Ngữ pháp & Từ vựng 4 – Tập 2 (Global Success)'
   );
   pushBuiltIns(OUTLINE_SUPPLEMENT_QUESTIONS, 'Bổ trợ Đề cương');
+  pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter((q) => q.sourceType === 'OFFICIAL_OUTLINE'),
+    'Ngân hàng Đề cương Lớp 5 (Global Success 5 · HK1 & HK2)'
+  );
+  pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter((q) => isG5WorkbookT1Question(q)),
+    'Bài tập Global Success 5 – Tập 1 (Bùi Văn Vinh)'
+  );
+  pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter(
+      (q) => q.sourceType === 'EXTENDED_PRACTICE' && !isG5WorkbookT1Question(q)
+    ),
+    'Ngân hàng Mở rộng SGK Lớp 5 (Global Success 5 · HK1 & HK2)'
+  );
 
   return entries;
 }

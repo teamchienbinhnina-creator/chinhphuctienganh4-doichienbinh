@@ -1,3 +1,42 @@
+export type GradeLevel = 4 | 5;
+
+export const ALL_GRADES: GradeLevel[] = [4, 5];
+
+/**
+ * Resolves the grade level of a unitId.
+ * All existing bare Grade 4 IDs ('starter', 'unit-1'..'unit-20', 'review-1'..'review-4', 'review')
+ * resolve to Grade 4 for 100% backward compatibility. Grade 5 uses the 'g5-' namespace prefix.
+ */
+export function getUnitGrade(unitId?: string | null): GradeLevel {
+  if (typeof unitId === 'string' && unitId.trim().toLowerCase().startsWith('g5-')) {
+    return 5;
+  }
+  return 4;
+}
+
+/**
+ * Resolves the grade level of a question item from its explicit `grade` field or `unitId` prefix.
+ */
+export function getQuestionGrade(q?: { grade?: GradeLevel; unitId?: string } | null): GradeLevel {
+  if (!q) return 4;
+  if (q.grade === 5) return 5;
+  if (q.grade === 4) return 4;
+  return getUnitGrade(q.unitId);
+}
+
+/**
+ * Infers default allowed grades from a student's class name (e.g. "5A1" -> [5], "4A2" -> [4]).
+ */
+export function inferGradesFromClassName(className?: string | null): GradeLevel[] {
+  const clean = String(className ?? '').trim().toLowerCase();
+  if (!clean) return [4];
+  const has5 = /(?:^|[^0-9])5(?:[a-z\s]|$)|lớp\s*5|lop\s*5|grade\s*5/i.test(clean);
+  const has4 = /(?:^|[^0-9])4(?:[a-z\s]|$)|lớp\s*4|lop\s*4|grade\s*4/i.test(clean);
+  if (has4 && has5) return [4, 5];
+  if (has5) return [5];
+  return [4];
+}
+
 export type SourceType = 'OFFICIAL_OUTLINE' | 'EXTENDED_PRACTICE';
 
 export type ReviewStatus = 'DRAFT' | 'NEEDS_REVIEW' | 'APPROVED' | 'ARCHIVED';
@@ -136,13 +175,14 @@ export interface ProposedCorrection {
 
 export interface QuestionItem {
   id: string;
+  grade?: GradeLevel; // Optional: defaults to 4 when omitted or inferred from unitId ('g5-*' -> 5)
   sourceType: SourceType;
   sourceDocument: string;
   sourcePage: number;
   originalPart: number;
   originalQuestionNumber: number;
   rawSource: string;
-  unitId: string; // 'unit-1' .. 'unit-10' | 'review'
+  unitId: string; // Grade 4: 'unit-1'..'unit-20' | 'review'; Grade 5: 'g5-unit-1'..'g5-unit-20'
   skillId: string;
   questionType: QuestionType;
   difficulty: DifficultyLevel;
@@ -183,6 +223,7 @@ export interface QuestionItem {
 
 export interface PassageItem {
   id: string;
+  grade?: GradeLevel;
   title: string;
   sourceDocument: string;
   sourcePage: number;
@@ -193,6 +234,7 @@ export interface PassageItem {
 
 export interface PartMeta {
   partNumber: number;
+  grade?: GradeLevel;
   title: string;
   vietnameseTitle: string;
   sourcePage: string;
@@ -262,6 +304,7 @@ export interface GrammarRule {
 
 export interface UnitMeta {
   id: string;
+  grade?: GradeLevel;
   number: number;
   title: string;
   islandName: string;

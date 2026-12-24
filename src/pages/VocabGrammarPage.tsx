@@ -29,10 +29,10 @@ import {
 import type { AppRoute, GrammarFormulaLine, VocabItem } from '../types/curriculum';
 import {
   EXAM_GRAMMAR_CHECKLIST,
-  STARTER_UNIT_DATA,
   type ExamGrammarChecklistItem,
 } from '../data/units';
-import { ALL_20_UNITS } from '../data/hk2Units';
+import { G5_EXAM_GRAMMAR_CHECKLIST } from '../data/grade5Units';
+import { getStarterUnitForGrade, getUnitsForGrade } from '../data/gradeRegistry';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { VocabPracticeLab } from '../components/VocabPracticeLab';
 import {
@@ -40,6 +40,7 @@ import {
   MEMBER_REGISTER_FORM_URL,
 } from '../components/GuestLockedFeatureModal';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
 
 interface VocabGrammarPageProps {
@@ -51,6 +52,7 @@ const CATEGORY_VI: Record<string, string> = {
   Ability: 'Khả năng',
   Activity: 'Hoạt động',
   Adjective: 'Tính từ',
+  Animal: 'Động vật',
   City: 'Thành phố',
   Conjunction: 'Từ nối',
   Country: 'Quốc gia',
@@ -65,13 +67,16 @@ const CATEGORY_VI: Record<string, string> = {
   Month: 'Tháng',
   Nature: 'Thiên nhiên',
   People: 'Con người',
+  Personal: 'Cá nhân & Sức khỏe',
   Place: 'Địa điểm',
   Preposition: 'Giới từ',
   Question: 'Từ để hỏi',
   Routine: 'Sinh hoạt hằng ngày',
+  School: 'Trường học',
   Sport: 'Thể thao',
   Subject: 'Môn học',
   Time: 'Thời gian',
+  Weather: 'Thời tiết',
 };
 
 function getCategoryVi(category: string): string {
@@ -216,13 +221,15 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     signInWithGoogle,
     exitGuestMode,
   } = useAdmin();
+  const { activeGrade } = useGrade();
 
   const isHk2Id = (id: string): boolean => {
-    const match = /^unit-(\d+)$/.exec(id);
+    const match = /^(?:g5-)?unit-(\d+)$/.exec(id);
     return match ? Number(match[1]) >= 11 : false;
   };
 
-  const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || 'unit-1');
+  const defaultUnitId = activeGrade === 5 ? 'g5-unit-1' : 'unit-1';
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(initialUnitId || defaultUnitId);
   const [semester, setSemester] = useState<'hk1' | 'hk2'>(() =>
     initialUnitId && isHk2Id(initialUnitId) ? 'hk2' : 'hk1'
   );
@@ -316,7 +323,11 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     };
   }, [stopVocabAudio]);
 
-  const allCatalogUnits = useMemo(() => [STARTER_UNIT_DATA, ...ALL_20_UNITS], []);
+  const starterUnitForGrade = useMemo(() => getStarterUnitForGrade(activeGrade), [activeGrade]);
+  const allCatalogUnits = useMemo(
+    () => [starterUnitForGrade, ...getUnitsForGrade(activeGrade)],
+    [starterUnitForGrade, activeGrade]
+  );
 
   const allStudyUnits = useMemo(
     () => allCatalogUnits.filter((u) => isVocabUnitVisible(u.id)),
@@ -347,28 +358,31 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
   useEffect(() => {
     if (allStudyUnits.length === 0) return;
     if (!allStudyUnits.some((u) => u.id === selectedUnitId)) {
-      const firstRegular = allStudyUnits.find((u) => u.id !== 'starter') ?? allStudyUnits[0];
+      const firstRegular =
+        allStudyUnits.find((u) => u.id !== starterUnitForGrade.id) ?? allStudyUnits[0];
       if (firstRegular) {
         setSelectedUnitId(firstRegular.id);
         setSemester(isHk2Id(firstRegular.id) ? 'hk2' : 'hk1');
       }
     }
-  }, [allStudyUnits, selectedUnitId]);
+  }, [allStudyUnits, selectedUnitId, starterUnitForGrade.id]);
 
   const unit = useMemo(
     () =>
       allStudyUnits.find((u) => u.id === selectedUnitId) ||
-      allStudyUnits.find((u) => u.id !== 'starter') ||
+      allStudyUnits.find((u) => u.id !== starterUnitForGrade.id) ||
       allStudyUnits[0] ||
-      STARTER_UNIT_DATA,
-    [allStudyUnits, selectedUnitId]
+      starterUnitForGrade,
+    [allStudyUnits, selectedUnitId, starterUnitForGrade]
   );
 
-  const isStarter = unit.id === 'starter';
+  const isStarter = unit.id === 'starter' || unit.id === 'g5-starter';
   const isHk2Unit = isHk2Id(unit.id);
   const unitShortLabel = isStarter ? 'Starter' : `Unit ${unit.number}`;
   const unitHeading = isStarter
-    ? 'Starter · Khởi động đầu năm (SGK trang 7–9)'
+    ? activeGrade === 5
+      ? 'Starter Lớp 5 · Khởi động đầu năm (Global Success 5)'
+      : 'Starter · Khởi động đầu năm (SGK trang 7–9)'
     : `Unit ${unit.number}: ${unit.title}`;
 
   const unitCategories = useMemo(() => {
@@ -404,7 +418,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     if (!isVocabUnitVisible(id)) {
       const target = allCatalogUnits.find((u) => u.id === id);
       const label = target
-        ? target.id === 'starter'
+        ? target.id === 'starter' || target.id === 'g5-starter'
           ? 'Starter'
           : `Unit ${target.number}: ${target.title}`
         : id;
@@ -421,7 +435,8 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
     soundService.playClick();
     setSemester(nextSem);
     const candidates = nextSem === 'hk2' ? hk2RailUnits : hk1RailUnits;
-    const firstOpen = candidates.find((u) => u.id !== 'starter' && isVocabUnitVisible(u.id)) ??
+    const firstOpen =
+      candidates.find((u) => u.id !== starterUnitForGrade.id && isVocabUnitVisible(u.id)) ??
       candidates.find((u) => isVocabUnitVisible(u.id));
     if (firstOpen) {
       setSelectedUnitId(firstOpen.id);
@@ -504,7 +519,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
           seen.add(dedupeKey);
           matches.push({
             unitId: u.id,
-            unitLabel: u.id === 'starter' ? 'Starter' : `Unit ${u.number}`,
+            unitLabel: u.id === 'starter' || u.id === 'g5-starter' ? 'Starter' : `Unit ${u.number}`,
             vocab: v,
           });
         }
@@ -670,8 +685,8 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
             <div className="flex items-center gap-2.5 ml-auto">
               <span className="text-xs font-bold text-slate-500 hidden md:inline">
                 {semester === 'hk2'
-                  ? 'Tiếng Anh 4 Global Success · Tập 2'
-                  : 'Tiếng Anh 4 Global Success · Tập 1'}
+                  ? `Tiếng Anh ${activeGrade} Global Success · Tập 2`
+                  : `Tiếng Anh ${activeGrade} Global Success · Tập 1`}
               </span>
               {!isSearching && (
                 <div className="inline-flex items-center gap-1">
@@ -709,7 +724,8 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
             {activeSemesterRailUnits.map((u) => {
               const lockedForGuest = isGuestMode && !isVocabUnitVisible(u.id);
               const active = !isSearching && !lockedForGuest && u.id === unit.id;
-              const label = u.id === 'starter' ? 'Starter' : `Unit ${u.number}`;
+              const isSt = u.id === 'starter' || u.id === 'g5-starter';
+              const label = isSt ? 'Starter' : `Unit ${u.number}`;
               return (
                 <button
                   key={u.id}
@@ -717,7 +733,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                   title={
                     lockedForGuest
                       ? `${label} — Dành riêng cho Thành viên đã đăng ký`
-                      : u.id === 'starter'
+                      : isSt
                         ? u.title
                         : `Unit ${u.number}: ${u.title}`
                   }
@@ -764,14 +780,14 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
               </div>
 
               {isFeatureVisible('extended-practice') &&
-                isUnitVisible(isStarter ? 'unit-1' : unit.id) && (
+                isUnitVisible(isStarter ? defaultUnitId : unit.id) && (
                   <button
                     type="button"
                     onClick={() => {
                       soundService.playClick();
                       onNavigate({
                         page: 'extended-practice',
-                        unitId: isStarter ? 'unit-1' : unit.id,
+                        unitId: isStarter ? starterUnitForGrade.id : unit.id,
                       });
                     }}
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-display font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-xs shrink-0 transition-colors"
@@ -779,7 +795,7 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                     <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                     <span>
                       {isStarter
-                        ? 'Làm bài tập HK1'
+                        ? 'Làm bài tập Starter'
                         : `Làm bài tập Unit ${unit.number}${isHk2Unit ? ' (HK2)' : ''}`}
                     </span>
                   </button>
@@ -1776,15 +1792,21 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="font-display font-extrabold text-lg sm:text-xl text-slate-900">
-                        Bảng Chốt 7 Quy Tắc Vàng Tránh Bẫy Ngữ Pháp Lớp 4 (Dùng chung cả 20 Unit)
+                        {activeGrade === 5
+                          ? `Bảng Chốt ${G5_EXAM_GRAMMAR_CHECKLIST.length} Quy Tắc Vàng Tránh Bẫy Ngữ Pháp Lớp 5 (Dùng chung cả 20 Unit)`
+                          : 'Bảng Chốt 7 Quy Tắc Vàng Tránh Bẫy Ngữ Pháp Lớp 4 (Dùng chung cả 20 Unit)'}
                       </div>
                       <p className="text-sm font-semibold text-slate-600 truncate">
-                        To be (hiện tại & quá khứ), do/does, can/can’t, How many/much, giới từ at/on/in, Wh-questions…
+                        {activeGrade === 5
+                          ? 'Địa chỉ & quốc tịch, like + V-ing, would like to, sở hữu cách, Quá khứ đơn, Will / Be going to, should, trạng từ, How often / How far…'
+                          : 'To be (hiện tại & quá khứ), do/does, can/can’t, How many/much, giới từ at/on/in, Wh-questions…'}
                       </p>
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 text-sm font-extrabold text-amber-800 shrink-0 whitespace-nowrap">
-                    {showExamChecklist ? 'Thu gọn' : 'Xem 7 quy tắc'}
+                    {showExamChecklist
+                      ? 'Thu gọn'
+                      : `Xem ${activeGrade === 5 ? G5_EXAM_GRAMMAR_CHECKLIST.length : EXAM_GRAMMAR_CHECKLIST.length} quy tắc`}
                     {showExamChecklist ? (
                       <ChevronUp className="w-4 h-4" />
                     ) : (
@@ -1795,10 +1817,9 @@ export const VocabGrammarPage: React.FC<VocabGrammarPageProps> = ({
 
                 {showExamChecklist && (
                   <div className="p-4 sm:p-5 bg-slate-50/60 border-t border-amber-200/80 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {EXAM_GRAMMAR_CHECKLIST.map((item, idx) => {
+                    {(activeGrade === 5 ? G5_EXAM_GRAMMAR_CHECKLIST : EXAM_GRAMMAR_CHECKLIST).map((item, idx, arr) => {
                       const tone = CHECKLIST_ACCENT_STYLES[item.accent];
-                      const isFullWidth =
-                        idx === EXAM_GRAMMAR_CHECKLIST.length - 1 && EXAM_GRAMMAR_CHECKLIST.length % 2 === 1;
+                      const isFullWidth = idx === arr.length - 1 && arr.length % 2 === 1;
                       return (
                         <article
                           key={item.id}
