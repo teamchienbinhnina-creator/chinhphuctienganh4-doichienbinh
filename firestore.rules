@@ -882,42 +882,91 @@ service cloud.firestore {
       allow update: if isVerifiedUser() &&
         isValidId(studentKey) &&
         isValidStudentProgress(incoming(), studentKey) &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().studentKey == existing().studentKey &&
-        incoming().email == existing().email &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'uid',
-          'schemaVersion',
-          'xp',
-          'level',
-          'gold',
-          'gems',
-          'streak',
-          'bestCombo',
-          'dailyStreakDays',
-          'lastActiveDateKey',
-          'avatarId',
-          'avatarColor',
-          'avatarLoadout',
-          'petId',
-          'petAccessoryId',
-          'ownedItemIds',
-          'unlockedAchievementIds',
-          'claimedAchievementIds',
-          'completedUnitIds',
-          'awardedEventIds',
-          'partProgress',
-          'mistakes',
-          'attemptsHistory',
-          'dailyQuest',
-          'clientUpdatedAtMs',
-          'updatedAt'
-        ]) && (
+        incoming().updatedAt == request.time && (
+          // Action 1: Standard update on a schema-compliant document
+          (
+            ('createdAt' in existing()) &&
+            incoming().createdAt == existing().createdAt &&
+            ('studentKey' in existing()) &&
+            incoming().studentKey == existing().studentKey &&
+            ('email' in existing()) &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid',
+              'schemaVersion',
+              'xp',
+              'level',
+              'gold',
+              'gems',
+              'streak',
+              'bestCombo',
+              'dailyStreakDays',
+              'lastActiveDateKey',
+              'avatarId',
+              'avatarColor',
+              'avatarLoadout',
+              'petId',
+              'petAccessoryId',
+              'ownedItemIds',
+              'unlockedAchievementIds',
+              'claimedAchievementIds',
+              'completedUnitIds',
+              'awardedEventIds',
+              'partProgress',
+              'mistakes',
+              'attemptsHistory',
+              'dailyQuest',
+              'clientUpdatedAtMs',
+              'updatedAt'
+            ])
+          ) || (
+            // Action 2: One-time self-healing normalization for legacy/drifted studentProgress docs
+            !isValidStudentProgress(existing(), studentKey) &&
+            (
+              ('createdAt' in existing() && existing().createdAt is timestamp)
+                ? incoming().createdAt == existing().createdAt
+                : incoming().createdAt == request.time
+            ) &&
+            (!('studentKey' in existing()) || incoming().studentKey == existing().studentKey) &&
+            (!('email' in existing()) || incoming().email == existing().email.lower()) &&
+            incoming().diff(existing()).addedKeys().hasOnly([
+              'studentKey',
+              'email',
+              'uid',
+              'schemaVersion',
+              'xp',
+              'level',
+              'gold',
+              'gems',
+              'streak',
+              'bestCombo',
+              'dailyStreakDays',
+              'lastActiveDateKey',
+              'avatarId',
+              'avatarColor',
+              'avatarLoadout',
+              'petId',
+              'petAccessoryId',
+              'ownedItemIds',
+              'unlockedAchievementIds',
+              'claimedAchievementIds',
+              'completedUnitIds',
+              'awardedEventIds',
+              'partProgress',
+              'mistakes',
+              'attemptsHistory',
+              'dailyQuest',
+              'clientUpdatedAtMs',
+              'createdAt',
+              'updatedAt'
+            ])
+          )
+        ) && (
           isAdmin() || (
             request.auth.token.email is string &&
             studentKey == emailToKey(request.auth.token.email) &&
-            existing().email == request.auth.token.email.lower() &&
+            (!('email' in existing()) || existing().email.lower() == request.auth.token.email.lower()) &&
+            incoming().email == request.auth.token.email.lower() &&
             incoming().uid == request.auth.uid &&
             (isApprovedStudent() || isOpenAccessMode())
           )

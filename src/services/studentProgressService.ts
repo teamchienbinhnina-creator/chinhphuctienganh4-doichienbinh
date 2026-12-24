@@ -3,6 +3,7 @@ import {
   getDoc,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from 'firebase/firestore';
 import type {
@@ -546,6 +547,77 @@ export async function saveStudentCloudProgress(
     createdAt: serverTimestamp(),
   };
 
+  const ALLOWED_CLOUD_KEYS = [
+    'studentKey',
+    'email',
+    'uid',
+    'schemaVersion',
+    'xp',
+    'level',
+    'gold',
+    'gems',
+    'streak',
+    'bestCombo',
+    'dailyStreakDays',
+    'lastActiveDateKey',
+    'avatarId',
+    'avatarColor',
+    'avatarLoadout',
+    'petId',
+    'petAccessoryId',
+    'ownedItemIds',
+    'unlockedAchievementIds',
+    'claimedAchievementIds',
+    'completedUnitIds',
+    'awardedEventIds',
+    'partProgress',
+    'mistakes',
+    'attemptsHistory',
+    'dailyQuest',
+    'clientUpdatedAtMs',
+    'createdAt',
+    'updatedAt',
+  ];
+
+  const healExistingDocViaSetDoc = async (): Promise<boolean> => {
+    const existingSnap = await getDoc(docRef);
+    if (!existingSnap.exists()) {
+      attemptedOp = OperationType.CREATE;
+      await setDoc(docRef, createPayload);
+      knownExistingProgressDocs.add(studentKey);
+      knownMissingProgressDocs.delete(studentKey);
+      lastKnownDocBytes.set(studentKey, newBytes);
+      trackQuotaUsage({
+        readUnits: 1,
+        writeUnits: calcEnterpriseWriteUnits(newBytes),
+        category: 'studentProgress',
+      });
+      return true;
+    }
+
+    const rawExisting = existingSnap.data() as Record<string, unknown>;
+    const existingCreatedAt =
+      rawExisting.createdAt instanceof Timestamp ? rawExisting.createdAt : serverTimestamp();
+    const normalizedPayload = {
+      studentKey,
+      email: normalized,
+      ...mutableFields,
+      createdAt: existingCreatedAt,
+    };
+
+    attemptedOp = OperationType.UPDATE;
+    await setDoc(docRef, normalizedPayload);
+    knownExistingProgressDocs.add(studentKey);
+    knownMissingProgressDocs.delete(studentKey);
+    lastKnownDocBytes.set(studentKey, newBytes);
+    trackQuotaUsage({
+      readUnits: calcEnterpriseReadUnits(estimatePayloadBytes(rawExisting, 2048)),
+      writeUnits: calcEnterpriseWriteUnits(newBytes),
+      category: 'studentProgress',
+    });
+    return true;
+  };
+
   let attemptedOp: OperationType = OperationType.WRITE;
 
   try {
@@ -568,6 +640,10 @@ export async function saveStudentCloudProgress(
             writeUnits: calcEnterpriseWriteUnits(newBytes),
             category: 'studentProgress',
           });
+        } else if (uCode === 'permission-denied') {
+          // Existing doc may have legacy/drifted fields (e.g. extra keys or missing createdAt/studentKey):
+          // normalize it cleanly via full setDoc replacement matching the exact 29-key schema.
+          await healExistingDocViaSetDoc();
         } else {
           throw updateErr;
         }
@@ -586,19 +662,10 @@ export async function saveStudentCloudProgress(
       } catch (createErr) {
         const cCode = getFirestoreErrorCode(createErr);
         if (cCode === 'permission-denied' || cCode === 'already-exists') {
-          // Verify whether another device created the doc right after login before attempting update
+          // Verify whether another device created the doc right after login before attempting update/heal
           const recheckSnap = await getDoc(docRef).catch(() => null);
           if (recheckSnap && recheckSnap.exists()) {
-            knownMissingProgressDocs.delete(studentKey);
-            knownExistingProgressDocs.add(studentKey);
-            attemptedOp = OperationType.UPDATE;
-            await updateDoc(docRef, mutableFields);
-            lastKnownDocBytes.set(studentKey, newBytes);
-            trackQuotaUsage({
-              readUnits: 1,
-              writeUnits: billedWriteUnits,
-              category: 'studentProgress',
-            });
+            await healExistingDocViaSetDoc();
           } else {
             throw createErr;
           }
@@ -612,14 +679,22 @@ export async function saveStudentCloudProgress(
         const oldBytes = estimatePayloadBytes(existingSnap.data(), 2048);
         knownExistingProgressDocs.add(studentKey);
         knownMissingProgressDocs.delete(studentKey);
-        attemptedOp = OperationType.UPDATE;
-        await updateDoc(docRef, mutableFields);
-        lastKnownDocBytes.set(studentKey, newBytes);
-        trackQuotaUsage({
-          readUnits: calcEnterpriseReadUnits(oldBytes),
-          writeUnits: calcEnterpriseWriteUnits(Math.max(oldBytes, newBytes)),
-          category: 'studentProgress',
-        });
+        try {
+          attemptedOp = OperationType.UPDATE;
+          await updateDoc(docRef, mutableFields);
+          lastKnownDocBytes.set(studentKey, newBytes);
+          trackQuotaUsage({
+            readUnits: calcEnterpriseReadUnits(oldBytes),
+            writeUnits: calcEnterpriseWriteUnits(Math.max(oldBytes, newBytes)),
+            category: 'studentProgress',
+          });
+        } catch (updateErr) {
+          if (getFirestoreErrorCode(updateErr) === 'permission-denied') {
+            await healExistingDocViaSetDoc();
+          } else {
+            throw updateErr;
+          }
+        }
       } else {
         attemptedOp = OperationType.CREATE;
         await setDoc(docRef, createPayload);
@@ -637,9 +712,30 @@ export async function saveStudentCloudProgress(
   } catch (err) {
     const errorCode = getFirestoreErrorCode(err) || 'unknown';
     const errorMessage = getSyncErrorMessageVi(errorCode);
+    let schemaDiagnostics: Record<string, unknown> | undefined;
     if (errorCode === 'permission-denied') {
       knownExistingProgressDocs.delete(studentKey);
       knownMissingProgressDocs.delete(studentKey);
+      try {
+        const diagSnap = await getDoc(docRef);
+        if (diagSnap.exists()) {
+          const raw = diagSnap.data() as Record<string, unknown>;
+          const existingKeys = Object.keys(raw);
+          const allowedSet = new Set(ALLOWED_CLOUD_KEYS);
+          schemaDiagnostics = {
+            docExists: true,
+            extraKeys: existingKeys.filter((k) => !allowedSet.has(k)),
+            missingKeys: ALLOWED_CLOUD_KEYS.filter((k) => !(k in raw)),
+            hasTimestampCreatedAt: raw.createdAt instanceof Timestamp,
+            studentKeyMatches: raw.studentKey === studentKey,
+            emailMatches: typeof raw.email === 'string' && raw.email.toLowerCase() === normalized,
+          };
+        } else {
+          schemaDiagnostics = { docExists: false };
+        }
+      } catch {
+        schemaDiagnostics = { diagReadFailed: true };
+      }
     }
     console.error(
       'Could not save student cloud progress:',
@@ -648,6 +744,17 @@ export async function saveStudentCloudProgress(
         path: `studentProgress/${studentKey}`,
         errorCode,
         error: err instanceof Error ? err.message : String(err),
+        schemaDiagnostics,
+        payloadCounts: {
+          owned: (mutableFields.ownedItemIds as unknown[]).length,
+          unlockedAch: (mutableFields.unlockedAchievementIds as unknown[]).length,
+          claimedAch: (mutableFields.claimedAchievementIds as unknown[]).length,
+          completedUnits: (mutableFields.completedUnitIds as unknown[]).length,
+          events: (mutableFields.awardedEventIds as unknown[]).length,
+          parts: (mutableFields.partProgress as unknown[]).length,
+          mistakes: (mutableFields.mistakes as unknown[]).length,
+          attempts: (mutableFields.attemptsHistory as unknown[]).length,
+        },
         authInfo: {
           userId: auth.currentUser?.uid,
           email: auth.currentUser?.email,
