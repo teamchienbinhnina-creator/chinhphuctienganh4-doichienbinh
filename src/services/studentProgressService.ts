@@ -729,6 +729,21 @@ export async function saveStudentCloudProgress(
             hasTimestampCreatedAt: raw.createdAt instanceof Timestamp,
             studentKeyMatches: raw.studentKey === studentKey,
             emailMatches: typeof raw.email === 'string' && raw.email.toLowerCase() === normalized,
+            emailExactMatches: raw.email === normalized,
+            incomingMeta: {
+              uidValid:
+                typeof mutableFields.uid === 'string' &&
+                /^[a-zA-Z0-9_-]{1,128}$/.test(mutableFields.uid),
+              schemaVersion: mutableFields.schemaVersion,
+              level: mutableFields.level,
+              dailyStreakDays: mutableFields.dailyStreakDays,
+              avatarIdLen: String(mutableFields.avatarId ?? '').length,
+              avatarColorLen: String(mutableFields.avatarColor ?? '').length,
+              petIdLen: String(mutableFields.petId ?? '').length,
+              petAccessoryIdLen: String(mutableFields.petAccessoryId ?? '').length,
+              lastActiveDateKeyLen: String(mutableFields.lastActiveDateKey ?? '').length,
+              clientUpdatedAtMs: mutableFields.clientUpdatedAtMs,
+            },
           };
         } else {
           schemaDiagnostics = { docExists: false };

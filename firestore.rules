@@ -554,13 +554,6 @@ service cloud.firestore {
         isValidId(bundleId) &&
         isValidPublishedBundle(incoming()) &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'chunkIndex',
-          'contentVersion',
-          'questions',
-          'updatedAt',
-          'updatedByUid'
-        ]) &&
         isAdmin();
       allow delete: if isVerifiedUser() && isValidId(bundleId) && isAdmin();
     }
@@ -852,7 +845,7 @@ service cloud.firestore {
         data.attemptsHistory is list && data.attemptsHistory.size() <= 120 &&
           (data.attemptsHistory.size() == 0 || data.attemptsHistory[0] is map) &&
         isValidDailyQuest(data.dailyQuest) &&
-        data.clientUpdatedAtMs is int && data.clientUpdatedAtMs >= 0 &&
+        data.clientUpdatedAtMs is number && data.clientUpdatedAtMs >= 0 && data.clientUpdatedAtMs <= 9999999999999 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -883,42 +876,18 @@ service cloud.firestore {
         isValidId(studentKey) &&
         isValidStudentProgress(incoming(), studentKey) &&
         incoming().updatedAt == request.time && (
-          // Action 1: Standard update on a schema-compliant document
+          // Action 1: Standard update on a schema-compliant document.
+          // Note: isValidStudentProgress already locks incoming() to the exact 29 allowed keys (hasAll + hasOnly),
+          // and the 3 immutable fields (createdAt, studentKey, email) are strictly pinned to existing().
+          // Avoid incoming().diff(existing()) here because deep-comparing large arrays of maps
+          // (attemptsHistory, mistakes, partProgress) can exceed Firestore Rules evaluation limits.
           (
             ('createdAt' in existing()) &&
             incoming().createdAt == existing().createdAt &&
             ('studentKey' in existing()) &&
             incoming().studentKey == existing().studentKey &&
             ('email' in existing()) &&
-            incoming().email == existing().email &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'uid',
-              'schemaVersion',
-              'xp',
-              'level',
-              'gold',
-              'gems',
-              'streak',
-              'bestCombo',
-              'dailyStreakDays',
-              'lastActiveDateKey',
-              'avatarId',
-              'avatarColor',
-              'avatarLoadout',
-              'petId',
-              'petAccessoryId',
-              'ownedItemIds',
-              'unlockedAchievementIds',
-              'claimedAchievementIds',
-              'completedUnitIds',
-              'awardedEventIds',
-              'partProgress',
-              'mistakes',
-              'attemptsHistory',
-              'dailyQuest',
-              'clientUpdatedAtMs',
-              'updatedAt'
-            ])
+            incoming().email == existing().email
           ) || (
             // Action 2: One-time self-healing normalization for legacy/drifted studentProgress docs
             !isValidStudentProgress(existing(), studentKey) &&
@@ -928,38 +897,7 @@ service cloud.firestore {
                 : incoming().createdAt == request.time
             ) &&
             (!('studentKey' in existing()) || incoming().studentKey == existing().studentKey) &&
-            (!('email' in existing()) || incoming().email == existing().email.lower()) &&
-            incoming().diff(existing()).addedKeys().hasOnly([
-              'studentKey',
-              'email',
-              'uid',
-              'schemaVersion',
-              'xp',
-              'level',
-              'gold',
-              'gems',
-              'streak',
-              'bestCombo',
-              'dailyStreakDays',
-              'lastActiveDateKey',
-              'avatarId',
-              'avatarColor',
-              'avatarLoadout',
-              'petId',
-              'petAccessoryId',
-              'ownedItemIds',
-              'unlockedAchievementIds',
-              'claimedAchievementIds',
-              'completedUnitIds',
-              'awardedEventIds',
-              'partProgress',
-              'mistakes',
-              'attemptsHistory',
-              'dailyQuest',
-              'clientUpdatedAtMs',
-              'createdAt',
-              'updatedAt'
-            ])
+            (!('email' in existing()) || incoming().email == existing().email.lower())
           )
         ) && (
           isAdmin() || (
