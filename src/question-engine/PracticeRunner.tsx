@@ -65,6 +65,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     saveActiveSession,
     clearActiveSession,
     finalizePartAttempt,
+    requestImmediateCloudSync,
   } = useGame();
   const { isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
 
@@ -311,12 +312,22 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       );
       if (partNumber && !isReviewOnlySession) {
         finalizePartAttempt(partNumber, correctIds, wrongIds);
+      } else {
+        // Ensure Unit Map, Extended Practice, Workbook, Skill Training & Mistake Notebook flush right away
+        requestImmediateCloudSync();
       }
       clearActiveSession(session.sessionKey);
       soundService.playComplete();
       setShowSummary(true);
     }
   };
+
+  // If student leaves mid-quiz after answering questions, flush pending progress soon
+  useEffect(() => {
+    return () => {
+      requestImmediateCloudSync();
+    };
+  }, [requestImmediateCloudSync]);
 
   const handlePrev = () => {
     if (session.currentIndex > 0) {

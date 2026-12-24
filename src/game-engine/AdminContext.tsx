@@ -61,6 +61,7 @@ import {
   verifyAndBindStudentDevice,
   writeSiteConfig,
 } from '../services/adminFirestoreService';
+import { flushProgressBeforeSignOut } from '../services/studentProgressService';
 import {
   addOneYearFromMs,
   buildApprovalEmailDraft,
@@ -709,6 +710,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
+    await flushProgressBeforeSignOut(2500);
     if (pendingBundleCountRef.current > 0 && flushBundleRef.current) {
       await flushBundleRef.current().catch(() => {});
     }

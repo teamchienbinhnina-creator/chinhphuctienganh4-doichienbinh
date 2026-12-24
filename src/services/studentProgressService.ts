@@ -13,7 +13,7 @@ import type {
   QuestionType,
   SourceType,
 } from '../types/curriculum';
-import { db, emailToStudentKey, sanitizeFirestoreId } from './firebase';
+import { auth, db, emailToStudentKey, OperationType, sanitizeFirestoreId } from './firebase';
 import {
   calcEnterpriseReadUnits,
   calcEnterpriseWriteUnits,
@@ -27,7 +27,33 @@ import {
 } from './storageService';
 
 const knownExistingProgressDocs = new Set<string>();
+const knownMissingProgressDocs = new Set<string>();
 const lastKnownDocBytes = new Map<string, number>();
+
+type PreSignOutFlushCallback = () => Promise<boolean>;
+let preSignOutFlushCallback: PreSignOutFlushCallback | null = null;
+
+/**
+ * Allows GameProvider to register a cloud-flush handler that AdminContext awaits
+ * right before revoking Firebase Auth on sign-out (without creating circular imports).
+ */
+export function registerBeforeSignOutProgressFlush(cb: PreSignOutFlushCallback | null): void {
+  preSignOutFlushCallback = cb;
+}
+
+export async function flushProgressBeforeSignOut(timeoutMs = 2500): Promise<void> {
+  if (!preSignOutFlushCallback) return;
+  try {
+    await Promise.race([
+      preSignOutFlushCallback(),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } catch {
+    // Never block sign-out if network is unavailable
+  }
+}
 
 /**
  * Keeps permanent milestone event IDs (buy, level-up, unit-complete, part-complete, ach-claim, sim, boss)
@@ -36,7 +62,7 @@ const lastKnownDocBytes = new Map<string, number>();
  */
 function compactAwardedEventIdsForCloud(arr: unknown): string[] {
   const all = cleanStringList(arr, 2500, 128);
-  if (all.length <= 450) return all;
+  if (all.length <= 300) return all;
 
   const permanent: string[] = [];
   const transient: string[] = [];
@@ -48,14 +74,17 @@ function compactAwardedEventIdsForCloud(arr: unknown): string[] {
       id.startsWith('ach-claim:') ||
       id.startsWith('buy:') ||
       id.startsWith('sim-') ||
-      id.startsWith('boss-')
+      id.startsWith('boss-') ||
+      id.startsWith('phonics-studio-') ||
+      id.startsWith('vocab-lab:') ||
+      id.startsWith('minigame-win:')
     ) {
       permanent.push(id);
     } else {
       transient.push(id);
     }
   }
-  return [...permanent.slice(-300), ...transient.slice(-350)];
+  return [...permanent.slice(-300), ...transient.slice(-200)];
 }
 
 function trunc(val: unknown, maxLen: number): string {
@@ -116,7 +145,7 @@ function serializeMistakesList(
       }
       return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
     })
-    .slice(0, 80)
+    .slice(0, 100)
     .map((m) => {
       const rec: Record<string, unknown> = {
         questionId: trunc(m.questionId, 120),
@@ -141,7 +170,7 @@ function serializeAttemptsHistoryList(
 ): Array<Record<string, unknown>> {
   return (Array.isArray(attemptsHistory) ? attemptsHistory : [])
     .filter((a) => a && typeof a.questionId === 'string')
-    .slice(0, 30)
+    .slice(0, 80)
     .map((a) => ({
       questionId: trunc(a.questionId, 120),
       sourceType: a.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
@@ -337,10 +366,12 @@ export async function fetchStudentCloudProgress(
     const snap = await getDoc(doc(db, 'studentProgress', studentKey));
     if (!snap.exists()) {
       knownExistingProgressDocs.delete(studentKey);
+      knownMissingProgressDocs.add(studentKey);
       lastKnownDocBytes.delete(studentKey);
       trackQuotaUsage({ readUnits: 1, category: 'studentProgress' });
       return { ok: true, data: null };
     }
+    knownMissingProgressDocs.delete(studentKey);
     knownExistingProgressDocs.add(studentKey);
     const raw = snap.data() as Record<string, unknown>;
     const bytes = estimatePayloadBytes(raw, 2048);
@@ -453,33 +484,135 @@ export async function fetchStudentProgressForAdmin(
   }
 }
 
+function getFirestoreErrorCode(err: unknown): string {
+  if (typeof err === 'object' && err !== null && 'code' in err) {
+    return String((err as { code?: unknown }).code || '');
+  }
+  return '';
+}
+
+function getSyncErrorMessageVi(code: string): string {
+  if (code === 'permission-denied') {
+    return 'Tài khoản chưa được cấp quyền lưu tiến độ lên Cloud (hãy kiểm tra trạng thái duyệt tài khoản hoặc đăng nhập lại).';
+  }
+  if (code === 'resource-exhausted') {
+    return 'Hệ thống Cloud đang tạm chạm giới hạn lượt ghi trong ngày — tiến độ vẫn được lưu an toàn trên máy.';
+  }
+  if (code === 'unauthenticated') {
+    return 'Phiên đăng nhập Google đã hết hạn — hãy đăng nhập lại để đồng bộ tiến độ.';
+  }
+  return 'Mạng tạm gián đoạn — tiến độ vẫn được lưu trên máy và sẽ tự đồng bộ lại khi có mạng.';
+}
+
 /**
- * Free-Tier Optimization: Writes 1 compact native-map document per sync batch (~6-12 KiB).
+ * Free-Tier Optimization: Writes 1 compact native-map document per sync batch (~6-16 KiB).
+ * Uses known-existing / known-missing sets to avoid unnecessary extra getDoc roundtrips.
  */
 export async function saveStudentCloudProgress(
   email: string,
   uid: string,
   progress: PlayerProgressData
-): Promise<{ ok: boolean; syncedAtMs?: number }> {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized || !uid) return { ok: false };
+): Promise<{ ok: boolean; syncedAtMs?: number; errorCode?: string; errorMessage?: string }> {
+  const activeUser = auth.currentUser;
+  if (!activeUser || !activeUser.email || !activeUser.emailVerified) {
+    return {
+      ok: false,
+      errorCode: 'unauthenticated',
+      errorMessage: getSyncErrorMessageVi('unauthenticated'),
+    };
+  }
+
+  const normalized = (activeUser.email || email).trim().toLowerCase();
+  const effectiveUid = activeUser.uid || uid;
+  if (!normalized || !effectiveUid) {
+    return {
+      ok: false,
+      errorCode: 'unauthenticated',
+      errorMessage: getSyncErrorMessageVi('unauthenticated'),
+    };
+  }
+
   const studentKey = emailToStudentKey(normalized);
   const docRef = doc(db, 'studentProgress', studentKey);
-  const mutableFields = buildCloudProgressFields(progress, uid);
+  const mutableFields = buildCloudProgressFields(progress, effectiveUid);
   const newBytes = estimatePayloadBytes(mutableFields, 2048);
   const prevBytes = lastKnownDocBytes.get(studentKey) ?? newBytes;
   const billedWriteUnits = calcEnterpriseWriteUnits(Math.max(prevBytes, newBytes));
 
+  const createPayload = {
+    studentKey,
+    email: normalized,
+    ...mutableFields,
+    createdAt: serverTimestamp(),
+  };
+
+  let attemptedOp: OperationType = OperationType.WRITE;
+
   try {
     if (knownExistingProgressDocs.has(studentKey)) {
-      await updateDoc(docRef, mutableFields);
-      lastKnownDocBytes.set(studentKey, newBytes);
-      trackQuotaUsage({ writeUnits: billedWriteUnits, category: 'studentProgress' });
+      try {
+        attemptedOp = OperationType.UPDATE;
+        await updateDoc(docRef, mutableFields);
+        lastKnownDocBytes.set(studentKey, newBytes);
+        trackQuotaUsage({ writeUnits: billedWriteUnits, category: 'studentProgress' });
+      } catch (updateErr) {
+        const uCode = getFirestoreErrorCode(updateErr);
+        if (uCode === 'not-found') {
+          knownExistingProgressDocs.delete(studentKey);
+          attemptedOp = OperationType.CREATE;
+          await setDoc(docRef, createPayload);
+          knownExistingProgressDocs.add(studentKey);
+          knownMissingProgressDocs.delete(studentKey);
+          lastKnownDocBytes.set(studentKey, newBytes);
+          trackQuotaUsage({
+            writeUnits: calcEnterpriseWriteUnits(newBytes),
+            category: 'studentProgress',
+          });
+        } else {
+          throw updateErr;
+        }
+      }
+    } else if (knownMissingProgressDocs.has(studentKey)) {
+      try {
+        attemptedOp = OperationType.CREATE;
+        await setDoc(docRef, createPayload);
+        knownMissingProgressDocs.delete(studentKey);
+        knownExistingProgressDocs.add(studentKey);
+        lastKnownDocBytes.set(studentKey, newBytes);
+        trackQuotaUsage({
+          writeUnits: calcEnterpriseWriteUnits(newBytes),
+          category: 'studentProgress',
+        });
+      } catch (createErr) {
+        const cCode = getFirestoreErrorCode(createErr);
+        if (cCode === 'permission-denied' || cCode === 'already-exists') {
+          // Verify whether another device created the doc right after login before attempting update
+          const recheckSnap = await getDoc(docRef).catch(() => null);
+          if (recheckSnap && recheckSnap.exists()) {
+            knownMissingProgressDocs.delete(studentKey);
+            knownExistingProgressDocs.add(studentKey);
+            attemptedOp = OperationType.UPDATE;
+            await updateDoc(docRef, mutableFields);
+            lastKnownDocBytes.set(studentKey, newBytes);
+            trackQuotaUsage({
+              readUnits: 1,
+              writeUnits: billedWriteUnits,
+              category: 'studentProgress',
+            });
+          } else {
+            throw createErr;
+          }
+        } else {
+          throw createErr;
+        }
+      }
     } else {
       const existingSnap = await getDoc(docRef);
       if (existingSnap.exists()) {
         const oldBytes = estimatePayloadBytes(existingSnap.data(), 2048);
         knownExistingProgressDocs.add(studentKey);
+        knownMissingProgressDocs.delete(studentKey);
+        attemptedOp = OperationType.UPDATE;
         await updateDoc(docRef, mutableFields);
         lastKnownDocBytes.set(studentKey, newBytes);
         trackQuotaUsage({
@@ -488,13 +621,10 @@ export async function saveStudentCloudProgress(
           category: 'studentProgress',
         });
       } else {
-        await setDoc(docRef, {
-          studentKey,
-          email: normalized,
-          ...mutableFields,
-          createdAt: serverTimestamp(),
-        });
+        attemptedOp = OperationType.CREATE;
+        await setDoc(docRef, createPayload);
         knownExistingProgressDocs.add(studentKey);
+        knownMissingProgressDocs.delete(studentKey);
         lastKnownDocBytes.set(studentKey, newBytes);
         trackQuotaUsage({
           readUnits: 1,
@@ -505,9 +635,134 @@ export async function saveStudentCloudProgress(
     }
     return { ok: true, syncedAtMs: Date.now() };
   } catch (err) {
-    console.warn('Could not save student cloud progress:', err);
-    return { ok: false };
+    const errorCode = getFirestoreErrorCode(err) || 'unknown';
+    const errorMessage = getSyncErrorMessageVi(errorCode);
+    if (errorCode === 'permission-denied') {
+      knownExistingProgressDocs.delete(studentKey);
+      knownMissingProgressDocs.delete(studentKey);
+    }
+    console.error(
+      'Could not save student cloud progress:',
+      JSON.stringify({
+        operationType: attemptedOp,
+        path: `studentProgress/${studentKey}`,
+        errorCode,
+        error: err instanceof Error ? err.message : String(err),
+        authInfo: {
+          userId: auth.currentUser?.uid,
+          email: auth.currentUser?.email,
+          emailVerified: auth.currentUser?.emailVerified,
+          isAnonymous: auth.currentUser?.isAnonymous,
+          tenantId: auth.currentUser?.tenantId,
+          providerInfo:
+            auth.currentUser?.providerData?.map((p) => ({
+              providerId: p.providerId,
+              email: p.email,
+            })) || [],
+        },
+      })
+    );
+    return { ok: false, errorCode, errorMessage };
   }
+}
+
+function mergeStringSets(a: string[] | undefined, b: string[] | undefined): string[] {
+  const out = new Set<string>();
+  for (const item of a || []) if (item) out.add(item);
+  for (const item of b || []) if (item) out.add(item);
+  return Array.from(out);
+}
+
+function partStatusRank(status: PartProgress['status']): number {
+  if (status === 'COMPLETED') return 2;
+  if (status === 'IN_PROGRESS') return 1;
+  return 0;
+}
+
+function mergePartProgressMaps(
+  localMap: Record<number, PartProgress>,
+  cloudMap: Record<number, PartProgress>
+): Record<number, PartProgress> {
+  const merged: Record<number, PartProgress> = {};
+  const keys = new Set<number>([
+    ...Object.keys(localMap || {}).map(Number),
+    ...Object.keys(cloudMap || {}).map(Number),
+  ]);
+
+  for (const k of keys) {
+    if (!Number.isFinite(k)) continue;
+    const a = localMap?.[k];
+    const b = cloudMap?.[k];
+    if (a && !b) {
+      merged[k] = a;
+      continue;
+    }
+    if (!a && b) {
+      merged[k] = b;
+      continue;
+    }
+    if (a && b) {
+      const newer = (a.lastPracticedAt || 0) >= (b.lastPracticedAt || 0) ? a : b;
+      const bestStatus =
+        partStatusRank(a.status) >= partStatusRank(b.status) ? a.status : b.status;
+      merged[k] = {
+        partNumber: k,
+        attemptsCount: Math.max(a.attemptsCount || 0, b.attemptsCount || 0),
+        bestScorePercent: Math.max(a.bestScorePercent || 0, b.bestScorePercent || 0),
+        answeredIds: mergeStringSets(a.answeredIds, b.answeredIds),
+        correctIds: mergeStringSets(a.correctIds, b.correctIds),
+        wrongIds: newer.wrongIds,
+        stars: Math.max(a.stars || 0, b.stars || 0) as 0 | 1 | 2 | 3,
+        status: bestStatus,
+        lastPracticedAt: Math.max(a.lastPracticedAt || 0, b.lastPracticedAt || 0),
+      };
+    }
+  }
+  return merged;
+}
+
+function mergeMistakesMaps(
+  localMap: Record<string, MistakeRecord>,
+  cloudMap: Record<string, MistakeRecord>
+): Record<string, MistakeRecord> {
+  const merged: Record<string, MistakeRecord> = {};
+  const keys = new Set<string>([
+    ...Object.keys(localMap || {}),
+    ...Object.keys(cloudMap || {}),
+  ]);
+  for (const k of keys) {
+    const a = localMap?.[k];
+    const b = cloudMap?.[k];
+    if (a && !b) {
+      merged[k] = a;
+    } else if (!a && b) {
+      merged[k] = b;
+    } else if (a && b) {
+      const newer = (a.lastPracticedAt || 0) >= (b.lastPracticedAt || 0) ? a : b;
+      merged[k] = {
+        ...newer,
+        mistakeCount: Math.max(a.mistakeCount || 1, b.mistakeCount || 1),
+      };
+    }
+  }
+  return merged;
+}
+
+function mergeAttemptsHistories(
+  localList: QuestionAttempt[],
+  cloudList: QuestionAttempt[]
+): QuestionAttempt[] {
+  const seen = new Set<string>();
+  const combined: QuestionAttempt[] = [];
+  for (const item of [...(localList || []), ...(cloudList || [])]) {
+    if (!item || !item.questionId) continue;
+    const key = `${item.questionId}|${item.attemptedAt}|${item.isCorrect ? 1 : 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(item);
+  }
+  combined.sort((a, b) => (b.attemptedAt || 0) - (a.attemptedAt || 0));
+  return combined.slice(0, 500);
 }
 
 /**
@@ -549,21 +804,88 @@ export function reconcileLocalAndCloudProgress(
     };
   }
 
-  // Both local and cloud have progress -> prefer the most recently updated snapshot
+  // Both local and cloud have progress -> losslessly merge both so neither device's work is ever dropped
   const localTs = local.updatedAt || 0;
   const cloudTs = cloud.updatedAt || 0;
+  const primary = localTs >= cloudTs ? local : cloud;
 
-  if (cloudTs > localTs) {
-    return {
-      resolved: { ...cloud, activeSessions: {} },
-      shouldPushToCloud: false,
-      usedCloud: true,
-    };
+  const mergedPartProgress = mergePartProgressMaps(local.partProgress, cloud.partProgress);
+  const mergedMistakes = mergeMistakesMaps(local.mistakes, cloud.mistakes);
+  const mergedAttempts = mergeAttemptsHistories(local.attemptsHistory, cloud.attemptsHistory);
+  const mergedCompletedUnits = mergeStringSets(local.completedUnitIds, cloud.completedUnitIds);
+  const mergedOwnedItems = mergeStringSets(local.ownedItemIds, cloud.ownedItemIds);
+  const mergedUnlockedAch = mergeStringSets(
+    local.unlockedAchievementIds,
+    cloud.unlockedAchievementIds
+  );
+  const mergedClaimedAch = mergeStringSets(
+    local.claimedAchievementIds,
+    cloud.claimedAchievementIds
+  );
+  const mergedAwardedEvents = mergeStringSets(local.awardedEventIds, cloud.awardedEventIds);
+
+  const localDq = local.dailyQuest;
+  const cloudDq = cloud.dailyQuest;
+  let mergedDailyQuest = primary.dailyQuest;
+  if (localDq && cloudDq) {
+    if (localDq.dateKey === cloudDq.dateKey) {
+      mergedDailyQuest = {
+        dateKey: localDq.dateKey,
+        answeredToday: Math.max(localDq.answeredToday || 0, cloudDq.answeredToday || 0),
+        correctToday: Math.max(localDq.correctToday || 0, cloudDq.correctToday || 0),
+        simulationsToday: Math.max(localDq.simulationsToday || 0, cloudDq.simulationsToday || 0),
+        mistakesFixedToday: Math.max(
+          localDq.mistakesFixedToday || 0,
+          cloudDq.mistakesFixedToday || 0
+        ),
+        claimedIds: mergeStringSets(localDq.claimedIds, cloudDq.claimedIds),
+      };
+    } else {
+      mergedDailyQuest = localDq.dateKey > cloudDq.dateKey ? localDq : cloudDq;
+    }
   }
 
+  const lastActiveDateKey =
+    (local.lastActiveDateKey || '') >= (cloud.lastActiveDateKey || '')
+      ? local.lastActiveDateKey
+      : cloud.lastActiveDateKey;
+
+  const resolved: PlayerProgressData = {
+    ...primary,
+    xp: Math.max(local.xp || 0, cloud.xp || 0),
+    level: Math.max(local.level || 1, cloud.level || 1),
+    gold: Math.max(local.gold || 0, cloud.gold || 0),
+    gems: Math.max(local.gems || 0, cloud.gems || 0),
+    bestCombo: Math.max(local.bestCombo || 0, cloud.bestCombo || 0),
+    dailyStreakDays: Math.max(local.dailyStreakDays || 1, cloud.dailyStreakDays || 1),
+    lastActiveDateKey,
+    ownedItemIds: mergedOwnedItems,
+    unlockedAchievementIds: mergedUnlockedAch,
+    claimedAchievementIds: mergedClaimedAch,
+    completedUnitIds: mergedCompletedUnits,
+    awardedEventIds: mergedAwardedEvents,
+    partProgress: mergedPartProgress,
+    mistakes: mergedMistakes,
+    attemptsHistory: mergedAttempts,
+    dailyQuest: mergedDailyQuest,
+    activeSessions: local.activeSessions || {},
+    updatedAt: Math.max(localTs, cloudTs),
+  };
+
+  const cloudPartCount = Object.keys(cloud.partProgress || {}).length;
+  const cloudMistakeCount = Object.keys(cloud.mistakes || {}).length;
+  const mergedHasMoreThanCloud =
+    localTs > cloudTs ||
+    resolved.xp > (cloud.xp || 0) ||
+    resolved.completedUnitIds.length > (cloud.completedUnitIds || []).length ||
+    Object.keys(mergedPartProgress).length > cloudPartCount ||
+    Object.keys(mergedMistakes).length > cloudMistakeCount ||
+    mergedAttempts.length > (cloud.attemptsHistory || []).length ||
+    (mergedDailyQuest?.answeredToday || 0) > (cloudDq?.answeredToday || 0);
+
   return {
-    resolved: local,
-    shouldPushToCloud: localTs > cloudTs,
-    usedCloud: false,
+    resolved,
+    shouldPushToCloud: mergedHasMoreThanCloud,
+    usedCloud: true,
   };
 }

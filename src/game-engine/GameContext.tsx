@@ -19,6 +19,7 @@ import {
 import {
   fetchStudentCloudProgress,
   reconcileLocalAndCloudProgress,
+  registerBeforeSignOutProgressFlush,
   saveStudentCloudProgress,
 } from '../services/studentProgressService';
 import { emailToStudentKey } from '../services/firebase';
@@ -96,8 +97,10 @@ interface GameContextValue {
   isReady: boolean;
   cloudSyncState: CloudSyncState;
   lastCloudSyncedAtMs: number | null;
+  lastSyncError: string | null;
   activeSyncEmail: string | null;
   syncNowToCloud: () => Promise<boolean>;
+  requestImmediateCloudSync: () => void;
   xpToasts: XpToastItem[];
   levelUpInfo: LevelUpInfo | null;
   dismissLevelUp: () => void;
@@ -134,13 +137,26 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-const CLOUD_SYNC_BATCH_DELAY_MS = 120_000; // 2 minutes (local IndexedDB still saves instantly; slashes Cloud Write Units ~85%)
-const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 4_000; // 4s coalescing window so part completion + bonus write once
+const CLOUD_SYNC_BATCH_DELAY_MS = 60_000; // 60s coalescing while answering individual questions (slashes Write Units ~4x while milestones/quiz completions/exits still flush in 2.5s)
+const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 2_500; // 2.5s coalescing window for milestones, quiz completions, exits, and first cloud doc creation
+const CLOUD_SYNC_RETRY_DELAY_MS = 30_000; // 30s backoff when a write fails temporarily
 
 function getCloudSyncSignature(p: PlayerProgressData): string {
-  const partCount = Object.keys(p.partProgress || {}).length;
-  const mistakeCount = Object.keys(p.mistakes || {}).length;
+  const partValues = Object.values(p.partProgress || {});
+  const partCount = partValues.length;
+  let totalPartAttempts = 0;
+  let totalPartStars = 0;
+  let completedPartsCount = 0;
+  for (const part of partValues) {
+    totalPartAttempts += part.attemptsCount || 0;
+    totalPartStars += part.stars || 0;
+    if (part.status === 'COMPLETED') completedPartsCount += 1;
+  }
+  const mistakeValues = Object.values(p.mistakes || {});
+  const mistakeCount = mistakeValues.length;
+  const resolvedMistakesCount = mistakeValues.filter((m) => m.resolved).length;
   const attemptsCount = Array.isArray(p.attemptsHistory) ? p.attemptsHistory.length : 0;
+  const latestAttemptAt = attemptsCount > 0 ? p.attemptsHistory[0]?.attemptedAt || 0 : 0;
   return [
     p.xp,
     p.level,
@@ -163,22 +179,31 @@ function getCloudSyncSignature(p: PlayerProgressData): string {
     p.completedUnitIds.length,
     p.awardedEventIds.length,
     partCount,
+    totalPartAttempts,
+    totalPartStars,
+    completedPartsCount,
     mistakeCount,
+    resolvedMistakesCount,
     attemptsCount,
+    latestAttemptAt,
     p.dailyQuest?.dateKey,
     p.dailyQuest?.answeredToday,
+    p.dailyQuest?.correctToday,
+    p.dailyQuest?.simulationsToday,
+    p.dailyQuest?.mistakesFixedToday,
     p.dailyQuest?.claimedIds?.length ?? 0,
   ].join('|');
 }
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, authReady, accessGateState } = useAdmin();
+  const { user, authReady, accessGateState, siteConfig } = useAdmin();
   const [progress, setProgress] = useState<PlayerProgressData>(() => createDefaultProgress());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [storageEngine, setStorageEngine] = useState<'IndexedDB' | 'LocalStorage'>('IndexedDB');
   const [isReady, setIsReady] = useState(false);
   const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>('guest');
   const [lastCloudSyncedAtMs, setLastCloudSyncedAtMs] = useState<number | null>(null);
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [xpToasts, setXpToasts] = useState<XpToastItem[]>([]);
   const [levelUpInfo, setLevelUpInfo] = useState<LevelUpInfo | null>(null);
   const [badgeQueue, setBadgeQueue] = useState<AchievementDef[]>([]);
@@ -193,7 +218,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     authReady &&
       signedInEmail &&
       signedInUid &&
-      (accessGateState === 'APPROVED' || accessGateState === 'ADMIN' || accessGateState === 'OPEN')
+      (accessGateState === 'APPROVED' ||
+        accessGateState === 'ADMIN' ||
+        accessGateState === 'OPEN' ||
+        (!siteConfig.requireStudentLogin && accessGateState === 'GUEST'))
   );
 
   // Refs for synchronous anti-duplicate checks and Free-Tier debounced cloud flushes
@@ -212,8 +240,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     enabled: canSyncCloud,
   };
   const dirtyForCloudRef = useRef(false);
+  const hasCloudDocRef = useRef(false);
   const syncTimerRef = useRef<number | null>(null);
   const syncInFlightRef = useRef(false);
+  const pendingResyncRef = useRef(false);
   const lastCloudSignatureRef = useRef<string>('');
 
   useEffect(() => {
@@ -235,33 +265,65 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { email, uid, enabled } = cloudAuthRef.current;
     if (!enabled || !email || !uid) return false;
     if (!force && !dirtyForCloudRef.current) return true;
-    if (syncInFlightRef.current) return false;
+    if (syncInFlightRef.current) {
+      // Queue another pass as soon as the current upload finishes so no update is ever dropped
+      pendingResyncRef.current = true;
+      return false;
+    }
 
     const snapshot = progressRef.current;
     const sig = getCloudSyncSignature(snapshot);
-    if (!force && sig === lastCloudSignatureRef.current) {
+    if (!force && hasCloudDocRef.current && sig === lastCloudSignatureRef.current) {
       dirtyForCloudRef.current = false;
       return true;
     }
 
     syncInFlightRef.current = true;
+    pendingResyncRef.current = false;
     setCloudSyncState('syncing');
+    let shouldScheduleFollowUp = false;
+    let shouldScheduleRetry = false;
     try {
       const res = await saveStudentCloudProgress(email, uid, snapshot);
       if (res.ok) {
+        hasCloudDocRef.current = true;
         lastCloudSignatureRef.current = sig;
+        setLastSyncError(null);
         // Only clear dirty flag if no newer local mutation happened during upload
         if (progressRef.current.updatedAt === snapshot.updatedAt) {
           dirtyForCloudRef.current = false;
+        } else {
+          dirtyForCloudRef.current = true;
+          shouldScheduleFollowUp = true;
         }
         setLastCloudSyncedAtMs(res.syncedAtMs ?? Date.now());
         setCloudSyncState('synced');
         return true;
       }
+      dirtyForCloudRef.current = true;
+      setLastSyncError(res.errorMessage || null);
       setCloudSyncState('offline');
+      // Only auto-retry transient errors (skip tight retry loop on permission-denied)
+      if (res.errorCode !== 'permission-denied' && res.errorCode !== 'unauthenticated') {
+        shouldScheduleRetry = true;
+      }
       return false;
     } finally {
       syncInFlightRef.current = false;
+      if (pendingResyncRef.current || shouldScheduleFollowUp) {
+        pendingResyncRef.current = false;
+        if (syncTimerRef.current === null && cloudAuthRef.current.enabled) {
+          syncTimerRef.current = window.setTimeout(() => {
+            syncTimerRef.current = null;
+            void flushCloudProgress(false);
+          }, CLOUD_SYNC_IMMEDIATE_DELAY_MS);
+        }
+      } else if (shouldScheduleRetry && syncTimerRef.current === null && cloudAuthRef.current.enabled) {
+        syncTimerRef.current = window.setTimeout(() => {
+          syncTimerRef.current = null;
+          void flushCloudProgress(false);
+        }, CLOUD_SYNC_RETRY_DELAY_MS);
+      }
     }
   }, []);
 
@@ -271,10 +333,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!cloudAuthRef.current.enabled) return;
 
       dirtyForCloudRef.current = true;
-      const delay = mode === 'immediate' ? CLOUD_SYNC_IMMEDIATE_DELAY_MS : CLOUD_SYNC_BATCH_DELAY_MS;
+      // If no Cloud doc exists yet for this student, promote first write to immediate (2.5s)
+      const effectiveMode = !hasCloudDocRef.current ? 'immediate' : mode;
+      const delay =
+        effectiveMode === 'immediate' ? CLOUD_SYNC_IMMEDIATE_DELAY_MS : CLOUD_SYNC_BATCH_DELAY_MS;
+
+      if (syncInFlightRef.current) {
+        pendingResyncRef.current = true;
+        return;
+      }
 
       if (syncTimerRef.current !== null) {
-        if (mode === 'batched') {
+        if (effectiveMode === 'batched') {
           // Keep existing scheduled timer (could already be a faster immediate flush)
           return;
         }
@@ -299,6 +369,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       syncTimerRef.current = null;
     }
     dirtyForCloudRef.current = false;
+    hasCloudDocRef.current = false;
+    pendingResyncRef.current = false;
+    setLastSyncError(null);
     setIsReady(false);
     setLastCloudSyncedAtMs(null);
 
@@ -328,6 +401,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
+      hasCloudDocRef.current = cloudRes.data !== null;
+
       const { resolved, shouldPushToCloud, usedCloud } = reconcileLocalAndCloudProgress(
         localData,
         cloudRes.data
@@ -344,17 +419,25 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const pushRes = await saveStudentCloudProgress(signedInEmail, signedInUid, resolved);
         if (!active) return;
         if (pushRes.ok) {
+          hasCloudDocRef.current = true;
           lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
+          setLastSyncError(null);
           setLastCloudSyncedAtMs(pushRes.syncedAtMs ?? Date.now());
           setCloudSyncState('synced');
         } else {
           dirtyForCloudRef.current = true;
+          setLastSyncError(pushRes.errorMessage || null);
           setCloudSyncState('offline');
         }
-      } else {
+      } else if (cloudRes.data) {
         lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
         setLastCloudSyncedAtMs(cloudRes.cloudUpdatedAtMs ?? Date.now());
         setCloudSyncState('synced');
+      } else {
+        // Brand-new account with zero progress yet: ready to create cloud doc on first answer
+        lastCloudSignatureRef.current = '';
+        setLastCloudSyncedAtMs(null);
+        setCloudSyncState('idle');
       }
 
       setIsReady(true);
@@ -365,9 +448,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [authReady, activeProfileKey, canSyncCloud, signedInEmail, signedInUid]);
 
-  // Flush any pending local progress to Firestore when student switches away from tab / closes browser
+  // Flush any pending local progress to Firestore when student switches away from tab, closes browser, returns online, or signs out
   useEffect(() => {
-    if (!canSyncCloud) return;
+    if (!canSyncCloud) {
+      registerBeforeSignOutProgressFlush(null);
+      return;
+    }
+
+    registerBeforeSignOutProgressFlush(() => flushCloudProgress(false));
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && dirtyForCloudRef.current) {
@@ -379,12 +467,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         void flushCloudProgress(false);
       }
     };
+    const handleOnline = () => {
+      if (dirtyForCloudRef.current) {
+        void flushCloudProgress(false);
+      }
+    };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('online', handleOnline);
     return () => {
+      registerBeforeSignOutProgressFlush(null);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('online', handleOnline);
       if (syncTimerRef.current !== null) {
         window.clearTimeout(syncTimerRef.current);
         syncTimerRef.current = null;
@@ -395,6 +491,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const syncNowToCloud = useCallback(async (): Promise<boolean> => {
     return flushCloudProgress(true);
   }, [flushCloudProgress]);
+
+  const requestImmediateCloudSync = useCallback(() => {
+    if (!cloudAuthRef.current.enabled) return;
+    if (dirtyForCloudRef.current || !hasCloudDocRef.current) {
+      scheduleCloudSync('immediate');
+    }
+  }, [scheduleCloudSync]);
 
   const pushXpToast = useCallback((amount: number, label: string, gold?: number, gems?: number) => {
     if (amount <= 0 && !gold && !gems) return;
@@ -753,7 +856,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // Check Unit completion milestone (+100 XP once per Unit 1-10)
+      // Check Unit completion milestone (+100 XP once per Unit 1-20)
       const attemptRecord = {
         questionId: question.id,
         sourceType: question.sourceType,
@@ -768,7 +871,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextAttemptsHistory = [attemptRecord, ...prev.attemptsHistory].slice(0, 500);
       const nextCompletedUnitIds = [...(prev.completedUnitIds || [])];
 
-      if (isCorrect && /^unit-([1-9]|10)$/.test(question.unitId)) {
+      if (isCorrect && /^unit-([1-9]|1[0-9]|20)$/.test(question.unitId)) {
         const unitEventId = `unit-complete:${question.unitId}`;
         if (!nextAwardedEvents.includes(unitEventId)) {
           const uniqueCorrectInUnit = new Set(
@@ -1086,8 +1189,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isReady,
       cloudSyncState,
       lastCloudSyncedAtMs,
+      lastSyncError,
       activeSyncEmail: canSyncCloud ? signedInEmail : null,
       syncNowToCloud,
+      requestImmediateCloudSync,
       xpToasts,
       levelUpInfo,
       dismissLevelUp: () => setLevelUpInfo(null),
@@ -1122,9 +1227,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       importFullProgress,
       isReady,
       lastCloudSyncedAtMs,
+      lastSyncError,
       levelUpInfo,
       progress,
       recordQuestionResult,
+      requestImmediateCloudSync,
       resetAllProgress,
       saveActiveSession,
       settings,

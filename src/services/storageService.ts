@@ -41,7 +41,8 @@ export function hasMeaningfulProgress(data: PlayerProgressData | null | undefine
     Object.keys(data.mistakes || {}).length > 0 ||
     data.completedUnitIds.length > 0 ||
     data.unlockedAchievementIds.length > 0 ||
-    data.awardedEventIds.length > 0
+    data.awardedEventIds.length > 0 ||
+    (data.dailyQuest?.answeredToday ?? 0) > 0
   );
 }
 

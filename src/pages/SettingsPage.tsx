@@ -45,6 +45,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
     settings,
     cloudSyncState,
     lastCloudSyncedAtMs,
+    lastSyncError,
     activeSyncEmail,
     syncNowToCloud,
     updateSettings,
@@ -70,7 +71,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             }
           : {
               type: 'err',
-              text: 'Chưa thể đồng bộ đám mây lúc này. Dữ liệu vẫn được lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.',
+              text:
+                lastSyncError ||
+                'Chưa thể đồng bộ đám mây lúc này. Dữ liệu vẫn được lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.',
             }
       );
     } finally {
@@ -342,8 +345,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                   {cloudSyncState === 'syncing' || manualSyncing
                     ? 'Đang lưu tiến độ lên đám mây...'
                     : cloudSyncState === 'offline'
-                      ? 'Mạng tạm gián đoạn — đã lưu trên máy và sẽ tự đồng bộ khi có mạng.'
-                      : `Đã đồng bộ tự động · Cập nhật gần nhất: ${formatSyncTime(lastCloudSyncedAtMs)}`}
+                      ? lastSyncError ||
+                        'Mạng tạm gián đoạn — đã lưu trên máy và sẽ tự đồng bộ khi có mạng.'
+                      : cloudSyncState === 'idle' && !lastCloudSyncedAtMs
+                        ? 'Sẵn sàng đồng bộ tự động ngay khi em bắt đầu làm bài (hoặc bấm "Đồng bộ ngay").'
+                        : `Đã đồng bộ tự động · Cập nhật gần nhất: ${formatSyncTime(lastCloudSyncedAtMs)}`}
                 </div>
               </div>
             </div>

@@ -229,10 +229,18 @@ export async function buildClassGradebookRows(
       const student = students[idx];
       const cacheKey = student.studentKey;
       try {
-        let fetched = !options?.forceRefresh ? cache.get(cacheKey) : undefined;
+        const cached = !options?.forceRefresh ? cache.get(cacheKey) : undefined;
+        let fetched =
+          cached && cached.ok && cached.found && Date.now() - cached.fetchedAtMs < 60_000
+            ? cached
+            : undefined;
         if (!fetched) {
           fetched = await fetchStudentProgressForAdmin(cacheKey);
-          cache.set(cacheKey, fetched);
+          if (fetched.ok && fetched.found) {
+            cache.set(cacheKey, fetched);
+          } else {
+            cache.delete(cacheKey);
+          }
         }
         results[idx] = fetched.found && fetched.data ? fetched.data : null;
       } catch {

@@ -114,13 +114,17 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
   onSelectStudent,
   onClose,
 }) => {
-  const [result, setResult] = useState<AdminStudentProgressResult | null>(
-    () => cache.get(student.studentKey) ?? null
+  const ADMIN_PROGRESS_CACHE_TTL_MS = 60_000;
+  const isFreshPositiveCache = (entry?: AdminStudentProgressResult): entry is AdminStudentProgressResult =>
+    Boolean(entry && entry.ok && entry.found && Date.now() - entry.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS);
+
+  const initialCached = cache.get(student.studentKey);
+  const initialHasFresh = isFreshPositiveCache(initialCached);
+  const [result, setResult] = useState<AdminStudentProgressResult | null>(() =>
+    initialHasFresh ? initialCached : null
   );
-  const [loading, setLoading] = useState<boolean>(() => !cache.has(student.studentKey));
-  const [fromSessionCache, setFromSessionCache] = useState<boolean>(() =>
-    cache.has(student.studentKey)
-  );
+  const [loading, setLoading] = useState<boolean>(() => !initialHasFresh);
+  const [fromSessionCache, setFromSessionCache] = useState<boolean>(() => initialHasFresh);
   const [activeTab, setActiveTab] = useState<ProgressSubTab>('overview');
   const [partFilter, setPartFilter] = useState<PartStatusFilter>('ALL');
   const [partSearch, setPartSearch] = useState('');
@@ -132,7 +136,12 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     async (target: StudentAccount, forceRefresh: boolean) => {
       if (!forceRefresh) {
         const cached = cache.get(target.studentKey);
-        if (cached) {
+        if (
+          cached &&
+          cached.ok &&
+          cached.found &&
+          Date.now() - cached.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS
+        ) {
           setResult(cached);
           setFromSessionCache(true);
           setLoading(false);
@@ -143,8 +152,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       setLoading(true);
       setFromSessionCache(false);
       const res = await fetchStudentProgressForAdmin(target.studentKey || target.email);
-      if (res.ok) {
+      if (res.ok && res.found) {
         cache.set(target.studentKey, res);
+      } else {
+        cache.delete(target.studentKey);
       }
       setResult(res);
       setLoading(false);
@@ -223,6 +234,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     const completedUnitsCount = unitCompletion.filter((u) => u.isCompleted).length;
 
     const unitRows = unitCompletion.map((entry) => {
+      const unitAll = attempts.filter((a) => a.unitId === entry.unit.id);
+      const unitAllOk = unitAll.filter((a) => a.isCorrect).length;
+      const unitAllPct = unitAll.length > 0 ? Math.round((unitAllOk / unitAll.length) * 100) : null;
+
       const unitOfficial = officialAttempts.filter((a) => a.unitId === entry.unit.id);
       const unitOfficialOk = unitOfficial.filter((a) => a.isCorrect).length;
       const unitOfficialPct =
@@ -240,6 +255,9 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
 
       return {
         ...entry,
+        allAttempts: unitAll.length,
+        allCorrect: unitAllOk,
+        allAccuracy: unitAllPct,
         officialAttempts: unitOfficial.length,
         officialCorrect: unitOfficialOk,
         officialAccuracy: unitOfficialPct,
@@ -249,8 +267,8 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     });
 
     const weakUnits = unitRows
-      .filter((u) => (u.officialAttempts >= 2 && (u.officialAccuracy ?? 100) < 75) || u.openMistakes >= 3)
-      .sort((a, b) => (a.officialAccuracy ?? 100) - (b.officialAccuracy ?? 100));
+      .filter((u) => (u.allAttempts >= 2 && (u.allAccuracy ?? 100) < 75) || u.openMistakes >= 3)
+      .sort((a, b) => (a.allAccuracy ?? 100) - (b.allAccuracy ?? 100));
 
     const allMistakes = Object.values(progress.mistakes || {}).sort((a, b) => {
       if (a.resolved !== b.resolved) return a.resolved ? 1 : -1;
@@ -268,6 +286,8 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     const awarded = progress.awardedEventIds || [];
     const speakingDone = awarded.filter((id) => id.startsWith('sim-speak-')).length;
     const flashcardUnits = awarded.filter((id) => id.startsWith('sim-flashcards-')).length;
+    const phonicsDone = awarded.filter((id) => id.startsWith('phonics-studio-')).length;
+    const vocabLabDone = awarded.filter((id) => id.startsWith('vocab-lab:')).length;
     const bossesWon = new Set(
       awarded.filter((id) => id.startsWith('boss-win:')).map((id) => id.split(':')[1])
     ).size;
@@ -323,6 +343,8 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       simAccuracy,
       speakingDone,
       flashcardUnits,
+      phonicsDone,
+      vocabLabDone,
       bossesWon,
       miniGamesWon,
       unlockedAchievements,
@@ -384,9 +406,9 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       unitRows: analytics.unitRows.map((u) => ({
         unitNumber: u.unit.number,
         title: u.unit.title,
-        attempts: u.officialAttempts,
-        correct: u.officialCorrect,
-        accuracy: u.officialAccuracy,
+        attempts: u.allAttempts,
+        correct: u.allCorrect,
+        accuracy: u.allAccuracy,
       })),
       suggestedUnitNumbers: analytics.weakUnits.map((u) => u.unit.number),
       partRows: OFFICIAL_PARTS.map((p) => {
@@ -736,7 +758,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-display font-extrabold text-slate-900 tabular-nums">
-                      {analytics.completedUnitsCount}/10
+                      {analytics.completedUnitsCount}/20
                     </span>
                     <span className="text-xs font-semibold text-slate-600">Unit đạt chuẩn</span>
                   </div>
@@ -870,6 +892,16 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                         </span>
                         <span>·</span>
                         <span>
+                          Phonics Studio:{' '}
+                          <strong className="tabular-nums">{analytics.phonicsDone}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Luyện Từ vựng:{' '}
+                          <strong className="tabular-nums">{analytics.vocabLabDone}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
                           Flashcards:{' '}
                           <strong className="tabular-nums">{analytics.flashcardUnits}</strong> Unit
                         </span>
@@ -900,7 +932,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                               .map(
                                 (u) =>
                                   `Unit ${u.unit.number} (${u.unit.title}${
-                                    u.officialAccuracy !== null ? ` — ${u.officialAccuracy}%` : ''
+                                    u.allAccuracy !== null ? ` — ${u.allAccuracy}%` : ''
                                   }${u.openMistakes > 0 ? `, ${u.openMistakes} lỗi` : ''})`
                               )
                               .join('; ')}
@@ -945,7 +977,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-500">
                             <th className="py-2.5 px-3">Unit</th>
                             <th className="py-2.5 px-3">Trạng thái</th>
-                            <th className="py-2.5 px-3 text-right">Đề cương gần đây</th>
+                            <th className="py-2.5 px-3 text-right">Luyện gần đây</th>
                             <th className="py-2.5 px-3 text-right">Mở rộng đúng</th>
                             <th className="py-2.5 px-3 text-right">Câu sai chưa sửa</th>
                             <th className="py-2.5 px-3 text-right">Đánh giá</th>
@@ -953,15 +985,15 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {analytics.unitRows.map((row) => {
-                            const acc = row.officialAccuracy;
+                            const acc = row.allAccuracy;
                             const statusLabel = row.isCompleted
                               ? 'Hoàn thành'
-                              : row.uniqueCorrect > 0 || row.officialAttempts > 0
+                              : row.uniqueCorrect > 0 || row.allAttempts > 0
                                 ? 'Đang luyện'
                                 : 'Chưa học';
                             const statusCls = row.isCompleted
                               ? 'text-emerald-700 font-bold'
-                              : row.uniqueCorrect > 0 || row.officialAttempts > 0
+                              : row.uniqueCorrect > 0 || row.allAttempts > 0
                                 ? 'text-sky-700 font-bold'
                                 : 'text-slate-400 font-medium';
                             const remark =
@@ -994,9 +1026,9 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                                   {statusLabel}
                                 </td>
                                 <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
-                                  {row.officialAttempts > 0 ? (
+                                  {row.allAttempts > 0 ? (
                                     <span className="font-semibold text-slate-800">
-                                      {row.officialCorrect}/{row.officialAttempts} ({acc}%)
+                                      {row.allCorrect}/{row.allAttempts} ({acc}%)
                                     </span>
                                   ) : (
                                     <span className="text-slate-400">—</span>
@@ -1261,7 +1293,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                 <div className="p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span>
-                      Hiển thị tối đa 30 lượt trả lời mới nhất được đồng bộ trên Cloud.
+                      Hiển thị tối đa 80 lượt trả lời mới nhất được đồng bộ trên Cloud.
                     </span>
                     <span className="tabular-nums font-semibold text-slate-700">
                       Tổng {analytics.sortedAttempts.length} lượt
