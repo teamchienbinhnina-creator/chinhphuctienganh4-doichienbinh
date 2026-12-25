@@ -65,12 +65,12 @@ import hqPortalAdventureMapImg from '../assets/images/portal_unit_map_cute_17978
 import hqPortalInteractiveLabImg from '../assets/images/portal_phonics_studio_cute_1797819891342.jpg';
 import hqPortalMiniGamesImg from '../assets/images/portal_mini_games_cute_1797819936636.jpg';
 import hqPortalBossBattleImg from '../assets/images/portal_boss_battle_cute_1797819935608.jpg';
-import g5PortalUnitsImg from '../assets/images/g5_leaf_units_1798199050936.jpg';
-import g5PortalPhonicsImg from '../assets/images/g5_leaf_phonics_1798199052518.jpg';
-import g5PortalReviewImg from '../assets/images/g5_leaf_review_1798199052050.jpg';
-import g5PortalExtendedImg from '../assets/images/g5_leaf_extended_1798199054650.jpg';
-import g5PortalGamesImg from '../assets/images/g5_leaf_games_1798199056108.jpg';
-import g5PortalBossImg from '../assets/images/g5_leaf_boss_1798199054475.jpg';
+import g5PortalUnitsImg from '../assets/images/g5_jade_units_1798209733895.jpg';
+import g5PortalPhonicsImg from '../assets/images/g5_jade_phonics_1798209733407.jpg';
+import g5PortalReviewImg from '../assets/images/g5_jade_review_1798209733488.jpg';
+import g5PortalExtendedImg from '../assets/images/g5_jade_extended_1798209737303.jpg';
+import g5PortalGamesImg from '../assets/images/g5_jade_games_1798209734912.jpg';
+import g5PortalBossImg from '../assets/images/g5_jade_boss_1798209735821.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
 import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
 import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
@@ -115,6 +115,8 @@ export const G5_PORTAL_ISLAND_IMAGES = {
   'mini-games': g5PortalGamesImg,
   'boss-battle': g5PortalBossImg,
 } as const;
+
+export const G5_HERO_BANNER_IMAGE = g5SceneVietnamLandmarksImg;
 
 export const G5_SCENE_IMAGES = {
   aboutMe: g5Unit01AboutMeImg,

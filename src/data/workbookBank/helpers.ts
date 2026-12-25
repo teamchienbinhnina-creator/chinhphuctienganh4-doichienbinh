@@ -435,11 +435,42 @@ export function wbError(
   }
 ): QuestionItem {
   const tokens = cfg.sentence.trim().split(/\s+/);
-  let wrongIdx = tokens.findIndex(
-    (t) => t.replace(/[.,?!:;]/g, '').toLowerCase() === cfg.wrongToken.replace(/[.,?!:;]/g, '').toLowerCase()
-  );
-  if (wrongIdx < 0) {
-    wrongIdx = tokens.findIndex((t) => t.toLowerCase().includes(cfg.wrongToken.toLowerCase()));
+  const stripPunct = (s: string) => s.replace(/[.,?!:;]/g, '').toLowerCase();
+  const normSent = (s: string) => s.replace(/[^\w\s']/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const targetClean = stripPunct(cfg.wrongToken);
+  const expectedNorm = normSent(cfg.correctedSentence);
+  const sampleRepl = cfg.isDeletion ? '' : (cfg.replacements[0] || '');
+
+  const exactCandidates: number[] = [];
+  tokens.forEach((t, idx) => {
+    if (stripPunct(t) === targetClean) exactCandidates.push(idx);
+  });
+
+  let wrongIdx = -1;
+  if (exactCandidates.length > 1) {
+    const matched = exactCandidates.find((idx) => {
+      const next = [...tokens];
+      next[idx] = sampleRepl;
+      return normSent(next.join(' ')) === expectedNorm;
+    });
+    wrongIdx = matched !== undefined ? matched : exactCandidates[0];
+  } else if (exactCandidates.length === 1) {
+    wrongIdx = exactCandidates[0];
+  } else {
+    const partialCandidates: number[] = [];
+    tokens.forEach((t, idx) => {
+      if (t.toLowerCase().includes(cfg.wrongToken.toLowerCase())) partialCandidates.push(idx);
+    });
+    if (partialCandidates.length > 1) {
+      const matched = partialCandidates.find((idx) => {
+        const next = [...tokens];
+        next[idx] = sampleRepl;
+        return normSent(next.join(' ')) === expectedNorm;
+      });
+      wrongIdx = matched !== undefined ? matched : partialCandidates[0];
+    } else if (partialCandidates.length === 1) {
+      wrongIdx = partialCandidates[0];
+    }
   }
   if (wrongIdx < 0) wrongIdx = 0;
 

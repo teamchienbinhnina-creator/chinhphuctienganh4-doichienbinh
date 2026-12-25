@@ -576,6 +576,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleVi: 'Tại sao bạn muốn làm lính cứu hỏa? — Vì mình muốn giúp mọi người và dập tắt đám cháy.',
         commonMistakeVi: 'Sau "would like to" luôn là động từ nguyên mẫu (KHÔNG thêm -ing hay -s).',
       },
+      {
+        title: '3. Mở rộng Review 1: Nghề nghiệp – Nơi làm việc – Hoạt động',
+        formula: 'A/An [job] works in/at [working place] and [activity].',
+        formulaLines: [
+          { role: 'statement', label: 'Giáo viên / Bác sĩ', text: 'A teacher works at a school (teaches children). A doctor works in a hospital (helps sick people).' },
+          { role: 'statement', label: 'Lính cứu hỏa / Diễn viên', text: 'A firefighter works at a fire station (puts out fires). An actor works in a theatre (acts and tells stories).' },
+          { role: 'statement', label: 'Người làm vườn / Phóng viên', text: 'A gardener works in a garden (plants flowers and trees). A reporter reports the news on TV.' },
+        ],
+        usageVi: 'Hệ thống hóa bảng Jobs – Working places – Activities trong phần Extension Activities (SGK Tập 1, tr. 42–43).',
+        exampleEn: 'A firefighter works at a fire station and puts out fires to keep people safe.',
+        exampleVi: 'Lính cứu hỏa làm việc ở trạm cứu hỏa và dập tắt đám cháy để bảo vệ mọi người.',
+        commonMistakeVi: 'Nhớ phân biệt giới từ nơi làm việc: at a school / at a fire station / in a hospital / in a theatre / in a garden.',
+      },
     ],
     phonics: [
       {
@@ -1046,6 +1059,18 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'late', ipa: '/leɪt/', meaningVi: 'muộn, trễ', example: 'Don’t be late for the school bus!', category: 'Time' },
       { word: 'vegetable', ipa: '/ˈvedʒtəbl/', meaningVi: 'rau củ', example: 'They grew fresh vegetables on the farm.', category: 'Food' },
       { word: 'rice', ipa: '/raɪs/', meaningVi: 'cơm, gạo', example: 'We ate rice, chicken and vegetables.', category: 'Food' },
+      { word: 'adventure holiday', ipa: '/ədˈventʃə ˈhɒlədeɪ/', meaningVi: 'kỳ nghỉ thám hiểm / mạo hiểm', example: 'Hiking and horse riding are great for an adventure holiday.', category: 'Event' },
+      { word: 'beach holiday', ipa: '/biːtʃ ˈhɒlədeɪ/', meaningVi: 'kỳ nghỉ biển', example: 'We love swimming in the sea on a beach holiday.', category: 'Event' },
+      { word: 'sightseeing holiday', ipa: '/ˈsaɪtsiːɪŋ ˈhɒlədeɪ/', meaningVi: 'kỳ nghỉ tham quan thắng cảnh', example: 'Tourists visit museums and take photos on a sightseeing holiday.', category: 'Event' },
+      { word: 'winter holiday', ipa: '/ˈwɪntə ˈhɒlədeɪ/', meaningVi: 'kỳ nghỉ mùa đông', example: 'Skiing and ice skating are popular on a winter holiday.', category: 'Event' },
+      { word: 'hiking', ipa: '/ˈhaɪkɪŋ/', meaningVi: 'đi bộ đường dài / leo núi', example: 'We went hiking in the mountains last summer.', category: 'Activity' },
+      { word: 'horse riding', ipa: '/ˈhɔːs raɪdɪŋ/', meaningVi: 'cưỡi ngựa', example: 'My cousin enjoys horse riding on an adventure holiday.', category: 'Activity' },
+      { word: 'mountain biking', ipa: '/ˈmaʊntən baɪkɪŋ/', meaningVi: 'đạp xe địa hình leo núi', example: 'Mountain biking is an exciting outdoor sport.', category: 'Sport' },
+      { word: 'boat tour', ipa: '/bəʊt tʊə(r)/', meaningVi: 'chuyến tham quan bằng thuyền', example: 'We went on a boat tour around the island.', category: 'Activity' },
+      { word: 'beach volleyball', ipa: '/biːtʃ ˈvɒlibɔːl/', meaningVi: 'bóng chuyền bãi biển', example: 'They played beach volleyball on the golden sand.', category: 'Sport' },
+      { word: 'building a snowman', ipa: '/ˈbɪldɪŋ ə ˈsnəʊmæn/', meaningVi: 'đắp người tuyết', example: 'Children love building a snowman in winter.', category: 'Activity' },
+      { word: 'ice skating', ipa: '/ˈaɪs skeɪtɪŋ/', meaningVi: 'trượt băng', example: 'She went ice skating during her winter holiday.', category: 'Sport' },
+      { word: 'skiing', ipa: '/ˈskiːɪŋ/', meaningVi: 'trượt tuyết', example: 'Skiing down snowy hills is very thrilling.', category: 'Sport' },
     ],
     grammar: [
       {
@@ -1072,6 +1097,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'What did they do there? — They visited the old buildings and took photos.',
         exampleVi: 'Họ đã làm gì ở đó? — Họ đã thăm các tòa nhà cổ và chụp ảnh.',
         commonMistakeVi: 'Nhớ chia quá khứ cho động từ trong câu trả lời: go → went, plant → planted, visit → visited.',
+      },
+      {
+        title: '3. Mở rộng Review 2: Phân loại 4 kiểu kỳ nghỉ (Holiday Types)',
+        formula: 'Adventure / Beach / Sightseeing / Winter holiday + characteristic activities',
+        formulaLines: [
+          { role: 'statement', label: 'Adventure holiday', text: 'hiking, horse riding, mountain biking' },
+          { role: 'statement', label: 'Beach holiday', text: 'going on a boat tour, swimming in the sea, playing beach volleyball' },
+          { role: 'statement', label: 'Sightseeing holiday', text: 'shopping, taking photos, visiting a museum' },
+          { role: 'statement', label: 'Winter holiday', text: 'building a snowman, ice skating, skiing' },
+        ],
+        usageVi: 'Phân loại các hoạt động đặc trưng theo 4 loại hình du lịch trong phần Extension Activities (SGK Tập 1, tr. 76–77).',
+        exampleEn: 'On a beach holiday, we enjoy going on a boat tour and playing beach volleyball.',
+        exampleVi: 'Vào kỳ nghỉ biển, chúng mình thích đi thuyền tham quan và chơi bóng chuyền bãi biển.',
+        commonMistakeVi: 'Dùng "go + V-ing" cho các môn ngoài trời: go hiking, go skiing, go ice skating, go on a boat tour.',
       },
     ],
     phonics: [
@@ -1640,6 +1679,14 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'problem', ipa: '/ˈprɒbləm/', meaningVi: 'vấn đề (sức khỏe)', example: 'Tell the doctor about your health problem.', category: 'Personal' },
       { word: 'sore eyes', ipa: '/sɔːr aɪz/', meaningVi: 'đau mắt', example: 'He has sore eyes because he watched TV too long.', category: 'Personal' },
       { word: 'temperature', ipa: '/ˈtemprətʃə(r)/', meaningVi: 'nhiệt độ cơ thể, cơn sốt', example: 'The nurse took his temperature.', category: 'Personal' },
+      { word: 'dairy', ipa: '/ˈdeəri/', meaningVi: 'sản phẩm từ sữa', example: 'Milk, butter, cheese and yogurt are dairy foods.', category: 'Food' },
+      { word: 'protein', ipa: '/ˈprəʊtiːn/', meaningVi: 'chất đạm (nhóm thực phẩm giàu đạm)', example: 'Chicken, fish, eggs and meat give us protein.', category: 'Food' },
+      { word: 'butter', ipa: '/ˈbʌtə(r)/', meaningVi: 'bơ', example: 'She spread a little butter on her warm bread.', category: 'Food' },
+      { word: 'cheese', ipa: '/tʃiːz/', meaningVi: 'phô mai', example: 'Cheese is a tasty food in the dairy group.', category: 'Food' },
+      { word: 'yogurt', ipa: '/ˈjɒɡət/', meaningVi: 'sữa chua', example: 'I often eat fruit and yogurt for a healthy breakfast.', category: 'Food' },
+      { word: 'carrot', ipa: '/ˈkærət/', meaningVi: 'củ cà rốt', example: 'Carrots are crunchy vegetables that help keep our eyes healthy.', category: 'Food' },
+      { word: 'green beans', ipa: '/ˌɡriːn ˈbiːnz/', meaningVi: 'đậu cô ve, đậu xanh', example: 'My mum cooked rice, grilled fish and green beans for dinner.', category: 'Food' },
+      { word: 'late', ipa: '/leɪt/', meaningVi: 'muộn, trễ', example: "You shouldn't stay up late on school nights.", category: 'Time' },
     ],
     grammar: [
       {
@@ -1668,6 +1715,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: "You shouldn't eat too many sweets. — OK, I won't. Thanks!",
         exampleVi: 'Bạn không nên ăn quá nhiều kẹo ngọt. — Vâng, mình sẽ không ăn nữa. Cảm ơn bạn!',
         commonMistakeVi: 'Sau "should / shouldn’t" luôn là động từ nguyên mẫu KHÔNG có "to" (should go, KHÔNG viết should to go).',
+      },
+      {
+        title: '3. Mở rộng (Review 3 Extension): 4 nhóm thực phẩm lành mạnh (Healthy Food Groups)',
+        formula: 'Grains (ngũ cốc) | Protein (chất đạm) | Dairy (sản phẩm từ sữa) | Fruit and vegetables (trái cây & rau củ)',
+        formulaLines: [
+          { role: 'statement', label: 'Grains (Ngũ cốc)', text: 'bread, noodles, rice, corn' },
+          { role: 'statement', label: 'Protein (Chất đạm)', text: 'chicken, egg, fish, meat' },
+          { role: 'statement', label: 'Dairy (Từ sữa)', text: 'butter, yogurt, cheese, milk' },
+          { role: 'statement', label: 'Fruit & vegetables', text: 'apple, grapes, green beans, carrot' },
+        ],
+        usageVi: 'Phân loại thực phẩm theo 4 nhóm dinh dưỡng lành mạnh và lên thực đơn bữa sáng đủ chất (My healthy breakfast).',
+        exampleEn: 'For a healthy breakfast, I have bread, an egg, some yogurt and an apple.',
+        exampleVi: 'Để có bữa sáng lành mạnh, mình ăn bánh mì, một quả trứng, một ít sữa chua và một quả táo.',
+        commonMistakeVi: 'Phân biệt "dairy" (thực phẩm từ sữa: milk, butter, cheese, yogurt) với "protein" (thịt, cá, trứng, gà).',
       },
     ],
     phonics: [
@@ -1760,6 +1821,7 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'stormy', ipa: '/ˈstɔːmi/', meaningVi: 'có bão, giông tố', example: 'Stay indoors when the weather is stormy.', category: 'Weather' },
       { word: 'temperature', ipa: '/ˈtemprətʃə(r)/', meaningVi: 'nhiệt độ (thời tiết)', example: 'The temperature in summer can reach 38 degrees.', category: 'Weather' },
       { word: 'wet', ipa: '/wet/', meaningVi: 'ẩm ướt, ướt át', example: 'The streets are wet after the heavy rain.', category: 'Weather' },
+      { word: 'different', ipa: '/ˈdɪfrənt/', meaningVi: 'khác nhau', example: 'North and South Viet Nam have different seasons.', category: 'Adjective' },
     ],
     grammar: [
       {
@@ -1887,6 +1949,8 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'stupid', ipa: '/ˈstjuːpɪd/', meaningVi: 'ngốc nghếch', example: 'The crow felt stupid after being tricked by the fox.', category: 'Adjective' },
       { word: 'surprise', ipa: '/səˈpraɪz/', meaningVi: 'sự ngạc nhiên, làm ngạc nhiên', example: 'The ending of the story was a big surprise.', category: 'Personal' },
       { word: 'surprised', ipa: '/səˈpraɪzd/', meaningVi: 'cảm thấy ngạc nhiên', example: 'The hare was surprised when the tortoise won.', category: 'Adjective' },
+      { word: 'flew away', ipa: '/fluː əˈweɪ/', meaningVi: 'bay đi mất (QK của fly away)', example: 'The little bird sang a song and flew away.', category: 'Activity' },
+      { word: 'scary', ipa: '/ˈskeəri/', meaningVi: 'đáng sợ, rùng rợn', example: "I don't read spooky stories at night because they are scary.", category: 'Adjective' },
     ],
     grammar: [
       {
@@ -1925,6 +1989,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'How did the hare run? — It ran very fast.',
         exampleVi: 'Con thỏ rừng đã chạy như thế nào? — Nó chạy rất nhanh.',
         commonMistakeVi: 'Trạng từ bất quy tắc: good → well; fast → fast; hard → hard (KHÔNG viết fastly hay hardly).',
+      },
+      {
+        title: '4. Mở rộng (Review 4 Extension): 4 thể loại truyện thiếu nhi (Story Types)',
+        formula: 'I like [story type] because it is / they are [exciting / fun / interesting / scary].',
+        formulaLines: [
+          { role: 'statement', label: 'Adventure story', text: 'Truyện phiêu lưu — exciting (hào hứng), VD: De Men Phieu Luu Ky' },
+          { role: 'statement', label: 'Mystery story', text: 'Truyện trinh thám / bí ẩn — fun (vui, cuốn hút), VD: Sherlock Holmes' },
+          { role: 'statement', label: 'History story', text: 'Truyện lịch sử — interesting (thú vị), VD: Stories of the Hung Kings' },
+          { role: 'statement', label: 'Spooky story', text: 'Truyện rùng rợn / ma — scary (đáng sợ), VD: The Haunted House' },
+        ],
+        usageVi: 'Nhận biết 4 thể loại sách truyện quen thuộc và bày tỏ cảm nhận, lý do thích hoặc không thích đọc.',
+        exampleEn: 'I like adventure stories because they are very exciting, but I do not like spooky stories because they are scary.',
+        exampleVi: 'Mình thích truyện phiêu lưu vì chúng rất hào hứng, nhưng mình không thích truyện rùng rợn vì chúng đáng sợ.',
+        commonMistakeVi: 'Dùng "an adventure story" (vì adventure bắt đầu bằng nguyên âm), còn "a mystery / history / spooky story".',
       },
     ],
     phonics: [
@@ -2036,6 +2114,7 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'theatre', ipa: '/ˈθɪətə(r)/', meaningVi: 'nhà hát, rạp kịch', example: 'The theatre is opposite the square.', category: 'Place' },
       { word: 'turn left', ipa: '/tɜːn left/', meaningVi: 'rẽ trái', example: 'Turn left at the traffic lights.', category: 'Activity' },
       { word: 'turn right', ipa: '/tɜːn raɪt/', meaningVi: 'rẽ phải', example: 'Turn right to get to the bridge.', category: 'Activity' },
+      { word: 'lost', ipa: '/lɒst/', meaningVi: 'bị lạc đường', example: "Excuse me! I'm lost. How can I get to the museum?", category: 'Adjective' },
     ],
     grammar: [
       {
@@ -2154,6 +2233,7 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'statue', ipa: '/ˈstætʃuː/', meaningVi: 'bức tượng', example: 'There is a big statue in the square.', category: 'Place' },
       { word: 'temple', ipa: '/ˈtempl/', meaningVi: 'ngôi đền', example: 'We visited Ngoc Son Temple in Ha Noi.', category: 'Place' },
       { word: 'theatre', ipa: '/ˈθɪətə(r)/', meaningVi: 'nhà hát', example: 'Sydney Opera House is a world-famous theatre.', category: 'Place' },
+      { word: 'from ... to ...', ipa: '/frɒm ... tuː .../', meaningVi: 'từ ... đến ... (chỉ khoảng cách)', example: 'How far is it from Da Nang to Hoi An?', category: 'Preposition' },
     ],
     grammar: [
       {

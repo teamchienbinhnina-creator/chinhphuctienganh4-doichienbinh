@@ -288,7 +288,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
         {active && (
           <span
             className={`absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full ${
-              activeGrade === 5 ? 'bg-[#D8C58E]' : 'bg-[#FBBF24]'
+              activeGrade === 5 ? 'bg-[#FCD34D]' : 'bg-[#FBBF24]'
             }`}
           />
         )}
@@ -299,8 +299,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)] transition-colors duration-200 ${
-        activeGrade === 5 ? 'bg-[#123524]/98' : 'bg-[#0F1E3F]/98'
+      className={`sticky top-0 z-40 backdrop-blur-md border-b border-white/12 shadow-[0_4px_18px_rgba(15,23,42,0.18)] transition-colors duration-200 ${
+        activeGrade === 5 ? 'bg-[#0B3B36]/98' : 'bg-[#0F1E3F]/98'
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[72px] flex items-center justify-between gap-2.5 xl:gap-5">
@@ -310,7 +310,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             type="button"
             onClick={() => handleSelectNav({ page: 'hub' })}
             aria-label={`Tiếng Anh Lớp ${activeGrade} — Về Trang chủ`}
-            className="flex items-center gap-2 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D8A6] rounded-xl pr-0.5"
+            className="flex items-center gap-2 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4] rounded-xl pr-0.5"
           >
             <span className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
               <img
@@ -321,7 +321,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             </span>
             <span className="font-display font-extrabold text-sm sm:text-base xl:text-lg tracking-tight whitespace-nowrap leading-none">
               <span className="text-white">Tiếng Anh </span>
-              <span className={activeGrade === 5 ? 'text-[#E9D8A6]' : 'text-[#FCD34D]'}>
+              <span className={activeGrade === 5 ? 'text-[#5EEAD4]' : 'text-[#FCD34D]'}>
                 Lớp {activeGrade}
               </span>
             </span>
@@ -346,7 +346,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                     className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                       isSelected
                         ? g === 5
-                          ? 'bg-[#2D6A4F] text-[#F6EBC2] ring-1 ring-[#D8C58E]/60 shadow-sm'
+                          ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/60 shadow-sm'
                           : 'bg-[#0284C7] text-white ring-1 ring-sky-200/70 shadow-sm'
                         : 'text-slate-200/90 hover:text-white hover:bg-white/10'
                     }`}
@@ -781,7 +781,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
               }}
               className={`h-9 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                 activeGrade === 5
-                  ? 'bg-[#2D6A4F] hover:bg-[#1E5631] text-[#F6EBC2] border border-[#D8C58E]/35'
+                  ? 'bg-[#0F766E] hover:bg-[#115E59] text-white border border-[#5EEAD4]/40'
                   : 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
               }`}
               title="Đăng nhập tài khoản Thành viên để mở toàn bộ chương trình"

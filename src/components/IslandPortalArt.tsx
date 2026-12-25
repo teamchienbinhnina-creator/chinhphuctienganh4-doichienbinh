@@ -27,17 +27,17 @@ const PORTAL_ALT_VI_G4: Record<PortalIslandVariant, string> = {
 
 const PORTAL_ALT_VI_G5: Record<PortalIslandVariant, string> = {
   'official-review':
-    'Lớp 5 · Bé trai mặc áo gile xanh lá non cùng Cú Mèo đeo kính vàng học trong thư viện nhà vườn ngập nắng vàng',
+    'Lớp 5 · Học sinh Lớp 5 mặc áo gile xanh ngọc ngồi ôn bài trong thư viện nhà kính xanh mát cùng Cú Mèo đeo kính, đồng hồ cát và cúp sao vàng',
   'extended-practice':
-    'Lớp 5 · Bé gái mặc áo sọc xanh vàng cùng Rồng Con xanh lá mở cuốn sách kỳ diệu với các kỳ quan thế giới và khinh khí cầu dưới nắng xuân',
+    'Lớp 5 · Cô bé Lớp 5 mặc áo len xanh ngọc cùng Rồng Con xanh lục mở cuốn sách kỳ diệu với khinh khí cầu, la bàn và kỳ quan thế giới',
   'adventure-map':
-    'Lớp 5 · Hai bạn nhỏ Lớp 5 mặc áo gile xanh lá khăn vàng cùng Cáo Nhỏ trên nhà cây ngắm Cầu Vàng, thác nước và nông trại xanh tươi',
+    'Lớp 5 · Hai bạn nhỏ Lớp 5 mặc đồng phục thám hiểm xanh ngọc khăn vàng đứng trên đài quan sát gỗ ngắm núi sông xanh ngọc, cầu vàng cùng Cáo Nhỏ và bản đồ',
   'interactive-lab':
-    'Lớp 5 · Bé gái đeo tai nghe xanh lá vàng hát vào micro vàng trong phòng thu hướng vườn nắng cùng sóng nhạc và Robot mini xanh lá',
+    'Lớp 5 · Bạn nữ Lớp 5 đeo tai nghe xanh ngọc viền vàng thu âm cùng micro đồng trong phòng thu ngập ánh sáng tự nhiên với sóng nhạc và Robot mini cổ vũ',
   'mini-games':
-    'Lớp 5 · Hai bạn nhỏ mặc hoodie xanh lá vàng đập tay tại lễ hội vườn xuân cùng Thỏ Trắng ôm cà rốt, Chuông Vàng và xe đua xanh vàng',
+    'Lớp 5 · Hai bạn học sinh Lớp 5 đập tay hào hứng tại gian lễ hội ven hồ đèn lồng ấm áp cùng Thỏ Trắng ôm cà rốt, Chuông Vàng và xe đua xanh ngọc',
   'boss-battle':
-    'Lớp 5 · Chiến binh nhỏ khoác áo choàng xanh lá viền vàng cầm gậy sao cùng Rồng Con xanh lá so tài vui nhộn với Boss Robot và Pháp sư tại đấu trường nắng xuân',
+    'Lớp 5 · Nữ chiến binh nhỏ Lớp 5 khoác áo choàng xanh ngọc viền vàng cầm gậy sao cùng Rồng Con so tài thân thiện với Pháp sư và Robot đồng tại đấu trường cổ',
 };
 
 const FALLBACK_GRADIENT_G4: Record<PortalIslandVariant, [string, string]> = {
@@ -50,30 +50,30 @@ const FALLBACK_GRADIENT_G4: Record<PortalIslandVariant, [string, string]> = {
 };
 
 const FALLBACK_GRADIENT_G5: Record<PortalIslandVariant, [string, string]> = {
-  'official-review': ['#123524', '#2D6A4F'],
-  'extended-practice': ['#164A2E', '#40916C'],
-  'adventure-map': ['#123524', '#2E6B47'],
-  'interactive-lab': ['#1B4332', '#3A7D56'],
-  'mini-games': ['#164A2E', '#4D8B55'],
-  'boss-battle': ['#0F2E1E', '#2D6A4F'],
+  'official-review': ['#0B3B36', '#0F766E'],
+  'extended-practice': ['#0D4A43', '#14B8A6'],
+  'adventure-map': ['#0B3B36', '#115E59'],
+  'interactive-lab': ['#0E443E', '#0D9488'],
+  'mini-games': ['#0D4A43', '#15803D'],
+  'boss-battle': ['#0A332F', '#0F766E'],
 };
 
 const IMAGE_CROP_CLASS_G4: Record<PortalIslandVariant, string> = {
-  'official-review': 'object-[50%_24%]',
+  'official-review': 'object-[50%_22%]',
   'extended-practice': 'object-[50%_22%]',
-  'adventure-map': 'object-[50%_26%]',
+  'adventure-map': 'object-[50%_24%]',
   'interactive-lab': 'object-[50%_22%]',
   'mini-games': 'object-[50%_22%]',
   'boss-battle': 'object-[50%_24%]',
 };
 
 const IMAGE_CROP_CLASS_G5: Record<PortalIslandVariant, string> = {
-  'official-review': 'object-[50%_26%]',
-  'extended-practice': 'object-[50%_26%]',
-  'adventure-map': 'object-[50%_26%]',
-  'interactive-lab': 'object-[50%_24%]',
-  'mini-games': 'object-[50%_30%]',
-  'boss-battle': 'object-[50%_28%]',
+  'official-review': 'object-[50%_28%]',
+  'extended-practice': 'object-[50%_30%]',
+  'adventure-map': 'object-[50%_38%]',
+  'interactive-lab': 'object-[50%_26%]',
+  'mini-games': 'object-[50%_34%]',
+  'boss-battle': 'object-[50%_34%]',
 };
 
 interface IslandPortalArtProps {
@@ -84,8 +84,8 @@ interface IslandPortalArtProps {
 
 /**
  * High-fidelity 3D Pixar-style Conquest Gate illustrations, visually distinct between
- * Grade 4 (bright sky-blue daylight) and Grade 5 (royal indigo twilight-aurora starlight),
- * with resilient SVG fallback if an image ever fails to load.
+ * Grade 4 (bright sky-blue daylight) and Grade 5 (soothing deep botanical emerald-teal & warm lantern gold),
+ * rendered crystal-clear with zero muddy dimming filters and resilient SVG fallback.
  */
 export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
   variant,
@@ -102,8 +102,6 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
   }, [src]);
 
   if (!imgError && src) {
-    const toneClass =
-      grade === 5 ? 'brightness-[0.91] saturate-[0.84] contrast-[1.03]' : '';
     return (
       <img
         src={src}
@@ -111,7 +109,7 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
         referrerPolicy="no-referrer"
         loading="lazy"
         onError={() => setImgError(true)}
-        className={`w-full h-full object-cover select-none ${cropClass} ${toneClass} ${className}`}
+        className={`w-full h-full object-cover select-none ${cropClass} ${className}`}
       />
     );
   }
@@ -140,8 +138,8 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
         cx="210"
         cy="124"
         r="46"
-        fill={grade === 5 ? '#123524' : '#0F1E3F'}
-        stroke="#E9D8A6"
+        fill={grade === 5 ? '#0B3B36' : '#0F1E3F'}
+        stroke="#FCD34D"
         strokeWidth="3"
       />
       <polygon

@@ -1290,13 +1290,13 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     504,
     12,
     {
-      sentenceTokens: ['She', 'waters', 'always', 'the', 'flowers', 'on', 'Sundays.'],
+      sentenceTokens: ['She', 'always', 'water', 'the', 'flowers', 'on', 'Sundays.'],
       wrongTokenIndex: 2,
-      acceptedReplacements: ['often'],
+      acceptedReplacements: ['waters'],
       correctedSentence: 'She always waters the flowers on Sundays.',
     },
-    'Lưu ý vị trí trạng từ tần suất: phải đứng TRƯỚC động từ thường (She always waters...). Hãy chọn câu đúng trong bài tập sắp xếp hoặc sửa từ.',
-    'Position of adverbs of frequency',
+    'Chủ ngữ ngôi thứ 3 số ít "She" ở thì Hiện tại đơn đi với trạng từ tần suất "always" phải chia động từ thêm -s: "She always waters the flowers on Sundays."',
+    'Present Simple with adverbs of frequency',
     ['always', 'water the flowers']
   ),
 

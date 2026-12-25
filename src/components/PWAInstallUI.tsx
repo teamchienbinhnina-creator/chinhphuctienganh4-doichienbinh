@@ -287,7 +287,7 @@ export const PWAInstallButton: React.FC = () => {
         className="h-9 px-2.5 sm:px-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60"
         title="Cài ứng dụng Tiếng Anh 4 & 5 ra màn hình Desktop / Điện thoại để vào học nhanh"
       >
-        <MonitorDown className="w-4 h-4 text-[#E9D8A6] shrink-0" />
+        <MonitorDown className="w-4 h-4 text-[#FCD34D] shrink-0" />
         <span className="hidden md:inline">{installing ? 'Đang cài...' : 'Cài App'}</span>
       </button>
 

@@ -2,6 +2,8 @@ import type { PassageItem } from '../types/curriculum';
 import { G5_SCENE_IMAGES } from './assets';
 import { G5_WBT1_PASSAGES_PART1 } from './grade5WorkbookT1Part1';
 import { G5_WBT1_PASSAGES_PART2 } from './grade5WorkbookT1Part2';
+import { G5_WBT1_SUPP_PASSAGES_PART1 } from './grade5WorkbookT1SuppPart1';
+import { G5_WBT1_SUPP_PASSAGES_PART2 } from './grade5WorkbookT1SuppPart2';
 import { G5_WBT2_PASSAGES_PART1 } from './grade5WorkbookT2Part1';
 import { G5_WBT2_PASSAGES_PART2 } from './grade5WorkbookT2Part2';
 import { G5_INTENSIVE_HK2_U11_U12_PASSAGES } from './grade5IntensiveHk2U11to12';
@@ -281,6 +283,8 @@ export const GRADE_5_PASSAGES: PassageItem[] = [
   },
   ...G5_WBT1_PASSAGES_PART1,
   ...G5_WBT1_PASSAGES_PART2,
+  ...G5_WBT1_SUPP_PASSAGES_PART1,
+  ...G5_WBT1_SUPP_PASSAGES_PART2,
   ...G5_WBT2_PASSAGES_PART1,
   ...G5_WBT2_PASSAGES_PART2,
   ...G5_INTENSIVE_HK2_U11_U12_PASSAGES,

@@ -3,6 +3,10 @@ import { GRADE_5_BANK_HK1 } from './grade5BankHk1';
 import { GRADE_5_BANK_HK2 } from './grade5BankHk2';
 import { G5_WBT1_QUESTIONS_PART1 } from './grade5WorkbookT1Part1';
 import { G5_WBT1_QUESTIONS_PART2 } from './grade5WorkbookT1Part2';
+import { G5_WBT1_SUPP_QUESTIONS_PART1 } from './grade5WorkbookT1SuppPart1';
+import { G5_WBT1_SUPP_QUESTIONS_PART2 } from './grade5WorkbookT1SuppPart2';
+import { G5_SGK_T1_SUPPLEMENT_QUESTIONS } from './grade5SgkT1Supplement';
+import { G5_SGK_T2_SUPPLEMENT_QUESTIONS } from './grade5SgkT2Supplement';
 import { G5_WBT2_QUESTIONS_PART1 } from './grade5WorkbookT2Part1';
 import { G5_WBT2_QUESTIONS_PART2 } from './grade5WorkbookT2Part2';
 import { G5_INTENSIVE_HK2_U11_U12_QUESTIONS } from './grade5IntensiveHk2U11to12';
@@ -783,9 +787,13 @@ const mergedG5Map = new Map<string, QuestionItem>();
 for (const q of [
   ...NORMALIZED_CORE,
   ...GRADE_5_BANK_HK1,
+  ...G5_SGK_T1_SUPPLEMENT_QUESTIONS,
   ...GRADE_5_BANK_HK2,
+  ...G5_SGK_T2_SUPPLEMENT_QUESTIONS,
   ...G5_WBT1_QUESTIONS_PART1,
   ...G5_WBT1_QUESTIONS_PART2,
+  ...G5_WBT1_SUPP_QUESTIONS_PART1,
+  ...G5_WBT1_SUPP_QUESTIONS_PART2,
   ...G5_WBT2_QUESTIONS_PART1,
   ...G5_WBT2_QUESTIONS_PART2,
   ...G5_INTENSIVE_HK2_U11_U12_QUESTIONS,
