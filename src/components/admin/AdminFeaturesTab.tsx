@@ -626,7 +626,7 @@ export const AdminFeaturesTab: React.FC = () => {
         </div>
 
         {/* Multi-Grade Global Control Bar: Grade 4 + Grade 5 */}
-        <div className="rounded-xl bg-purple-50/60 border border-purple-200/80 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#F3F7F4] border border-[#C6DDD0] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="text-xs sm:text-sm font-display font-extrabold text-slate-900">
               Hệ thống Đa khối Lớp 4 &amp; Lớp 5 (Global Success)
@@ -642,9 +642,17 @@ export const AdminFeaturesTab: React.FC = () => {
               return (
                 <div
                   key={g}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-purple-200 px-2.5 py-1.5"
+                  className={`inline-flex items-center gap-1.5 rounded-xl bg-white border px-2.5 py-1.5 ${
+                    g === 5 ? 'border-[#B8D8C6]' : 'border-sky-200'
+                  }`}
                 >
-                  <span className="text-xs font-extrabold text-slate-800 mr-1">Lớp {g}:</span>
+                  <span
+                    className={`text-xs font-extrabold mr-1 ${
+                      g === 5 ? 'text-[#164A2E]' : 'text-[#0369A1]'
+                    }`}
+                  >
+                    Lớp {g}:
+                  </span>
                   <button
                     type="button"
                     disabled={savingKey === `grade-enabled-${g}`}
@@ -1235,7 +1243,7 @@ export const AdminFeaturesTab: React.FC = () => {
               className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
                 adminGradeTab === g
                   ? g === 5
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#164A2E] text-[#F6EBC2]'
                     : 'bg-[#0F1E3F] text-[#FCD34D]'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -1385,7 +1393,7 @@ export const AdminFeaturesTab: React.FC = () => {
               className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
                 adminGradeTab === g
                   ? g === 5
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#164A2E] text-[#F6EBC2]'
                     : 'bg-[#0F1E3F] text-[#FCD34D]'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -1505,7 +1513,7 @@ export const AdminFeaturesTab: React.FC = () => {
                   className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
                     adminGradeTab === g
                       ? g === 5
-                        ? 'bg-[#7C3AED] text-white'
+                        ? 'bg-[#164A2E] text-[#F6EBC2]'
                         : 'bg-[#0F1E3F] text-[#FCD34D]'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}

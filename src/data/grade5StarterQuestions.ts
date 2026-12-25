@@ -3,6 +3,8 @@ import { GRADE_5_BANK_HK1 } from './grade5BankHk1';
 import { GRADE_5_BANK_HK2 } from './grade5BankHk2';
 import { G5_WBT1_QUESTIONS_PART1 } from './grade5WorkbookT1Part1';
 import { G5_WBT1_QUESTIONS_PART2 } from './grade5WorkbookT1Part2';
+import { G5_WBT2_QUESTIONS_PART1 } from './grade5WorkbookT2Part1';
+import { G5_WBT2_QUESTIONS_PART2 } from './grade5WorkbookT2Part2';
 
 /**
  * Core & Comprehensive Question Bank for Tiếng Anh 5 Global Success (Tập 1 & Tập 2)
@@ -779,6 +781,8 @@ for (const q of [
   ...GRADE_5_BANK_HK2,
   ...G5_WBT1_QUESTIONS_PART1,
   ...G5_WBT1_QUESTIONS_PART2,
+  ...G5_WBT2_QUESTIONS_PART1,
+  ...G5_WBT2_QUESTIONS_PART2,
 ]) {
   if (!mergedG5Map.has(q.id)) {
     mergedG5Map.set(q.id, q);

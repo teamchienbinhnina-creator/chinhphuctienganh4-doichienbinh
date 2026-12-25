@@ -260,7 +260,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
     LOGIN_REQUIRED: {
       headline: 'Khu vực học tập dành riêng cho học sinh đã đăng ký',
       description:
-        'Đăng nhập bằng tài khoản Google để vào lớp Tiếng Anh 4 – Global Success và đồng bộ tiến độ ôn thi.',
+        'Đăng nhập bằng tài khoản Google để vào lớp Tiếng Anh 4 & 5 – Global Success và đồng bộ tiến độ ôn thi.',
       ruleIcon: <MonitorSmartphone className="w-5 h-5 text-sky-200" />,
       ruleTitle: `Tối đa ${siteConfig.defaultMaxDevices} thiết bị`,
       ruleSubtitle:

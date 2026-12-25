@@ -3,6 +3,7 @@ import {
   ADV_HK1_WORKBOOK_SOURCE_DOC,
   ADV_WORKBOOK_SOURCE_DOC,
   G5_WB_T1_SOURCE_DOC,
+  G5_WB_T2_SOURCE_DOC,
   INTENSIVE_HK1_WORKBOOK_SOURCE_DOC,
   INTENSIVE_HK2_WORKBOOK_SOURCE_DOC,
   WORKBOOK_SOURCE_DOC,
@@ -151,6 +152,10 @@ export function isG5WorkbookT1Question(q: QuestionItem): boolean {
   return q.id.startsWith('g5-wbt1-') || q.sourceDocument === G5_WB_T1_SOURCE_DOC;
 }
 
+export function isG5WorkbookT2Question(q: QuestionItem): boolean {
+  return q.id.startsWith('g5-wbt2-') || q.sourceDocument === G5_WB_T2_SOURCE_DOC;
+}
+
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
   WORKBOOK_QUESTIONS.map((q) => [q.id, q])
 );
@@ -188,6 +193,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
     q.sourceDocument === INTENSIVE_HK1_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === INTENSIVE_HK2_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC ||
-    q.sourceDocument === G5_WB_T1_SOURCE_DOC
+    q.sourceDocument === G5_WB_T1_SOURCE_DOC ||
+    q.sourceDocument === G5_WB_T2_SOURCE_DOC
   );
 }

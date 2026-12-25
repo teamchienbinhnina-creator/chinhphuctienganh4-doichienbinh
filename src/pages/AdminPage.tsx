@@ -84,11 +84,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     void overlayVersion;
     const all = getAdminCompleteQuestionCatalog();
     const active = all.filter((q) => !q.isDeleted);
-    const visible = active.filter((q) => !q.isHidden).length;
+    const visibleList = active.filter((q) => !q.isHidden);
+    const visible = visibleList.length;
+    const g5Visible = visibleList.filter(
+      (q) => q.question.unitId?.startsWith('g5-') || q.question.id.startsWith('g5-')
+    ).length;
+    const g4Visible = visible - g5Visible;
     const hidden = active.filter((q) => q.isHidden).length;
     const deleted = all.filter((q) => q.isDeleted).length;
     const custom = active.filter((q) => q.origin === 'CUSTOM').length;
-    return { total: active.length, visible, hidden, deleted, custom };
+    return { total: active.length, visible, g4Visible, g5Visible, hidden, deleted, custom };
   }, [overlayVersion]);
 
   const studentStats = useMemo(() => {
@@ -170,7 +175,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             {!heroImgFailed && (
               <img
                 src={loginHeroArt}
-                alt="Trung tâm Quản trị — Tiếng Anh Lớp 4 Global Success"
+                alt="Trung tâm Quản trị — Tiếng Anh Lớp 4 & 5 Global Success"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
                 className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
@@ -188,11 +193,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <h1 className="font-display font-extrabold text-[26px] sm:text-[32px] leading-[1.18] text-white text-balance">
                 {isUnauthorized
                   ? 'Khu vực dành riêng cho Admin Đội Chiến binh'
-                  : 'Trung tâm điều hành lớp học Tiếng Anh 4'}
+                  : 'Trung tâm điều hành lớp học Tiếng Anh 4 & 5'}
               </h1>
               <p className="text-sm sm:text-[15px] font-medium text-slate-200/95 leading-relaxed max-w-[34ch]">
-                Quản lý ngân hàng câu hỏi 20 Unit, 8 Game &amp; 6 Boss, hiển thị lộ trình và duyệt
-                học sinh đồng bộ trực tiếp Cloud.
+                Quản lý ngân hàng câu hỏi Lớp 4 &amp; Lớp 5, 8 Game &amp; 6 Boss, hiển thị lộ trình
+                và duyệt học sinh đồng bộ trực tiếp Cloud.
               </p>
             </div>
 
@@ -352,7 +357,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     {
       id: 'questions',
       label: 'Ngân hàng câu hỏi',
-      subtitle: `${questionStats.total} câu · 20 Unit`,
+      subtitle: `L4: ${questionStats.g4Visible} · L5: ${questionStats.g5Visible} câu`,
       icon: <Database className="w-4 h-4 shrink-0" />,
       iconIdleClass: 'bg-sky-100 text-[#0284C7]',
       iconActiveClass: 'bg-sky-400/20 text-sky-200',
@@ -410,7 +415,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <span className="truncate">{user.email}</span>
             </div>
             <h1 className="mt-0.5 text-xl sm:text-2xl font-display font-extrabold tracking-tight text-white">
-              Quản Trị Hệ Thống Tiếng Anh 4
+              Quản Trị Hệ Thống Tiếng Anh 4 &amp; 5
             </h1>
           </div>
 
@@ -633,13 +638,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
                   {questionStats.visible}
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold tabular-nums">
+                  <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#0369A1]">
+                    Lớp 4: {questionStats.g4Visible}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#EBF4EE] border border-[#B8D8C6] text-[#164A2E]">
+                    Lớp 5: {questionStats.g5Visible}
+                  </span>
+                </div>
                 <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  {questionStats.total} hoạt động · {questionStats.custom} tự thêm ·{' '}
-                  {questionStats.hidden} ẩn · {questionStats.deleted} thùng rác
+                  {questionStats.custom} tự thêm · {questionStats.hidden} ẩn ·{' '}
+                  {questionStats.deleted} thùng rác
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Quản lý 20 Unit &amp; Word/PDF</span>
+                <span>Quản lý Lớp 4 &amp; 5 · Word/PDF</span>
                 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
             </button>

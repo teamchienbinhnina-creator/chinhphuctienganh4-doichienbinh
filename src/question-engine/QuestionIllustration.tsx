@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
+import { resolveVocabIllustrationSrc } from '../components/VocabIllustration';
 
 interface QuestionIllustrationProps {
   imageId: string;
@@ -27,10 +28,6 @@ export function isBuiltinPngAsset(imageId: string): boolean {
   return BUILTIN_PNG_PREFIXES.some((prefix) => imageId.startsWith(prefix));
 }
 
-export function isRasterImageAsset(imageId: string): boolean {
-  return isExternalRasterUrl(imageId) || isBuiltinPngAsset(imageId);
-}
-
 export function resolveIllustrationSrc(imageId: string): string | null {
   if (!imageId) return null;
   if (isExternalRasterUrl(imageId)) return imageId;
@@ -38,7 +35,11 @@ export function resolveIllustrationSrc(imageId: string): string | null {
     const cleanId = imageId.replace(/\.png$/i, '');
     return `/assets/illustrations/${cleanId}.png`;
   }
-  return null;
+  return resolveVocabIllustrationSrc(imageId);
+}
+
+export function isRasterImageAsset(imageId: string): boolean {
+  return Boolean(resolveIllustrationSrc(imageId));
 }
 
 export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({

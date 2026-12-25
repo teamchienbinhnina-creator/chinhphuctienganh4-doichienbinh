@@ -265,7 +265,29 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     }
   };
 
-  // ==================== TAB 2: SYLLABLE & STRESS STUDIO (UNIT 16–20) ====================
+  // ==================== TAB 2: SYLLABLE & STRESS STUDIO ====================
+  const [stressSemester, setStressSemester] = useState<'hk1' | 'hk2'>(() => {
+    if (initialUnitId) {
+      const num = getUnitNumFromId(initialUnitId);
+      if (num >= 1 && num <= 10) return 'hk1';
+      if (num >= 11) return 'hk2';
+    }
+    return visibleStressUnits.some((u) => u.unitNumber <= 10) ? 'hk1' : 'hk2';
+  });
+  const hk1StressUnits = useMemo(
+    () => visibleStressUnits.filter((u) => u.unitNumber <= 10),
+    [visibleStressUnits]
+  );
+  const hk2StressUnits = useMemo(
+    () => visibleStressUnits.filter((u) => u.unitNumber >= 11),
+    [visibleStressUnits]
+  );
+  const hasBothStressSemesters = hk1StressUnits.length > 0 && hk2StressUnits.length > 0;
+  const displayedStressUnits = useMemo(() => {
+    if (!hasBothStressSemesters) return visibleStressUnits;
+    return stressSemester === 'hk2' ? hk2StressUnits : hk1StressUnits;
+  }, [hasBothStressSemesters, stressSemester, hk1StressUnits, hk2StressUnits, visibleStressUnits]);
+
   const [selectedStressUnitId, setSelectedStressUnitId] = useState<string>(() => {
     if (initialUnitId && visibleStressUnits.some((u) => u.unitId === initialUnitId)) {
       return initialUnitId;
@@ -274,9 +296,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   });
   const activeStressUnit = useMemo(
     () =>
-      visibleStressUnits.find((u) => u.unitId === selectedStressUnitId) ||
+      displayedStressUnits.find((u) => u.unitId === selectedStressUnitId) ||
+      displayedStressUnits[0] ||
       visibleStressUnits[0],
-    [visibleStressUnits, selectedStressUnitId]
+    [displayedStressUnits, visibleStressUnits, selectedStressUnitId]
   );
 
   const [stressMode, setStressMode] = useState<'stress' | 'syllables'>('stress');
@@ -1360,14 +1383,50 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             <>
               {/* Unit Stress Picker + Mode Toggle */}
               <div className="rounded-2xl bg-white border border-amber-300/90 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold text-amber-800">
-                    {activeGrade === 5
-                      ? 'Khu 02 · Trọng âm Lớp 5 (Unit 1–10 Tập 1 & HK2)'
-                      : 'Khu 02 · Học kỳ 2 (Unit 16 – Unit 20)'}
+                <div className="space-y-2 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold text-amber-800">
+                      {activeGrade === 5
+                        ? 'Khu 02 · Trọng âm & Nhịp điệu Lớp 5 (Trọn bộ Unit 1–20 · Tập 1 & Tập 2)'
+                        : 'Khu 02 · Học kỳ 2 (Unit 16 – Unit 20)'}
+                    </div>
+                    {hasBothStressSemesters && (
+                      <div className="inline-flex rounded-xl bg-amber-50 border border-amber-200 p-0.5 gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setStressSemester('hk1');
+                            if (hk1StressUnits[0]) setSelectedStressUnitId(hk1StressUnits[0].unitId);
+                          }}
+                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                            stressSemester === 'hk1'
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-amber-900 hover:bg-white/80'
+                          }`}
+                        >
+                          HK1 · U1–10 ({hk1StressUnits.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setStressSemester('hk2');
+                            if (hk2StressUnits[0]) setSelectedStressUnitId(hk2StressUnits[0].unitId);
+                          }}
+                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                            stressSemester === 'hk2'
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-amber-900 hover:bg-white/80'
+                          }`}
+                        >
+                          HK2 · U11–20 ({hk2StressUnits.length})
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {visibleStressUnits.map((u) => {
+                    {displayedStressUnits.map((u) => {
                       const selected = activeStressUnit?.unitId === u.unitId;
                       return (
                         <button

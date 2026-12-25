@@ -65,6 +65,12 @@ import hqPortalAdventureMapImg from '../assets/images/portal_unit_map_cute_17978
 import hqPortalInteractiveLabImg from '../assets/images/portal_phonics_studio_cute_1797819891342.jpg';
 import hqPortalMiniGamesImg from '../assets/images/portal_mini_games_cute_1797819936636.jpg';
 import hqPortalBossBattleImg from '../assets/images/portal_boss_battle_cute_1797819935608.jpg';
+import g5PortalUnitsImg from '../assets/images/g5_leaf_units_1798199050936.jpg';
+import g5PortalPhonicsImg from '../assets/images/g5_leaf_phonics_1798199052518.jpg';
+import g5PortalReviewImg from '../assets/images/g5_leaf_review_1798199052050.jpg';
+import g5PortalExtendedImg from '../assets/images/g5_leaf_extended_1798199054650.jpg';
+import g5PortalGamesImg from '../assets/images/g5_leaf_games_1798199056108.jpg';
+import g5PortalBossImg from '../assets/images/g5_leaf_boss_1798199054475.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
 import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
 import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
@@ -101,6 +107,15 @@ export const PORTAL_ISLAND_IMAGES = {
   'boss-battle': hqPortalBossBattleImg,
 } as const;
 
+export const G5_PORTAL_ISLAND_IMAGES = {
+  'official-review': g5PortalReviewImg,
+  'extended-practice': g5PortalExtendedImg,
+  'adventure-map': g5PortalUnitsImg,
+  'interactive-lab': g5PortalPhonicsImg,
+  'mini-games': g5PortalGamesImg,
+  'boss-battle': g5PortalBossImg,
+} as const;
+
 export const G5_SCENE_IMAGES = {
   aboutMe: g5Unit01AboutMeImg,
   classroom: g5Unit08ClassroomImg,
@@ -114,6 +129,16 @@ export const G5_SCENE_IMAGES = {
   healthyHabits: g5SceneHealthyHabitsImg,
   healthClinic: g5SceneHealthClinicImg,
   vietnamLandmarks: g5SceneVietnamLandmarksImg,
+  // Semantic aliases for Grade 5 Tập 2 (Units 11–20)
+  familyTime: g5SceneHaLongBayImg,
+  specialDays: unit04BirthdayPartyImg,
+  stayingHealthy: g5SceneHealthyHabitsImg,
+  ourHealth: g5SceneHealthClinicImg,
+  seasonsWeather: unit16WeatherImg,
+  storiesChildren: g5Unit17StoriesImg,
+  meansTransport: g5Unit18TransportImg,
+  placesInterest: g5SceneVietnamLandmarksImg,
+  summerHolidays: unit10OurSummerHolidaysImg,
 } as const;
 
 export const UNIT_ISLAND_IMAGES: Record<string, string> = {

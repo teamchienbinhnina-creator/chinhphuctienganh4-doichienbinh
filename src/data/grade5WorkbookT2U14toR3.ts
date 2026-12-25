@@ -34,7 +34,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 14 – Reading 2: Building a Healthy Daily Routine',
     page: 48,
     sourceDocument: DOC,
-    imageAsset: 'wb-u2-morning',
+    imageAsset: 'wb-morning',
     content:
       'A smart daily routine (1) ___ the key to feeling energetic all day long. It always (2) ___ with a nutritious breakfast such as bread, milk, and an apple. (3) ___ light morning exercise like stretching or aerobics wakes up your muscles quickly. Remember to (4) ___ plenty of clean water and fresh fruit juice between classes. Follow these habits regularly, and you will (5) ___ strong and cheerful.',
   }),
@@ -43,7 +43,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 14 – Reading 3: Amina’s New Healthy Habits',
     page: 48,
     sourceDocument: DOC,
-    imageAsset: 'wb-u14-eat-healthy',
+    imageAsset: G5_SCENE_IMAGES.stayingHealthy,
     content:
       'Amina moved to a big city with her two children five years ago. Back in her hometown, people walked almost everywhere, so everyone stayed very active. In the new city, Amina drives her car to work and her children often watch TV instead of playing outdoors. Recently, they ate too many burgers and fries and started gaining weight. Their family doctor advised them to eat more vegetables and fruit, avoid sugary snacks, and walk in the park for thirty minutes every evening.',
   }),
@@ -61,7 +61,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 15 – Reading 3: Little Vy Learns to Protect Her Teeth',
     page: 60,
     sourceDocument: DOC,
-    imageAsset: 'wb-u15-dentist',
+    imageAsset: 'wb-dentist',
     content:
       'My little sister Vy is five years old and loves sweet snacks after dinner. She often forgot to brush her teeth before going to bed. Last night, Vy could not sleep because one of her teeth hurt badly. This morning, our mother took her to the dental clinic to see the dentist. The kind dentist gently checked her tooth and told Vy to brush her teeth twice a day after meals and avoid eating candies at night.',
   }),
@@ -83,9 +83,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each Staying Healthy word.',
     grammarPoint: 'Syllable Counting (Unit 14)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: '#10B981' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: '#0284C7' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: '#7C3AED' },
+      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'emerald' },
+      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'sky' },
+      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'violet' },
     ],
     items: [
       { text: 'Fresh', correctColumnId: '1', ipa: '/freʃ/' },
@@ -214,9 +214,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each Our Health word.',
     grammarPoint: 'Syllable Counting (Unit 15)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: '#E11D48' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: '#0284C7' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: '#7C3AED' },
+      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'rose' },
+      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'sky' },
+      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'violet' },
     ],
     items: [
       { text: 'Mouth', correctColumnId: '1', ipa: '/maʊθ/' },

@@ -1623,15 +1623,33 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                             Theo cấu hình chung
                           </span>
                         )}
-                        <div className="text-[11px] font-extrabold text-purple-700 mt-0.5">
-                          Khối:{' '}
-                          {(stu.allowedGrades && stu.allowedGrades.length > 0
-                            ? stu.allowedGrades
-                            : inferGradesFromClassName(stu.className)
-                          )
-                            .map((g) => `Lớp ${g}`)
-                            .join(' & ')}
-                        </div>
+                        {(() => {
+                          const effectiveGrades =
+                            stu.allowedGrades && stu.allowedGrades.length > 0
+                              ? stu.allowedGrades
+                              : inferGradesFromClassName(stu.className);
+                          return (
+                            <div className="flex flex-wrap items-center gap-1 mt-1">
+                              {effectiveGrades.map((g) => (
+                                <span
+                                  key={g}
+                                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-extrabold border leading-none ${
+                                    g === 5
+                                      ? 'bg-[#EBF4EE] text-[#164A2E] border-[#B8D8C6]'
+                                      : 'bg-sky-50 text-[#0369A1] border-sky-200'
+                                  }`}
+                                >
+                                  Lớp {g}
+                                </span>
+                              ))}
+                              {effectiveGrades.length >= 2 && (
+                                <span className="text-[11px] font-bold text-slate-500">
+                                  · Liên cấp
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       <td className="py-3.5 px-3">

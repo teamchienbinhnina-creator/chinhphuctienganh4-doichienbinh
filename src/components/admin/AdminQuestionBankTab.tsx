@@ -113,7 +113,13 @@ const EDITABLE_QUESTION_TYPES: Array<{ id: QuestionType; label: string }> = [
 const QUESTION_TYPE_SHORT_VI: Record<string, string> = {
   MultipleChoice: 'Trắc nghiệm',
   TrueFalse: 'Đúng / Sai',
+  ReadingTrueFalse: 'Đọc hiểu Đúng / Sai',
   FillBlank: 'Điền từ',
+  FillMissingLetters: 'Điền chữ cái thiếu',
+  MultipleBlanks: 'Điền nhiều chỗ trống',
+  WordForm: 'Chia dạng từ',
+  ErrorCorrection: 'Tìm & Sửa lỗi sai',
+  WordBankCompletion: 'Điền từ từ khung gợi ý',
   WordReorder: 'Sắp xếp câu',
   LetterReorder: 'Ghép chữ',
   Translation: 'Dịch / Viết câu',
@@ -122,6 +128,12 @@ const QUESTION_TYPE_SHORT_VI: Record<string, string> = {
   ColumnSort: 'Kéo thả phân loại',
   WordHighlight: 'Bấm chọn từ trong câu',
   Listening: 'Nghe hiểu',
+  ListeningChoice: 'Nghe chọn đáp án',
+  ListeningDictation: 'Nghe viết chính tả',
+  ImageCompletion: 'Nhìn tranh hoàn thành',
+  ImageNumbering: 'Đánh số theo tranh',
+  ClockReading: 'Đọc giờ đồng hồ',
+  ClockSetting: 'Chỉnh kim đồng hồ',
   Phonetics: 'Phát âm',
 };
 
@@ -285,7 +297,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       if (originFilter === 'OFFICIAL' && entry.question.sourceType !== 'OFFICIAL_OUTLINE') return false;
       if (originFilter === 'EXTENDED' && entry.question.sourceType !== 'EXTENDED_PRACTICE') return false;
       if (qLower) {
-        const hay = `${entry.question.id} ${entry.question.questionText} ${entry.question.instruction} ${entry.question.grammarPoint} ${entry.question.explanationVi}`.toLowerCase();
+        const hay = `${entry.question.id} ${entry.bankLabelVi} ${entry.question.questionText} ${entry.question.instruction} ${entry.question.grammarPoint} ${entry.question.explanationVi}`.toLowerCase();
         if (!hay.includes(qLower)) return false;
       }
       return true;
@@ -895,7 +907,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                         setExportMenuOpen(false);
                         void exportQuestionsToDocx(
                           filtered.map((e) => e.question),
-                          `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.docx`
+                          `Cau_Hoi_TA${gradeFilter === 'all' ? '4_5' : gradeFilter}_${unitFilter}_${filtered.length}cau.docx`
                         ).then(() =>
                           showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file Word (.docx).`)
                         );
@@ -911,7 +923,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                         setExportMenuOpen(false);
                         exportQuestionsToJson(
                           filtered.map((e) => e.question),
-                          `Cau_Hoi_TA4_${unitFilter}_${filtered.length}cau.json`
+                          `Cau_Hoi_TA${gradeFilter === 'all' ? '4_5' : gradeFilter}_${unitFilter}_${filtered.length}cau.json`
                         );
                         showToast('ok', `Đã xuất ${filtered.length} câu hỏi ra file JSON.`);
                       }}
@@ -982,7 +994,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                 className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
                   gradeFilter === gOpt.id
                     ? gOpt.id === 5
-                      ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                      ? 'bg-[#164A2E] text-[#F6EBC2] border-[#164A2E]'
                       : 'bg-[#0F1E3F] text-[#FCD34D] border-[#0F1E3F]'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
@@ -1031,7 +1043,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1 tabular-nums whitespace-nowrap ${
                     active
                       ? uid.startsWith('g5-')
-                        ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                        ? 'bg-[#164A2E] text-[#F6EBC2] border-[#164A2E]'
                         : 'bg-[#0284C7] text-white border-[#0284C7]'
                       : uHidden
                         ? 'bg-rose-50/70 text-rose-700 border-rose-200 hover:border-rose-300'
@@ -1039,7 +1051,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                   }`}
                 >
                   <span>{shortText}</span>
-                  <span className={active ? 'text-sky-100' : 'text-slate-400'}>({cnt})</span>
+                  <span
+                    className={
+                      active
+                        ? uid.startsWith('g5-')
+                          ? 'text-[#D8F3DC]'
+                          : 'text-sky-100'
+                        : 'text-slate-400'
+                    }
+                  >
+                    ({cnt})
+                  </span>
                   {uHidden && <EyeOff className="w-3 h-3 shrink-0" />}
                 </button>
               );

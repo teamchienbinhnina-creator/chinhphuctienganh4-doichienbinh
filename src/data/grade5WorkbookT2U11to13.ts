@@ -33,7 +33,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 11 – Reading 2: A Sunny Day at Nha Trang Beach',
     page: 10,
     sourceDocument: DOC,
-    imageAsset: 'wb-u15-beach',
+    imageAsset: 'wb-beach',
     content:
       'Last Sunday, my (1) ___ drove to Nha Trang Beach for a short holiday. Mum (2) ___ fresh fruit, hats, and beach towels in a big bag. As soon as we arrived, my brother and I (3) ___ in the cool blue sea. Later, my little sister walked along the sand and collected pink (4) ___. In the afternoon, we played beach (5) ___ and took plenty of funny photos together.',
   }),
@@ -60,7 +60,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 12 – Reading 2: Preparing for Our Lunar New Year',
     page: 23,
     sourceDocument: DOC,
-    imageAsset: 'wb-u14-clean',
+    imageAsset: 'wb-u14-clean-floor',
     content:
       'Tet is (1) ___ exciting festival for every family in Viet Nam. Usually, people start getting ready several days (2) ___ the holiday begins. Parents and children work together to (3) ___ the house, wash the curtains, and buy fresh roses. On New Year’s Eve, relatives return home to (4) ___ a warm family dinner with banh chung and spring rolls. Everyone smiles and (5) ___ each other health, happiness, and success.',
   }),
@@ -69,7 +69,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 12 – Reading 3: Lan’s Spring Flower Market',
     page: 23,
     sourceDocument: DOC,
-    imageAsset: 'wb-u15-flowers',
+    imageAsset: 'wb-waterflowers',
     content:
       'Tet will arrive in late January this year, and Lan is counting down the days! Every spring, she goes to the flower market with her mother to admire pink peach blossoms and red roses. This year, her family will buy a tall branch of peach blossoms to put beside the window. On New Year’s Eve, Lan’s father will take her downtown to enjoy the fireworks show. Lan also promises not to break tree branches in the park because she wants to keep nature green.',
   }),
@@ -87,7 +87,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 13 – Reading 2: Fun Costume Parties in October',
     page: 35,
     sourceDocument: DOC,
-    imageAsset: 'wb-u4-birthday-party',
+    imageAsset: 'wb-party',
     content:
       'Costume parties at our English club (1) ___ always full of laughter. Students hang bright paper (2) ___ such as stars, lanterns, and funny pumpkins around the hall. The party menu (3) ___ creative too, with fruit cups and cute cupcakes that (4) ___ like smiling cats. During the celebration, kids play bingo, (5) ___ to lively music, and cheer for the best costumes.',
   }),
@@ -96,7 +96,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 13 – Reading 3: Nam’s School Music Festival',
     page: 36,
     sourceDocument: DOC,
-    imageAsset: 'wb-u18-music',
+    imageAsset: 'wb-music',
     content:
       'Our primary school holds a big music festival every spring, and it will take place next month. Nam and his friends are practising every afternoon after class. Nam is going to play the violin on stage. His two classmates, Hoa and Mai, are going to play the piano together, while Khoa is going to play the drums. A choir of boys and girls will sing cheerful English songs. Everyone thinks the school music festival will be unforgettable.',
   }),
@@ -118,9 +118,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each word into the correct column.',
     grammarPoint: 'Syllable Counting (Unit 11)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: '#0284C7' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: '#7C3AED' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: '#0D9488' },
+      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'sky' },
+      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'violet' },
+      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'emerald' },
     ],
     items: [
       { text: 'Swim', correctColumnId: '1', ipa: '/swɪm/' },
@@ -288,9 +288,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each Tet word.',
     grammarPoint: 'Syllable Counting (Unit 12)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: '#DC2626' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: '#EA580C' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: '#0D9488' },
+      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'rose' },
+      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'amber' },
+      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'emerald' },
     ],
     items: [
       { text: 'Rose', correctColumnId: '1', ipa: '/rəʊz/' },
@@ -420,8 +420,8 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each party word.',
     grammarPoint: 'Syllable Counting (Unit 13)',
     columns: [
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: '#DB2777' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: '#7C3AED' },
+      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'rose' },
+      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'violet' },
     ],
     items: [
       { text: 'Apple', correctColumnId: '2', ipa: '/ˈæpl/' },

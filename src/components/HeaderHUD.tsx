@@ -286,7 +286,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
           </span>
         )}
         {active && (
-          <span className="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-[#FBBF24]" />
+          <span
+            className={`absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full ${
+              activeGrade === 5 ? 'bg-[#D8C58E]' : 'bg-[#FBBF24]'
+            }`}
+          />
         )}
       </button>
     );
@@ -295,7 +299,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 bg-[#0F1E3F]/98 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)]"
+      className={`sticky top-0 z-40 backdrop-blur-md border-b border-white/10 shadow-[0_4px_18px_rgba(15,23,42,0.18)] transition-colors duration-200 ${
+        activeGrade === 5 ? 'bg-[#123524]/98' : 'bg-[#0F1E3F]/98'
+      }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[72px] flex items-center justify-between gap-2.5 xl:gap-5">
         {/* Zone 1: Custom Brand Emblem, Wordmark & Compact Multi-Grade Switcher */}
@@ -304,18 +310,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             type="button"
             onClick={() => handleSelectNav({ page: 'hub' })}
             aria-label={`Tiếng Anh Lớp ${activeGrade} — Về Trang chủ`}
-            className="flex items-center gap-2 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24] rounded-xl pr-0.5"
+            className="flex items-center gap-2 text-left cursor-pointer group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E9D8A6] rounded-xl pr-0.5"
           >
             <span className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3">
               <img
                 src="/pwa-192x192.png"
                 alt="Logo Đội Chiến Binh Tiếng Anh"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.35)]"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.3)]"
               />
             </span>
             <span className="font-display font-extrabold text-sm sm:text-base xl:text-lg tracking-tight whitespace-nowrap leading-none">
               <span className="text-white">Tiếng Anh </span>
-              <span className={activeGrade === 5 ? 'text-[#A5B4FC]' : 'text-[#FCD34D]'}>
+              <span className={activeGrade === 5 ? 'text-[#E9D8A6]' : 'text-[#FCD34D]'}>
                 Lớp {activeGrade}
               </span>
             </span>
@@ -324,8 +330,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
           {!isLocked && canSwitchGrade && (
             <div
               role="group"
-              aria-label="Chọn khối lớp học"
-              className="inline-flex items-center rounded-xl bg-white/10 p-0.5 border border-white/15 shrink-0"
+              aria-label="Chuyển đổi khu vực học Lớp 4 và Lớp 5"
+              title="Đổi nhanh khu vực học Lớp 4 / Lớp 5 cho học sinh học liên cấp"
+              className="inline-flex items-center rounded-xl bg-black/25 p-0.5 border border-white/15 shrink-0"
             >
               {availableGrades.map((g) => {
                 const isSelected = activeGrade === g;
@@ -335,12 +342,13 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                     type="button"
                     onClick={() => handleSwitchGrade(g)}
                     aria-pressed={isSelected}
-                    className={`px-2 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                    title={`Chuyển sang khu vực Tiếng Anh Lớp ${g}`}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                       isSelected
                         ? g === 5
-                          ? 'bg-[#6366F1] text-white shadow-sm'
-                          : 'bg-[#FBBF24] text-[#0F1E3F] shadow-sm'
-                        : 'text-slate-200 hover:text-white'
+                          ? 'bg-[#2D6A4F] text-[#F6EBC2] ring-1 ring-[#D8C58E]/60 shadow-sm'
+                          : 'bg-[#0284C7] text-white ring-1 ring-sky-200/70 shadow-sm'
+                        : 'text-slate-200/90 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     Lớp {g}
@@ -377,7 +385,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
             {renderDirectLink(
               'phonics-studio',
               'Ngữ âm',
-              'Phòng Phonics – Cặp âm Unit 1–15, Trọng âm Unit 16–20 & Luyện nói',
+              activeGrade === 5
+                ? 'Phòng Phonics Lớp 5 – Trọng âm từ 2–3 âm tiết & Ngữ điệu câu (Unit 1–20)'
+                : 'Phòng Phonics Lớp 4 – Cặp âm Unit 1–15, Trọng âm Unit 16–20 & Luyện nói',
               { page: 'phonics-studio' },
               undefined,
               'interactive-lab'
@@ -769,7 +779,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({ route, onNavigate, isLocke
                   void signInWithGoogle();
                 }
               }}
-              className="h-9 px-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className={`h-9 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                activeGrade === 5
+                  ? 'bg-[#2D6A4F] hover:bg-[#1E5631] text-[#F6EBC2] border border-[#D8C58E]/35'
+                  : 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
+              }`}
               title="Đăng nhập tài khoản Thành viên để mở toàn bộ chương trình"
             >
               <LogIn className="w-4 h-4 shrink-0" />

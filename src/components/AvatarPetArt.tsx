@@ -442,7 +442,7 @@ const MOOD_ANIMATION_CLASS: Record<PetMood, string> = {
 };
 
 const MOOD_SPEECH_VI: Record<PetMood, string> = {
-  idle: 'Sẵn sàng chinh phục Tiếng Anh 4 cùng em!',
+  idle: 'Sẵn sàng chinh phục Tiếng Anh cùng em!',
   happy: 'Tuyệt vời quá! Em trả lời chính xác rồi!',
   celebrate: 'Hoan hô! Em giỏi xuất sắc luôn!',
   encourage: 'Cố lên nhé, cùng thử lại nào!',
