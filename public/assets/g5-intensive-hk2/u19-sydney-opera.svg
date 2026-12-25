@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="3.5"/>
+  
+    <path d="M16 172 Q120 160 224 172 L224 224 L16 224 Z" fill="#0EA5E9"/>
+    <rect x="34" y="158" width="172" height="16" rx="4" fill="#CBD5E1" stroke="#4A3428" stroke-width="3.5"/>
+    <!-- Iconic white shells -->
+    <path d="M44 158 C46 106 78 88 100 158 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M84 158 C88 88 134 64 154 158 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M138 158 C144 102 182 88 196 158 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="3.5"/>
+  
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="3.5"/>
+  
+    <path d="M20 204 L20 82 Q120 30 220 82 L220 204 Z" fill="#57534E" stroke="#4A3428" stroke-width="4"/>
+    <path d="M48 204 C48 96 192 96 192 204 Z" fill="#0F172A" stroke="#4A3428" stroke-width="4"/>
+    <path d="M48 176 Q120 162 192 176 L192 204 L48 204 Z" fill="#06B6D4"/>
+    <!-- Boat inside underground river -->
+    <path d="M84 172 L156 172 L144 188 L96 188 Z" fill="#F59E0B" stroke="#4A3428" stroke-width="3"/>
+    <polygon points="82,110 92,110 87,138" fill="#FDE68A"/>
+    <polygon points="148,108 160,108 154,142" fill="#FDE68A"/>
+  
+</svg>

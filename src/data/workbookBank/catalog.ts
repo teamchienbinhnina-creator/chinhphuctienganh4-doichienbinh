@@ -27,6 +27,8 @@ export const G5_WB_T1_SOURCE_DOC =
   'Bài tập Tiếng Anh Lớp 5 Global Success – Tập 1 (Bùi Văn Vinh – NXB Hà Nội)';
 export const G5_WB_T2_SOURCE_DOC =
   'Bài tập Tiếng Anh Lớp 5 Global Success – Tập 2 (Bùi Văn Vinh – NXB Hà Nội)';
+export const G5_INTENSIVE_HK2_SOURCE_DOC =
+  'Luyện chuyên sâu Ngữ pháp & Từ vựng Tiếng Anh 5 – Tập 2 (Global Success)';
 
 export const WORKBOOK_PART_LABELS: Record<WorkbookPartKey, { labelVi: string; labelEn: string }> = {
   phonetics: { labelVi: 'Ngữ âm', labelEn: 'Phonetics' },

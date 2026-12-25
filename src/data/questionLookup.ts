@@ -7,6 +7,7 @@ import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from '
 import {
   isAdvHk1WorkbookQuestion,
   isAdvHk2WorkbookQuestion,
+  isG5IntensiveHk2Question,
   isG5WorkbookT1Question,
   isG5WorkbookT2Question,
   isIntensiveHk1WorkbookQuestion,
@@ -174,11 +175,16 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
     'Bài tập Global Success 5 – Tập 2 (Bùi Văn Vinh)'
   );
   pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter((q) => isG5IntensiveHk2Question(q)),
+    'Luyện chuyên sâu Ngữ pháp & Từ vựng 5 – Tập 2 (Global Success)'
+  );
+  pushBuiltIns(
     ALL_GRADE_5_QUESTIONS.filter(
       (q) =>
         q.sourceType === 'EXTENDED_PRACTICE' &&
         !isG5WorkbookT1Question(q) &&
-        !isG5WorkbookT2Question(q)
+        !isG5WorkbookT2Question(q) &&
+        !isG5IntensiveHk2Question(q)
     ),
     'Ngân hàng Mở rộng SGK Lớp 5 (Global Success 5 · HK1 & HK2)'
   );

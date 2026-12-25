@@ -155,7 +155,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   const [pairSemester, setPairSemester] = useState<'all' | 'hk1' | 'hk2'>(() => {
     if (initialUnitId) {
       const num = getUnitNumFromId(initialUnitId);
-      if (num >= 11 && num <= 15) return 'hk2';
+      if (num >= 11) return 'hk2';
       if (num >= 1 && num <= 10) return 'hk1';
     }
     return visiblePairUnits.some((u) => u.semester === 'hk1') ? 'hk1' : 'all';

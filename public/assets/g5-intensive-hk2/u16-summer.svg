@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FEF3C7" stroke="#FDE68A" stroke-width="3.5"/>
+  
+    <circle cx="176" cy="58" r="24" fill="#FACC15" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M16 164 Q120 144 224 164 L224 224 L16 224 Z" fill="#38BDF8"/>
+    <path d="M16 184 Q120 166 224 188 L224 224 L16 224 Z" fill="#FCD34D" stroke="#4A3428" stroke-width="3.5"/>
+    <!-- Beach umbrella -->
+    <line x1="94" y1="96" x2="108" y2="186" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+    <path d="M40 112 C48 64 142 64 150 112 Z" fill="#F43F5E" stroke="#4A3428" stroke-width="4"/>
+    <path d="M74 112 C78 72 112 72 116 112 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="3"/>
+  
+</svg>

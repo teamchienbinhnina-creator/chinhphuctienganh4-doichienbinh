@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="3.5"/>
+  
+    <!-- Water park slide & pool -->
+    <path d="M22 164 Q120 148 218 164 L218 220 L22 220 Z" fill="#38BDF8"/>
+    <path d="M56 172 L56 84 C56 64 114 64 114 96 C114 124 166 118 178 168" fill="none" stroke="#F43F5E" stroke-width="18" stroke-linecap="round"/>
+    <path d="M56 172 L56 84 C56 64 114 64 114 96 C114 124 166 118 178 168" fill="none" stroke="#FB7185" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="182" cy="168" r="10" fill="#FFFFFF" opacity="0.85"/>
+    <circle cx="164" cy="176" r="7" fill="#FFFFFF" opacity="0.85"/>
+    <circle cx="184" cy="58" r="18" fill="#FACC15" stroke="#4A3428" stroke-width="3.5"/>
+  
+</svg>

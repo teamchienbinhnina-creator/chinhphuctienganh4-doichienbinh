@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="3.5"/>
+  
+    <!-- Happy clean tooth + mirror -->
+    <path d="M84 74 C66 74 62 110 74 146 C80 166 84 192 98 192 C108 192 112 162 120 162 C128 162 132 192 142 192 C156 192 160 166 166 146 C178 110 174 74 156 74 C142 74 132 86 120 86 C108 86 98 74 84 74 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="4"/>
+    <circle cx="104" cy="116" r="4" fill="#4A3428"/><circle cx="136" cy="116" r="4" fill="#4A3428"/>
+    <path d="M108 130 Q120 140 132 130" fill="none" stroke="#4A3428" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="160" y="42" width="38" height="38" rx="10" fill="#EF4444" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M179 50 V72 M168 61 H190" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  
+</svg>

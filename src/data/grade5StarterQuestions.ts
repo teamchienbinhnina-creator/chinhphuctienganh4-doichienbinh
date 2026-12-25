@@ -5,6 +5,11 @@ import { G5_WBT1_QUESTIONS_PART1 } from './grade5WorkbookT1Part1';
 import { G5_WBT1_QUESTIONS_PART2 } from './grade5WorkbookT1Part2';
 import { G5_WBT2_QUESTIONS_PART1 } from './grade5WorkbookT2Part1';
 import { G5_WBT2_QUESTIONS_PART2 } from './grade5WorkbookT2Part2';
+import { G5_INTENSIVE_HK2_U11_U12_QUESTIONS } from './grade5IntensiveHk2U11to12';
+import { G5_INTENSIVE_HK2_U13_U14_QUESTIONS } from './grade5IntensiveHk2U13to14';
+import { G5_INTENSIVE_HK2_U15_U16_QUESTIONS } from './grade5IntensiveHk2U15to16';
+import { G5_INTENSIVE_HK2_U17_U18_QUESTIONS } from './grade5IntensiveHk2U17to18';
+import { G5_INTENSIVE_HK2_U19_U20_QUESTIONS } from './grade5IntensiveHk2U19to20';
 
 /**
  * Core & Comprehensive Question Bank for Tiếng Anh 5 Global Success (Tập 1 & Tập 2)
@@ -783,6 +788,11 @@ for (const q of [
   ...G5_WBT1_QUESTIONS_PART2,
   ...G5_WBT2_QUESTIONS_PART1,
   ...G5_WBT2_QUESTIONS_PART2,
+  ...G5_INTENSIVE_HK2_U11_U12_QUESTIONS,
+  ...G5_INTENSIVE_HK2_U13_U14_QUESTIONS,
+  ...G5_INTENSIVE_HK2_U15_U16_QUESTIONS,
+  ...G5_INTENSIVE_HK2_U17_U18_QUESTIONS,
+  ...G5_INTENSIVE_HK2_U19_U20_QUESTIONS,
 ]) {
   if (!mergedG5Map.has(q.id)) {
     mergedG5Map.set(q.id, q);

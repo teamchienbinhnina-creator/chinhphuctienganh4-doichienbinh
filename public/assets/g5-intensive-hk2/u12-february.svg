@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFE4E6" stroke="#FECDD3" stroke-width="3.5"/>
+  
+    <rect x="44" y="54" width="152" height="142" rx="18" fill="#FFFFFF" stroke="#4A3428" stroke-width="4"/>
+    <path d="M44 72 Q44 54 62 54 L178 54 Q196 54 196 72 L196 98 L44 98 Z" fill="#F43F5E" stroke="#4A3428" stroke-width="4"/>
+    <rect x="74" y="40" width="14" height="28" rx="7" fill="#FDE047" stroke="#4A3428" stroke-width="3.5"/>
+    <rect x="152" y="40" width="14" height="28" rx="7" fill="#FDE047" stroke="#4A3428" stroke-width="3.5"/>
+    <text x="120" y="85" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="24" fill="#FFFFFF">FEB</text>
+    <text x="120" y="160" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="56" fill="#E11D48">14</text>
+    <circle cx="64" cy="122" r="5" fill="#FDA4AF"/><circle cx="176" cy="122" r="5" fill="#FDA4AF"/>
+  
+</svg>

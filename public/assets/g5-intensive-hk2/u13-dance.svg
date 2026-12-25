@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FCE7F3" stroke="#FBCFE8" stroke-width="3.5"/>
+  
+    <circle cx="120" cy="64" r="20" fill="#FDE68A" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M100 60 Q120 38 140 60" fill="#78350F" stroke="#4A3428" stroke-width="3.5"/>
+    <circle cx="114" cy="64" r="2.3" fill="#4A3428"/><circle cx="126" cy="64" r="2.3" fill="#4A3428"/>
+    <path d="M114 71 Q120 76 126 71" fill="none" stroke="#4A3428" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M104 86 L136 86 L156 156 L84 156 Z" fill="#EC4899" stroke="#4A3428" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M104 94 Q74 78 66 56 M136 94 Q166 108 178 88" fill="none" stroke="#4A3428" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M108 156 L96 196 M132 156 L150 192" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+    <text x="52" y="128" font-size="26" fill="#A855F7">♪</text>
+    <text x="174" y="64" font-size="28" fill="#F43F5E">♫</text>
+  
+</svg>

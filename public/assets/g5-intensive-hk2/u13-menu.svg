@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFFBEB" stroke="#FDE68A" stroke-width="3.5"/>
+  
+    <rect x="54" y="42" width="132" height="156" rx="14" fill="#FFFFFF" stroke="#4A3428" stroke-width="4"/>
+    <rect x="54" y="42" width="132" height="34" rx="14" fill="#F97316" stroke="#4A3428" stroke-width="4"/>
+    <circle cx="86" cy="108" r="12" fill="#FDE047" stroke="#4A3428" stroke-width="2.5"/>
+    <line x1="108" y1="104" x2="168" y2="104" stroke="#4A3428" stroke-width="4" stroke-linecap="round"/>
+    <line x1="108" y1="116" x2="152" y2="116" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="86" cy="144" r="12" fill="#FB7185" stroke="#4A3428" stroke-width="2.5"/>
+    <line x1="108" y1="140" x2="168" y2="140" stroke="#4A3428" stroke-width="4" stroke-linecap="round"/>
+    <line x1="108" y1="152" x2="158" y2="152" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="86" cy="178" r="10" fill="#38BDF8" stroke="#4A3428" stroke-width="2.5"/>
+    <line x1="108" y1="178" x2="162" y2="178" stroke="#4A3428" stroke-width="4" stroke-linecap="round"/>
+  
+</svg>

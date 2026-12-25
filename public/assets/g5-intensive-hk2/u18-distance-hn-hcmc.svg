@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="3.5"/>
+  
+    <circle cx="62" cy="78" r="16" fill="#EF4444" stroke="#4A3428" stroke-width="3.5"/>
+    <circle cx="178" cy="166" r="16" fill="#0EA5E9" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M74 88 Q144 96 168 152" fill="none" stroke="#0F766E" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>
+    <text x="62" y="54" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#4A3428">Ha Noi</text>
+    <text x="172" y="204" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#4A3428">HCMC</text>
+    <rect x="64" y="114" width="112" height="32" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="3"/>
+    <text x="120" y="136" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="18" fill="#0F766E">1,726 km</text>
+  
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="3.5"/>
+  
+    <circle cx="70" cy="60" r="22" fill="#FACC15" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M16 154 Q120 140 224 154 L224 224 L16 224 Z" fill="#38BDF8"/>
+    <path d="M16 176 Q124 156 224 188 L224 224 L16 224 Z" fill="#FCD34D" stroke="#4A3428" stroke-width="3.5"/>
+    <!-- Palm tree -->
+    <path d="M166 184 Q158 130 144 96" fill="none" stroke="#92400E" stroke-width="10" stroke-linecap="round"/>
+    <path d="M144 96 Q104 82 94 106 M144 96 Q116 64 148 56 M144 96 Q182 68 196 96 M144 96 Q178 106 184 128" fill="none" stroke="#16A34A" stroke-width="9" stroke-linecap="round"/>
+  
+</svg>
