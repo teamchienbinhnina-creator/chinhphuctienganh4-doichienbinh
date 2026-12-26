@@ -1509,7 +1509,7 @@ export const AdminFeaturesTab: React.FC = () => {
               <code className="text-indigo-700">FlipHTML5 / YouTube</code>...) hoặc mã nhúng{' '}
               <code>&lt;iframe&gt;</code>. Lớp {adminGradeTab} đã gắn{' '}
               <strong className="text-slate-800 tabular-nums">{heyzineConfiguredCount}/20 Unit</strong>.
-              Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ xem Slide bài học ngay trong web.
+              Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ mở Slide bài học toàn màn hình ở trang mới.
             </p>
           </div>
 
