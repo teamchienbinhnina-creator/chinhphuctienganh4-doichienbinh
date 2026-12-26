@@ -137,7 +137,7 @@
         },
         "unitHeyzineLinks": {
           "type": "object",
-          "description": "Optional map of unitId (unit-1..unit-20, g5-unit-1..g5-unit-20) to validated https://*.heyzine.com or https://*.aflip.in flipbook lesson URLs."
+          "description": "Optional map of unitId (starter, g5-starter, unit-1..unit-20, g5-unit-1..g5-unit-20) to validated safe https:// slide/flipbook lesson URLs (max 600 chars each, e.g., Heyzine, aflip.in, Canva, Google Slides/Drive, FlipHTML5, Genially, YouTube)."
         },
         "updatedAt": {
           "type": "string",

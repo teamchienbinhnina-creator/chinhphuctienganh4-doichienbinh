@@ -649,7 +649,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     const cleaned = sanitizeHeyzineUrl(raw);
     if (raw && !cleaned) {
       setHeyzineError(
-        'Link chưa hợp lệ. Hãy dán đường dẫn Heyzine (https://doichienbinh.aflip.in/... hoặc https://heyzine.com/...) hoặc mã nhúng <iframe>.'
+        'Link chưa hợp lệ. Hãy dán đường dẫn https:// (Heyzine, aflip.in, Canva, Google Slides/Drive, FlipHTML5, Genially, YouTube...) hoặc mã nhúng <iframe> (tối đa 600 ký tự).'
       );
       return;
     }
@@ -673,9 +673,13 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('Missing or insufficient permissions')) {
+      if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded')) {
         setHeyzineError(
-          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lưu lại.'
+          'Hệ thống đang chạm giới hạn lượt ghi Firestore miễn phí hôm nay. Vui lòng thử lại sau khi hạn mức tự đặt lại.'
+        );
+      } else if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        setHeyzineError(
+          'Không thể lưu do phiên đăng nhập quản trị đã hết hạn hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang, đăng nhập lại Admin rồi thử lưu lại.'
         );
       } else {
         setHeyzineError('Không thể lưu link Slide bài học lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
@@ -700,12 +704,12 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
       setHeyzineSavedNotice(`Đã gỡ link Slide bài học của Unit ${activeModalUnit.number}.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('Missing or insufficient permissions')) {
+      if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
         setHeyzineError(
-          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lại.'
+          'Không thể gỡ link do phiên đăng nhập quản trị đã hết hạn hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lại.'
         );
       } else {
-        setHeyzineError('Không thể gỡ link Heyzine lúc này. Vui lòng thử lại.');
+        setHeyzineError('Không thể gỡ link Slide bài học lúc này. Vui lòng thử lại.');
       }
     } finally {
       setHeyzineSaving(false);
@@ -1326,10 +1330,11 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                         src={activeHeyzineUrl}
                         title={`Slide bài học Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
                         className="relative z-10 w-full h-full border-0"
+                        allow="fullscreen; autoplay"
                         allowFullScreen
                         loading="lazy"
-                        referrerPolicy="no-referrer"
-                        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"
                         onLoad={() => setHeyzineIframeLoaded(true)}
                       />
                     </div>
@@ -1367,15 +1372,10 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                           </span>
                         </div>
                         <p className="text-xs sm:text-sm font-medium text-slate-600">
-                          Dán trực tiếp đường dẫn Slide bài học điện tử (VD:{' '}
-                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
-                            https://doichienbinh.aflip.in/...
-                          </code>{' '}
-                          hoặc{' '}
-                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">
-                            https://heyzine.com/flip-book/...
-                          </code>
-                          ) hoặc mã nhúng <code className="px-1 py-0.5 rounded bg-white border border-slate-200">&lt;iframe ...&gt;</code> — hệ thống tự tách link chuẩn.
+                          Dán trực tiếp link bài học (<code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">Heyzine / aflip.in</code>,{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">Canva</code>,{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">Google Slides / Drive</code>,{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-indigo-700">FlipHTML5 / YouTube</code>...) hoặc mã nhúng <code className="px-1 py-0.5 rounded bg-white border border-slate-200">&lt;iframe ...&gt;</code> — hệ thống tự tách và chuẩn hóa link nhúng.
                         </p>
                       </div>
 
@@ -2409,9 +2409,10 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               src={activeHeyzineUrl}
               title={`Toàn màn hình Slide bài học Unit ${activeModalUnit.number}: ${activeModalUnit.title}`}
               className="w-full h-full border-0"
+              allow="fullscreen; autoplay"
               allowFullScreen
-              referrerPolicy="no-referrer"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"
             />
           </div>
         </div>

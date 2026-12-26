@@ -328,12 +328,30 @@ export function sanitizeSupportContactUrl(raw: unknown): string {
 export const HEYZINE_G4_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `unit-${i + 1}`);
 export const HEYZINE_G5_UNIT_IDS: string[] = Array.from({ length: 20 }, (_, i) => `g5-unit-${i + 1}`);
 export const HEYZINE_UNIT_IDS: string[] = [...HEYZINE_G4_UNIT_IDS, ...HEYZINE_G5_UNIT_IDS];
+const ALLOWED_SLIDE_UNIT_IDS: string[] = ['starter', 'g5-starter', ...HEYZINE_UNIT_IDS];
+
+const SAFE_SLIDE_URL_RE = /^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/[^\s"<>]*)?$/;
+
+function isPrivateOrLocalHostname(host: string): boolean {
+  const lower = host.toLowerCase();
+  return (
+    lower === 'localhost' ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal') ||
+    /^127\./.test(lower) ||
+    /^10\./.test(lower) ||
+    /^192\.168\./.test(lower) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(lower) ||
+    /^0\./.test(lower)
+  );
+}
 
 /**
- * Extracts and validates a Heyzine flipbook URL from either a direct link or a
- * pasted Heyzine <iframe> embed snippet. Strictly enforces https:// on
- * heyzine.com, *.heyzine.com, aflip.in, or *.aflip.in and blocks javascript:,
- * data:, http:, and foreign origins.
+ * Extracts, validates, and auto-normalizes an educational slide/flipbook URL
+ * (Heyzine, aflip.in, Google Slides, Google Drive, Canva, FlipHTML5, AnyFlip,
+ * Genially, Gamma, YouTube, PowerPoint Online, or any safe https:// lesson URL)
+ * from either a direct link or a pasted <iframe> embed snippet.
+ * Strictly enforces https:// and matches Firestore Rules max length (600 chars).
  */
 export function sanitizeHeyzineUrl(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -341,26 +359,94 @@ export function sanitizeHeyzineUrl(raw: unknown): string {
   if (!trimmed) return '';
 
   let candidate = trimmed;
-  // Support teachers pasting a full <iframe src="https://..."></iframe> snippet
+
+  // 1. Support pasting a full <iframe src="https://..."></iframe> embed snippet (standard, single, smart, or unquoted)
   if (trimmed.includes('<iframe') || /\bsrc\s*=/i.test(trimmed)) {
-    const srcMatch = trimmed.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    const srcMatch =
+      trimmed.match(/\bsrc\s*=\s*(?:["“”]([^"“”]+)["“”]|['‘’]([^'‘’]+)['‘’]|([^\s>]+))/i);
     if (!srcMatch) return '';
-    candidate = (srcMatch[1] || srcMatch[2] || '').trim();
+    candidate = (srcMatch[1] || srcMatch[2] || srcMatch[3] || '').trim();
+  } else if (/\s/.test(trimmed)) {
+    // 2. If teacher pasted extra text around a link (e.g. from Zalo/Word), extract the first https:// URL
+    const embeddedUrlMatch = trimmed.match(/https?:\/\/[^\s"<>]+/i);
+    if (!embeddedUrlMatch) return '';
+    candidate = embeddedUrlMatch[0].replace(/[),.;!?]+$/, '').trim();
   }
 
+  // Strip accidental surrounding quotes/angle brackets
+  candidate = candidate.replace(/^["'“”‘’<]+|["'“”‘’>]+$/g, '').trim();
   if (!candidate || /\s/.test(candidate)) return '';
+
+  // Block dangerous schemes before auto-prepending https://
+  if (/^(javascript|data|vbscript|file|blob):/i.test(candidate)) return '';
+
+  // Auto-upgrade http:// -> https:// or prepend https:// when user omits protocol (e.g. doichienbinh.aflip.in/...)
+  if (/^http:\/\//i.test(candidate)) {
+    candidate = `https://${candidate.slice(7)}`;
+  } else if (!/^https:\/\//i.test(candidate)) {
+    if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/|$)/.test(candidate)) {
+      candidate = `https://${candidate}`;
+    } else {
+      return '';
+    }
+  }
 
   try {
     const parsed = new URL(candidate);
     if (parsed.protocol !== 'https:') return '';
     const host = parsed.hostname.toLowerCase();
-    const isRootHeyzine = host === 'heyzine.com' || host === 'aflip.in';
-    const isSubdomainHeyzine = host.endsWith('.heyzine.com') || host.endsWith('.aflip.in');
-    if (!isRootHeyzine && !isSubdomainHeyzine) return '';
-    // Bare root heyzine.com/ or aflip.in/ is not a flipbook; custom subdomains (e.g. doichienbinh.aflip.in) may use root or path
-    if (isRootHeyzine && (!parsed.pathname || parsed.pathname === '/')) return '';
-    const normalized = parsed.toString();
-    if (normalized.length > 300 || /\s/.test(normalized)) return '';
+    if (!host.includes('.') || isPrivateOrLocalHostname(host)) return '';
+
+    // Bare root heyzine.com/ or aflip.in/ without a flipbook path is not a lesson
+    if ((host === 'heyzine.com' || host === 'aflip.in') && (!parsed.pathname || parsed.pathname === '/')) {
+      return '';
+    }
+
+    // Auto-normalize popular teacher presentation links so they embed smoothly in iframe
+    let normalized = parsed.toString();
+
+    // Google Slides -> /embed
+    if (host === 'docs.google.com') {
+      const slideMatch = parsed.pathname.match(/^\/presentation\/d\/([a-zA-Z0-9_-]+)/);
+      if (slideMatch && !parsed.pathname.includes('/embed') && !parsed.pathname.includes('/pub')) {
+        normalized = `https://docs.google.com/presentation/d/${slideMatch[1]}/embed?start=false&loop=false&delayms=3000`;
+      }
+    }
+
+    // Google Drive file/PDF -> /preview
+    if (host === 'drive.google.com') {
+      const driveMatch = parsed.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch && !parsed.pathname.includes('/preview')) {
+        normalized = `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+      }
+    }
+
+    // Canva design -> /view?embed
+    if (host === 'canva.com' || host.endsWith('.canva.com')) {
+      const canvaMatch = parsed.pathname.match(/^(\/design\/[^/]+(?:\/[^/]+)?)(?:\/(?:edit|view|watch))?\/?$/);
+      if (canvaMatch) {
+        normalized = `https://www.canva.com${canvaMatch[1]}/view?embed`;
+      } else if (!parsed.searchParams.has('embed') && parsed.pathname.includes('/design/')) {
+        parsed.searchParams.set('embed', '');
+        normalized = parsed.toString().replace(/\?embed=$/, '?embed').replace(/&embed=$/, '&embed');
+      }
+    }
+
+    // YouTube -> /embed/{id}
+    if (host === 'youtu.be' && parsed.pathname.length > 1) {
+      const ytId = parsed.pathname.slice(1).split('/')[0];
+      if (/^[a-zA-Z0-9_-]{6,20}$/.test(ytId)) {
+        normalized = `https://www.youtube.com/embed/${ytId}`;
+      }
+    } else if ((host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com') && parsed.pathname === '/watch') {
+      const ytId = parsed.searchParams.get('v') || '';
+      if (/^[a-zA-Z0-9_-]{6,20}$/.test(ytId)) {
+        normalized = `https://www.youtube.com/embed/${ytId}`;
+      }
+    }
+
+    if (normalized.length < 10 || normalized.length > 600) return '';
+    if (!SAFE_SLIDE_URL_RE.test(normalized)) return '';
     return normalized;
   } catch {
     return '';
@@ -368,12 +454,12 @@ export function sanitizeHeyzineUrl(raw: unknown): string {
 }
 
 /**
- * Sanitizes a unitId -> Heyzine URL map to valid Unit 1..20 entries only.
+ * Sanitizes a unitId -> Lesson Slide URL map to allowed Grade 4 & 5 Unit entries only.
  */
 export function sanitizeUnitHeyzineLinks(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const result: Record<string, string> = {};
-  for (const unitId of HEYZINE_UNIT_IDS) {
+  for (const unitId of ALLOWED_SLIDE_UNIT_IDS) {
     const cleaned = sanitizeHeyzineUrl((raw as Record<string, unknown>)[unitId]);
     if (cleaned) {
       result[unitId] = cleaned;

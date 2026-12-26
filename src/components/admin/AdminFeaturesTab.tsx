@@ -443,8 +443,10 @@ export const AdminFeaturesTab: React.FC = () => {
       if (!raw) continue;
       const cleaned = sanitizeHeyzineUrl(raw);
       if (!cleaned) {
-        const unitNum = unitId.replace('unit-', '');
-        invalidUnits.push(`Unit ${unitNum}`);
+        const label = unitId.startsWith('g5-unit-')
+          ? `Lớp 5 · Unit ${unitId.replace('g5-unit-', '')}`
+          : `Lớp 4 · Unit ${unitId.replace('unit-', '')}`;
+        invalidUnits.push(label);
       } else {
         nextLinks[unitId] = cleaned;
       }
@@ -452,7 +454,7 @@ export const AdminFeaturesTab: React.FC = () => {
 
     if (invalidUnits.length > 0) {
       setHeyzineBulkError(
-        `Đường dẫn Heyzine chưa hợp lệ ở: ${invalidUnits.join(', ')}. Hãy dán link dạng https://doichienbinh.aflip.in/... hoặc https://heyzine.com/... (hoặc mã nhúng <iframe>).`
+        `Đường dẫn Slide bài học chưa hợp lệ ở: ${invalidUnits.join(', ')}. Hãy dán link https:// hợp lệ (Heyzine, aflip.in, Canva, Google Slides/Drive, FlipHTML5, Genially, YouTube...) hoặc mã nhúng <iframe> (tối đa 600 ký tự).`
       );
       return;
     }
@@ -469,12 +471,18 @@ export const AdminFeaturesTab: React.FC = () => {
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('Missing or insufficient permissions')) {
+      if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded')) {
         setHeyzineBulkError(
-          'Tài khoản chưa được cấp quyền ghi hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang và thử lưu lại.'
+          'Hệ thống đang chạm giới hạn lượt ghi Firestore miễn phí hôm nay. Vui lòng thử lại sau khi hạn mức tự đặt lại.'
+        );
+      } else if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        setHeyzineBulkError(
+          'Không thể ghi cấu hình do phiên đăng nhập quản trị đã hết hạn hoặc quy tắc bảo mật đang cập nhật. Vui lòng tải lại trang, đăng nhập lại tài khoản Admin rồi lưu lại.'
         );
       } else {
-        setHeyzineBulkError('Không thể lưu link Heyzine lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.');
+        setHeyzineBulkError(
+          'Không thể lưu link Slide bài học lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.'
+        );
       }
     } finally {
       setSavingKey(null);
@@ -1495,8 +1503,10 @@ export const AdminFeaturesTab: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-500">
-              Dán link Heyzine (<code className="text-indigo-700">https://doichienbinh.aflip.in/...</code> hoặc{' '}
-              <code className="text-indigo-700">https://heyzine.com/flip-book/...</code>) hoặc mã nhúng{' '}
+              Dán link Slide bài học (<code className="text-indigo-700">Heyzine / aflip.in</code>,{' '}
+              <code className="text-indigo-700">Canva</code>,{' '}
+              <code className="text-indigo-700">Google Slides / Drive</code>,{' '}
+              <code className="text-indigo-700">FlipHTML5 / YouTube</code>...) hoặc mã nhúng{' '}
               <code>&lt;iframe&gt;</code>. Lớp {adminGradeTab} đã gắn{' '}
               <strong className="text-slate-800 tabular-nums">{heyzineConfiguredCount}/20 Unit</strong>.
               Học sinh mở Unit ở mục <em>Học Theo Unit</em> sẽ xem Slide bài học ngay trong web.

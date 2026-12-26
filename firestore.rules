@@ -95,9 +95,9 @@ service cloud.firestore {
 
     function isValidHeyzineUrlString(val) {
       return val is string &&
-        val.size() >= 1 &&
-        val.size() <= 300 &&
-        val.matches('^https://([a-zA-Z0-9-]+[.])*(heyzine[.]com|aflip[.]in)(/[^\\s]*)?$');
+        val.size() >= 10 &&
+        val.size() <= 600 &&
+        val.matches('^https://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(/[^\\s"<>]*)?$');
     }
 
     function isValidGradeNum(val) {
@@ -116,8 +116,9 @@ service cloud.firestore {
     function isOptionalHeyzineLinksMap(data) {
       return !('unitHeyzineLinks' in data) || (
         data.unitHeyzineLinks is map &&
-        data.unitHeyzineLinks.size() <= 40 &&
+        data.unitHeyzineLinks.size() <= 42 &&
         data.unitHeyzineLinks.keys().hasOnly([
+          'starter', 'g5-starter',
           'unit-1', 'unit-2', 'unit-3', 'unit-4', 'unit-5',
           'unit-6', 'unit-7', 'unit-8', 'unit-9', 'unit-10',
           'unit-11', 'unit-12', 'unit-13', 'unit-14', 'unit-15',
