@@ -11,6 +11,11 @@ import { G5_INTENSIVE_HK2_U13_U14_PASSAGES } from './grade5IntensiveHk2U13to14';
 import { G5_INTENSIVE_HK2_U15_U16_PASSAGES } from './grade5IntensiveHk2U15to16';
 import { G5_INTENSIVE_HK2_U17_U18_PASSAGES } from './grade5IntensiveHk2U17to18';
 import { G5_INTENSIVE_HK2_U19_U20_PASSAGES } from './grade5IntensiveHk2U19to20';
+import { G5_HK2_PDF_U11_U12_PASSAGES } from './grade5Hk2ReviewPdfU11to12';
+import { G5_HK2_PDF_U13_U14_PASSAGES } from './grade5Hk2ReviewPdfU13to14';
+import { G5_HK2_PDF_U15_U16_PASSAGES } from './grade5Hk2ReviewPdfU15to16';
+import { G5_HK2_PDF_U17_U18_PASSAGES } from './grade5Hk2ReviewPdfU17to18';
+import { G5_HK2_PDF_U19_U20_PASSAGES } from './grade5Hk2ReviewPdfU19to20';
 
 /**
  * 24 Authentic Reading Passages for Tiếng Anh 5 Global Success (Tập 1 & Tập 2)
@@ -292,6 +297,11 @@ export const GRADE_5_PASSAGES: PassageItem[] = [
   ...G5_INTENSIVE_HK2_U15_U16_PASSAGES,
   ...G5_INTENSIVE_HK2_U17_U18_PASSAGES,
   ...G5_INTENSIVE_HK2_U19_U20_PASSAGES,
+  ...G5_HK2_PDF_U11_U12_PASSAGES,
+  ...G5_HK2_PDF_U13_U14_PASSAGES,
+  ...G5_HK2_PDF_U15_U16_PASSAGES,
+  ...G5_HK2_PDF_U17_U18_PASSAGES,
+  ...G5_HK2_PDF_U19_U20_PASSAGES,
 ];
 
 const G5_PASSAGE_MAP = new Map<string, PassageItem>(GRADE_5_PASSAGES.map((p) => [p.id, p]));

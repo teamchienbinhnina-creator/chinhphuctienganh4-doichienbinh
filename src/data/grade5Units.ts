@@ -1198,6 +1198,15 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'take a boat trip', ipa: '/teɪk ə bəʊt trɪp/', meaningVi: 'đi du ngoạn bằng thuyền', example: 'Did you take a boat trip around the bay?', category: 'Activity' },
       { word: 'interesting', ipa: '/ˈɪntrəstɪŋ/', meaningVi: 'thú vị, hấp dẫn', example: 'Sydney has many interesting places.', category: 'Adjective' },
       { word: 'place', ipa: '/pleɪs/', meaningVi: 'địa điểm, nơi chốn', example: 'We visited a famous place in Thailand.', category: 'Place' },
+      { word: 'effective', ipa: '/ɪˈfektɪv/', meaningVi: 'hiệu quả', example: 'Making a travel plan is very effective.', category: 'Adjective' },
+      { word: 'confident', ipa: '/ˈkɒnfɪdənt/', meaningVi: 'tự tin', example: 'She felt confident speaking English on her trip.', category: 'Adjective' },
+      { word: 'memorable', ipa: '/ˈmemərəbl/', meaningVi: 'đáng nhớ', example: 'We had a memorable holiday in Ha Long Bay.', category: 'Adjective' },
+      { word: 'balloon', ipa: '/bəˈluːn/', meaningVi: 'bóng bay', example: 'The children played with colourful balloons on the beach.', category: 'Personal' },
+      { word: 'tradition', ipa: '/trəˈdɪʃn/', meaningVi: 'truyền thống', example: 'Travelling together every summer is our family tradition.', category: 'Event' },
+      { word: 'capital', ipa: '/ˈkæpɪtl/', meaningVi: 'thủ đô', example: 'London is the capital of England.', category: 'Place' },
+      { word: 'opera', ipa: '/ˈɒprə/', meaningVi: 'nhạc kịch, nhà hát opera', example: 'We saw Sydney Opera House during our family trip.', category: 'Place' },
+      { word: 'sunset', ipa: '/ˈsʌnset/', meaningVi: 'hoàng hôn', example: 'Ben and his sister took lots of photos of the sunset.', category: 'Nature' },
+      { word: 'unforgettable', ipa: '/ˌʌnfəˈɡetəbl/', meaningVi: 'khó quên', example: 'It was a wonderful and unforgettable trip for my family.', category: 'Adjective' },
     ],
     grammar: [
       {
@@ -1311,6 +1320,22 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'go to the pagoda', ipa: '/ɡəʊ tuː ðə pəˈɡəʊdə/', meaningVi: 'đi chùa (lễ đầu năm)', example: 'My family will go to the pagoda to pray for luck.', category: 'Event' },
       { word: 'pray', ipa: '/preɪ/', meaningVi: 'cầu nguyện', example: 'People go to the pagoda to pray for health and happiness.', category: 'Event' },
       { word: 'plant trees', ipa: '/plɑːnt triːz/', meaningVi: 'trồng cây', example: 'Children plant trees at the spring tree-planting festival.', category: 'Activity' },
+      { word: 'sugar cane', ipa: '/ˈʃʊɡə keɪn/', meaningVi: 'cây mía', example: 'We will buy some sugar cane to bring luck home.', category: 'Nature' },
+      { word: 'spirit of Tet', ipa: '/ˈspɪrɪt əv tet/', meaningVi: 'hồn Tết, không khí Tết', example: 'Peach blossoms and apricot blossoms are the spirit of Tet.', category: 'Event' },
+      { word: 'environment', ipa: '/ɪnˈvaɪrənmənt/', meaningVi: 'môi trường', example: 'Do not pick leaves on the trees; protect the environment.', category: 'Nature' },
+      { word: 'spring market', ipa: '/sprɪŋ ˈmɑːkɪt/', meaningVi: 'chợ xuân, chợ hoa Tết', example: 'Mai loves going to the spring market with her mother.', category: 'Place' },
+      { word: "New Year's Eve", ipa: '/ˌnjuː jɪəz ˈiːv/', meaningVi: 'đêm Giao thừa', example: "On New Year's Eve, we will watch a fireworks show.", category: 'Event' },
+      { word: 'entertain', ipa: '/ˌentəˈteɪn/', meaningVi: 'giải trí, tiếp đãi', example: 'Singers entertain people at the spring festival.', category: 'Activity' },
+      { word: 'perform', ipa: '/pəˈfɔːm/', meaningVi: 'biểu diễn', example: 'Artists will perform traditional dances at Tet.', category: 'Activity' },
+      { word: 'prepare', ipa: '/prɪˈpeə(r)/', meaningVi: 'chuẩn bị', example: 'My family is busy preparing food for Tet.', category: 'Activity' },
+      { word: 'attractive', ipa: '/əˈtræktɪv/', meaningVi: 'hấp dẫn, thu hút', example: 'The flower festival looks very attractive.', category: 'Adjective' },
+      { word: 'major', ipa: '/ˈmeɪdʒə(r)/', meaningVi: 'chính, quan trọng', example: 'Tet is a major traditional festival in Viet Nam.', category: 'Adjective' },
+      { word: 'rely', ipa: '/rɪˈlaɪ/', meaningVi: 'tin cậy, dựa vào', example: 'Farmers rely on good weather for their spring crops.', category: 'Activity' },
+      { word: 'invest', ipa: '/ɪnˈvest/', meaningVi: 'đầu tư', example: 'People invest time in decorating their homes for Tet.', category: 'Activity' },
+      { word: 'decrease', ipa: '/dɪˈkriːs/', meaningVi: 'giảm xuống', example: 'The temperature may decrease at night during Tet.', category: 'Activity' },
+      { word: 'direct', ipa: '/dəˈrekt/', meaningVi: 'trực tiếp, hướng dẫn', example: 'He helped direct visitors to the flower festival.', category: 'Adjective' },
+      { word: 'machine', ipa: '/məˈʃiːn/', meaningVi: 'máy móc', example: 'We use a washing machine to clean curtains before Tet.', category: 'Personal' },
+      { word: 'cannon', ipa: '/ˈkænən/', meaningVi: 'khẩu pháo (lịch sử)', example: 'We saw old cannons at the museum during our holiday.', category: 'Place' },
     ],
     grammar: [
       {
@@ -1351,6 +1376,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: "They won't watch TV tonight; they will go to a fireworks show.",
         exampleVi: 'Tối nay họ sẽ không xem TV; họ sẽ đi xem bắn pháo hoa.',
         commonMistakeVi: 'Will/won’t dùng chung cho MỌI chủ ngữ (I, you, he, she, it, we, they) và KHÔNG thêm s/es hay to vào động từ sau nó.',
+      },
+      {
+        title: '4. Biến đổi câu tương đương về dự định (plan to / intend to ↔ will)',
+        formula: 'S + plan to / intend to + V-inf  ↔  S + will + V-inf',
+        formulaLines: [
+          { role: 'statement', label: 'Câu gốc', text: "I plan to visit my grandparents' house at Tet. / My mother intends to make banh chung." },
+          { role: 'statement', label: 'Viết lại với will', text: "I will visit my grandparents' house at Tet. / My mother will make banh chung." },
+          { role: 'note', label: 'Rút gọn phủ định', text: "will not = won't (She will not go → She won't go)." },
+        ],
+        usageVi: 'Viết lại câu giữ nguyên nghĩa bằng thì Tương lai đơn (will + V-inf) thay cho plan to / intend to.',
+        exampleEn: 'We plan to decorate our house with flowers. → We will decorate our house with flowers.',
+        exampleVi: 'Chúng mình dự định trang trí nhà bằng hoa. → Chúng mình sẽ trang trí nhà bằng hoa.',
+        commonMistakeVi: 'Khi đổi sang "will", bỏ hoàn toàn "plan to / intend to" và giữ động từ chính ở dạng nguyên mẫu.',
       },
     ],
     phonics: [
@@ -1443,6 +1481,17 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'go camping', ipa: '/ɡəʊ ˈkæmpɪŋ/', meaningVi: 'đi cắm trại', example: 'We will go camping with our class next Sunday.', category: 'Activity' },
       { word: 'burger', ipa: '/ˈbɜːɡə(r)/', meaningVi: 'bánh mì kẹp thịt', example: 'Would you like a burger and chips?', category: 'Food' },
       { word: 'fish and chips', ipa: '/fɪʃ ænd tʃɪps/', meaningVi: 'cá và khoai tây chiên', example: 'They will have fish and chips at the party.', category: 'Food' },
+      { word: 'smoothie', ipa: '/ˈsmuːði/', meaningVi: 'sinh tố trái cây', example: "We'll have smoothies and fresh juices at the event.", category: 'Drink' },
+      { word: 'iced coffee', ipa: '/ˌaɪst ˈkɒfi/', meaningVi: 'cà phê đá', example: 'Teachers can have iced coffee or tea at the party.', category: 'Drink' },
+      { word: 'fruit juice', ipa: '/fruːt dʒuːs/', meaningVi: 'nước ép hoa quả', example: "We'll have fruit juice and milk tea at the occasion.", category: 'Drink' },
+      { word: 'occasion', ipa: '/əˈkeɪʒn/', meaningVi: 'dịp đặc biệt', example: "Children's Day is a joyful occasion for all kids.", category: 'Event' },
+      { word: 'celebrate', ipa: '/ˈselɪbreɪt/', meaningVi: 'tổ chức ăn mừng, kỷ niệm', example: "In Viet Nam, we celebrate Children's Day on June 1st.", category: 'Activity' },
+      { word: 'invite', ipa: '/ɪnˈvaɪt/', meaningVi: 'mời', example: 'I will invite my classmates to my birthday party.', category: 'Activity' },
+      { word: 'contact', ipa: '/ˈkɒntækt/', meaningVi: 'liên hệ', example: 'Please contact our class monitor about the party.', category: 'Activity' },
+      { word: 'pollution', ipa: '/pəˈluːʃn/', meaningVi: 'sự ô nhiễm', example: 'We should clean up after the party to reduce pollution.', category: 'Nature' },
+      { word: 'drums', ipa: '/drʌmz/', meaningVi: 'bộ trống', example: 'Bill is going to play the drums at the music festival.', category: 'Activity' },
+      { word: 'violin', ipa: '/ˌvaɪəˈlɪn/', meaningVi: 'đàn vĩ cầm', example: 'Tim is going to play the violin on stage.', category: 'Activity' },
+      { word: 'piano', ipa: '/piˈænəʊ/', meaningVi: 'đàn dương cầm', example: 'Lisa and Linda are going to play the piano.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -1470,6 +1519,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: "What drinks will you have at the party? — We'll have apple juice and lemonade.",
         exampleVi: 'Các bạn sẽ có đồ uống gì ở bữa tiệc? — Chúng mình sẽ có nước ép táo và nước chanh.',
         commonMistakeVi: 'Dùng giới từ "at the party" (tại bữa tiệc).',
+      },
+      {
+        title: '3. Đề nghị & Rủ rê lịch sự (Shall I / Shall we + V-inf ↔ Let’s + V-inf)',
+        formula: "Shall I + V-inf? — Yes, please. | Let's + V-inf ↔ Shall we + V-inf? | Do you want to...? ↔ Will you...?",
+        formulaLines: [
+          { role: 'question', label: 'Đề nghị giúp', text: 'Shall I bring some fruits? — Yes, please. / No, thanks.' },
+          { role: 'statement', label: 'Rủ rê tương đương', text: "Let's bring some fruit juice. ↔ Shall we bring some fruit juice?" },
+          { role: 'question', label: 'Lời mời lịch sự', text: 'Do you want to come to my party? ↔ Will you come to my party? — Yes, I will. Thanks!' },
+        ],
+        usageVi: 'Dùng "Shall I/we + V-inf" để đề xuất mang đồ hoặc rủ bạn làm gì trong bữa tiệc, và biết cách viết lại câu tương đương.',
+        exampleEn: "Let's bring some fruit juice and milk tea to the class party. → Shall we bring some fruit juice and milk tea to the class party?",
+        exampleVi: 'Chúng ta hãy mang nước ép và trà sữa đến tiệc lớp nhé. → Chúng ta mang nước ép và trà sữa đến tiệc lớp được không?',
+        commonMistakeVi: 'Sau "Shall I/we", "Let’s", "Will you" động từ LUÔN ở dạng nguyên mẫu (không chia -s/-ing). Với lời đề nghị "Shall I...?", đáp đồng ý là "Yes, please."',
       },
     ],
     phonics: [
@@ -1556,6 +1618,12 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'lemonade', ipa: '/ˌleməˈneɪd/', meaningVi: 'nước chanh', example: 'Fresh lemonade is full of vitamin C.', category: 'Drink' },
       { word: 'run', ipa: '/rʌn/', meaningVi: 'chạy bộ', example: 'My dad runs in the park every morning.', category: 'Sport' },
       { word: 'walk', ipa: '/wɔːk/', meaningVi: 'đi bộ', example: 'Walking every day helps us stay healthy.', category: 'Sport' },
+      { word: 'frequency', ipa: '/ˈfriːkwənsi/', meaningVi: 'tần suất', example: 'We use "How often" to ask about frequency.', category: 'Time' },
+      { word: 'aerobics', ipa: '/eəˈrəʊbɪks/', meaningVi: 'thể dục nhịp điệu', example: 'My sister is a member of the aerobics club.', category: 'Sport' },
+      { word: 'egg sandwich', ipa: '/eɡ ˈsænwɪtʃ/', meaningVi: 'bánh mì kẹp trứng', example: 'For breakfast, Peter usually eats an egg sandwich.', category: 'Food' },
+      { word: 'soda', ipa: '/ˈsəʊdə/', meaningVi: 'nước ngọt có ga', example: "She doesn't like soda; she prefers drinking fresh juice.", category: 'Drink' },
+      { word: 'begin', ipa: '/bɪˈɡɪn/', meaningVi: 'bắt đầu', example: 'Our morning exercise begins at 6:30 a.m.', category: 'Activity' },
+      { word: 'return', ipa: '/rɪˈtɜːn/', meaningVi: 'quay trở về', example: 'He returns home after playing basketball.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -1687,6 +1755,14 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'carrot', ipa: '/ˈkærət/', meaningVi: 'củ cà rốt', example: 'Carrots are crunchy vegetables that help keep our eyes healthy.', category: 'Food' },
       { word: 'green beans', ipa: '/ˌɡriːn ˈbiːnz/', meaningVi: 'đậu cô ve, đậu xanh', example: 'My mum cooked rice, grilled fish and green beans for dinner.', category: 'Food' },
       { word: 'late', ipa: '/leɪt/', meaningVi: 'muộn, trễ', example: "You shouldn't stay up late on school nights.", category: 'Time' },
+      { word: 'sore eye', ipa: '/sɔː(r) aɪ/', meaningVi: 'đau mắt', example: 'Mary has a sore eye, so she should not watch TV.', category: 'Personal' },
+      { word: 'maintain', ipa: '/meɪnˈteɪn/', meaningVi: 'duy trì', example: 'Drink water and sleep well to maintain good health.', category: 'Activity' },
+      { word: 'disease', ipa: '/dɪˈziːz/', meaningVi: 'căn bệnh, bệnh tật', example: 'Healthy habits help prevent disease.', category: 'Personal' },
+      { word: 'rinse mouth with salt water', ipa: '/rɪns maʊθ wɪð sɔːlt ˈwɔːtə/', meaningVi: 'súc miệng bằng nước muối', example: 'You should rinse your mouth with salt water before bed.', category: 'Routine' },
+      { word: 'carry heavy things', ipa: '/ˈkæri ˈhevi θɪŋz/', meaningVi: 'mang vác đồ nặng', example: "They shouldn't carry heavy things when they have a backache.", category: 'Routine' },
+      { word: 'clinic', ipa: '/ˈklɪnɪk/', meaningVi: 'phòng khám', example: 'My mum took me to the dental clinic.', category: 'Place' },
+      { word: 'pharmacy', ipa: '/ˈfɑːməsi/', meaningVi: 'hiệu thuốc, nhà thuốc', example: 'Dad went to the pharmacy to buy some medicine.', category: 'Place' },
+      { word: 'salty', ipa: '/ˈsɔːlti/', meaningVi: 'mặn (nhiều muối)', example: "Don't eat too much salty food.", category: 'Adjective' },
     ],
     grammar: [
       {
@@ -1729,6 +1805,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'For a healthy breakfast, I have bread, an egg, some yogurt and an apple.',
         exampleVi: 'Để có bữa sáng lành mạnh, mình ăn bánh mì, một quả trứng, một ít sữa chua và một quả táo.',
         commonMistakeVi: 'Phân biệt "dairy" (thực phẩm từ sữa: milk, butter, cheese, yogurt) với "protein" (thịt, cá, trứng, gà).',
+      },
+      {
+        title: '4. Biến đổi câu tương đương về sức khỏe & lời khuyên',
+        formula: "What's the matter with...? ↔ What's wrong with...? | It's a good idea to + V ↔ You should + V | Don't + V ↔ You shouldn't + V",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi bệnh', text: "What's the matter with Nam? ↔ What's wrong with Nam?" },
+          { role: 'statement', label: 'Khuyên nên', text: "It's a good idea for you to go to the dentist. ↔ You should go to the dentist." },
+          { role: 'statement', label: 'Khuyên tránh', text: "Don't eat too many candies. ↔ You shouldn't eat too many candies." },
+          { role: 'statement', label: 'Đau bộ phận', text: 'My sister has a pain in her stomach. ↔ My sister has a stomach ache.' },
+        ],
+        usageVi: 'Viết lại câu hỏi thăm sức khỏe và lời khuyên bằng cấu trúc đồng nghĩa thường gặp trong đề thi HK2.',
+        exampleEn: "It's a good idea for you to go to the dentist. → You should go to the dentist.",
+        exampleVi: 'Đi khám nha sĩ là một ý hay cho bạn đấy. → Bạn nên đi khám nha sĩ.',
+        commonMistakeVi: 'Sau "should / shouldn’t" bỏ "to" (không viết You should to go).',
       },
     ],
     phonics: [
@@ -1822,6 +1912,17 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'temperature', ipa: '/ˈtemprətʃə(r)/', meaningVi: 'nhiệt độ (thời tiết)', example: 'The temperature in summer can reach 38 degrees.', category: 'Weather' },
       { word: 'wet', ipa: '/wet/', meaningVi: 'ẩm ướt, ướt át', example: 'The streets are wet after the heavy rain.', category: 'Weather' },
       { word: 'different', ipa: '/ˈdɪfrənt/', meaningVi: 'khác nhau', example: 'North and South Viet Nam have different seasons.', category: 'Adjective' },
+      { word: 'opposite times', ipa: '/ˈɒpəzɪt taɪmz/', meaningVi: 'thời điểm trái ngược nhau (hai bán cầu)', example: 'The seasons in Australia are at opposite times to those in Viet Nam.', category: 'Time' },
+      { word: 'wet season', ipa: '/wet ˈsiːzn/', meaningVi: 'mùa mưa / mùa ẩm ướt', example: 'The wet season in Northern Australia is from November to March.', category: 'Weather' },
+      { word: 'freezing', ipa: '/ˈfriːzɪŋ/', meaningVi: 'lạnh cóng, đóng băng', example: 'It is freezing and snowy in London in winter.', category: 'Weather' },
+      { word: 'wool trousers', ipa: '/wʊl ˈtraʊzəz/', meaningVi: 'quần dài bằng len', example: 'Anna wears a pink jumper and wool trousers on cold days.', category: 'Personal' },
+      { word: 'heavy coat', ipa: '/ˈhevi kəʊt/', meaningVi: 'áo khoác dày', example: 'Minh usually wears a heavy coat when winter is cold.', category: 'Personal' },
+      { word: 'scarves', ipa: '/skɑːvz/', meaningVi: 'những chiếc khăn quàng cổ (số nhiều của scarf)', example: 'People often wear scarves around their necks in winter.', category: 'Personal' },
+      { word: 'indoor sports', ipa: '/ˈɪndɔː spɔːts/', meaningVi: 'các môn thể thao trong nhà', example: 'Winter is cold and dry; it is ideal for indoor sports.', category: 'Sport' },
+      { word: 'destroy', ipa: '/dɪˈstrɔɪ/', meaningVi: 'phá hủy', example: 'Strong storms can destroy trees and flowers.', category: 'Activity' },
+      { word: 'demand', ipa: '/dɪˈmɑːnd/', meaningVi: 'nhu cầu, đòi hỏi', example: 'In summer, there is high demand for cool drinks.', category: 'Personal' },
+      { word: 'include', ipa: '/ɪnˈkluːd/', meaningVi: 'bao gồm', example: 'Winter outfits include a coat, jumper and scarf.', category: 'Activity' },
+      { word: 'relax', ipa: '/rɪˈlæks/', meaningVi: 'thư giãn', example: 'We love to relax by the beach in summer.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -1847,6 +1948,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'What do you usually wear in winter? — I wear a jumper, jeans and a scarf.',
         exampleVi: 'Mùa đông bạn thường mặc gì? — Mình mặc áo len, quần jeans và quàng khăn.',
         commonMistakeVi: 'Danh từ quần (jeans, trousers, shorts) luôn ở số nhiều → KHÔNG thêm "a" phía trước (wear jeans, không viết wear a jeans).',
+      },
+      {
+        title: '3. Biến đổi câu tương đương về thời tiết, mùa & số mùa',
+        formula: "How's the weather in [place]? ↔ What's the weather like in [place]? | There are [N] seasons in [place] ↔ [Place] has [N] seasons",
+        formulaLines: [
+          { role: 'question', label: 'Hỏi thời tiết', text: "How's the weather in Ha Noi in autumn? ↔ What's the weather like in Ha Noi in autumn?" },
+          { role: 'statement', label: 'Mùa yêu thích', text: 'I like summer best. ↔ My favourite season is summer.' },
+          { role: 'statement', label: 'Có mấy mùa', text: 'There are four seasons in the north of Viet Nam. ↔ The north of Viet Nam has four seasons.' },
+        ],
+        usageVi: 'Chuyển đổi linh hoạt giữa hai mẫu câu hỏi thời tiết và cấu trúc sở hữu (There are ↔ have/has).',
+        exampleEn: "What is the weather like in Sydney in winter? → How's the weather in Sydney in winter?",
+        exampleVi: 'Thời tiết ở Sydney vào mùa đông thế nào?',
+        commonMistakeVi: 'Dùng "What... like?" phải có từ "like" ở cuối; dùng "How..." thì KHÔNG có "like"!',
       },
     ],
     phonics: [
@@ -1951,6 +2065,17 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'surprised', ipa: '/səˈpraɪzd/', meaningVi: 'cảm thấy ngạc nhiên', example: 'The hare was surprised when the tortoise won.', category: 'Adjective' },
       { word: 'flew away', ipa: '/fluː əˈweɪ/', meaningVi: 'bay đi mất (QK của fly away)', example: 'The little bird sang a song and flew away.', category: 'Activity' },
       { word: 'scary', ipa: '/ˈskeəri/', meaningVi: 'đáng sợ, rùng rợn', example: "I don't read spooky stories at night because they are scary.", category: 'Adjective' },
+      { word: 'starfruit tree', ipa: '/ˈstɑːfruːt triː/', meaningVi: 'cây khế', example: 'The younger brother only had one starfruit tree.', category: 'Nature' },
+      { word: 'elder brother', ipa: '/ˈeldə ˈbrʌðə(r)/', meaningVi: 'người anh trai', example: 'The elder brother got most of the land.', category: 'People' },
+      { word: 'younger brother', ipa: '/ˈjʌŋɡə ˈbrʌðə(r)/', meaningVi: 'người em trai', example: 'The younger brother was kind and hard-working.', category: 'People' },
+      { word: 'greedy', ipa: '/ˈɡriːdi/', meaningVi: 'tham lam', example: 'The elder brother was greedy and took a huge bag of gold.', category: 'Adjective' },
+      { word: 'gold', ipa: '/ɡəʊld/', meaningVi: 'vàng', example: 'The big bird carried him to an island to get gold.', category: 'Personal' },
+      { word: 'fall off', ipa: '/fɔːl ɒf/', meaningVi: 'rơi xuống, ngã khỏi (QK: fell off)', example: 'The bag was too heavy and he fell off the bird into the sea.', category: 'Activity' },
+      { word: 'adventure', ipa: '/ədˈventʃə(r)/', meaningVi: 'cuộc phiêu lưu', example: 'Tonnie likes adventure stories because they are exciting.', category: 'Event' },
+      { word: 'mystery', ipa: '/ˈmɪstri/', meaningVi: 'bí ẩn, trinh thám', example: 'Mystery stories keep readers curious to the end.', category: 'Event' },
+      { word: 'inspire', ipa: '/ɪnˈspaɪə(r)/', meaningVi: 'truyền cảm hứng', example: 'Good fairy tales inspire children to be kind.', category: 'Activity' },
+      { word: 'disappear', ipa: '/ˌdɪsəˈpɪə(r)/', meaningVi: 'biến mất', example: 'The magic bird disappeared into the clouds.', category: 'Activity' },
+      { word: 'understand', ipa: '/ˌʌndəˈstænd/', meaningVi: 'hiểu, thấu hiểu', example: 'I understand the moral lesson of the story.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -2003,6 +2128,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'I like adventure stories because they are very exciting, but I do not like spooky stories because they are scary.',
         exampleVi: 'Mình thích truyện phiêu lưu vì chúng rất hào hứng, nhưng mình không thích truyện rùng rợn vì chúng đáng sợ.',
         commonMistakeVi: 'Dùng "an adventure story" (vì adventure bắt đầu bằng nguyên âm), còn "a mystery / history / spooky story".',
+      },
+      {
+        title: '5. Biến đổi câu nâng cao: Although (không dùng but), prefer A to B & because ↔ so',
+        formula: 'Although + S1 + V1, S2 + V2 | S + prefer A to B | S1 + V1 because S2 + V2 ↔ S2 + V2, so S1 + V1',
+        formulaLines: [
+          { role: 'statement', label: 'Nhượng bộ (Although)', text: 'The hare was fast, but he lost the race. ↔ Although the hare ran fast, he lost the race.' },
+          { role: 'statement', label: 'Thích hơn (prefer)', text: 'I like adventure stories more than spooky stories. ↔ I prefer adventure stories to spooky stories.' },
+          { role: 'statement', label: 'Nguyên nhân – Kết quả', text: 'Mai likes history stories because they are interesting. ↔ History stories are interesting, so Mai likes them.' },
+        ],
+        usageVi: 'Nâng cao kỹ năng viết lại câu kể chuyện và bày tỏ sở thích đọc sách cho bài tự luận cuối HK2.',
+        exampleEn: 'Although the tortoise was slow, it worked hard and won the race.',
+        exampleVi: 'Mặc dù chú rùa chậm chạp, chú đã chăm chỉ và giành chiến thắng cuộc đua.',
+        commonMistakeVi: 'Đã dùng "Although" ở đầu câu thì TUYỆT ĐỐI KHÔNG dùng "but" ở vế sau! Và cấu trúc đúng là "prefer A to B" (không dùng than).',
       },
     ],
     phonics: [
@@ -2115,6 +2253,17 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'turn left', ipa: '/tɜːn left/', meaningVi: 'rẽ trái', example: 'Turn left at the traffic lights.', category: 'Activity' },
       { word: 'turn right', ipa: '/tɜːn raɪt/', meaningVi: 'rẽ phải', example: 'Turn right to get to the bridge.', category: 'Activity' },
       { word: 'lost', ipa: '/lɒst/', meaningVi: 'bị lạc đường', example: "Excuse me! I'm lost. How can I get to the museum?", category: 'Adjective' },
+      { word: 'Circular Quay', ipa: '/ˈsɜːkjələ kiː/', meaningVi: 'Bến cảng Circular Quay (Sydney)', example: 'They can go back to Circular Quay to watch a beautiful sunset.', category: 'Place' },
+      { word: 'Sea Life Sydney Aquarium', ipa: '/siː laɪf ˈsɪdni əˈkweəriəm/', meaningVi: 'Thủy cung Sea Life Sydney', example: "Let's go to Sea Life Sydney Aquarium by train.", category: 'Place' },
+      { word: 'cable car', ipa: '/ˈkeɪbl kɑː(r)/', meaningVi: 'cáp treo', example: 'He can get to Hon Thom Island by cable car.', category: 'Activity' },
+      { word: 'Hon Thom Island', ipa: '/hɒn tɒm ˈaɪlənd/', meaningVi: 'Đảo Hòn Thơm (Phú Quốc)', example: 'How can he get to Hon Thom Island? — By cable car.', category: 'Place' },
+      { word: 'Hyde Park', ipa: '/haɪd pɑːk/', meaningVi: 'Công viên Hyde Park (London)', example: 'Excuse me. I want to visit Hyde Park.', category: 'Place' },
+      { word: 'harbour', ipa: '/ˈhɑːbə(r)/', meaningVi: 'bến cảng', example: 'Ferries cross Sydney Harbour every ten minutes.', category: 'Place' },
+      { word: 'scooter', ipa: '/ˈskuːtə(r)/', meaningVi: 'xe tay ga / xe trượt', example: 'Some people travel short distances by scooter.', category: 'Activity' },
+      { word: 'employer', ipa: '/ɪmˈplɔɪə(r)/', meaningVi: 'người sử dụng lao động, chủ doanh nghiệp', example: 'The bus company is a big employer in the city.', category: 'People' },
+      { word: 'service', ipa: '/ˈsɜːvɪs/', meaningVi: 'dịch vụ (giao thông/du lịch)', example: 'The ferry service runs every thirty minutes.', category: 'Personal' },
+      { word: 'fantastic', ipa: '/fænˈtæstɪk/', meaningVi: 'tuyệt vời', example: 'There are many fantastic places in Nha Trang Vinpearl Land.', category: 'Adjective' },
+      { word: 'watch a beautiful sunset', ipa: '/wɒtʃ ə ˈbjuːtɪfl ˈsʌnset/', meaningVi: 'ngắm hoàng hôn tuyệt đẹp', example: 'We went back to Circular Quay to watch a beautiful sunset.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -2141,6 +2290,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'How can I get to Ngo Mon Square? — You can get there by bicycle.',
         exampleVi: 'Mình có thể đến Quảng trường Ngọ Môn bằng cách nào? — Bạn có thể đi bằng xe đạp.',
         commonMistakeVi: 'Trước phương tiện có "by" KHÔNG dùng a/the (by bus, không viết by a bus). Đi bộ LUÔN là "on foot" (không dùng by foot).',
+      },
+      {
+        title: '3. Biến đổi câu tương đương về phương tiện & rủ rê tham quan',
+        formula: "want to V ↔ would like to V | walk to [place] ↔ get to [place] on foot | take a bus to... ↔ get to... by bus | Let's + V ↔ Why don't we + V?",
+        formulaLines: [
+          { role: 'statement', label: 'Mong muốn', text: 'I want to visit Hoan Kiem Lake. ↔ I would like to visit Hoan Kiem Lake.' },
+          { role: 'statement', label: 'Đi bộ', text: 'She walks to Thien Mu Pagoda. ↔ She gets to Thien Mu Pagoda on foot.' },
+          { role: 'statement', label: 'Đi xe buýt', text: 'We can take a bus to Ha Noi Opera House. ↔ We can get to Ha Noi Opera House by bus.' },
+          { role: 'question', label: 'Rủ rê đi chơi', text: "Let's visit Dam Sen Water Park! ↔ Why don't we visit Dam Sen Water Park?" },
+        ],
+        usageVi: 'Chuyển đổi linh hoạt các cấu trúc diễn tả phương tiện di chuyển và lời mời đi tham quan.',
+        exampleEn: "Let's visit Dam Sen Water Park on Sunday! → Why don't we visit Dam Sen Water Park on Sunday?",
+        exampleVi: 'Chủ nhật chúng ta đi Công viên nước Đầm Sen nhé!',
+        commonMistakeVi: 'Sau "can" động từ luôn giữ nguyên mẫu (can get, KHÔNG viết can gets). Sau "Why don’t we" dùng V-inf và kết thúc bằng dấu hỏi chấm (?).',
       },
     ],
     phonics: [
@@ -2234,6 +2397,20 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'temple', ipa: '/ˈtempl/', meaningVi: 'ngôi đền', example: 'We visited Ngoc Son Temple in Ha Noi.', category: 'Place' },
       { word: 'theatre', ipa: '/ˈθɪətə(r)/', meaningVi: 'nhà hát', example: 'Sydney Opera House is a world-famous theatre.', category: 'Place' },
       { word: 'from ... to ...', ipa: '/frɒm ... tuː .../', meaningVi: 'từ ... đến ... (chỉ khoảng cách)', example: 'How far is it from Da Nang to Hoi An?', category: 'Preposition' },
+      { word: 'distance', ipa: '/ˈdɪstəns/', meaningVi: 'khoảng cách', example: 'What is the distance between Ha Noi and Hai Phong?', category: 'Location' },
+      { word: 'historic', ipa: '/hɪˈstɒrɪk/', meaningVi: 'có tính lịch sử, cổ kính', example: 'Linh thinks Huong Pagoda is historic.', category: 'Adjective' },
+      { word: 'scenic', ipa: '/ˈsiːnɪk/', meaningVi: 'cảnh đẹp, thơ mộng', example: 'The scenic view of Ban Gioc Waterfall is unforgettable.', category: 'Adjective' },
+      { word: 'impressive', ipa: '/ɪmˈpresɪv/', meaningVi: 'ấn tượng', example: 'Petronas Twin Towers are tall and impressive.', category: 'Adjective' },
+      { word: 'relaxing', ipa: '/rɪˈlæksɪŋ/', meaningVi: 'thư giãn, dễ chịu', example: 'A weekend at Ba Vi National Park is very relaxing.', category: 'Adjective' },
+      { word: 'Universal Studios', ipa: '/ˌjuːnɪˈvɜːsl ˈstjuːdiəʊz/', meaningVi: 'Công viên giải trí Universal Studios (Singapore)', example: 'You can visit Universal Studios Singapore on Sentosa Island.', category: 'Place' },
+      { word: 'Adventure Cove Waterpark', ipa: '/ədˈventʃə kəʊv ˈwɔːtəpɑːk/', meaningVi: 'Công viên nước Adventure Cove (Sentosa)', example: 'Children love playing at Adventure Cove Waterpark.', category: 'Place' },
+      { word: 'Palawan Beach', ipa: '/pəˈlɑːwən biːtʃ/', meaningVi: 'Bãi biển Palawan (Sentosa)', example: 'We built sandcastles on Palawan Beach.', category: 'Nature' },
+      { word: 'Wings of Time', ipa: '/wɪŋz əv taɪm/', meaningVi: 'Chương trình nhạc nước ánh sáng Wings of Time', example: 'You can enjoy a music and light show at Wings of Time.', category: 'Event' },
+      { word: 'music and light show', ipa: '/ˈmjuːzɪk ænd laɪt ʃəʊ/', meaningVi: 'trình diễn âm nhạc và ánh sáng', example: 'The music and light show starts in the evening.', category: 'Event' },
+      { word: 'Singaporean food', ipa: '/ˌsɪŋəˈpɔːriən fuːd/', meaningVi: 'ẩm thực Singapore', example: 'You can eat a variety of Singaporean food on Sentosa Island.', category: 'Food' },
+      { word: 'highlands', ipa: '/ˈhaɪləndz/', meaningVi: 'vùng cao nguyên', example: 'Da Lat is a peaceful and pretty city in the highlands.', category: 'Nature' },
+      { word: 'home town', ipa: '/ˌhəʊm ˈtaʊn/', meaningVi: 'quê hương', example: 'How far is it from your home town to Da Nang?', category: 'Place' },
+      { word: 'salon', ipa: '/ˈsælɒn/', meaningVi: 'tiệm làm tóc / phòng trưng bày', example: 'There is a small salon near the walking street.', category: 'Place' },
     ],
     grammar: [
       {
@@ -2335,6 +2512,12 @@ export const GRADE_5_UNITS: UnitMeta[] = [
       { word: 'new language', ipa: '/njuː ˈlæŋɡwɪdʒ/', meaningVi: 'ngôn ngữ mới', example: 'Learning a new language is very useful.', category: 'School' },
       { word: 'foreign language', ipa: '/ˈfɒrən ˈlæŋɡwɪdʒ/', meaningVi: 'ngoại ngữ', example: 'English is my favourite foreign language.', category: 'School' },
       { word: 'summer holiday', ipa: '/ˈsʌmə ˈhɒlədeɪ/', meaningVi: 'kỳ nghỉ hè', example: 'Where are you going to go on your summer holiday?', category: 'Event' },
+      { word: 'attend', ipa: '/əˈtend/', meaningVi: 'tham dự', example: 'They are going to attend the music festival this weekend.', category: 'Activity' },
+      { word: 'Vietnamese', ipa: '/ˌvjetnəˈmiːz/', meaningVi: 'người Việt Nam / tiếng Việt', example: 'My penfriend is learning Vietnamese this summer.', category: 'Personal' },
+      { word: 'collection', ipa: '/kəˈlekʃn/', meaningVi: 'bộ sưu tập', example: 'She has a big seashell collection from Nha Trang.', category: 'Personal' },
+      { word: 'dark clouds', ipa: '/dɑːk klaʊdz/', meaningVi: 'những đám mây đen', example: 'Look at those dark clouds! It is going to rain soon.', category: 'Weather' },
+      { word: 'be interested in', ipa: '/biː ˈɪntrəstɪd ɪn/', meaningVi: 'quan tâm, yêu thích (+ V-ing / N)', example: 'She is interested in learning foreign languages.', category: 'Adjective' },
+      { word: 'guitar lessons', ipa: '/ɡɪˈtɑː ˈlesnz/', meaningVi: 'các buổi học đàn ghi-ta', example: 'I am going to take some guitar lessons when we get home.', category: 'Activity' },
     ],
     grammar: [
       {
@@ -2377,6 +2560,19 @@ export const GRADE_5_UNITS: UnitMeta[] = [
         exampleEn: 'Yesterday we visited a farm. Now we are drawing pictures. Next week we are going to go camping.',
         exampleVi: 'Hôm qua chúng mình đã thăm nông trại. Bây giờ đang vẽ tranh. Tuần tới sẽ đi cắm trại.',
         commonMistakeVi: 'Luôn gạch chân trạng từ chỉ thời gian trước khi quyết định chia động từ theo thì nào!',
+      },
+      {
+        title: '4. Biến đổi câu tương đương về kế hoạch hè & sở thích',
+        formula: 'plan to / intend to + V ↔ be going to + V | like + V-ing ↔ be interested in + V-ing',
+        formulaLines: [
+          { role: 'statement', label: 'Kế hoạch', text: 'My plan is to visit Phu Quoc Island. ↔ I am going to visit Phu Quoc Island.' },
+          { role: 'question', label: 'Dự định (intend)', text: 'Does Linda intend to take guitar lessons? ↔ Is Linda going to take guitar lessons?' },
+          { role: 'statement', label: 'Yêu thích (+ V-ing)', text: 'She likes learning foreign languages. ↔ She is interested in learning foreign languages.' },
+        ],
+        usageVi: 'Viết lại câu tương đương sử dụng "be going to + V-inf" và "be interested in + V-ing" trong đề kiểm tra cuối năm.',
+        exampleEn: 'We plan to go camping in the mountains next weekend. → We are going to go camping in the mountains next weekend.',
+        exampleVi: 'Chúng mình dự định đi cắm trại trên núi vào cuối tuần tới.',
+        commonMistakeVi: 'Sau giới từ "in" của "be interested in" động từ PHẢI thêm -ing (interested in learning).',
       },
     ],
     phonics: [
@@ -2764,6 +2960,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 14,
     pairTitle: "Trọng âm 2–3 âm tiết: 'dolphin · 'countryside (âm 1) vs gi'raffe · your'self (âm 2/3)",
+    shortFocusVi: 'Âm 1 vs Âm 2–3',
+    stageKindVi: 'Trọng âm từ 2–3 âm tiết',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 1',
@@ -2806,6 +3004,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 20,
     pairTitle: "Số -teen & Từ âm 2 (fif'teen, ad'dress) vs Số -ty & Nhà cửa âm 1 ('twenty, 'building)",
+    shortFocusVi: '-teen (âm 2) vs -ty (âm 1)',
+    stageKindVi: 'Trọng âm Số đếm & Nhà cửa',
     soundA: {
       id: 'A',
       letters: '-teen & âm 2',
@@ -2848,6 +3048,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 26,
     pairTitle: "Tính cách & Danh từ âm 1 ('active, 'foreign) vs Quốc tịch & Từ dài (Japa'nese, Aus'tralian, person'ality)",
+    shortFocusVi: 'Tính cách vs Quốc tịch',
+    stageKindVi: 'Trọng âm Tính từ & Quốc tịch',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 1',
@@ -2890,6 +3092,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 32,
     pairTitle: "Trạng từ & Hoạt động âm 1 ('always, 'usually) vs Từ bẫy âm 2–3 (car'toon, en'joy, vio'lin)",
+    shortFocusVi: 'Trạng từ vs Từ bẫy âm 2–3',
+    stageKindVi: 'Trọng âm Hoạt động giải trí',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 1',
@@ -2932,6 +3136,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 38,
     pairTitle: "Nghề nghiệp âm 1 ('teacher, 'firefighter) vs Nghề & Động từ âm 2–3 (re'porter, engi'neer)",
+    shortFocusVi: 'Nghề âm 1 vs âm 2–3',
+    stageKindVi: 'Trọng âm Nghề nghiệp',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 1',
@@ -2974,6 +3180,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 48,
     pairTitle: "Chỉ hướng & Máy tính âm 2 (up'stairs, com'puter) vs Phòng/Tầng âm 1 ('library, 'second)",
+    shortFocusVi: 'Chỉ hướng âm 2 vs Phòng âm 1',
+    stageKindVi: 'Trọng âm Trường học',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 2',
@@ -3016,6 +3224,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 54,
     pairTitle: "Hậu tố không đổi trọng âm ('solving, 'useful, 'singer) vs Âm 2 (ac'tivity, en'joy, gui'tar)",
+    shortFocusVi: 'Hậu tố âm 1 vs Âm 2',
+    stageKindVi: 'Trọng âm Hậu tố & Hoạt động',
     soundA: {
       id: 'A',
       letters: 'Âm 1 (-ing/-ful/-er/-ous)',
@@ -3058,6 +3268,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 60,
     pairTitle: "Giới từ & Cục tẩy âm 2 (a'bove, be'side, e'raser) vs Đồ dùng âm 1 ('pencil, 'classroom, 'tidy)",
+    shortFocusVi: 'Giới từ âm 2 vs Đồ dùng âm 1',
+    stageKindVi: 'Trọng âm Giới từ & Lớp học',
     soundA: {
       id: 'A',
       letters: 'a-/be-/e- (âm 2)',
@@ -3100,6 +3312,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 66,
     pairTitle: "Địa điểm âm 1 ('cinema, 'bakery, 'campsite) vs Âm 2–3 (pa'goda, a'quarium, after'noon)",
+    shortFocusVi: 'Địa điểm âm 1 vs Âm 2–3',
+    stageKindVi: 'Trọng âm Địa điểm ngoại khóa',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 1',
@@ -3142,6 +3356,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk1',
     sgkPage: 72,
     pairTitle: "Tháng & Động từ âm 2 (No'vember, ba'nana, ar'rive) vs Từ âm 1 ('Saturday, 'market, 'vegetable)",
+    shortFocusVi: 'Tháng/Động từ âm 2 vs Âm 1',
+    stageKindVi: 'Trọng âm Chuyến đi dã ngoại',
     soundA: {
       id: 'A',
       letters: 'Nhấn âm tiết 2',
@@ -3185,6 +3401,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 10,
     pairTitle: "Nhịp điệu câu hỏi Quá khứ ('When / 'What) & Từ khóa du lịch biển",
+    shortFocusVi: 'Nhịp câu hỏi Quá khứ',
+    stageKindVi: 'Nhịp điệu & Trọng âm câu',
     soundA: {
       id: 'A',
       letters: 'Từ nhấn mạnh (Content)',
@@ -3227,6 +3445,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 16,
     pairTitle: "Nhịp điệu câu Tương lai (I'll 'do the 'shopping / 'decorate our 'house)",
+    shortFocusVi: 'Nhịp câu Tương lai (will)',
+    stageKindVi: 'Nhịp điệu & Trọng âm câu',
     soundA: {
       id: 'A',
       letters: 'Nhấn động từ chuẩn bị Tết',
@@ -3269,6 +3489,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 22,
     pairTitle: "Nhịp điệu câu hỏi Thực đơn ('What 'food / 'What 'drinks ... 'party?)",
+    shortFocusVi: 'Nhịp câu hỏi Thực đơn',
+    stageKindVi: 'Nhịp điệu & Trọng âm câu',
     soundA: {
       id: 'A',
       letters: 'Đồ ăn bữa tiệc',
@@ -3311,6 +3533,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 28,
     pairTitle: "Nhịp điệu câu hỏi Sức khỏe (Does she 'eat 'healthy 'food?)",
+    shortFocusVi: 'Nhịp câu hỏi Yes/No',
+    stageKindVi: 'Nhịp điệu & Trọng âm câu',
     soundA: {
       id: 'A',
       letters: 'Thói quen sống khỏe',
@@ -3353,6 +3577,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 34,
     pairTitle: 'Âm /θ/ (throat, toothache, teeth) vs ch = /k/ (headache, stomach) & Chăm sóc sức khỏe',
+    shortFocusVi: 'Âm /θ/ vs ch = /k/',
+    stageKindVi: 'Phân biệt Âm & Sức khỏe',
     soundA: {
       id: 'A',
       letters: 'th → /θ/',
@@ -3396,6 +3622,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 44,
     pairTitle: 'Ngữ điệu Xuống giọng ↘ (Câu kể Thời tiết) vs Trang phục 4 mùa',
+    shortFocusVi: 'Xuống giọng ↘ (Câu kể)',
+    stageKindVi: 'Ngữ điệu câu Trần thuật ↘',
     soundA: {
       id: 'A',
       letters: 'Falling ↘ (Thời tiết & Mùa)',
@@ -3438,6 +3666,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 50,
     pairTitle: 'Ngữ điệu Lên giọng ↗ (Câu hỏi Yes/No Truyện cổ tích) vs Trạng từ cách thức',
+    shortFocusVi: 'Lên giọng ↗ (Yes/No)',
+    stageKindVi: 'Ngữ điệu câu hỏi Yes/No ↗',
     soundA: {
       id: 'A',
       letters: 'Rising ↗ (Yes/No Question)',
@@ -3480,6 +3710,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 56,
     pairTitle: 'Ngữ điệu Lên giọng ↗ (Hỏi đường & Chuyến đi) vs Phương tiện giao thông',
+    shortFocusVi: 'Lên giọng ↗ (Hỏi đường)',
+    stageKindVi: 'Ngữ điệu câu hỏi Yes/No ↗',
     soundA: {
       id: 'A',
       letters: 'Rising ↗ (Yes/No Du lịch)',
@@ -3522,6 +3754,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 62,
     pairTitle: 'Ngữ điệu Xuống giọng ↘ (Wh-questions Cảm nhận & Khoảng cách) vs Tính từ thắng cảnh',
+    shortFocusVi: 'Xuống giọng ↘ (Wh-)',
+    stageKindVi: 'Ngữ điệu câu hỏi Wh- ↘',
     soundA: {
       id: 'A',
       letters: 'Falling ↘ (Wh-questions)',
@@ -3564,6 +3798,8 @@ export const G5_PHONICS_PAIR_UNITS: PhonicsPairUnit[] = [
     semester: 'hk2',
     sgkPage: 68,
     pairTitle: 'Ngữ điệu Xuống giọng ↘ (Wh-questions Kế hoạch hè) vs Dự định "be going to"',
+    shortFocusVi: 'Xuống giọng ↘ (Kế hoạch)',
+    stageKindVi: 'Ngữ điệu câu hỏi Wh- ↘',
     soundA: {
       id: 'A',
       letters: 'Falling ↘ (Where/What going to)',
@@ -3826,6 +4062,7 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'delicious', syllables: ['de', 'li', 'cious'], stressIndex: 1, ipa: '/dɪˈlɪʃəs/', meaningVi: 'ngon miệng', sentence: "We'll eat de'licious food at Tet.", tipVi: 'Trước đuôi -ious nhấn âm 2: de-LI-cious (○ ● ○).', imageKey: 'delicious' },
       { word: 'excited', syllables: ['ex', 'ci', 'ted'], stressIndex: 1, ipa: '/ɪkˈsaɪtɪd/', meaningVi: 'hào hứng', sentence: "Children are ex'cited for Tet.", tipVi: 'Nhấn âm 2: ex-CI-ted (○ ● ○).', imageKey: 'excited' },
       { word: 'perform', syllables: ['per', 'form'], stressIndex: 1, ipa: '/pəˈfɔːm/', meaningVi: 'biểu diễn', sentence: "Singers per'form at the New Year show.", tipVi: 'Động từ 2 âm tiết nhấn âm 2: per-FORM (○ ●).', imageKey: 'New Year party' },
+      { word: 'entertain', syllables: ['en', 'ter', 'tain'], stressIndex: 2, ipa: '/ˌentəˈteɪn/', meaningVi: 'giải trí, tiếp đãi', sentence: "Singers enter'tain the crowd at Tet.", tipVi: 'Đuôi -tain nhấn âm 3: en-ter-TAIN (○ ○ ●).', imageKey: 'flower festival' },
     ],
   },
   {
@@ -3880,6 +4117,7 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'advice', syllables: ['ad', 'vice'], stressIndex: 1, ipa: '/ədˈvaɪs/', meaningVi: 'lời khuyên', sentence: "Thanks for your ad'vice!", tipVi: 'Bẫy hay thi! Nhấn âm 2: ad-VICE (○ ●).', imageKey: 'advice' },
       { word: 'disease', syllables: ['di', 'sease'], stressIndex: 1, ipa: '/dɪˈziːz/', meaningVi: 'căn bệnh', sentence: "Washing hands prevents di'sease.", tipVi: 'Nhấn âm 2: di-SEASE (○ ●).', imageKey: 'doctor' },
       { word: 'prevent', syllables: ['pre', 'vent'], stressIndex: 1, ipa: '/prɪˈvent/', meaningVi: 'phòng ngừa', sentence: "Brush your teeth to pre'vent toothache.", tipVi: 'Động từ 2 âm tiết nhấn âm 2: pre-VENT (○ ●).', imageKey: 'brush your teeth regularly' },
+      { word: 'obesity', syllables: ['o', 'be', 'si', 'ty'], stressIndex: 1, ipa: '/əʊˈbiːsəti/', meaningVi: 'bệnh béo phì', sentence: "Healthy food helps prevent o'besity.", tipVi: 'Đuôi -ity nhấn âm 2: o-BE-si-ty (○ ● ○ ○).', imageKey: 'healthy' },
     ],
   },
   {
@@ -3898,6 +4136,8 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'outside', syllables: ['out', 'side'], stressIndex: 1, ipa: '/ˌaʊtˈsaɪd/', meaningVi: 'bên ngoài', sentence: "Children play out'side in spring. ↘", tipVi: 'Bẫy hay thi! Nhấn âm 2: out-SIDE (○ ●).', imageKey: 'outside' },
       { word: 'relax', syllables: ['re', 'lax'], stressIndex: 1, ipa: '/rɪˈlæks/', meaningVi: 'thư giãn', sentence: "We re'lax on the beach in summer. ↘", tipVi: 'Động từ 2 âm tiết nhấn âm 2: re-LAX (○ ●).', imageKey: 'summer' },
       { word: 'include', syllables: ['in', 'clude'], stressIndex: 1, ipa: '/ɪnˈkluːd/', meaningVi: 'bao gồm', sentence: "Summer outfits in'clude T-shirts and shorts. ↘", tipVi: 'Động từ 2 âm tiết nhấn âm 2: in-CLUDE (○ ●).', imageKey: 'outfit' },
+      { word: 'ideal', syllables: ['i', 'deal'], stressIndex: 1, ipa: '/aɪˈdɪəl/', meaningVi: 'lý tưởng', sentence: "Summer is i'deal for holidays. ↘", tipVi: 'Bẫy hay thi! Nhấn âm 2: i-DEAL (○ ●).', imageKey: 'summer' },
+      { word: 'destroy', syllables: ['de', 'stroy'], stressIndex: 1, ipa: '/dɪˈstrɔɪ/', meaningVi: 'phá hủy', sentence: "Storms can de'stroy blooming flowers. ↘", tipVi: 'Động từ 2 âm tiết nhấn âm 2: de-STROY (○ ●).', imageKey: 'weather' },
     ],
   },
   {
@@ -3916,6 +4156,8 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'reply', syllables: ['re', 'ply'], stressIndex: 1, ipa: '/rɪˈplaɪ/', meaningVi: 'đáp lại', sentence: "Did the crow re'ply to the fox? ↗", tipVi: 'Động từ 2 âm tiết nhấn âm 2: re-PLY (○ ●).', imageKey: 'reply' },
       { word: 'amazing', syllables: ['a', 'ma', 'zing'], stressIndex: 1, ipa: '/əˈmeɪzɪŋ/', meaningVi: 'tuyệt vời', sentence: "Is it an a'mazing story? ↗", tipVi: '3 âm tiết nhấn âm 2: a-MA-zing (○ ● ○).', imageKey: 'amazing' },
       { word: 'intelligent', syllables: ['in', 'tel', 'li', 'gent'], stressIndex: 1, ipa: '/ɪnˈtelɪdʒənt/', meaningVi: 'thông minh', sentence: "Is the fox in'telligent? ↗", tipVi: '4 âm tiết nhấn âm 2: in-TEL-li-gent (○ ● ○ ○).', imageKey: 'intelligent' },
+      { word: 'disappear', syllables: ['dis', 'ap', 'pear'], stressIndex: 2, ipa: '/ˌdɪsəˈpɪə(r)/', meaningVi: 'biến mất', sentence: "Did the magic bird disap'pear? ↗", tipVi: 'Tiền tố dis- không nhận trọng âm → dis-ap-PEAR (○ ○ ●).', imageKey: 'forest' },
+      { word: 'understand', syllables: ['un', 'der', 'stand'], stressIndex: 2, ipa: '/ˌʌndəˈstænd/', meaningVi: 'hiểu', sentence: "Do you under'stand the story? ↗", tipVi: '3 âm tiết nhấn âm 3: un-der-STAND (○ ○ ●).', imageKey: 'storybook' },
     ],
   },
   {
@@ -3934,6 +4176,7 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'museum', syllables: ['mu', 'se', 'um'], stressIndex: 1, ipa: '/mjuˈziːəm/', meaningVi: 'bảo tàng', sentence: "Will they visit the mu'seum? ↗", tipVi: 'Bẫy hay thi! Nhấn âm 2: mu-SE-um (○ ● ○).', imageKey: 'museum' },
       { word: 'idea', syllables: ['i', 'de', 'a'], stressIndex: 1, ipa: '/aɪˈdɪə/', meaningVi: 'ý kiến', sentence: "Is that a great i'dea? ↗", tipVi: 'Bẫy hay thi! Nhấn âm 2: i-DE-a (○ ● ○).', imageKey: 'great idea' },
       { word: 'explore', syllables: ['ex', 'plore'], stressIndex: 1, ipa: '/ɪkˈsplɔː(r)/', meaningVi: 'khám phá', sentence: "Would you like to ex'plore the city? ↗", tipVi: 'Động từ 2 âm tiết nhấn âm 2: ex-PLORE (○ ●).', imageKey: 'city centre' },
+      { word: 'employer', syllables: ['em', 'ploy', 'er'], stressIndex: 1, ipa: '/ɪmˈplɔɪə(r)/', meaningVi: 'người sử dụng lao động', sentence: "Is it a big em'ployer? ↗", tipVi: '3 âm tiết nhấn âm 2: em-PLOY-er (○ ● ○).', imageKey: 'city centre' },
     ],
   },
   {
@@ -3952,6 +4195,8 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'fantastic', syllables: ['fan', 'tas', 'tic'], stressIndex: 1, ipa: '/fænˈtæstɪk/', meaningVi: 'tuyệt vời', sentence: 'I think Sentosa Island is fantastic. ↘', tipVi: 'Trước đuôi -ic luôn nhấn → fan-TAS-tic (○ ● ○).', imageKey: 'fantastic' },
       { word: 'variety', syllables: ['va', 'ri', 'e', 'ty'], stressIndex: 1, ipa: '/vəˈraɪəti/', meaningVi: 'sự đa dạng', sentence: 'Viet Nam has a variety of famous places. ↘', tipVi: 'Nhấn âm 2: va-RI-e-ty (○ ● ○ ○).', imageKey: 'place of interest' },
       { word: 'vacation', syllables: ['va', 'ca', 'tion'], stressIndex: 1, ipa: '/veɪˈkeɪʃn/', meaningVi: 'kỳ nghỉ', sentence: 'Where did you go for your vacation? ↘', tipVi: 'Trước đuôi -tion nhấn âm 2: va-CA-tion (○ ● ○).', imageKey: 'holiday' },
+      { word: 'scenic', syllables: ['sce', 'nic'], stressIndex: 0, ipa: '/ˈsiːnɪk/', meaningVi: 'có cảnh đẹp', sentence: 'Ban Gioc Waterfall is very scenic. ↘', tipVi: '2 âm tiết nhấn âm 1: SCE-nic (● ○).', imageKey: 'waterfall' },
+      { word: 'historic', syllables: ['his', 'to', 'ric'], stressIndex: 1, ipa: '/hɪˈstɒrɪk/', meaningVi: 'cổ kính, lịch sử', sentence: 'Huong Pagoda is historic. ↘', tipVi: 'Trước đuôi -ic nhấn âm 2: his-TO-ric (○ ● ○).', imageKey: 'Huong Pagoda' },
     ],
   },
   {
@@ -3970,6 +4215,8 @@ export const G5_STRESS_SYLLABLE_UNITS: StressSyllableUnit[] = [
       { word: 'guitar', syllables: ['gui', 'tar'], stressIndex: 1, ipa: '/ɡɪˈtɑː(r)/', meaningVi: 'đàn ghi-ta', sentence: "How did you learn to play the guitar? ↘", tipVi: 'Bẫy hay thi! Nhấn âm 2: gui-TAR (○ ●).', imageKey: 'guitar club' },
       { word: 'collection', syllables: ['col', 'lec', 'tion'], stressIndex: 1, ipa: '/kəˈlekʃn/', meaningVi: 'bộ sưu tập', sentence: "She has a seashell collection. ↘", tipVi: 'Trước đuôi -tion nhấn âm 2: col-LEC-tion (○ ● ○).', imageKey: 'collect seashells' },
       { word: 'nationality', syllables: ['na', 'tio', 'na', 'li', 'ty'], stressIndex: 2, ipa: '/ˌnæʃəˈnæləti/', meaningVi: 'quốc tịch', sentence: "What nationality is she? ↘", tipVi: 'Trước đuôi -ity nhấn âm 3: na-tio-NA-li-ty (○ ○ ● ○ ○).', imageKey: 'nationality' },
+      { word: 'supermarket', syllables: ['su', 'per', 'mar', 'ket'], stressIndex: 0, ipa: '/ˈsuːpəmɑːkɪt/', meaningVi: 'siêu thị', sentence: "How can I get to the supermarket? ↘", tipVi: 'Danh từ ghép nhấn âm 1: SU-per-mar-ket (● ○ ○ ○).', imageKey: 'supermarket' },
+      { word: 'Vietnamese', syllables: ['Viet', 'na', 'mese'], stressIndex: 2, ipa: '/ˌvjetnəˈmiːz/', meaningVi: 'tiếng Việt / người Việt Nam', sentence: "I'm learning Vietnamese and English. ↘", tipVi: 'Đuôi -ese nhấn chính âm cuối: Viet-na-MESE (○ ○ ●).', imageKey: 'nationality' },
     ],
   },
 ];

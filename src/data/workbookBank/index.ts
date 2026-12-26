@@ -2,6 +2,7 @@ import type { PassageItem, QuestionItem } from '../../types/curriculum';
 import {
   ADV_HK1_WORKBOOK_SOURCE_DOC,
   ADV_WORKBOOK_SOURCE_DOC,
+  G5_HK2_REVIEW_PDF_SOURCE_DOC,
   G5_INTENSIVE_HK2_SOURCE_DOC,
   G5_WB_T1_SOURCE_DOC,
   G5_WB_T2_SOURCE_DOC,
@@ -161,6 +162,10 @@ export function isG5IntensiveHk2Question(q: QuestionItem): boolean {
   return q.id.startsWith('g5-lcs2-') || q.sourceDocument === G5_INTENSIVE_HK2_SOURCE_DOC;
 }
 
+export function isG5Hk2ReviewPdfQuestion(q: QuestionItem): boolean {
+  return q.id.startsWith('g5-hk2-pdf-') || q.sourceDocument === G5_HK2_REVIEW_PDF_SOURCE_DOC;
+}
+
 const WORKBOOK_QUESTION_MAP = new Map<string, QuestionItem>(
   WORKBOOK_QUESTIONS.map((q) => [q.id, q])
 );
@@ -200,6 +205,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === G5_WB_T1_SOURCE_DOC ||
     q.sourceDocument === G5_WB_T2_SOURCE_DOC ||
-    q.sourceDocument === G5_INTENSIVE_HK2_SOURCE_DOC
+    q.sourceDocument === G5_INTENSIVE_HK2_SOURCE_DOC ||
+    q.sourceDocument === G5_HK2_REVIEW_PDF_SOURCE_DOC
   );
 }

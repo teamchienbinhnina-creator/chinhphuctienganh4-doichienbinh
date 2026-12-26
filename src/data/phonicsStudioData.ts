@@ -32,6 +32,10 @@ export interface PhonicsPairUnit {
   semester: 'hk1' | 'hk2';
   sgkPage: number;
   pairTitle: string;
+  /** Nhãn trọng tâm ngắn gọn (<= 28 ký tự) hiển thị trên ô lưới chọn Unit (Lớp 5) */
+  shortFocusVi?: string;
+  /** Phân loại học thuật chuẩn SGK (Trọng âm từ · Nhịp điệu câu · Ngữ điệu câu) */
+  stageKindVi?: string;
   soundA: PhonicsSoundGroup;
   soundB: PhonicsSoundGroup;
 }

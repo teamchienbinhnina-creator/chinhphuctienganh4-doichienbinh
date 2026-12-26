@@ -610,10 +610,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'pairs' as const,
       num: '01.',
-      title: 'Cặp âm (U1–15)',
+      title: activeGrade === 5 ? 'Đối chiếu Âm & Ngữ điệu' : 'Cặp âm (U1–15)',
       subtitle:
         activeGrade === 5
-          ? 'So sánh 15 cặp âm/nhịp & Tai thính'
+          ? 'So sánh 2 nhóm mẫu & Tai thính'
           : 'So sánh 15 cặp âm & Tai thính',
       icon: Ear,
       activeCard:
@@ -627,8 +627,11 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'stress' as const,
       num: '02.',
-      title: activeGrade === 5 ? 'Trọng âm (U1–20)' : 'Trọng âm (U16–20)',
-      subtitle: 'Đếm nhịp & Bấm ô trọng âm',
+      title: activeGrade === 5 ? 'Đếm nhịp & Trọng âm' : 'Trọng âm (U16–20)',
+      subtitle:
+        activeGrade === 5
+          ? 'Tách âm tiết & Bấm ô trọng âm ● ○'
+          : 'Đếm nhịp & Bấm ô trọng âm',
       icon: AudioWaveform,
       activeCard:
         'bg-gradient-to-br from-amber-500 to-orange-600 border-amber-600 text-white shadow-md shadow-amber-500/20',
@@ -679,7 +682,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
       title: 'Phân biệt âm / Chọn từ khác',
       desc:
         activeGrade === 5
-          ? 'So sánh cặp âm, nhịp điệu & phát âm khác Unit 1–15'
+          ? 'So sánh cặp âm, nhịp điệu & phát âm khác Unit 1–20'
           : 'So sánh nguyên âm, phụ âm cuối & cặp âm Unit 1–15',
     },
     {
@@ -723,7 +726,9 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
               Phòng Phonics – Ngữ âm &amp; Trọng âm
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums truncate">
-              {visiblePairUnits.length} cặp âm (U1–15) · {visibleStressUnits.length} bài trọng âm ({activeGrade === 5 ? 'U1–20' : 'U16–20'}) · {allPhonicsQuestions.length} câu luyện đề
+              {activeGrade === 5
+                ? `${visiblePairUnits.length} bài đối chiếu âm & ngữ điệu (U1–20) · ${visibleStressUnits.length} bài tách nhịp & trọng âm · ${allPhonicsQuestions.length} câu luyện đề`
+                : `${visiblePairUnits.length} cặp âm (U1–15) · ${visibleStressUnits.length} bài trọng âm (U16–20) · ${allPhonicsQuestions.length} câu luyện đề`}
             </p>
           </div>
         </div>
@@ -738,7 +743,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0284C7] hover:bg-sky-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Compass className="w-4 h-4 text-[#0284C7] shrink-0" />
-            <span>Mô phỏng ngữ cảnh (8 Unit)</span>
+            <span>{activeGrade === 5 ? 'Mô phỏng ngữ cảnh' : 'Mô phỏng ngữ cảnh (8 Unit)'}</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         )}
@@ -805,18 +810,32 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             </div>
           ) : (
             <>
-              {/* Compact Unit Picker — Defaults to HK1 so Stage & Word Cards appear immediately above the fold */}
+              {/* Compact Unit Picker — Grade 5 uses a dense 5-column card grid so Stage & Word Cards appear immediately above the fold */}
               <div className="rounded-2xl bg-white border border-sky-200 p-3 sm:p-3.5 space-y-2.5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs sm:text-sm font-extrabold text-[#0369A1]">
-                    Chọn Unit luyện cặp âm
-                    {pairSemester === 'hk1'
-                      ? ' · Học kỳ 1 (U1–U10)'
-                      : pairSemester === 'hk2'
-                        ? ' · Học kỳ 2 (U11–U15)'
-                        : ' · Cả năm (U1–U15)'}
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold text-[#0369A1]">
+                      {activeGrade === 5
+                        ? pairSemester === 'hk1'
+                          ? 'Chọn Unit đối chiếu · Học kỳ 1 · Trọng âm từ (U1–U10)'
+                          : pairSemester === 'hk2'
+                            ? 'Chọn Unit đối chiếu · Học kỳ 2 · Nhịp điệu & Ngữ điệu (U11–U20)'
+                            : 'Chọn Unit đối chiếu · Cả năm (U1–U20)'
+                        : `Chọn Unit luyện cặp âm${
+                            pairSemester === 'hk1'
+                              ? ' · Học kỳ 1 (U1–U10)'
+                              : pairSemester === 'hk2'
+                                ? ' · Học kỳ 2 (U11–U15)'
+                                : ' · Cả năm (U1–U15)'
+                          }`}
+                    </div>
+                    {activeGrade === 5 && (
+                      <span className="hidden md:inline text-xs font-semibold text-slate-500">
+                        Lộ trình: 1. Nghe so sánh → 2. Tai thính → 3. Làm đề
+                      </span>
+                    )}
                   </div>
-                  <div className="inline-flex rounded-xl bg-sky-50 border border-sky-200/80 p-0.5 gap-0.5">
+                  <div className="inline-flex rounded-xl bg-sky-50 border border-sky-200/80 p-0.5 gap-0.5 shrink-0">
                     {(
                       [
                         { id: 'hk1', label: `HK1 (${hk1PairUnits.length})` },
@@ -830,6 +849,11 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                         onClick={() => {
                           soundService.playClick();
                           setPairSemester(f.id);
+                          if (f.id === 'hk1' && hk1PairUnits.length > 0 && !hk1PairUnits.some((u) => u.unitId === selectedPairUnitId)) {
+                            setSelectedPairUnitId(hk1PairUnits[0].unitId);
+                          } else if (f.id === 'hk2' && hk2PairUnits.length > 0 && !hk2PairUnits.some((u) => u.unitId === selectedPairUnitId)) {
+                            setSelectedPairUnitId(hk2PairUnits[0].unitId);
+                          }
                         }}
                         className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                           pairSemester === f.id
@@ -848,38 +872,88 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                   <div
                     className={
                       pairSemester === 'all'
-                        ? 'rounded-xl bg-sky-50/55 border border-sky-200/70 p-2.5 space-y-1.5'
+                        ? 'rounded-xl bg-sky-50/55 border border-sky-200/70 p-2.5 space-y-2'
                         : ''
                     }
                   >
                     {pairSemester === 'all' && (
                       <div className="text-xs font-extrabold text-[#0369A1]">
-                        Học kỳ 1 · Unit 1 – Unit 10
+                        {activeGrade === 5
+                          ? 'Học kỳ 1 · Trọng âm từ 2–3 âm tiết (Unit 1 – Unit 10)'
+                          : 'Học kỳ 1 · Unit 1 – Unit 10'}
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-1.5">
-                      {hk1PairUnits.map((u) => {
-                        const selected = activePairUnit?.unitId === u.unitId;
-                        return (
-                          <button
-                            key={u.unitId}
-                            type="button"
-                            onClick={() => {
-                              soundService.playClick();
-                              setSelectedPairUnitId(u.unitId);
-                            }}
-                            title={`Unit ${u.unitNumber}: ${u.unitTitle}`}
-                            className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                              selected
-                                ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
-                                : 'bg-sky-50/60 border-sky-200/80 text-slate-800 hover:border-sky-400 hover:bg-sky-100/70'
-                            }`}
-                          >
-                            U{u.unitNumber} · {u.pairTitle}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {activeGrade === 5 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                        {hk1PairUnits.map((u) => {
+                          const selected = activePairUnit?.unitId === u.unitId;
+                          return (
+                            <button
+                              key={u.unitId}
+                              type="button"
+                              onClick={() => {
+                                soundService.playClick();
+                                setSelectedPairUnitId(u.unitId);
+                              }}
+                              title={`Unit ${u.unitNumber}: ${u.unitTitle} — ${u.pairTitle}`}
+                              className={`min-h-[54px] px-2.5 py-2 rounded-xl border text-left flex flex-col justify-center gap-0.5 transition-all cursor-pointer min-w-0 ${
+                                selected
+                                  ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                                  : 'bg-sky-50/55 border-sky-200/80 text-slate-800 hover:border-sky-400 hover:bg-sky-100/70'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1 min-w-0 w-full">
+                                <span
+                                  className={`text-xs font-black shrink-0 tabular-nums ${
+                                    selected ? 'text-white' : 'text-[#0369A1]'
+                                  }`}
+                                >
+                                  U{u.unitNumber}
+                                </span>
+                                <span
+                                  className={`text-xs font-bold truncate ${
+                                    selected ? 'text-white/95' : 'text-slate-800'
+                                  }`}
+                                >
+                                  · {u.unitTitle}
+                                </span>
+                              </div>
+                              <div
+                                className={`text-[11px] font-semibold truncate w-full ${
+                                  selected ? 'text-sky-100' : 'text-slate-500'
+                                }`}
+                              >
+                                {u.shortFocusVi || u.pairTitle}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {hk1PairUnits.map((u) => {
+                          const selected = activePairUnit?.unitId === u.unitId;
+                          return (
+                            <button
+                              key={u.unitId}
+                              type="button"
+                              onClick={() => {
+                                soundService.playClick();
+                                setSelectedPairUnitId(u.unitId);
+                              }}
+                              title={`Unit ${u.unitNumber}: ${u.unitTitle}`}
+                              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                                selected
+                                  ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                                  : 'bg-sky-50/60 border-sky-200/80 text-slate-800 hover:border-sky-400 hover:bg-sky-100/70'
+                              }`}
+                            >
+                              U{u.unitNumber} · {u.pairTitle}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -888,38 +962,88 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                   <div
                     className={
                       pairSemester === 'all'
-                        ? 'rounded-xl bg-teal-50/55 border border-teal-200/70 p-2.5 space-y-1.5'
+                        ? 'rounded-xl bg-teal-50/55 border border-teal-200/70 p-2.5 space-y-2'
                         : ''
                     }
                   >
                     {pairSemester === 'all' && (
                       <div className="text-xs font-extrabold text-teal-800">
-                        Học kỳ 2 · Unit 11 – Unit 15
+                        {activeGrade === 5
+                          ? 'Học kỳ 2 · Nhịp điệu câu & Ngữ điệu ↘ ↗ (Unit 11 – Unit 20)'
+                          : 'Học kỳ 2 · Unit 11 – Unit 15'}
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-1.5">
-                      {hk2PairUnits.map((u) => {
-                        const selected = activePairUnit?.unitId === u.unitId;
-                        return (
-                          <button
-                            key={u.unitId}
-                            type="button"
-                            onClick={() => {
-                              soundService.playClick();
-                              setSelectedPairUnitId(u.unitId);
-                            }}
-                            title={`Unit ${u.unitNumber}: ${u.unitTitle}`}
-                            className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                              selected
-                                ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
-                                : 'bg-teal-50/60 border-teal-200/80 text-slate-800 hover:border-teal-400 hover:bg-teal-100/70'
-                            }`}
-                          >
-                            U{u.unitNumber} · {u.pairTitle}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {activeGrade === 5 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                        {hk2PairUnits.map((u) => {
+                          const selected = activePairUnit?.unitId === u.unitId;
+                          return (
+                            <button
+                              key={u.unitId}
+                              type="button"
+                              onClick={() => {
+                                soundService.playClick();
+                                setSelectedPairUnitId(u.unitId);
+                              }}
+                              title={`Unit ${u.unitNumber}: ${u.unitTitle} — ${u.pairTitle}`}
+                              className={`min-h-[54px] px-2.5 py-2 rounded-xl border text-left flex flex-col justify-center gap-0.5 transition-all cursor-pointer min-w-0 ${
+                                selected
+                                  ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                                  : 'bg-teal-50/55 border-teal-200/80 text-slate-800 hover:border-teal-400 hover:bg-teal-100/70'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1 min-w-0 w-full">
+                                <span
+                                  className={`text-xs font-black shrink-0 tabular-nums ${
+                                    selected ? 'text-white' : 'text-teal-700'
+                                  }`}
+                                >
+                                  U{u.unitNumber}
+                                </span>
+                                <span
+                                  className={`text-xs font-bold truncate ${
+                                    selected ? 'text-white/95' : 'text-slate-800'
+                                  }`}
+                                >
+                                  · {u.unitTitle}
+                                </span>
+                              </div>
+                              <div
+                                className={`text-[11px] font-semibold truncate w-full ${
+                                  selected ? 'text-teal-100' : 'text-slate-500'
+                                }`}
+                              >
+                                {u.shortFocusVi || u.pairTitle}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {hk2PairUnits.map((u) => {
+                          const selected = activePairUnit?.unitId === u.unitId;
+                          return (
+                            <button
+                              key={u.unitId}
+                              type="button"
+                              onClick={() => {
+                                soundService.playClick();
+                                setSelectedPairUnitId(u.unitId);
+                              }}
+                              title={`Unit ${u.unitNumber}: ${u.unitTitle}`}
+                              className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                                selected
+                                  ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                                  : 'bg-teal-50/60 border-teal-200/80 text-slate-800 hover:border-teal-400 hover:bg-teal-100/70'
+                              }`}
+                            >
+                              U{u.unitNumber} · {u.pairTitle}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -927,101 +1051,252 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
               {activePairUnit && (
                 <div className="space-y-4">
                   {/* Role-Color-Coded Stage Toolbar + Quick Prev/Next Unit */}
-                  <div className="rounded-2xl bg-white border-2 border-sky-200/90 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="inline-flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleStepPairUnit(-1)}
-                          disabled={filteredPairUnits.length <= 1}
-                          aria-label="Unit cặp âm trước"
-                          title="Unit trước"
-                          className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
+                  {activeGrade === 5 ? (
+                    (() => {
+                      const activeUnitPhonicsCount = allPhonicsQuestions.filter(
+                        (q) => q.unitId === activePairUnit.unitId
+                      ).length;
+                      const isHk2 = activePairUnit.semester === 'hk2';
+                      return (
+                        <div
+                          className={`rounded-2xl bg-white border-2 px-4 py-3.5 space-y-3 shadow-xs ${
+                            isHk2 ? 'border-teal-200/90' : 'border-sky-200/90'
+                          }`}
                         >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleStepPairUnit(1)}
-                          disabled={filteredPairUnits.length <= 1}
-                          aria-label="Unit cặp âm tiếp theo"
-                          title="Unit tiếp theo"
-                          className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
+                          {/* Tier 1: Prev/Next + Complete Unwrapped Pedagogical Title */}
+                          <div className="flex items-start gap-3">
+                            <div className="inline-flex items-center gap-1 shrink-0 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleStepPairUnit(-1)}
+                                disabled={filteredPairUnits.length <= 1}
+                                aria-label="Unit trước"
+                                title="Unit trước"
+                                className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors ${
+                                  isHk2
+                                    ? 'bg-teal-50 hover:bg-teal-100 border-teal-200 text-teal-800'
+                                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-[#0369A1]'
+                                }`}
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStepPairUnit(1)}
+                                disabled={filteredPairUnits.length <= 1}
+                                aria-label="Unit tiếp theo"
+                                title="Unit tiếp theo"
+                                className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors ${
+                                  isHk2
+                                    ? 'bg-teal-50 hover:bg-teal-100 border-teal-200 text-teal-800'
+                                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-[#0369A1]'
+                                }`}
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                            </div>
 
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#0284C7] truncate">
-                          {activePairUnit.semester === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2'} · Unit{' '}
-                          {activePairUnit.unitNumber}: {activePairUnit.unitTitle} · SGK Trang{' '}
-                          {activePairUnit.sgkPage}
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div
+                                className={`text-xs font-bold flex flex-wrap items-center gap-x-1.5 gap-y-0.5 ${
+                                  isHk2 ? 'text-teal-700' : 'text-[#0284C7]'
+                                }`}
+                              >
+                                <span>
+                                  {isHk2 ? 'Học kỳ 2' : 'Học kỳ 1'} · Unit{' '}
+                                  {activePairUnit.unitNumber}: {activePairUnit.unitTitle}
+                                </span>
+                                {activePairUnit.stageKindVi && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{activePairUnit.stageKindVi}</span>
+                                  </>
+                                )}
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">SGK Trang {activePairUnit.sgkPage}</span>
+                              </div>
+                              <h2 className="font-display font-black text-base sm:text-lg text-slate-900 leading-snug">
+                                {activePairUnit.pairTitle}
+                              </h2>
+                            </div>
+                          </div>
+
+                          {/* Tier 2: Dedicated Mode Switcher & Practice Quiz Action */}
+                          <div
+                            className={`flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t ${
+                              isHk2 ? 'border-teal-100' : 'border-sky-100'
+                            }`}
+                          >
+                            <div className="text-xs font-semibold text-slate-500">
+                              {pairStageMode === 'compare'
+                                ? 'Bước 1: Nghe và so sánh sự khác nhau giữa Nhóm A và Nhóm B bên dưới'
+                                : 'Bước 2: Bấm loa nghe từ bí mật và chọn đúng Nhóm A hoặc Nhóm B'}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  setPairStageMode('compare');
+                                }}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all ${
+                                  pairStageMode === 'compare'
+                                    ? isHk2
+                                      ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                                      : 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                                    : isHk2
+                                      ? 'bg-teal-50 border-teal-200 text-teal-800 hover:bg-teal-100'
+                                      : 'bg-sky-50 border-sky-200 text-[#0369A1] hover:bg-sky-100'
+                                }`}
+                              >
+                                <Volume2 className="w-4 h-4 shrink-0" />
+                                <span>1. Bảng so sánh</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  setPairStageMode('ear');
+                                }}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums transition-all ${
+                                  pairStageMode === 'ear'
+                                    ? 'bg-amber-500 border-amber-600 text-white shadow-xs'
+                                    : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                                }`}
+                              >
+                                <Ear className="w-4 h-4 shrink-0" />
+                                <span>
+                                  2. Tai thính ({earCorrectCount}/{earQueue.length})
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const unitQs = allPhonicsQuestions.filter(
+                                    (q) => q.unitId === activePairUnit.unitId
+                                  );
+                                  if (unitQs.length > 0) {
+                                    launchPhonicsPractice(
+                                      unitQs,
+                                      `Luyện Ngữ âm & Trọng âm Unit ${activePairUnit.unitNumber}: ${activePairUnit.unitTitle}`
+                                    );
+                                  } else {
+                                    setActiveTab('practice');
+                                  }
+                                }}
+                                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 border border-emerald-300 hover:border-emerald-600 text-xs sm:text-sm font-extrabold text-emerald-800 hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums transition-colors"
+                              >
+                                <BookOpen className="w-4 h-4 shrink-0" />
+                                <span>
+                                  Làm đề U{activePairUnit.unitNumber}
+                                  {activeUnitPhonicsCount > 0 ? ` (${activeUnitPhonicsCount} câu)` : ''}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                        <h2 className="font-display font-black text-lg sm:text-xl text-slate-900 leading-tight truncate">
-                          Cặp âm: {activePairUnit.pairTitle}
-                        </h2>
+                      );
+                    })()
+                  ) : (
+                    <div className="rounded-2xl bg-white border-2 border-sky-200/90 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="inline-flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleStepPairUnit(-1)}
+                            disabled={filteredPairUnits.length <= 1}
+                            aria-label="Unit cặp âm trước"
+                            title="Unit trước"
+                            className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleStepPairUnit(1)}
+                            disabled={filteredPairUnits.length <= 1}
+                            aria-label="Unit cặp âm tiếp theo"
+                            title="Unit tiếp theo"
+                            className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#0284C7] truncate">
+                            {activePairUnit.semester === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2'} · Unit{' '}
+                            {activePairUnit.unitNumber}: {activePairUnit.unitTitle} · SGK Trang{' '}
+                            {activePairUnit.sgkPage}
+                          </div>
+                          <h2 className="font-display font-black text-lg sm:text-xl text-slate-900 leading-tight truncate">
+                            Cặp âm: {activePairUnit.pairTitle}
+                          </h2>
+                        </div>
+                      </div>
+
+                      {/* 3 Distinct Action Roles: Learn (Sky) · Ear Game (Amber) · Practice Quiz (Emerald) */}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setPairStageMode('compare');
+                          }}
+                          className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all ${
+                            pairStageMode === 'compare'
+                              ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
+                              : 'bg-sky-50 border-sky-200 text-[#0369A1] hover:bg-sky-100'
+                          }`}
+                        >
+                          <Volume2 className="w-4 h-4 shrink-0" />
+                          <span>1. Bảng so sánh âm</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setPairStageMode('ear');
+                          }}
+                          className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums transition-all ${
+                            pairStageMode === 'ear'
+                              ? 'bg-amber-500 border-amber-600 text-white shadow-xs'
+                              : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+                          }`}
+                        >
+                          <Ear className="w-4 h-4 shrink-0" />
+                          <span>
+                            2. Tai thính ({earCorrectCount}/{earQueue.length})
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const unitQs = allPhonicsQuestions.filter(
+                              (q) => q.unitId === activePairUnit.unitId
+                            );
+                            if (unitQs.length > 0) {
+                              launchPhonicsPractice(
+                                unitQs,
+                                `Luyện Phonics Unit ${activePairUnit.unitNumber}: ${activePairUnit.unitTitle}`
+                              );
+                            } else {
+                              setActiveTab('practice');
+                            }
+                          }}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 border border-emerald-300 hover:border-emerald-600 text-xs sm:text-sm font-extrabold text-emerald-800 hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        >
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>Làm đề U{activePairUnit.unitNumber}</span>
+                        </button>
                       </div>
                     </div>
-
-                    {/* 3 Distinct Action Roles: Learn (Sky) · Ear Game (Amber) · Practice Quiz (Emerald) */}
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setPairStageMode('compare');
-                        }}
-                        className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all ${
-                          pairStageMode === 'compare'
-                            ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-xs'
-                            : 'bg-sky-50 border-sky-200 text-[#0369A1] hover:bg-sky-100'
-                        }`}
-                      >
-                        <Volume2 className="w-4 h-4 shrink-0" />
-                        <span>1. Bảng so sánh âm</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setPairStageMode('ear');
-                        }}
-                        className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums transition-all ${
-                          pairStageMode === 'ear'
-                            ? 'bg-amber-500 border-amber-600 text-white shadow-xs'
-                            : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                        }`}
-                      >
-                        <Ear className="w-4 h-4 shrink-0" />
-                        <span>
-                          2. Tai thính ({earCorrectCount}/{earQueue.length})
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const unitQs = allPhonicsQuestions.filter(
-                            (q) => q.unitId === activePairUnit.unitId
-                          );
-                          if (unitQs.length > 0) {
-                            launchPhonicsPractice(
-                              unitQs,
-                              `Luyện Phonics Unit ${activePairUnit.unitNumber}: ${activePairUnit.unitTitle}`
-                            );
-                          } else {
-                            setActiveTab('practice');
-                          }
-                        }}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 border border-emerald-300 hover:border-emerald-600 text-xs sm:text-sm font-extrabold text-emerald-800 hover:text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-                      >
-                        <BookOpen className="w-4 h-4 shrink-0" />
-                        <span>Làm đề U{activePairUnit.unitNumber}</span>
-                      </button>
-                    </div>
-                  </div>
+                  )}
 
                   {/* SUB-MODE 1: SYMMETRICAL HIGH-CONTRAST TWO-COLUMN COMPARISON */}
                   {pairStageMode === 'compare' && (
@@ -1030,7 +1305,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                         {[
                           {
                             group: activePairUnit.soundA,
-                            sideLabel: 'Âm A',
+                            sideLabel: activeGrade === 5 ? 'Nhóm A' : 'Âm A',
                             sectionBorder: 'border-sky-300',
                             headerBg: 'bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white',
                             tipBg: 'bg-sky-50 border-sky-200 text-sky-950',
@@ -1045,7 +1320,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                           },
                           {
                             group: activePairUnit.soundB,
-                            sideLabel: 'Âm B',
+                            sideLabel: activeGrade === 5 ? 'Nhóm B' : 'Âm B',
                             sectionBorder: 'border-amber-300',
                             headerBg: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white',
                             tipBg: 'bg-amber-50 border-amber-200 text-amber-950',
@@ -1084,7 +1359,13 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                                       {group.ipa}
                                     </span>
                                     <span className="text-sm font-extrabold text-white/95">
-                                      Chữ &ldquo;{group.letters}&rdquo; · {group.labelVi}
+                                      {activeGrade === 5 ? (
+                                        group.labelVi
+                                      ) : (
+                                        <>
+                                          Chữ &ldquo;{group.letters}&rdquo; · {group.labelVi}
+                                        </>
+                                      )}
                                     </span>
                                   </div>
                                   <span className="text-xs font-extrabold text-white/85 whitespace-nowrap tabular-nums">
@@ -1093,10 +1374,12 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                                 </div>
                               </div>
 
-                              {/* Dedicated Mouth-Tip Callout Strip */}
+                              {/* Dedicated Mouth-Tip / Pronunciation Callout Strip */}
                               <div className={`px-4 sm:px-5 py-2.5 border-b ${tipBg}`}>
                                 <p className="text-xs sm:text-sm font-semibold leading-snug">
-                                  <strong className={`font-extrabold ${tipLabel}`}>Khẩu hình:</strong>{' '}
+                                  <strong className={`font-extrabold ${tipLabel}`}>
+                                    {activeGrade === 5 ? 'Mẹo đọc:' : 'Khẩu hình:'}
+                                  </strong>{' '}
                                   {group.mouthTipVi}
                                 </p>
                               </div>
@@ -1169,10 +1452,14 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                             soundService.playClick();
                             setPairStageMode('ear');
                           }}
-                          className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm transition-colors"
+                          className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm transition-colors max-w-full"
                         >
                           <Ear className="w-4 h-4 shrink-0" />
-                          <span>Luyện Tai thính phân biệt {activePairUnit.pairTitle}</span>
+                          <span className="truncate">
+                            {activeGrade === 5
+                              ? `Luyện Tai thính Unit ${activePairUnit.unitNumber} · ${activePairUnit.shortFocusVi || activePairUnit.unitTitle}`
+                              : `Luyện Tai thính phân biệt ${activePairUnit.pairTitle}`}
+                          </span>
                           <ArrowRight className="w-4 h-4 shrink-0" />
                         </button>
                       </div>
@@ -1188,7 +1475,9 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                             Thử thách Tai thính · Unit {activePairUnit.unitNumber}
                           </div>
                           <h3 className="font-display font-black text-lg sm:text-xl leading-tight">
-                            Nghe từ bí mật và chọn đúng nhóm âm
+                            {activeGrade === 5
+                              ? 'Nghe mẫu bí mật và chọn đúng nhóm đối chiếu'
+                              : 'Nghe từ bí mật và chọn đúng nhóm âm'}
                           </h3>
                         </div>
                         <div className="text-xs sm:text-sm font-extrabold text-white/95 tabular-nums">
@@ -1220,9 +1509,15 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                           <div className="flex items-center gap-3 text-sm font-semibold text-slate-700 text-center sm:text-right">
                             {earPicked === null ? (
                               <span>
-                                Từ đang ẩn · Nghe kỹ rồi chọn nhóm{' '}
-                                <strong className="text-[#0284C7]">Âm A</strong> hoặc{' '}
-                                <strong className="text-amber-700">Âm B</strong> bên dưới
+                                Từ đang ẩn · Nghe kỹ rồi chọn{' '}
+                                <strong className="text-[#0284C7]">
+                                  {activeGrade === 5 ? 'Nhóm A' : 'nhóm Âm A'}
+                                </strong>{' '}
+                                hoặc{' '}
+                                <strong className="text-amber-700">
+                                  {activeGrade === 5 ? 'Nhóm B' : 'Âm B'}
+                                </strong>{' '}
+                                bên dưới
                               </span>
                             ) : (
                               <>
@@ -1281,13 +1576,19 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                               >
                                 <div>
                                   <div className="text-xs font-extrabold opacity-75">
-                                    Nhóm {groupId === 'A' ? 'Âm A' : 'Âm B'}
+                                    {activeGrade === 5
+                                      ? groupId === 'A'
+                                        ? 'Nhóm A'
+                                        : 'Nhóm B'
+                                      : `Nhóm ${groupId === 'A' ? 'Âm A' : 'Âm B'}`}
                                   </div>
                                   <div className="font-display font-black text-2xl leading-tight">
                                     {group.ipa}{' '}
-                                    <span className="text-sm font-bold opacity-85">
-                                      (&ldquo;{group.letters}&rdquo;)
-                                    </span>
+                                    {activeGrade !== 5 && (
+                                      <span className="text-sm font-bold opacity-85">
+                                        (&ldquo;{group.letters}&rdquo;)
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="text-xs font-semibold opacity-85">
                                     {group.labelVi}
