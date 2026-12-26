@@ -113,6 +113,58 @@ service cloud.firestore {
       );
     }
 
+    function isOptionalSlideEntry(m, k) {
+      return !(k in m) || isValidHeyzineUrlString(m[k]);
+    }
+
+    function isValidG4SlideEntries(m) {
+      return isOptionalSlideEntry(m, 'starter') &&
+        isOptionalSlideEntry(m, 'unit-1') &&
+        isOptionalSlideEntry(m, 'unit-2') &&
+        isOptionalSlideEntry(m, 'unit-3') &&
+        isOptionalSlideEntry(m, 'unit-4') &&
+        isOptionalSlideEntry(m, 'unit-5') &&
+        isOptionalSlideEntry(m, 'unit-6') &&
+        isOptionalSlideEntry(m, 'unit-7') &&
+        isOptionalSlideEntry(m, 'unit-8') &&
+        isOptionalSlideEntry(m, 'unit-9') &&
+        isOptionalSlideEntry(m, 'unit-10') &&
+        isOptionalSlideEntry(m, 'unit-11') &&
+        isOptionalSlideEntry(m, 'unit-12') &&
+        isOptionalSlideEntry(m, 'unit-13') &&
+        isOptionalSlideEntry(m, 'unit-14') &&
+        isOptionalSlideEntry(m, 'unit-15') &&
+        isOptionalSlideEntry(m, 'unit-16') &&
+        isOptionalSlideEntry(m, 'unit-17') &&
+        isOptionalSlideEntry(m, 'unit-18') &&
+        isOptionalSlideEntry(m, 'unit-19') &&
+        isOptionalSlideEntry(m, 'unit-20');
+    }
+
+    function isValidG5SlideEntries(m) {
+      return isOptionalSlideEntry(m, 'g5-starter') &&
+        isOptionalSlideEntry(m, 'g5-unit-1') &&
+        isOptionalSlideEntry(m, 'g5-unit-2') &&
+        isOptionalSlideEntry(m, 'g5-unit-3') &&
+        isOptionalSlideEntry(m, 'g5-unit-4') &&
+        isOptionalSlideEntry(m, 'g5-unit-5') &&
+        isOptionalSlideEntry(m, 'g5-unit-6') &&
+        isOptionalSlideEntry(m, 'g5-unit-7') &&
+        isOptionalSlideEntry(m, 'g5-unit-8') &&
+        isOptionalSlideEntry(m, 'g5-unit-9') &&
+        isOptionalSlideEntry(m, 'g5-unit-10') &&
+        isOptionalSlideEntry(m, 'g5-unit-11') &&
+        isOptionalSlideEntry(m, 'g5-unit-12') &&
+        isOptionalSlideEntry(m, 'g5-unit-13') &&
+        isOptionalSlideEntry(m, 'g5-unit-14') &&
+        isOptionalSlideEntry(m, 'g5-unit-15') &&
+        isOptionalSlideEntry(m, 'g5-unit-16') &&
+        isOptionalSlideEntry(m, 'g5-unit-17') &&
+        isOptionalSlideEntry(m, 'g5-unit-18') &&
+        isOptionalSlideEntry(m, 'g5-unit-19') &&
+        isOptionalSlideEntry(m, 'g5-unit-20');
+    }
+
     function isOptionalHeyzineLinksMap(data) {
       return !('unitHeyzineLinks' in data) || (
         data.unitHeyzineLinks is map &&
@@ -128,10 +180,8 @@ service cloud.firestore {
           'g5-unit-11', 'g5-unit-12', 'g5-unit-13', 'g5-unit-14', 'g5-unit-15',
           'g5-unit-16', 'g5-unit-17', 'g5-unit-18', 'g5-unit-19', 'g5-unit-20'
         ]) &&
-        (
-          data.unitHeyzineLinks.size() == 0 ||
-          isValidHeyzineUrlString(data.unitHeyzineLinks[data.unitHeyzineLinks.keys()[0]])
-        )
+        isValidG4SlideEntries(data.unitHeyzineLinks) &&
+        isValidG5SlideEntries(data.unitHeyzineLinks)
       );
     }
 
