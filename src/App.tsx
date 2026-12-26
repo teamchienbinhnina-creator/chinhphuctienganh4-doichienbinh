@@ -5,25 +5,17 @@
 
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
-  Award,
-  BarChart3,
-  BookMarked,
   BookOpenCheck,
   CalendarClock,
   EyeOff,
-  Gamepad2,
   Headphones,
   Home,
-  Layers,
+  LayoutGrid,
   Lock,
   LogIn,
   Map,
   Megaphone,
   MessageCircle,
-  NotebookPen,
-  ShieldCheck,
-  Sparkles,
-  Swords,
   X,
 } from 'lucide-react';
 import type { AppRoute } from './types/curriculum';
@@ -41,7 +33,7 @@ import { formatDateVi } from './services/gmailApprovalService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameProvider, useGame } from './game-engine/GameContext';
 import { AdminProvider, useAdmin } from './game-engine/AdminContext';
-import { GradeProvider } from './game-engine/GradeContext';
+import { GradeProvider, useGrade } from './game-engine/GradeContext';
 import { HeaderHUD } from './components/HeaderHUD';
 import { LevelUpModal } from './components/LevelUpModal';
 import { AchievementUnlockModal } from './components/AchievementUnlockModal';
@@ -197,7 +189,9 @@ const AppShell: React.FC = () => {
     signInWithGoogle,
     exitGuestMode,
   } = useAdmin();
+  const { activeGrade } = useGrade();
   const [route, setRoute] = useState<AppRoute>({ page: 'hub' });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
   const [lockedFeaturePromptTitle, setLockedFeaturePromptTitle] = useState<string | null>(null);
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
@@ -359,7 +353,7 @@ const AppShell: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="quest-card px-8 py-6 text-center space-y-2">
           <div className="text-xl font-display font-extrabold text-[#0284C7]">
-            Đang tải Tiếng Anh Lớp 4...
+            Đang tải Tiếng Anh Lớp 4 &amp; 5...
           </div>
           <p className="text-sm font-semibold text-slate-600">
             Đang kiểm tra quyền truy cập và khôi phục dữ liệu học tập
@@ -391,100 +385,133 @@ const AppShell: React.FC = () => {
             : getRequiredFeatureForPracticeSource(route.sourceMode)
         )));
 
-  const rawMobileNavItems: Array<{
-    page: AppRoute['page'];
+  const isGrade5 = activeGrade === 5;
+  const showMobileBottomDock = route.page !== 'practice' && !isBlockedByGate;
+
+  const canShowInMobileDock = (featureId?: SiteFeatureId) => {
+    if (!featureId) return true;
+    if (isGuestMode) {
+      return !siteConfig.hiddenFeatures.includes(featureId) || isFeatureVisible(featureId);
+    }
+    return isFeatureVisible(featureId);
+  };
+
+  // Pick the primary visible practice destination for the 4th dock slot ("Ôn luyện")
+  const primaryPracticeDockTarget: { page: AppRoute['page']; featureId: SiteFeatureId } =
+    canShowInMobileDock('official-review')
+      ? { page: 'official-review', featureId: 'official-review' }
+      : canShowInMobileDock('extended-practice')
+      ? { page: 'extended-practice', featureId: 'extended-practice' }
+      : canShowInMobileDock('skill-training')
+      ? { page: 'skill-training', featureId: 'skill-training' }
+      : { page: 'mistakes', featureId: 'mistakes' };
+
+  const mobileDockTabs: Array<{
+    id: string;
     label: string;
     icon: React.ReactNode;
-    featureId?: SiteFeatureId;
+    active: boolean;
+    lockedGuest: boolean;
+    badgeCount?: number;
+    onClick: () => void;
   }> = [
-    { page: 'hub', label: 'Trang chủ', icon: <Home className="w-4 h-4" /> },
     {
-      page: 'vocab-grammar',
-      featureId: 'vocab-grammar',
-      label: 'Từ vựng',
-      icon: <BookMarked className="w-4 h-4" />,
+      id: 'hub',
+      label: 'Trang chủ',
+      icon: <Home className="w-5 h-5" />,
+      active: !mobileMenuOpen && route.page === 'hub',
+      lockedGuest: false,
+      onClick: () => {
+        soundService.playClick();
+        setMobileMenuOpen(false);
+        navigate({ page: 'hub' });
+      },
     },
-    {
-      page: 'adventure-map',
-      featureId: 'adventure-map',
-      label: 'Theo Unit',
-      icon: <Map className="w-4 h-4" />,
-    },
-    {
-      page: 'phonics-studio',
-      featureId: 'interactive-lab',
-      label: 'Ngữ âm',
-      icon: <Headphones className="w-4 h-4" />,
-    },
-    {
-      page: 'skill-training',
-      featureId: 'skill-training',
-      label: 'Dạng bài',
-      icon: <Layers className="w-4 h-4" />,
-    },
-    {
-      page: 'official-review',
-      featureId: 'official-review',
-      label: 'Ôn thi',
-      icon: <BookOpenCheck className="w-4 h-4" />,
-    },
-    {
-      page: 'extended-practice',
-      featureId: 'extended-practice',
-      label: 'Luyện đề',
-      icon: <Sparkles className="w-4 h-4" />,
-    },
-    {
-      page: 'mistakes',
-      featureId: 'mistakes',
-      label: unresolvedMistakesCount > 0 ? `Câu sai (${unresolvedMistakesCount})` : 'Câu sai',
-      icon: <NotebookPen className="w-4 h-4" />,
-    },
-    {
-      page: 'mini-games',
-      featureId: 'mini-games',
-      label: 'Trò chơi',
-      icon: <Gamepad2 className="w-4 h-4" />,
-    },
-    {
-      page: 'boss-battle',
-      featureId: 'boss-battle',
-      label: 'Đấu Boss',
-      icon: <Swords className="w-4 h-4" />,
-    },
-    {
-      page: 'reports',
-      featureId: 'reports',
-      label: 'Báo cáo',
-      icon: <BarChart3 className="w-4 h-4" />,
-    },
-    {
-      page: 'hall-of-fame',
-      featureId: 'hall-of-fame',
-      label: 'Vinh danh',
-      icon: <Award className="w-4 h-4" />,
-    },
-    ...(isAdmin
+    ...(canShowInMobileDock('adventure-map')
       ? [
           {
-            page: 'admin' as const,
-            label: 'Quản trị',
-            icon: <ShieldCheck className="w-4 h-4" />,
+            id: 'adventure-map',
+            label: 'Theo Unit',
+            icon: <Map className="w-5 h-5" />,
+            active: !mobileMenuOpen && route.page === 'adventure-map',
+            lockedGuest: Boolean(isGuestMode && !isFeatureVisible('adventure-map')),
+            onClick: () => {
+              soundService.playClick();
+              setMobileMenuOpen(false);
+              navigate({ page: 'adventure-map' });
+            },
           },
         ]
       : []),
+    ...(canShowInMobileDock('interactive-lab')
+      ? [
+          {
+            id: 'phonics-studio',
+            label: 'Ngữ âm',
+            icon: <Headphones className="w-5 h-5" />,
+            active:
+              !mobileMenuOpen &&
+              (route.page === 'phonics-studio' || route.page === 'interactive-lab'),
+            lockedGuest: Boolean(isGuestMode && !isFeatureVisible('interactive-lab')),
+            onClick: () => {
+              soundService.playClick();
+              setMobileMenuOpen(false);
+              navigate({ page: 'phonics-studio' });
+            },
+          },
+        ]
+      : []),
+    ...(canShowInMobileDock(primaryPracticeDockTarget.featureId)
+      ? [
+          {
+            id: 'practice-group',
+            label: 'Ôn luyện',
+            icon: <BookOpenCheck className="w-5 h-5" />,
+            active:
+              !mobileMenuOpen &&
+              (route.page === 'official-review' ||
+                route.page === 'extended-practice' ||
+                route.page === 'skill-training' ||
+                route.page === 'mistakes'),
+            lockedGuest: Boolean(
+              isGuestMode && !isFeatureVisible(primaryPracticeDockTarget.featureId)
+            ),
+            badgeCount:
+              canShowInMobileDock('mistakes') &&
+              !(isGuestMode && !isFeatureVisible('mistakes')) &&
+              unresolvedMistakesCount > 0
+                ? unresolvedMistakesCount
+                : undefined,
+            onClick: () => {
+              soundService.playClick();
+              setMobileMenuOpen(false);
+              navigate({ page: primaryPracticeDockTarget.page } as AppRoute);
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'menu',
+      label: 'Menu',
+      icon: <LayoutGrid className="w-5 h-5" />,
+      active: mobileMenuOpen,
+      lockedGuest: false,
+      onClick: () => {
+        soundService.playClick();
+        setMobileMenuOpen((prev) => !prev);
+      },
+    },
   ];
-  const mobileNavItems = rawMobileNavItems.filter((item) => {
-    if (!item.featureId) return true;
-    if (isGuestMode) {
-      return !siteConfig.hiddenFeatures.includes(item.featureId) || isFeatureVisible(item.featureId);
-    }
-    return isFeatureVisible(item.featureId);
-  });
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <HeaderHUD route={route} onNavigate={navigate} isLocked={isBlockedByGate} />
+    <div className={`min-h-screen flex flex-col ${showMobileBottomDock ? 'pb-[66px] lg:pb-0' : ''}`}>
+      <HeaderHUD
+        route={route}
+        onNavigate={navigate}
+        isLocked={isBlockedByGate}
+        mobileMenuOpen={mobileMenuOpen}
+        onMobileMenuOpenChange={setMobileMenuOpen}
+      />
 
       {/* Admin Global Announcement Banner */}
       {!isBlockedByGate &&
@@ -547,39 +574,6 @@ const AppShell: React.FC = () => {
           </div>
         )}
 
-      {/* Mobile quick navigation strip (only shown on < lg screens outside active quiz & gate) */}
-      {route.page !== 'practice' && !isBlockedByGate && (
-        <div className="no-print lg:hidden bg-white/95 border-b border-slate-200 px-3 py-2.5 overflow-x-auto">
-          <div className="flex items-center gap-2 min-w-max">
-            {mobileNavItems.map((item) => {
-              const active = route.page === item.page;
-              const lockedGuest = Boolean(
-                item.featureId && isGuestMode && !isFeatureVisible(item.featureId)
-              );
-              return (
-                <button
-                  key={item.page}
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    navigate({ page: item.page } as AppRoute);
-                  }}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[#0F1E3F] text-[#FCD34D]'
-                      : lockedGuest
-                      ? 'bg-amber-50/80 text-slate-700 border border-amber-200/80 hover:bg-amber-100/70'
-                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                  }`}
-                >
-                  {lockedGuest ? <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" /> : item.icon}
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       <main
         className={`flex-1 px-4 sm:px-6 ${
@@ -745,6 +739,70 @@ const AppShell: React.FC = () => {
       </main>
 
       <Footer />
+
+      {/* Fixed 5-Tab Mobile Bottom Navigation Dock (< lg, hidden during active practice & access gate) */}
+      {showMobileBottomDock && (
+        <nav
+          aria-label="Thanh điều hướng nhanh di động"
+          className={`no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t shadow-[0_-4px_18px_rgba(15,23,42,0.08)] ${
+            isGrade5 ? 'border-[#CBE5DF]' : 'border-slate-200'
+          }`}
+        >
+          <div
+            className={`max-w-xl mx-auto grid h-[60px] ${
+              mobileDockTabs.length >= 5
+                ? 'grid-cols-5'
+                : mobileDockTabs.length === 4
+                ? 'grid-cols-4'
+                : mobileDockTabs.length === 3
+                ? 'grid-cols-3'
+                : 'grid-cols-2'
+            }`}
+          >
+            {mobileDockTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={tab.onClick}
+                aria-current={tab.active ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
+                  tab.active
+                    ? isGrade5
+                      ? 'text-[#0F766E]'
+                      : 'text-[#0284C7]'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.active && (
+                  <span
+                    className={`absolute top-0 left-3 right-3 h-[3px] rounded-b-full ${
+                      isGrade5 ? 'bg-[#0F766E]' : 'bg-[#0284C7]'
+                    }`}
+                  />
+                )}
+                <span className="relative flex items-center justify-center">
+                  {tab.lockedGuest ? (
+                    <Lock className="w-5 h-5 text-amber-600" />
+                  ) : (
+                    tab.icon
+                  )}
+                  {!tab.lockedGuest &&
+                    typeof tab.badgeCount === 'number' &&
+                    tab.badgeCount > 0 && (
+                      <span className="absolute -top-1.5 -right-3 px-1 min-w-[16px] h-4 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-4 text-center tabular-nums">
+                        {tab.badgeCount > 99 ? '99+' : tab.badgeCount}
+                      </span>
+                    )}
+                </span>
+                <span className="text-[11px] font-extrabold leading-tight truncate max-w-full">
+                  {tab.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+
       <OfflineIndicator />
       <LevelUpModal />
       <AchievementUnlockModal onNavigate={navigate} />

@@ -512,7 +512,7 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="no-print fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg border border-amber-400/50 max-w-xs sm:max-w-md"
+      className="no-print fixed bottom-20 lg:bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg border border-amber-400/50 max-w-xs sm:max-w-md"
     >
       <WifiOff className="w-4 h-4 shrink-0" />
       <span>Đang mất mạng — Bài làm vẫn được lưu trên máy và tự đồng bộ khi có mạng.</span>
