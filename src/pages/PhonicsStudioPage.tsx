@@ -308,6 +308,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
   const [pickedCount, setPickedCount] = useState<number | null>(null);
   const [solvedStressWords, setSolvedStressWords] = useState<string[]>([]);
   const [showGoldenRules, setShowGoldenRules] = useState(false);
+  const [showStressRuleTip, setShowStressRuleTip] = useState(false);
 
   const activeGoldenRules = useMemo(
     () => getStressGoldenRulesForGrade(activeGrade),
@@ -318,10 +319,42 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     setStressWordIdx(0);
     setPickedSyllableIdx(null);
     setPickedCount(null);
-  }, [activeStressUnit?.unitId, stressMode]);
+    setShowStressRuleTip(false);
+  }, [activeStressUnit?.unitId, stressMode, activeGrade]);
+
+  const handleStepStressUnit = (delta: -1 | 1) => {
+    if (displayedStressUnits.length <= 1 || !activeStressUnit) return;
+    soundService.playClick();
+    const idx = displayedStressUnits.findIndex((u) => u.unitId === activeStressUnit.unitId);
+    const nextIdx = (idx + delta + displayedStressUnits.length) % displayedStressUnits.length;
+    setSelectedStressUnitId(displayedStressUnits[nextIdx].unitId);
+  };
+
+  const getWordsForStressMode = <T extends { syllables: string[]; word: string }>(
+    words: T[],
+    mode: 'stress' | 'syllables'
+  ): T[] => {
+    if (mode === 'stress') {
+      const multi = words.filter((w) => w.syllables.length >= 2);
+      return multi.length > 0 ? multi : words;
+    }
+    return words;
+  };
+
+  const countSolvedWordsInStressUnit = (unitId: string, words: { word: string }[]) =>
+    words.filter(
+      (w) =>
+        solvedStressWords.includes(`${unitId}:${w.word}`) ||
+        solvedStressWords.includes(`${unitId}:count:${w.word}`)
+    ).length;
+
+  const activeStressWords = useMemo(() => {
+    if (!activeStressUnit) return [];
+    return getWordsForStressMode(activeStressUnit.words, stressMode);
+  }, [activeStressUnit, stressMode]);
 
   const currentStressWord =
-    activeStressUnit?.words[stressWordIdx] || activeStressUnit?.words[0];
+    activeStressWords[stressWordIdx] || activeStressWords[0];
 
   const handlePickStressBlock = (idx: number) => {
     if (!currentStressWord || !activeStressUnit) return;
@@ -610,10 +643,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'pairs' as const,
       num: '01.',
-      title: activeGrade === 5 ? 'Đối chiếu Âm & Ngữ điệu' : 'Cặp âm (U1–15)',
+      title: activeGrade === 5 ? 'Đối chiếu Âm' : 'Cặp âm (U1–15)',
       subtitle:
         activeGrade === 5
-          ? 'So sánh 2 nhóm mẫu & Tai thính'
+          ? 'So sánh 2 nhóm & Tai thính'
           : 'So sánh 15 cặp âm & Tai thính',
       icon: Ear,
       activeCard:
@@ -627,10 +660,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
     {
       id: 'stress' as const,
       num: '02.',
-      title: activeGrade === 5 ? 'Đếm nhịp & Trọng âm' : 'Trọng âm (U16–20)',
+      title: activeGrade === 5 ? 'Nhịp & Trọng âm' : 'Trọng âm (U16–20)',
       subtitle:
         activeGrade === 5
-          ? 'Tách âm tiết & Bấm ô trọng âm ● ○'
+          ? 'Tách nhịp & Bấm ô ● ○'
           : 'Đếm nhịp & Bấm ô trọng âm',
       icon: AudioWaveform,
       activeCard:
@@ -1682,160 +1715,287 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             </div>
           ) : (
             <>
-              {/* Unit Stress Picker + Mode Toggle */}
-              <div className="rounded-2xl bg-white border border-amber-300/90 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
-                <div className="space-y-2 flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-extrabold text-amber-800">
-                      {activeGrade === 5
-                        ? 'Khu 02 · Trọng âm & Nhịp điệu Lớp 5 (Trọn bộ Unit 1–20 · Tập 1 & Tập 2)'
-                        : 'Khu 02 · Học kỳ 2 (Unit 16 – Unit 20)'}
+              {/* Unified Compact 5-Column Unit Stress Picker (Grade 4: 1 crisp row U16–U20; Grade 5: 2 rows per semester) */}
+              <div className="rounded-2xl bg-white border border-amber-200 p-3 sm:p-3.5 space-y-2.5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs sm:text-sm font-extrabold text-amber-900">
+                    Chọn Unit luyện Trọng âm &amp; Âm tiết ·{' '}
+                    {hasBothStressSemesters
+                      ? stressSemester === 'hk2'
+                        ? 'Học kỳ 2 (U11–U20)'
+                        : 'Học kỳ 1 (U1–U10)'
+                      : 'Học kỳ 2 (U16–U20)'}
+                  </div>
+                  {hasBothStressSemesters && (
+                    <div className="inline-flex rounded-xl bg-amber-50 border border-amber-200 p-0.5 gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setStressSemester('hk1');
+                          if (hk1StressUnits[0]) setSelectedStressUnitId(hk1StressUnits[0].unitId);
+                        }}
+                        className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                          stressSemester === 'hk1'
+                            ? 'bg-amber-600 text-white shadow-xs'
+                            : 'text-amber-900 hover:bg-white/80'
+                        }`}
+                      >
+                        HK1 ({hk1StressUnits.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setStressSemester('hk2');
+                          if (hk2StressUnits[0]) setSelectedStressUnitId(hk2StressUnits[0].unitId);
+                        }}
+                        className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                          stressSemester === 'hk2'
+                            ? 'bg-amber-600 text-white shadow-xs'
+                            : 'text-amber-900 hover:bg-white/80'
+                        }`}
+                      >
+                        HK2 ({hk2StressUnits.length})
+                      </button>
                     </div>
-                    {hasBothStressSemesters && (
-                      <div className="inline-flex rounded-xl bg-amber-50 border border-amber-200 p-0.5 gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundService.playClick();
-                            setStressSemester('hk1');
-                            if (hk1StressUnits[0]) setSelectedStressUnitId(hk1StressUnits[0].unitId);
-                          }}
-                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
-                            stressSemester === 'hk1'
-                              ? 'bg-amber-600 text-white shadow-xs'
-                              : 'text-amber-900 hover:bg-white/80'
-                          }`}
-                        >
-                          HK1 · U1–10 ({hk1StressUnits.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundService.playClick();
-                            setStressSemester('hk2');
-                            if (hk2StressUnits[0]) setSelectedStressUnitId(hk2StressUnits[0].unitId);
-                          }}
-                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
-                            stressSemester === 'hk2'
-                              ? 'bg-amber-600 text-white shadow-xs'
-                              : 'text-amber-900 hover:bg-white/80'
-                          }`}
-                        >
-                          HK2 · U11–20 ({hk2StressUnits.length})
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {displayedStressUnits.map((u) => {
-                      const selected = activeStressUnit?.unitId === u.unitId;
-                      return (
-                        <button
-                          key={u.unitId}
-                          type="button"
-                          onClick={() => {
-                            soundService.playClick();
-                            setSelectedStressUnitId(u.unitId);
-                          }}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                            selected
-                              ? 'bg-amber-600 border-amber-600 text-white shadow-xs'
-                              : 'bg-amber-50/70 border-amber-200 text-amber-950 hover:border-amber-400 hover:bg-amber-100/80'
-                          }`}
-                        >
-                          U{u.unitNumber}: {u.unitTitle}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  )}
                 </div>
 
-                <div className="inline-flex rounded-xl bg-amber-50 border border-amber-200 p-1 gap-1 self-start lg:self-end shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setStressMode('stress');
-                    }}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                      stressMode === 'stress'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'text-amber-900 hover:bg-white/80'
-                    }`}
-                  >
-                    1. Bấm ô Trọng âm (● ○)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setStressMode('syllables');
-                    }}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                      stressMode === 'syllables'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'text-amber-900 hover:bg-white/80'
-                    }`}
-                  >
-                    2. Đếm nhịp Âm tiết (1–4)
-                  </button>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  {displayedStressUnits.map((u) => {
+                    const selected = activeStressUnit?.unitId === u.unitId;
+                    const modeWords = getWordsForStressMode(u.words, stressMode);
+                    const unitSolved = countSolvedWordsInStressUnit(u.unitId, modeWords);
+                    const isComplete = unitSolved >= modeWords.length && modeWords.length > 0;
+                    return (
+                      <button
+                        key={u.unitId}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setSelectedStressUnitId(u.unitId);
+                        }}
+                        title={`Unit ${u.unitNumber}: ${u.unitTitle} — ${u.focusTitleVi}`}
+                        className={`min-h-[54px] px-2.5 py-2 rounded-xl border text-left flex flex-col justify-center gap-0.5 transition-all cursor-pointer min-w-0 ${
+                          selected
+                            ? 'bg-amber-600 border-amber-600 text-white shadow-xs'
+                            : 'bg-amber-50/55 border-amber-200/80 text-slate-800 hover:border-amber-400 hover:bg-amber-100/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1 min-w-0 w-full">
+                          <span
+                            className={`text-xs font-black shrink-0 tabular-nums ${
+                              selected ? 'text-white' : 'text-amber-800'
+                            }`}
+                          >
+                            U{u.unitNumber}
+                          </span>
+                          <span
+                            className={`text-xs font-bold truncate ${
+                              selected ? 'text-white/95' : 'text-slate-800'
+                            }`}
+                          >
+                            · {u.unitTitle}
+                          </span>
+                        </div>
+                        <div
+                          className={`text-[11px] font-semibold truncate w-full tabular-nums ${
+                            selected
+                              ? 'text-amber-100'
+                              : isComplete
+                                ? 'text-emerald-700'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {isComplete
+                            ? `✓ Hoàn thành ${modeWords.length}/${modeWords.length} từ`
+                            : `${modeWords.length} từ · Đã đúng ${unitSolved}/${modeWords.length}`}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {activeStressUnit && currentStressWord && (
                 <section className="rounded-3xl bg-white border-2 border-amber-300/90 overflow-hidden shadow-xs">
-                  {/* Vivid Amber Unit Header */}
-                  <div className="px-5 py-3.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="text-xs font-bold text-white/90">
-                        Unit {activeStressUnit.unitNumber}: {activeStressUnit.unitTitle} · SGK Trang{' '}
-                        {activeStressUnit.sgkPage}
-                      </div>
-                      <h2 className="font-display font-black text-lg sm:text-xl leading-tight">
-                        {activeStressUnit.focusTitleVi}
-                      </h2>
-                    </div>
+                  {(() => {
+                    const activeUnitPhonicsCount = allPhonicsQuestions.filter(
+                      (q) => q.unitId === activeStressUnit.unitId
+                    ).length;
+                    const activeUnitSolvedCount = countSolvedWordsInStressUnit(
+                      activeStressUnit.unitId,
+                      activeStressWords
+                    );
+                    const isHk2 = activeStressUnit.unitNumber >= 11;
+                    const maxSyllableLabel = activeGrade === 5 ? 5 : 4;
+                    return (
+                      <>
+                        {/* Unified Two-Tier Stress Stage Header (Grade 4 & Grade 5) */}
+                        <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-amber-50/90 via-white to-orange-50/70 border-b border-amber-200/80 space-y-3">
+                          {/* Tier 1: Prev/Next + Complete Unwrapped Pedagogical Title + Progress */}
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                              <div className="inline-flex items-center gap-1 shrink-0 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStepStressUnit(-1)}
+                                  disabled={displayedStressUnits.length <= 1}
+                                  aria-label="Unit trước"
+                                  title="Unit trước"
+                                  className="w-9 h-9 rounded-xl border bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
+                                >
+                                  <ChevronLeft className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStepStressUnit(1)}
+                                  disabled={displayedStressUnits.length <= 1}
+                                  aria-label="Unit tiếp theo"
+                                  title="Unit tiếp theo"
+                                  className="w-9 h-9 rounded-xl border bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 transition-colors"
+                                >
+                                  <ChevronRight className="w-4 h-4" />
+                                </button>
+                              </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="text-xs sm:text-sm font-extrabold text-white/95 tabular-nums">
-                        Từ {stressWordIdx + 1}/{activeStressUnit.words.length}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const unitQs = allPhonicsQuestions.filter(
-                            (q) => q.unitId === activeStressUnit.unitId
-                          );
-                          if (unitQs.length > 0) {
-                            launchPhonicsPractice(
-                              unitQs,
-                              `Luyện Trọng âm Unit ${activeStressUnit.unitNumber}: ${activeStressUnit.unitTitle}`
-                            );
-                          } else {
-                            setActiveTab('practice');
-                          }
-                        }}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-400/50 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors shadow-xs"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                        <span>Làm đề U{activeStressUnit.unitNumber}</span>
-                      </button>
-                    </div>
-                  </div>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="text-xs font-bold text-amber-800 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                  <span>
+                                    {isHk2 ? 'Học kỳ 2' : 'Học kỳ 1'} · Unit{' '}
+                                    {activeStressUnit.unitNumber}: {activeStressUnit.unitTitle}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="tabular-nums">
+                                    SGK Trang {activeStressUnit.sgkPage}
+                                  </span>
+                                </div>
+                                <h2 className="font-display font-black text-base sm:text-lg text-slate-900 leading-snug">
+                                  {activeStressUnit.focusTitleVi}
+                                </h2>
+                              </div>
+                            </div>
 
-                  {/* Quick Rule Tip Bar */}
-                  <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200/80 text-xs sm:text-sm font-semibold text-amber-950">
-                    <strong className="font-extrabold text-amber-800">Mẹo nhận diện:</strong>{' '}
-                    {activeStressUnit.ruleTipVi}
-                  </div>
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-extrabold text-amber-950 tabular-nums shrink-0">
+                              <span>
+                                Từ {stressWordIdx + 1}/{activeStressWords.length}
+                              </span>
+                              <span className="text-amber-300" aria-hidden="true">
+                                |
+                              </span>
+                              <span className="text-emerald-700">
+                                Đã đúng {activeUnitSolvedCount}/{activeStressWords.length}
+                              </span>
+                            </div>
+                          </div>
 
-                  <div className="p-5 sm:p-6 space-y-5">
+                          {/* Tier 2: Direct Stage Mode Switcher + Anti-Spoiler Tip Toggle + Practice Quiz CTA */}
+                          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-amber-200/70">
+                            <div className="inline-flex flex-wrap rounded-xl bg-amber-100/70 border border-amber-200 p-1 gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  setStressMode('stress');
+                                }}
+                                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                                  stressMode === 'stress'
+                                    ? 'bg-amber-600 text-white shadow-xs'
+                                    : 'text-amber-950 hover:bg-white/80'
+                                }`}
+                              >
+                                1. Bấm ô Trọng âm (● ○)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  setStressMode('syllables');
+                                }}
+                                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                                  stressMode === 'syllables'
+                                    ? 'bg-amber-600 text-white shadow-xs'
+                                    : 'text-amber-950 hover:bg-white/80'
+                                }`}
+                              >
+                                2. Đếm nhịp Âm tiết (1–{maxSyllableLabel})
+                              </button>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  setShowStressRuleTip((v) => !v);
+                                }}
+                                aria-expanded={showStressRuleTip}
+                                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                                  showStressRuleTip
+                                    ? 'bg-amber-100 border-amber-400 text-amber-950'
+                                    : 'bg-white hover:bg-amber-50 border-amber-300 text-amber-900'
+                                }`}
+                              >
+                                <span>
+                                  {showStressRuleTip ? 'Ẩn mẹo quy tắc' : 'Xem mẹo quy tắc'}
+                                </span>
+                                {showStressRuleTip ? (
+                                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const unitQs = allPhonicsQuestions.filter(
+                                    (q) => q.unitId === activeStressUnit.unitId
+                                  );
+                                  if (unitQs.length > 0) {
+                                    launchPhonicsPractice(
+                                      unitQs,
+                                      `Luyện Trọng âm Unit ${activeStressUnit.unitNumber}: ${activeStressUnit.unitTitle}`
+                                    );
+                                  } else {
+                                    setActiveTab('practice');
+                                  }
+                                }}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-600 text-xs sm:text-sm font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors shadow-xs"
+                              >
+                                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                                <span className="tabular-nums">
+                                  Làm đề U{activeStressUnit.unitNumber}
+                                  {activeUnitPhonicsCount > 0
+                                    ? ` (${activeUnitPhonicsCount} câu)`
+                                    : ''}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Anti-Spoiler Collapsible Rule Tip Strip */}
+                        {showStressRuleTip && (
+                          <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200/80 text-xs sm:text-sm font-semibold text-amber-950">
+                            <strong className="font-extrabold text-amber-800">
+                              Mẹo nhận diện:
+                            </strong>{' '}
+                            {activeStressUnit.ruleTipVi}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+
+                  <div className="p-4 sm:p-5 space-y-4">
                     {/* Warm Amber Word Stage */}
-                    <div className="rounded-2xl bg-gradient-to-b from-amber-50/70 to-orange-50/30 border-2 border-amber-200/90 p-5 sm:p-6 space-y-5">
-                      <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
+                    <div className="rounded-2xl bg-gradient-to-b from-amber-50/70 to-orange-50/30 border-2 border-amber-200/90 p-4 sm:p-5 space-y-4">
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5">
                         <VocabIllustration
                           word={currentStressWord.imageKey}
-                          className="w-24 h-24 sm:w-28 sm:h-28 shrink-0"
+                          className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
                         />
                         <div className="text-center sm:text-left space-y-2.5">
                           <div>
@@ -1954,7 +2114,10 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                             nhịp âm tiết:
                           </div>
                           <div className="flex flex-wrap items-center justify-center gap-3">
-                            {[1, 2, 3, 4].map((num) => {
+                            {(activeGrade === 5 || currentStressWord.syllables.length >= 5
+                              ? [1, 2, 3, 4, 5]
+                              : [1, 2, 3, 4]
+                            ).map((num) => {
                               const isPicked = pickedCount === num;
                               const isCorrect = num === currentStressWord.syllables.length;
                               let btnClass =
@@ -2028,8 +2191,8 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                           soundService.playClick();
                           setStressWordIdx(
                             (i) =>
-                              (i - 1 + activeStressUnit.words.length) %
-                              activeStressUnit.words.length
+                              (i - 1 + activeStressWords.length) %
+                              activeStressWords.length
                           );
                           setPickedSyllableIdx(null);
                           setPickedCount(null);
@@ -2041,7 +2204,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                       </button>
 
                       <div className="flex flex-wrap justify-center gap-1.5">
-                        {activeStressUnit.words.map((w, idx) => {
+                        {activeStressWords.map((w, idx) => {
                           const mastered =
                             solvedStressWords.includes(`${activeStressUnit.unitId}:${w.word}`) ||
                             solvedStressWords.includes(
@@ -2076,7 +2239,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
                         type="button"
                         onClick={() => {
                           soundService.playClick();
-                          setStressWordIdx((i) => (i + 1) % activeStressUnit.words.length);
+                          setStressWordIdx((i) => (i + 1) % activeStressWords.length);
                           setPickedSyllableIdx(null);
                           setPickedCount(null);
                         }}
