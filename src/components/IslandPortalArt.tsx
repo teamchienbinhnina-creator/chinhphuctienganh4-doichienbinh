@@ -27,17 +27,17 @@ const PORTAL_ALT_VI_G4: Record<PortalIslandVariant, string> = {
 
 const PORTAL_ALT_VI_G5: Record<PortalIslandVariant, string> = {
   'official-review':
-    'Lớp 5 · Học sinh Lớp 5 mặc áo gile xanh ngọc ngồi ôn bài trong thư viện nhà kính xanh mát cùng Cú Mèo đeo kính, đồng hồ cát và cúp sao vàng',
+    'Lớp 5 · Bé trai chibi mặc áo gile xanh navy viền đỏ ngồi ôn bài trong phòng học ngập nắng cùng Cú Mèo đeo kính, chồng sách nhiều màu, đồng hồ cát xanh và cúp sao vàng',
   'extended-practice':
-    'Lớp 5 · Cô bé Lớp 5 mặc áo len xanh ngọc cùng Rồng Con xanh lục mở cuốn sách kỳ diệu với khinh khí cầu, la bàn và kỳ quan thế giới',
+    'Lớp 5 · Bé gái chibi mặc áo len tím oải hương cùng Rồng Con xanh lục mở cuốn sách xanh sapphire kỳ diệu với khinh khí cầu nhiều màu, la bàn và kỳ quan rực rỡ',
   'adventure-map':
-    'Lớp 5 · Hai bạn nhỏ Lớp 5 mặc đồng phục thám hiểm xanh ngọc khăn vàng đứng trên đài quan sát gỗ ngắm núi sông xanh ngọc, cầu vàng cùng Cáo Nhỏ và bản đồ',
+    'Lớp 5 · Hai bạn nhỏ chibi mặc trang phục thám hiểm cam san hô và xanh coban đứng trên đài ngắm cảnh tươi sáng cùng Cáo Nhỏ, bản đồ và thiên nhiên xanh mướt',
   'interactive-lab':
-    'Lớp 5 · Bạn nữ Lớp 5 đeo tai nghe xanh ngọc viền vàng thu âm cùng micro đồng trong phòng thu ngập ánh sáng tự nhiên với sóng nhạc và Robot mini cổ vũ',
+    'Lớp 5 · Bé gái chibi đeo tai nghe hồng dâu mặc áo len xanh da trời thu âm với micro bạc cùng nốt nhạc cầu vồng và Robot mini trắng xanh cổ vũ',
   'mini-games':
-    'Lớp 5 · Hai bạn học sinh Lớp 5 đập tay hào hứng tại gian lễ hội ven hồ đèn lồng ấm áp cùng Thỏ Trắng ôm cà rốt, Chuông Vàng và xe đua xanh ngọc',
+    'Lớp 5 · Hai bạn nhỏ chibi mặc trang phục cam đào và áo khoác xanh dương đập tay vui vẻ tại lễ hội ven hồ đầy cờ hoa, đèn lồng sắc màu cùng Thỏ Trắng, Chuông Vàng và xe đua đỏ',
   'boss-battle':
-    'Lớp 5 · Nữ chiến binh nhỏ Lớp 5 khoác áo choàng xanh ngọc viền vàng cầm gậy sao cùng Rồng Con so tài thân thiện với Pháp sư và Robot đồng tại đấu trường cổ',
+    'Lớp 5 · Nữ chiến binh chibi mặc áo xanh hoàng gia và áo choàng đỏ viền vàng cầm gậy sao cùng Rồng Con, Robot cam trắng và Pháp sư áo tím tại đấu trường ngập nắng',
 };
 
 const FALLBACK_GRADIENT_G4: Record<PortalIslandVariant, [string, string]> = {
@@ -68,12 +68,12 @@ const IMAGE_CROP_CLASS_G4: Record<PortalIslandVariant, string> = {
 };
 
 const IMAGE_CROP_CLASS_G5: Record<PortalIslandVariant, string> = {
-  'official-review': 'object-[50%_28%]',
-  'extended-practice': 'object-[50%_30%]',
-  'adventure-map': 'object-[50%_38%]',
-  'interactive-lab': 'object-[50%_26%]',
-  'mini-games': 'object-[50%_34%]',
-  'boss-battle': 'object-[50%_34%]',
+  'official-review': 'object-[50%_30%]',
+  'extended-practice': 'object-[50%_28%]',
+  'adventure-map': 'object-[50%_36%]',
+  'interactive-lab': 'object-[50%_24%]',
+  'mini-games': 'object-[50%_36%]',
+  'boss-battle': 'object-[50%_32%]',
 };
 
 interface IslandPortalArtProps {
