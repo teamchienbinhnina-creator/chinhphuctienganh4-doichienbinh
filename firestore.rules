@@ -97,11 +97,11 @@ service cloud.firestore {
       return val is string &&
         val.size() >= 10 &&
         val.size() <= 600 &&
-        val.matches('^https://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(/[^\\s"<>]*)?$');
+        val[0:8] == 'https://';
     }
 
     function isValidGradeNum(val) {
-      return val is int && (val == 4 || val == 5);
+      return (val is int || val is float) && (val == 4 || val == 5);
     }
 
     function isOptionalGradeList(data, key) {
@@ -113,76 +113,25 @@ service cloud.firestore {
       );
     }
 
-    function isOptionalSlideEntry(m, k) {
-      return !(k in m) || isValidHeyzineUrlString(m[k]);
-    }
-
-    function isValidG4SlideEntries(m) {
-      return isOptionalSlideEntry(m, 'starter') &&
-        isOptionalSlideEntry(m, 'unit-1') &&
-        isOptionalSlideEntry(m, 'unit-2') &&
-        isOptionalSlideEntry(m, 'unit-3') &&
-        isOptionalSlideEntry(m, 'unit-4') &&
-        isOptionalSlideEntry(m, 'unit-5') &&
-        isOptionalSlideEntry(m, 'unit-6') &&
-        isOptionalSlideEntry(m, 'unit-7') &&
-        isOptionalSlideEntry(m, 'unit-8') &&
-        isOptionalSlideEntry(m, 'unit-9') &&
-        isOptionalSlideEntry(m, 'unit-10') &&
-        isOptionalSlideEntry(m, 'unit-11') &&
-        isOptionalSlideEntry(m, 'unit-12') &&
-        isOptionalSlideEntry(m, 'unit-13') &&
-        isOptionalSlideEntry(m, 'unit-14') &&
-        isOptionalSlideEntry(m, 'unit-15') &&
-        isOptionalSlideEntry(m, 'unit-16') &&
-        isOptionalSlideEntry(m, 'unit-17') &&
-        isOptionalSlideEntry(m, 'unit-18') &&
-        isOptionalSlideEntry(m, 'unit-19') &&
-        isOptionalSlideEntry(m, 'unit-20');
-    }
-
-    function isValidG5SlideEntries(m) {
-      return isOptionalSlideEntry(m, 'g5-starter') &&
-        isOptionalSlideEntry(m, 'g5-unit-1') &&
-        isOptionalSlideEntry(m, 'g5-unit-2') &&
-        isOptionalSlideEntry(m, 'g5-unit-3') &&
-        isOptionalSlideEntry(m, 'g5-unit-4') &&
-        isOptionalSlideEntry(m, 'g5-unit-5') &&
-        isOptionalSlideEntry(m, 'g5-unit-6') &&
-        isOptionalSlideEntry(m, 'g5-unit-7') &&
-        isOptionalSlideEntry(m, 'g5-unit-8') &&
-        isOptionalSlideEntry(m, 'g5-unit-9') &&
-        isOptionalSlideEntry(m, 'g5-unit-10') &&
-        isOptionalSlideEntry(m, 'g5-unit-11') &&
-        isOptionalSlideEntry(m, 'g5-unit-12') &&
-        isOptionalSlideEntry(m, 'g5-unit-13') &&
-        isOptionalSlideEntry(m, 'g5-unit-14') &&
-        isOptionalSlideEntry(m, 'g5-unit-15') &&
-        isOptionalSlideEntry(m, 'g5-unit-16') &&
-        isOptionalSlideEntry(m, 'g5-unit-17') &&
-        isOptionalSlideEntry(m, 'g5-unit-18') &&
-        isOptionalSlideEntry(m, 'g5-unit-19') &&
-        isOptionalSlideEntry(m, 'g5-unit-20');
+    function isValidSlideUnitKey(k) {
+      return k is string && k.size() <= 16 && k.matches('^(g5-)?(starter|unit-([1-9]|1[0-9]|20))$');
     }
 
     function isOptionalHeyzineLinksMap(data) {
-      return !('unitHeyzineLinks' in data) || (
-        data.unitHeyzineLinks is map &&
-        data.unitHeyzineLinks.size() <= 42 &&
-        data.unitHeyzineLinks.keys().hasOnly([
-          'starter', 'g5-starter',
-          'unit-1', 'unit-2', 'unit-3', 'unit-4', 'unit-5',
-          'unit-6', 'unit-7', 'unit-8', 'unit-9', 'unit-10',
-          'unit-11', 'unit-12', 'unit-13', 'unit-14', 'unit-15',
-          'unit-16', 'unit-17', 'unit-18', 'unit-19', 'unit-20',
-          'g5-unit-1', 'g5-unit-2', 'g5-unit-3', 'g5-unit-4', 'g5-unit-5',
-          'g5-unit-6', 'g5-unit-7', 'g5-unit-8', 'g5-unit-9', 'g5-unit-10',
-          'g5-unit-11', 'g5-unit-12', 'g5-unit-13', 'g5-unit-14', 'g5-unit-15',
-          'g5-unit-16', 'g5-unit-17', 'g5-unit-18', 'g5-unit-19', 'g5-unit-20'
-        ]) &&
-        isValidG4SlideEntries(data.unitHeyzineLinks) &&
-        isValidG5SlideEntries(data.unitHeyzineLinks)
-      );
+      return !('unitHeyzineLinks' in data) || isValidHeyzineLinksMapObj(data.unitHeyzineLinks);
+    }
+
+    function isValidHeyzineLinksMapObj(links) {
+      return links is map &&
+        links.size() <= 42 &&
+        (
+          links.size() == 0 || (
+            isValidSlideUnitKey(links.keys()[0]) &&
+            isValidSlideUnitKey(links.keys()[links.size() - 1]) &&
+            isValidHeyzineUrlString(links.values()[0]) &&
+            isValidHeyzineUrlString(links.values()[links.size() - 1])
+          )
+        );
     }
 
     function isOptionalStringList(data, key, maxLen) {
@@ -293,66 +242,37 @@ service cloud.firestore {
     }
 
     function isValidSiteConfig(data) {
-      return data.keys().hasAll([
-          'hiddenFeatures',
-          'hiddenUnitIds',
-          'hiddenQuestionIds',
-          'requireStudentLogin',
-          'announcementEnabled',
-          'announcementText',
-          'updatedAt',
-          'updatedByUid'
-        ]) &&
-        data.keys().hasOnly([
-          'enabledGrades',
-          'guestAllowedGrades',
-          'hiddenFeatures',
-          'hiddenUnitIds',
-          'hiddenQuestionIds',
-          'deletedQuestionIds',
-          'hiddenMiniGameIds',
-          'hiddenBossIds',
-          'requireStudentLogin',
-          'guestAccessEnabled',
-          'guestAllowedFeatures',
-          'guestAllowedUnitIds',
-          'guestAllowedMiniGameIds',
-          'hiddenVocabUnitIds',
-          'guestAllowedVocabUnitIds',
-          'allowSelfRequestAccess',
-          'defaultMaxDevices',
-          'contentVersion',
-          'bundleChunkCount',
-          'announcementEnabled',
-          'announcementText',
-          'supportContactLabel',
-          'supportContactUrl',
-          'unitHeyzineLinks',
-          'updatedAt',
-          'updatedByUid'
+      return data.keys().toSet().hasOnly([
+          'enabledGrades', 'guestAllowedGrades', 'hiddenFeatures', 'hiddenUnitIds',
+          'hiddenQuestionIds', 'deletedQuestionIds', 'hiddenMiniGameIds', 'hiddenBossIds',
+          'requireStudentLogin', 'guestAccessEnabled', 'guestAllowedFeatures', 'guestAllowedUnitIds',
+          'guestAllowedMiniGameIds', 'hiddenVocabUnitIds', 'guestAllowedVocabUnitIds',
+          'allowSelfRequestAccess', 'defaultMaxDevices', 'contentVersion', 'bundleChunkCount',
+          'announcementEnabled', 'announcementText', 'supportContactLabel', 'supportContactUrl',
+          'unitHeyzineLinks', 'updatedAt', 'updatedByUid'
         ]) &&
         isOptionalGradeList(data, 'enabledGrades') &&
         isOptionalGradeList(data, 'guestAllowedGrades') &&
-        isBoundedStringList(data.hiddenFeatures, 30) &&
-        isBoundedStringList(data.hiddenUnitIds, 80) &&
-        isBoundedStringList(data.hiddenQuestionIds, 1000) &&
-        isOptionalStringList(data, 'deletedQuestionIds', 1000) &&
-        isOptionalStringList(data, 'hiddenMiniGameIds', 20) &&
-        isOptionalStringList(data, 'hiddenBossIds', 20) &&
+        data.hiddenFeatures is list && data.hiddenFeatures.size() <= 30 &&
+        data.hiddenUnitIds is list && data.hiddenUnitIds.size() <= 80 &&
+        data.hiddenQuestionIds is list && data.hiddenQuestionIds.size() <= 1000 &&
+        (!('deletedQuestionIds' in data) || (data.deletedQuestionIds is list && data.deletedQuestionIds.size() <= 1000)) &&
+        (!('hiddenMiniGameIds' in data) || (data.hiddenMiniGameIds is list && data.hiddenMiniGameIds.size() <= 20)) &&
+        (!('hiddenBossIds' in data) || (data.hiddenBossIds is list && data.hiddenBossIds.size() <= 20)) &&
         data.requireStudentLogin is bool &&
-        isOptionalBool(data, 'guestAccessEnabled') &&
-        isOptionalStringList(data, 'guestAllowedFeatures', 30) &&
-        isOptionalStringList(data, 'guestAllowedUnitIds', 80) &&
-        isOptionalStringList(data, 'guestAllowedMiniGameIds', 20) &&
-        isOptionalStringList(data, 'hiddenVocabUnitIds', 50) &&
-        isOptionalStringList(data, 'guestAllowedVocabUnitIds', 50) &&
-        isOptionalBool(data, 'allowSelfRequestAccess') &&
-        isOptionalIntRange(data, 'defaultMaxDevices', 1, 2) &&
-        isOptionalIntRange(data, 'contentVersion', 0, 1000000000) &&
-        isOptionalIntRange(data, 'bundleChunkCount', 0, 20) &&
+        (!('guestAccessEnabled' in data) || data.guestAccessEnabled is bool) &&
+        (!('guestAllowedFeatures' in data) || (data.guestAllowedFeatures is list && data.guestAllowedFeatures.size() <= 30)) &&
+        (!('guestAllowedUnitIds' in data) || (data.guestAllowedUnitIds is list && data.guestAllowedUnitIds.size() <= 80)) &&
+        (!('guestAllowedMiniGameIds' in data) || (data.guestAllowedMiniGameIds is list && data.guestAllowedMiniGameIds.size() <= 20)) &&
+        (!('hiddenVocabUnitIds' in data) || (data.hiddenVocabUnitIds is list && data.hiddenVocabUnitIds.size() <= 50)) &&
+        (!('guestAllowedVocabUnitIds' in data) || (data.guestAllowedVocabUnitIds is list && data.guestAllowedVocabUnitIds.size() <= 50)) &&
+        (!('allowSelfRequestAccess' in data) || data.allowSelfRequestAccess is bool) &&
+        (!('defaultMaxDevices' in data) || (data.defaultMaxDevices is int && data.defaultMaxDevices >= 1 && data.defaultMaxDevices <= 2)) &&
+        (!('contentVersion' in data) || (data.contentVersion is int && data.contentVersion >= 0 && data.contentVersion <= 1000000000)) &&
+        (!('bundleChunkCount' in data) || (data.bundleChunkCount is int && data.bundleChunkCount >= 0 && data.bundleChunkCount <= 20)) &&
         data.announcementEnabled is bool &&
         data.announcementText is string && data.announcementText.size() <= 400 &&
-        isOptionalString(data, 'supportContactLabel', 80) &&
+        (!('supportContactLabel' in data) || (data.supportContactLabel is string && data.supportContactLabel.size() <= 80)) &&
         isOptionalSafeContactUrl(data, 'supportContactUrl') &&
         isOptionalHeyzineLinksMap(data) &&
         data.updatedAt is timestamp &&
