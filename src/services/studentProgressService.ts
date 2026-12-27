@@ -74,6 +74,7 @@ function compactAwardedEventIdsForCloud(arr: unknown): string[] {
       id.startsWith('part-complete:') ||
       id.startsWith('ach-claim:') ||
       id.startsWith('buy:') ||
+      id.startsWith('dq:') ||
       id.startsWith('sim-') ||
       id.startsWith('boss-') ||
       id.startsWith('phonics-studio-') ||
@@ -85,7 +86,7 @@ function compactAwardedEventIdsForCloud(arr: unknown): string[] {
       transient.push(id);
     }
   }
-  return [...permanent.slice(-300), ...transient.slice(-200)];
+  return [...permanent.slice(-360), ...transient.slice(-200)];
 }
 
 function trunc(val: unknown, maxLen: number): string {

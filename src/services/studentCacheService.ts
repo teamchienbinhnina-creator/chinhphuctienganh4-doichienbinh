@@ -7,13 +7,21 @@ import {
 } from '../types/admin';
 import type { DailyQuotaSnapshot } from './quotaTrackerService';
 
-const SITE_CONFIG_SESSION_KEY = 'eq4_site_config_session_v4';
+const SITE_CONFIG_STORAGE_KEY = 'eq4_site_config_cache_v5';
 const QUESTION_BUNDLE_CACHE_KEY = 'eq4_question_bundle_cache_v1';
 const LOGIN_HEARTBEAT_CACHE_KEY = 'eq4_login_heartbeat_v1';
 const ADMIN_QUESTIONS_SESSION_KEY = 'eq4_admin_questions_session_v1';
-const ADMIN_STUDENTS_SESSION_KEY = 'eq4_admin_students_session_v1';
+const ADMIN_STUDENTS_STORAGE_KEY = 'eq4_admin_students_cache_v2';
 const PUBLISHED_BUNDLE_HASHES_KEY = 'eq4_published_bundle_hashes_v1';
 const ADMIN_QUOTA_HISTORY_KEY = 'eq4_admin_quota_history_v1';
+
+// Persistent IndexedDB store for large payloads (question bundles & full admin questions)
+// Solves the 5MB localStorage/sessionStorage QuotaExceededError that caused 0% cache hits
+// and massive repeated Firestore Enterprise 4-KiB Read Unit spikes!
+const IDB_CACHE_DB_NAME = 'eq_cloud_cache_v1';
+const IDB_CACHE_STORE_NAME = 'blobs';
+const IDB_KEY_QUESTION_BUNDLE = 'question_bundle_v1';
+const IDB_KEY_ADMIN_QUESTIONS = 'admin_questions_v1';
 
 interface CachedSiteConfig {
   config: SiteConfigData;
@@ -54,92 +62,201 @@ interface CachedQuotaHistory {
   cachedAtMs: number;
 }
 
-// In-memory fallbacks when sessionStorage hits 5MB cap (e.g., many embedded question illustrations)
+// In-memory fast caches (instant 0ms reads during active session)
+let memorySiteConfigCache: CachedSiteConfig | null = null;
+let memoryQuestionBundleCache: CachedQuestionBundle | null = null;
 let memoryAdminQuestionsCache: CachedAdminQuestions | null = null;
+let memoryAdminStudentsCache: CachedAdminStudents | null = null;
 let memoryQuotaHistoryCache: CachedQuotaHistory | null = null;
 
-export const SITE_CONFIG_TTL_MS = 15 * 60 * 1000; // 15 minutes session cache (0 reads on quick reloads/navigation)
+export const SITE_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes persistent cache across tabs/PWA reopens
 export const LOGIN_HEARTBEAT_INTERVAL_MS = 12 * 60 * 60 * 1000; // Write lastLoginAt at most once per 12h
-export const ADMIN_QUESTIONS_TTL_MS = 30 * 60 * 1000; // 30 minutes Admin session cache
-export const ADMIN_STUDENTS_TTL_MS = 10 * 60 * 1000; // 10 minutes Admin students cache
+export const ADMIN_QUESTIONS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours IndexedDB cache (0 reads on reload/new tab)
+export const ADMIN_STUDENTS_TTL_MS = 30 * 60 * 1000; // 30 minutes persistent cache
 export const ADMIN_QUOTA_HISTORY_TTL_MS = 3 * 60 * 1000; // 3 minutes quota monitor tab cache
 
+// ==================== INDEXEDDB BLOB HELPERS ====================
+
+let idbOpenPromise: Promise<IDBDatabase | null> | null = null;
+
+function openCacheDb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  if (idbOpenPromise) return idbOpenPromise;
+
+  idbOpenPromise = new Promise<IDBDatabase | null>((resolve) => {
+    try {
+      const req = window.indexedDB.open(IDB_CACHE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_CACHE_STORE_NAME)) {
+          db.createObjectStore(IDB_CACHE_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        idbOpenPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => resolve(null);
+    } catch {
+      idbOpenPromise = null;
+      resolve(null);
+    }
+  });
+  return idbOpenPromise;
+}
+
+async function idbGet<T>(key: string): Promise<T | null> {
+  const db = await openCacheDb();
+  if (!db) return null;
+  return new Promise<T | null>((resolve) => {
+    try {
+      const tx = db.transaction(IDB_CACHE_STORE_NAME, 'readonly');
+      const req = tx.objectStore(IDB_CACHE_STORE_NAME).get(key);
+      req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSet<T>(key: string, value: T): Promise<boolean> {
+  const db = await openCacheDb();
+  if (!db) return false;
+  return new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(IDB_CACHE_STORE_NAME, 'readwrite');
+      tx.objectStore(IDB_CACHE_STORE_NAME).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function idbDelete(key: string): Promise<void> {
+  const db = await openCacheDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(IDB_CACHE_STORE_NAME, 'readwrite');
+      tx.objectStore(IDB_CACHE_STORE_NAME).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+// ==================== SITE CONFIG (LOCALSTORAGE + MEMORY, 30 MIN TTL) ====================
+
+function normalizeCachedSiteConfig(cfg: SiteConfigData): SiteConfigData {
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...cfg,
+    hiddenFeatures: Array.isArray(cfg.hiddenFeatures)
+      ? cfg.hiddenFeatures
+      : [...DEFAULT_SITE_CONFIG.hiddenFeatures],
+    hiddenUnitIds: Array.isArray(cfg.hiddenUnitIds)
+      ? cfg.hiddenUnitIds
+      : [...DEFAULT_SITE_CONFIG.hiddenUnitIds],
+    hiddenQuestionIds: Array.isArray(cfg.hiddenQuestionIds)
+      ? cfg.hiddenQuestionIds
+      : [...DEFAULT_SITE_CONFIG.hiddenQuestionIds],
+    deletedQuestionIds: Array.isArray(cfg.deletedQuestionIds)
+      ? cfg.deletedQuestionIds
+      : [...DEFAULT_SITE_CONFIG.deletedQuestionIds],
+    hiddenMiniGameIds: Array.isArray(cfg.hiddenMiniGameIds)
+      ? cfg.hiddenMiniGameIds
+      : [...DEFAULT_SITE_CONFIG.hiddenMiniGameIds],
+    hiddenBossIds: Array.isArray(cfg.hiddenBossIds)
+      ? cfg.hiddenBossIds
+      : [...DEFAULT_SITE_CONFIG.hiddenBossIds],
+    hiddenVocabUnitIds: Array.isArray(cfg.hiddenVocabUnitIds)
+      ? cfg.hiddenVocabUnitIds
+      : [...DEFAULT_SITE_CONFIG.hiddenVocabUnitIds],
+    guestAccessEnabled: Boolean(cfg.guestAccessEnabled),
+    guestAllowedFeatures: Array.isArray(cfg.guestAllowedFeatures)
+      ? cfg.guestAllowedFeatures
+      : [...DEFAULT_SITE_CONFIG.guestAllowedFeatures],
+    guestAllowedUnitIds: Array.isArray(cfg.guestAllowedUnitIds)
+      ? cfg.guestAllowedUnitIds
+      : [...DEFAULT_SITE_CONFIG.guestAllowedUnitIds],
+    guestAllowedMiniGameIds: Array.isArray(cfg.guestAllowedMiniGameIds)
+      ? cfg.guestAllowedMiniGameIds
+      : [...DEFAULT_SITE_CONFIG.guestAllowedMiniGameIds],
+    guestAllowedVocabUnitIds: Array.isArray(cfg.guestAllowedVocabUnitIds)
+      ? cfg.guestAllowedVocabUnitIds
+      : [...DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds],
+    unitHeyzineLinks: sanitizeUnitHeyzineLinks(cfg.unitHeyzineLinks),
+  };
+}
+
 export function readCachedSiteConfig(maxAgeMs = SITE_CONFIG_TTL_MS): SiteConfigData | null {
+  if (memorySiteConfigCache && Date.now() - memorySiteConfigCache.cachedAtMs <= maxAgeMs) {
+    return normalizeCachedSiteConfig(memorySiteConfigCache.config);
+  }
   try {
-    const raw = window.sessionStorage.getItem(SITE_CONFIG_SESSION_KEY);
+    const raw =
+      window.localStorage.getItem(SITE_CONFIG_STORAGE_KEY) ||
+      window.sessionStorage.getItem(SITE_CONFIG_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedSiteConfig;
     if (!parsed || typeof parsed.cachedAtMs !== 'number' || !parsed.config) return null;
     if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
-    const cfg = parsed.config;
-    return {
-      ...DEFAULT_SITE_CONFIG,
-      ...cfg,
-      hiddenFeatures: Array.isArray(cfg.hiddenFeatures)
-        ? cfg.hiddenFeatures
-        : [...DEFAULT_SITE_CONFIG.hiddenFeatures],
-      hiddenUnitIds: Array.isArray(cfg.hiddenUnitIds)
-        ? cfg.hiddenUnitIds
-        : [...DEFAULT_SITE_CONFIG.hiddenUnitIds],
-      hiddenQuestionIds: Array.isArray(cfg.hiddenQuestionIds)
-        ? cfg.hiddenQuestionIds
-        : [...DEFAULT_SITE_CONFIG.hiddenQuestionIds],
-      deletedQuestionIds: Array.isArray(cfg.deletedQuestionIds)
-        ? cfg.deletedQuestionIds
-        : [...DEFAULT_SITE_CONFIG.deletedQuestionIds],
-      hiddenMiniGameIds: Array.isArray(cfg.hiddenMiniGameIds)
-        ? cfg.hiddenMiniGameIds
-        : [...DEFAULT_SITE_CONFIG.hiddenMiniGameIds],
-      hiddenBossIds: Array.isArray(cfg.hiddenBossIds)
-        ? cfg.hiddenBossIds
-        : [...DEFAULT_SITE_CONFIG.hiddenBossIds],
-      hiddenVocabUnitIds: Array.isArray(cfg.hiddenVocabUnitIds)
-        ? cfg.hiddenVocabUnitIds
-        : [...DEFAULT_SITE_CONFIG.hiddenVocabUnitIds],
-      guestAccessEnabled: Boolean(cfg.guestAccessEnabled),
-      guestAllowedFeatures: Array.isArray(cfg.guestAllowedFeatures)
-        ? cfg.guestAllowedFeatures
-        : [...DEFAULT_SITE_CONFIG.guestAllowedFeatures],
-      guestAllowedUnitIds: Array.isArray(cfg.guestAllowedUnitIds)
-        ? cfg.guestAllowedUnitIds
-        : [...DEFAULT_SITE_CONFIG.guestAllowedUnitIds],
-      guestAllowedMiniGameIds: Array.isArray(cfg.guestAllowedMiniGameIds)
-        ? cfg.guestAllowedMiniGameIds
-        : [...DEFAULT_SITE_CONFIG.guestAllowedMiniGameIds],
-      guestAllowedVocabUnitIds: Array.isArray(cfg.guestAllowedVocabUnitIds)
-        ? cfg.guestAllowedVocabUnitIds
-        : [...DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds],
-      unitHeyzineLinks: sanitizeUnitHeyzineLinks(cfg.unitHeyzineLinks),
-    };
+    memorySiteConfigCache = parsed;
+    return normalizeCachedSiteConfig(parsed.config);
   } catch {
     return null;
   }
 }
 
 export function writeCachedSiteConfig(config: SiteConfigData): void {
+  const payload: CachedSiteConfig = {
+    config,
+    cachedAtMs: Date.now(),
+  };
+  memorySiteConfigCache = payload;
   try {
-    const payload: CachedSiteConfig = {
-      config,
-      cachedAtMs: Date.now(),
-    };
-    window.sessionStorage.setItem(SITE_CONFIG_SESSION_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    // Ignore storage errors
+    try {
+      window.sessionStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors
+    }
   }
 }
 
 export function clearCachedSiteConfig(): void {
+  memorySiteConfigCache = null;
   try {
-    window.sessionStorage.removeItem(SITE_CONFIG_SESSION_KEY);
+    window.localStorage.removeItem(SITE_CONFIG_STORAGE_KEY);
+    window.sessionStorage.removeItem(SITE_CONFIG_STORAGE_KEY);
   } catch {
     // Ignore
   }
 }
 
+// ==================== QUESTION BUNDLE (INDEXEDDB + MEMORY + LOCALSTORAGE FALLBACK) ====================
+
 export function readCachedQuestionBundle(
   expectedVersion: number,
   expectedChunkCount: number
 ): AdminQuestionRecord[] | null {
+  if (
+    memoryQuestionBundleCache &&
+    memoryQuestionBundleCache.contentVersion === expectedVersion &&
+    memoryQuestionBundleCache.bundleChunkCount === expectedChunkCount
+  ) {
+    return memoryQuestionBundleCache.questions;
+  }
   try {
     const raw = window.localStorage.getItem(QUESTION_BUNDLE_CACHE_KEY);
     if (!raw) return null;
@@ -149,6 +266,7 @@ export function readCachedQuestionBundle(
       parsed.contentVersion === expectedVersion &&
       parsed.bundleChunkCount === expectedChunkCount
     ) {
+      memoryQuestionBundleCache = parsed;
       return parsed.questions;
     }
     return null;
@@ -157,31 +275,70 @@ export function readCachedQuestionBundle(
   }
 }
 
+export async function readCachedQuestionBundleAsync(
+  expectedVersion: number,
+  expectedChunkCount: number
+): Promise<AdminQuestionRecord[] | null> {
+  const syncHit = readCachedQuestionBundle(expectedVersion, expectedChunkCount);
+  if (syncHit !== null) return syncHit;
+
+  const idbHit = await idbGet<CachedQuestionBundle>(IDB_KEY_QUESTION_BUNDLE);
+  if (
+    idbHit &&
+    Array.isArray(idbHit.questions) &&
+    idbHit.contentVersion === expectedVersion &&
+    idbHit.bundleChunkCount === expectedChunkCount
+  ) {
+    memoryQuestionBundleCache = idbHit;
+    return idbHit.questions;
+  }
+  return null;
+}
+
 export function writeCachedQuestionBundle(
   contentVersion: number,
   bundleChunkCount: number,
   questions: AdminQuestionRecord[]
 ): void {
+  const payload: CachedQuestionBundle = {
+    contentVersion,
+    bundleChunkCount,
+    questions,
+    cachedAtMs: Date.now(),
+  };
+  memoryQuestionBundleCache = payload;
+
+  // Always persist in IndexedDB (handles 100+ MB with zero 5MB localStorage eviction!)
+  void idbSet(IDB_KEY_QUESTION_BUNDLE, payload);
+
+  // Also mirror small payloads (<1.5MB) in localStorage for instant sync hit; remove stale big ones
   try {
-    const payload: CachedQuestionBundle = {
-      contentVersion,
-      bundleChunkCount,
-      questions,
-      cachedAtMs: Date.now(),
-    };
-    window.localStorage.setItem(QUESTION_BUNDLE_CACHE_KEY, JSON.stringify(payload));
+    const json = JSON.stringify(payload);
+    if (json.length <= 1_500_000) {
+      window.localStorage.setItem(QUESTION_BUNDLE_CACHE_KEY, json);
+    } else {
+      window.localStorage.removeItem(QUESTION_BUNDLE_CACHE_KEY);
+    }
   } catch {
-    // Ignore storage quota issues
+    try {
+      window.localStorage.removeItem(QUESTION_BUNDLE_CACHE_KEY);
+    } catch {
+      // Ignore
+    }
   }
 }
 
 export function clearCachedQuestionBundle(): void {
+  memoryQuestionBundleCache = null;
+  void idbDelete(IDB_KEY_QUESTION_BUNDLE);
   try {
     window.localStorage.removeItem(QUESTION_BUNDLE_CACHE_KEY);
   } catch {
     // Ignore
   }
 }
+
+// ==================== ADMIN QUESTIONS (INDEXEDDB + MEMORY, 2-HOUR TTL) ====================
 
 export function readCachedAdminQuestions(
   maxAgeMs = ADMIN_QUESTIONS_TTL_MS
@@ -207,16 +364,43 @@ export function readCachedAdminQuestions(
   }
 }
 
+export async function readCachedAdminQuestionsAsync(
+  maxAgeMs = ADMIN_QUESTIONS_TTL_MS
+): Promise<AdminQuestionRecord[] | null> {
+  const syncHit = readCachedAdminQuestions(maxAgeMs);
+  if (syncHit !== null) return syncHit;
+
+  const idbHit = await idbGet<CachedAdminQuestions>(IDB_KEY_ADMIN_QUESTIONS);
+  if (
+    idbHit &&
+    typeof idbHit.cachedAtMs === 'number' &&
+    Array.isArray(idbHit.questions) &&
+    Date.now() - idbHit.cachedAtMs <= maxAgeMs
+  ) {
+    memoryAdminQuestionsCache = idbHit;
+    return idbHit.questions;
+  }
+  return null;
+}
+
 export function writeCachedAdminQuestions(questions: AdminQuestionRecord[]): void {
   const payload: CachedAdminQuestions = {
     questions,
     cachedAtMs: Date.now(),
   };
   memoryAdminQuestionsCache = payload;
+
+  // Persist in IndexedDB so Admin iframe reloads & new tabs hit 0 Firestore reads!
+  void idbSet(IDB_KEY_ADMIN_QUESTIONS, payload);
+
   try {
-    window.sessionStorage.setItem(ADMIN_QUESTIONS_SESSION_KEY, JSON.stringify(payload));
+    const json = JSON.stringify(payload);
+    if (json.length <= 1_500_000) {
+      window.sessionStorage.setItem(ADMIN_QUESTIONS_SESSION_KEY, json);
+    } else {
+      window.sessionStorage.removeItem(ADMIN_QUESTIONS_SESSION_KEY);
+    }
   } catch {
-    // If embedded images exceed sessionStorage 5MB limit, memory cache still serves the session
     try {
       window.sessionStorage.removeItem(ADMIN_QUESTIONS_SESSION_KEY);
     } catch {
@@ -227,6 +411,7 @@ export function writeCachedAdminQuestions(questions: AdminQuestionRecord[]): voi
 
 export function clearCachedAdminQuestions(): void {
   memoryAdminQuestionsCache = null;
+  void idbDelete(IDB_KEY_ADMIN_QUESTIONS);
   try {
     window.sessionStorage.removeItem(ADMIN_QUESTIONS_SESSION_KEY);
   } catch {
@@ -234,17 +419,25 @@ export function clearCachedAdminQuestions(): void {
   }
 }
 
+// ==================== ADMIN STUDENTS (LOCALSTORAGE + MEMORY, 30 MIN TTL) ====================
+
 export function readCachedAdminStudents(
   maxAgeMs = ADMIN_STUDENTS_TTL_MS
 ): StudentAccount[] | null {
+  if (memoryAdminStudentsCache && Date.now() - memoryAdminStudentsCache.cachedAtMs <= maxAgeMs) {
+    return memoryAdminStudentsCache.students;
+  }
   try {
-    const raw = window.sessionStorage.getItem(ADMIN_STUDENTS_SESSION_KEY);
+    const raw =
+      window.localStorage.getItem(ADMIN_STUDENTS_STORAGE_KEY) ||
+      window.sessionStorage.getItem(ADMIN_STUDENTS_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedAdminStudents;
     if (!parsed || typeof parsed.cachedAtMs !== 'number' || !Array.isArray(parsed.students)) {
       return null;
     }
     if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    memoryAdminStudentsCache = parsed;
     return parsed.students;
   } catch {
     return null;
@@ -252,24 +445,33 @@ export function readCachedAdminStudents(
 }
 
 export function writeCachedAdminStudents(students: StudentAccount[]): void {
+  const payload: CachedAdminStudents = {
+    students,
+    cachedAtMs: Date.now(),
+  };
+  memoryAdminStudentsCache = payload;
   try {
-    const payload: CachedAdminStudents = {
-      students,
-      cachedAtMs: Date.now(),
-    };
-    window.sessionStorage.setItem(ADMIN_STUDENTS_SESSION_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(ADMIN_STUDENTS_STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    // Ignore storage errors
+    try {
+      window.sessionStorage.setItem(ADMIN_STUDENTS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors
+    }
   }
 }
 
 export function clearCachedAdminStudents(): void {
+  memoryAdminStudentsCache = null;
   try {
-    window.sessionStorage.removeItem(ADMIN_STUDENTS_SESSION_KEY);
+    window.localStorage.removeItem(ADMIN_STUDENTS_STORAGE_KEY);
+    window.sessionStorage.removeItem(ADMIN_STUDENTS_STORAGE_KEY);
   } catch {
     // Ignore
   }
 }
+
+// ==================== PUBLISHED BUNDLE HASHES ====================
 
 export function readPublishedBundleHashes(): PublishedBundleHashState | null {
   try {
@@ -298,6 +500,8 @@ export function clearPublishedBundleHashes(): void {
     // Ignore
   }
 }
+
+// ==================== ADMIN QUOTA HISTORY ====================
 
 export function readCachedQuotaHistory(
   maxAgeMs = ADMIN_QUOTA_HISTORY_TTL_MS
@@ -329,6 +533,8 @@ export function writeCachedQuotaHistory(rows: DailyQuotaSnapshot[]): void {
     // Ignore
   }
 }
+
+// ==================== LOGIN HEARTBEAT ====================
 
 export function shouldSkipLoginHeartbeat(
   email: string,

@@ -660,53 +660,101 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         </div>
 
         <div className="lg:col-span-6 quest-card p-6 space-y-4">
-          <h3 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-[#0284C7]" />
-            Bản đồ tiến độ 25 Phần Đề cương
-          </h3>
-          <div className="grid grid-cols-5 gap-2">
-            {OFFICIAL_PARTS.map((p) => {
-              const prog = progress.partProgress[p.partNumber];
-              const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
-              let boxCls = 'bg-sky-50 border-sky-300 text-[#0284C7]';
-              if (isReviewPart) {
-                boxCls = 'bg-amber-50 border-amber-400 text-amber-800';
-              } else if (prog?.status === 'COMPLETED') {
-                boxCls = 'bg-emerald-50 border-emerald-400 text-emerald-800';
-              } else if (prog && prog.answeredIds.length > 0) {
-                boxCls = 'bg-purple-50 border-purple-400 text-purple-800';
-              }
+          {activeGrade === 5 ? (
+            <>
+              <h3 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-teal-600" />
+                Bản đồ tiến độ 20 Unit Lớp 5 (HK1 &amp; HK2)
+              </h3>
+              <div className="grid grid-cols-5 gap-2">
+                {unitAnalytics.map((entry) => {
+                  const isDone =
+                    (progress.completedUnitIds || []).includes(entry.unit.id) ||
+                    entry.correct >= 6;
+                  const boxCls = isDone
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                    : entry.attempts > 0
+                      ? 'bg-teal-50 border-teal-300 text-teal-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-600';
+                  return (
+                    <button
+                      key={entry.unit.id}
+                      type="button"
+                      onClick={() =>
+                        onNavigate({ page: 'adventure-map', selectedUnitId: entry.unit.id })
+                      }
+                      className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-transform hover:scale-105 ${boxCls}`}
+                      title={`Unit ${entry.unit.number}: ${entry.unit.title}`}
+                    >
+                      <div className="font-display font-extrabold text-sm">
+                        U{entry.unit.number}
+                      </div>
+                      <div className="text-xs font-bold tabular-nums">
+                        {entry.accuracy !== null ? `${entry.accuracy}%` : '—'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-600 pt-1">
+                <span>Xanh lá: Đã đạt chuẩn Unit</span>
+                <span>·</span>
+                <span>Xanh ngọc: Đang luyện tập</span>
+                <span>·</span>
+                <span>Xám: Chưa làm</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3 className="text-xl font-display font-extrabold text-slate-900 flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-[#0284C7]" />
+                Bản đồ tiến độ 25 Phần Đề cương
+              </h3>
+              <div className="grid grid-cols-5 gap-2">
+                {OFFICIAL_PARTS.map((p) => {
+                  const prog = progress.partProgress[p.partNumber];
+                  const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
+                  let boxCls = 'bg-sky-50 border-sky-300 text-[#0284C7]';
+                  if (isReviewPart) {
+                    boxCls = 'bg-amber-50 border-amber-400 text-amber-800';
+                  } else if (prog?.status === 'COMPLETED') {
+                    boxCls = 'bg-emerald-50 border-emerald-400 text-emerald-800';
+                  } else if (prog && prog.answeredIds.length > 0) {
+                    boxCls = 'bg-purple-50 border-purple-400 text-purple-800';
+                  }
 
-              return (
-                <button
-                  key={p.partNumber}
-                  type="button"
-                  onClick={() => onNavigate({ page: 'official-review' })}
-                  className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-transform hover:scale-105 ${boxCls}`}
-                  title={`Part ${p.partNumber}: ${p.title}`}
-                >
-                  <div className="font-display font-extrabold text-sm">P{p.partNumber}</div>
-                  <div className="text-xs font-bold tabular-nums">
-                    {isReviewPart ? 'Đối chiếu' : `${prog?.bestScorePercent || 0}%`}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-600 pt-1">
-            <span>Xanh lá: Đã hoàn thành</span>
-            <span>·</span>
-            <span>Tím: Đang làm dở</span>
-            <span>·</span>
-            <span>Xanh dương: Sẵn sàng luyện</span>
-            <span>·</span>
-            <span>Vàng: Phần tự đối chiếu</span>
-          </div>
+                  return (
+                    <button
+                      key={p.partNumber}
+                      type="button"
+                      onClick={() => onNavigate({ page: 'official-review' })}
+                      className={`p-2 rounded-xl border-2 text-center cursor-pointer transition-transform hover:scale-105 ${boxCls}`}
+                      title={`Part ${p.partNumber}: ${p.title}`}
+                    >
+                      <div className="font-display font-extrabold text-sm">P{p.partNumber}</div>
+                      <div className="text-xs font-bold tabular-nums">
+                        {isReviewPart ? 'Đối chiếu' : `${prog?.bestScorePercent || 0}%`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-600 pt-1">
+                <span>Xanh lá: Đã hoàn thành</span>
+                <span>·</span>
+                <span>Tím: Đang làm dở</span>
+                <span>·</span>
+                <span>Xanh dương: Sẵn sàng luyện</span>
+                <span>·</span>
+                <span>Vàng: Phần tự đối chiếu</span>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
-      {/* ADMIN-ONLY COLLAPSIBLE CURRICULUM VERIFICATION & SOURCE AUDIT */}
-      {isAdmin && (
+      {/* ADMIN-ONLY COLLAPSIBLE CURRICULUM VERIFICATION & SOURCE AUDIT (Grade 4 Official HK1) */}
+      {isAdmin && activeGrade === 4 && (
         <section className="no-print quest-card overflow-hidden">
           <button
             type="button"

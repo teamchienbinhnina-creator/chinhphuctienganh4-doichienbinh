@@ -1,11 +1,13 @@
 import type {
   AvatarId,
   AvatarLoadout,
+  GradeLevel,
   PetId,
   PlayerProgressData,
 } from '../types/curriculum';
 import { OFFICIAL_PARTS } from './parts';
 import { ALL_20_UNITS } from './hk2Units';
+import { GRADE_5_UNITS } from './grade5Units';
 
 export type InventoryCategory = 'outfit' | 'hat' | 'glasses' | 'accessory' | 'petAccessory';
 
@@ -436,7 +438,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDef[] = [
     category: 'learning',
     titleVi: 'Bước Chân Chiến Binh',
     titleEn: 'First Step',
-    descriptionVi: 'Trả lời đúng câu hỏi đầu tiên trên hành trình English Quest 4.',
+    descriptionVi: 'Trả lời đúng câu hỏi đầu tiên trên hành trình Tiếng Anh 4 & 5 Global Success.',
     target: 1,
     xp: 30,
     gold: 20,
@@ -689,7 +691,7 @@ export const ACHIEVEMENT_CATALOG: AchievementDef[] = [
     category: 'mastery',
     titleVi: 'Người Chiến Thắng Boss',
     titleEn: 'First Boss Vanquisher',
-    descriptionVi: 'Đánh bại Boss đầu tiên trong Đấu Trường Boss Tiếng Anh 4.',
+    descriptionVi: 'Đánh bại Boss đầu tiên trong Đấu Trường Boss Tiếng Anh 4 & 5.',
     target: 1,
     xp: 120,
     gold: 80,
@@ -737,21 +739,44 @@ export function evaluateNewlyUnlockedAchievements(
   );
 }
 
-export function getUnitCompletionStats(progress: PlayerProgressData) {
-  return ALL_20_UNITS.map((unit) => {
+export function getUnitCompletionStats(progress: PlayerProgressData, grade: GradeLevel = 4) {
+  const units = grade === 5 ? GRADE_5_UNITS : ALL_20_UNITS;
+  const threshold = grade === 5 ? 6 : 8;
+  const threeStarThreshold = grade === 5 ? 10 : 12;
+  const completedSet = new Set(progress.completedUnitIds || []);
+
+  return units.map((unit) => {
     const unitAttempts = progress.attemptsHistory.filter((a) => a.unitId === unit.id);
-    const uniqueCorrect = new Set(unitAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)).size;
-    const isCompleted =
-      (progress.completedUnitIds || []).includes(unit.id) || uniqueCorrect >= 8;
-    const stars: 0 | 1 | 2 | 3 =
-      uniqueCorrect >= 12 ? 3 : uniqueCorrect >= 8 ? 2 : uniqueCorrect >= 3 ? 1 : 0;
+    const uniqueCorrect = new Set(
+      unitAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)
+    ).size;
+    const isCompleted = completedSet.has(unit.id) || uniqueCorrect >= threshold;
+    // Preserve >= 2 stars when unit is recorded in completedUnitIds even after 80-attempt cloud trim on a 2nd device
+    const computedStars: 0 | 1 | 2 | 3 =
+      uniqueCorrect >= threeStarThreshold
+        ? 3
+        : uniqueCorrect >= threshold
+          ? 2
+          : uniqueCorrect >= 3
+            ? 1
+            : 0;
+    const stars: 0 | 1 | 2 | 3 = isCompleted
+      ? (Math.max(2, computedStars) as 2 | 3)
+      : computedStars;
     return {
       unit,
-      uniqueCorrect,
+      uniqueCorrect: isCompleted ? Math.max(uniqueCorrect, threshold) : uniqueCorrect,
       isCompleted,
       stars,
     };
   });
+}
+
+export function getTotalGradeStars(progress: PlayerProgressData, grade: GradeLevel): number {
+  if (grade === 5) {
+    return getUnitCompletionStats(progress, 5).reduce((sum, u) => sum + u.stars, 0);
+  }
+  return getTotalOfficialStars(progress);
 }
 
 export const AVATAR_IDS: AvatarId[] = [

@@ -38,11 +38,11 @@ interface AdminQuotaMonitorCardProps {
 
 const FORECAST_PRESETS = [50, 150, 300, 500] as const;
 
-// Measured average Enterprise units per active student (45-min daily study session) after optimization:
-// - Reads: ~15 units (auth/config cached 15m + 0-read local bundle + 5-min session checks + 1 progress load)
-// - Writes: ~46 units (10-min lease renewals ~8u + 2-min batched compact progress sync ~37u + 1u telemetry)
-const EST_READ_UNITS_PER_ACTIVE_STUDENT = 15;
-const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 46;
+// Measured average Enterprise units per active student (45-min daily study session) after IndexedDB + 15m poll optimization:
+// - Reads: ~7 units (30-min localStorage config + 0-read IndexedDB bundle + 15-min session checks + 1 progress load)
+// - Writes: ~40 units (12h login heartbeat + 60s batched compact progress sync + 10m throttled telemetry)
+const EST_READ_UNITS_PER_ACTIVE_STUDENT = 7;
+const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 40;
 
 function formatNumberVi(n: number): string {
   return Math.max(0, Math.round(n)).toLocaleString('vi-VN');
@@ -105,6 +105,7 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
   const localPending = useMemo(() => getLocalPendingQuotaDelta(), [lastRefreshedAtMs, history]);
 
   const firebaseConsoleUsageUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/usage`;
+  const firebaseUpgradeUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
 
   const loadQuotaStats = useCallback(async (flushFirst: boolean) => {
     if (!flushFirst) {
@@ -118,7 +119,7 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
       setLoading(true);
     } else {
       setRefreshing(true);
-      await flushQuotaStatsNow();
+      await flushQuotaStatsNow(true);
     }
     try {
       const rows = await fetchDailyQuotaHistory(7);
@@ -277,9 +278,26 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
         </div>
       </div>
 
+      {/* Transparent discrepancy notice: client estimate vs Firebase Console Billable Metrics */}
+      <div className="mx-5 mt-4 rounded-xl bg-sky-50/80 border border-sky-200/90 px-4 py-2.5 text-[11px] sm:text-xs font-medium text-sky-950 leading-relaxed flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>Lưu ý đối chiếu:</strong> Chỉ số dưới đây ước tính các lượt đọc/ghi từ tài khoản đã đăng nhập trong ngày Pacific (đặt lại lúc {resetInfo.resetTimeVietnamLabel}).{' '}
+          <strong>Firebase Console</strong> có thể cao hơn vì tính thêm lượt đọc từ <em>Khách chưa đăng nhập</em>, thao tác xem bảng trên Firebase Console và cửa sổ trượt 24 giờ.
+        </span>
+        <a
+          href={firebaseUpgradeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#0369A1] font-extrabold hover:underline whitespace-nowrap inline-flex items-center gap-1"
+        >
+          <span>Xem gói & mở rộng hạn mức</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
       {/* High-Usage Warning Alert */}
       {maxPct >= 75 && (
-        <div className="mx-5 mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-amber-950">
+        <div className="mx-5 mt-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-amber-950">
           <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
           <div>
             Mức sử dụng hôm nay đã đạt{' '}

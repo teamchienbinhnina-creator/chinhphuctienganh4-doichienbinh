@@ -76,14 +76,25 @@ function renderAchievementIcon(iconKey: AchievementDef['iconKey']) {
 
 export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) => {
   const { progress, claimAchievement, claimDailyQuest } = useGame();
+  const { activeGrade } = useGrade();
   const [badgeFilter, setBadgeFilter] = useState<'all' | 'ready' | 'claimed' | 'locked'>('all');
 
   const lvl = getLevelInfo(progress.xp);
-  const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
+  const totalStars = useMemo(
+    () => getTotalGradeStars(progress, activeGrade),
+    [progress, activeGrade]
+  );
   const completedParts = useMemo(() => getCompletedOfficialPartsCount(progress), [progress]);
   const resolvedMistakes = useMemo(() => getResolvedMistakesCount(progress), [progress]);
   const exploredLabs = useMemo(() => getExploredSimLabsCount(progress), [progress]);
-  const unitStats = useMemo(() => getUnitCompletionStats(progress), [progress]);
+  const unitStats = useMemo(
+    () => getUnitCompletionStats(progress, activeGrade),
+    [progress, activeGrade]
+  );
+  const completedUnitsInGrade = useMemo(
+    () => unitStats.filter((u) => u.isCompleted).length,
+    [unitStats]
+  );
 
   const enrichedAchievements = useMemo(
     () =>
@@ -200,7 +211,9 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
               <div className="text-2xl font-display font-extrabold text-amber-600 tabular-nums">
                 {totalStars}
               </div>
-              <div className="text-xs font-bold text-slate-600">Sao Đề cương</div>
+              <div className="text-xs font-bold text-slate-600">
+                {activeGrade === 5 ? 'Sao Unit Lớp 5' : 'Sao Đề cương'}
+              </div>
             </div>
             <div className="p-3.5 rounded-2xl bg-white border border-orange-200 text-center min-w-[110px]">
               <div className="text-2xl font-display font-extrabold text-orange-600 tabular-nums">
@@ -229,7 +242,15 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
             Câu trả lời đúng: <span className="text-emerald-700 font-extrabold">{totalCorrectAnswers}</span>
           </div>
           <div>
-            Đề cương hoàn thành: <span className="text-[#0284C7] font-extrabold">{completedParts}/{OFFICIAL_PARTS.length} Part</span>
+            {activeGrade === 5 ? (
+              <>
+                Unit Lớp 5 đã xong: <span className="text-teal-700 font-extrabold">{completedUnitsInGrade}/20 Unit</span>
+              </>
+            ) : (
+              <>
+                Đề cương hoàn thành: <span className="text-[#0284C7] font-extrabold">{completedParts}/{OFFICIAL_PARTS.length} Part</span>
+              </>
+            )}
           </div>
           <div>
             Câu sai đã sửa: <span className="text-rose-600 font-extrabold">{resolvedMistakes}</span>
@@ -445,10 +466,10 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
       <section className="space-y-4">
         <div>
           <h2 className="text-2xl font-display font-extrabold text-slate-900">
-            Huy chương Chinh phục 20 Hòn Đảo (Unit 1–20)
+            Huy chương Chinh phục 20 Hòn Đảo · Lớp {activeGrade} (Unit 1–20)
           </h2>
           <p className="text-sm font-semibold text-slate-600">
-            Hoàn thành từ 8 câu đúng trở lên ở mỗi Unit (Học kỳ I &amp; II) để nhận thưởng +100 XP, +50 Vàng và +3 Ngọc (chỉ cộng 1 lần mỗi Unit).
+            Hoàn thành từ {activeGrade === 5 ? 6 : 8} câu đúng trở lên ở mỗi Unit Lớp {activeGrade} (Học kỳ I &amp; II) để nhận thưởng +100 XP, +50 Vàng và +3 Ngọc (chỉ cộng 1 lần mỗi Unit).
           </p>
         </div>
 

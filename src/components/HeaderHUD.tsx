@@ -114,7 +114,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   const isLockedForGuest = (featureId?: SiteFeatureId) =>
     Boolean(featureId && isGuestMode && !isFeatureVisible(featureId));
 
-  const totalStars = useMemo(() => getTotalOfficialStars(progress), [progress]);
+  const totalStars = useMemo(
+    () => getTotalGradeStars(progress, activeGrade),
+    [progress, activeGrade]
+  );
   const unclaimedBadgesCount = useMemo(
     () =>
       ACHIEVEMENT_CATALOG.filter(
@@ -125,8 +128,11 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     [progress]
   );
   const unresolvedMistakesCount = useMemo(
-    () => Object.values(progress.mistakes).filter((m) => !m.resolved).length,
-    [progress.mistakes]
+    () =>
+      Object.values(progress.mistakes).filter(
+        (m) => !m.resolved && getUnitGrade(m.unitId) === activeGrade && isUnitVisible(m.unitId)
+      ).length,
+    [progress.mistakes, activeGrade, isUnitVisible]
   );
 
   // Close desktop dropdowns on outside click or Escape

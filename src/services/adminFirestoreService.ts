@@ -582,6 +582,8 @@ export async function fetchPublishedQuestionBundles(
     const merged: AdminQuestionRecord[] = [];
     let readUnits = 0;
     for (const snap of snaps) {
+      // +1 read unit per chunk for Firestore rules access check (isAdmin / isApprovedStudent / isGuestAccessEnabled)
+      readUnits += 1;
       if (!snap.exists()) {
         readUnits += 1;
         continue;
@@ -1194,11 +1196,14 @@ export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
   try {
     const snap = await getDocs(query(collection(db, path), limit(MAX_ADMIN_STUDENTS_QUERY)));
     const list: StudentAccount[] = [];
+    let readUnits = 1; // +1 for rule admin check
     snap.forEach((docSnap) => {
-      const parsed = parseStudentDoc(docSnap.data() as Record<string, unknown>);
+      const raw = docSnap.data() as Record<string, unknown>;
+      readUnits += calcEnterpriseReadUnits(estimatePayloadBytes(raw, 1024));
+      const parsed = parseStudentDoc(raw);
       if (parsed) list.push(parsed);
     });
-    trackQuotaUsage({ readUnits: Math.max(1, snap.size), category: 'adminOps' });
+    trackQuotaUsage({ readUnits: Math.max(1, readUnits), category: 'adminOps' });
     return list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);

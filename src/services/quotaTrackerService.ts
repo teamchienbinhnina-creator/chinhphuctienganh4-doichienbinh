@@ -59,12 +59,17 @@ interface PendingQuotaDelta {
 }
 
 const MAX_DELTA_PER_FLUSH = 4000;
-const FLUSH_INTERVAL_MS = 5 * 60 * 1000; // Flush at most once per 5 min -> <0.2% overhead!
+const FLUSH_INTERVAL_MS = 10 * 60 * 1000; // Flush at most once per 10 min -> slashes hot-doc contention & rule reads!
+const MIN_LEAVE_FLUSH_COOLDOWN_MS = 10 * 60 * 1000; // Prevent visibilitychange spam on mobile tab switches
+const LARGE_BATCH_EARLY_FLUSH_UNITS = 60; // Flush quickly if a large batch (e.g. Admin reload) occurred so reloads don't lose telemetry
+const PENDING_QUOTA_STORAGE_KEY = 'eq4_pending_quota_delta_v2';
+const LAST_FLUSH_TS_STORAGE_KEY = 'eq4_last_quota_flush_ts_v2';
 
 let pendingDelta: PendingQuotaDelta | null = null;
 let flushTimer: number | null = null;
 let flushing = false;
 let listenersBound = false;
+let hydratedFromStorage = false;
 
 /**
  * Returns YYYY-MM-DD in America/Los_Angeles (exact Firebase daily quota reset timezone).
@@ -99,7 +104,7 @@ export function getNextQuotaResetInfo(nowMs = Date.now()): {
   resetTimeVietnamLabel: string;
 } {
   const pacificDateKey = getPacificDateKey(nowMs);
-  // Find exact timestamp where Pacific date flips to tomorrow (binary/minute search over next 25h)
+  // Find exact timestamp where Pacific date flips to tomorrow (binary search over next 25h)
   let low = nowMs;
   let high = nowMs + 25 * 60 * 60 * 1000;
   for (let i = 0; i < 18; i += 1) {
@@ -141,8 +146,8 @@ export function estimatePayloadBytes(value: unknown, fallbackBytes = 512): numbe
   try {
     const json = JSON.stringify(value);
     if (!json) return fallbackBytes;
-    // Approximate UTF-8 byte length + Firestore metadata overhead (~128B)
-    return Math.max(128, Math.round(json.length * 1.15) + 128);
+    // Approximate UTF-8 byte length + Firestore Enterprise protobuf/index overhead (~192B)
+    return Math.max(192, Math.round(json.length * 1.2) + 192);
   } catch {
     return fallbackBytes;
   }
@@ -179,9 +184,75 @@ function hasPendingWork(delta: PendingQuotaDelta | null): boolean {
   return delta.readUnits > 0 || delta.writeUnits > 0 || delta.realtimeUnits > 0;
 }
 
+function getPendingTotalUnits(delta: PendingQuotaDelta | null): number {
+  if (!delta) return 0;
+  return delta.readUnits + delta.writeUnits + delta.realtimeUnits;
+}
+
 function clampDeltaVal(n: number): number {
   if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.min(MAX_DELTA_PER_FLUSH, Math.floor(n));
+}
+
+function persistPendingDeltaToStorage(delta: PendingQuotaDelta | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!delta || !hasPendingWork(delta)) {
+      window.localStorage.removeItem(PENDING_QUOTA_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(PENDING_QUOTA_STORAGE_KEY, JSON.stringify(delta));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function hydratePendingDeltaFromStorage(): void {
+  if (hydratedFromStorage || typeof window === 'undefined') return;
+  hydratedFromStorage = true;
+  try {
+    const raw = window.localStorage.getItem(PENDING_QUOTA_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<PendingQuotaDelta>;
+    const todayKey = getPacificDateKey();
+    if (!parsed || parsed.dateKey !== todayKey) {
+      window.localStorage.removeItem(PENDING_QUOTA_STORAGE_KEY);
+      return;
+    }
+    pendingDelta = {
+      dateKey: todayKey,
+      readUnits: clampDeltaVal(Number(parsed.readUnits || 0)),
+      writeUnits: clampDeltaVal(Number(parsed.writeUnits || 0)),
+      realtimeUnits: clampDeltaVal(Number(parsed.realtimeUnits || 0)),
+      studentAuthReads: clampDeltaVal(Number(parsed.studentAuthReads || 0)),
+      studentSessionOps: clampDeltaVal(Number(parsed.studentSessionOps || 0)),
+      studentProgressOps: clampDeltaVal(Number(parsed.studentProgressOps || 0)),
+      bundleReads: clampDeltaVal(Number(parsed.bundleReads || 0)),
+      adminOps: clampDeltaVal(Number(parsed.adminOps || 0)),
+    };
+  } catch {
+    // Ignore
+  }
+}
+
+function getLastFlushTimestampMs(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.localStorage.getItem(LAST_FLUSH_TS_STORAGE_KEY);
+    const n = raw ? Number(raw) : 0;
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function markLastFlushTimestampMs(ts = Date.now()): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LAST_FLUSH_TS_STORAGE_KEY, String(ts));
+  } catch {
+    // Ignore
+  }
 }
 
 function bindLifecycleFlushListeners(): void {
@@ -189,9 +260,17 @@ function bindLifecycleFlushListeners(): void {
   listenersBound = true;
 
   const flushOnLeave = () => {
-    if (hasPendingWork(pendingDelta)) {
-      void flushQuotaStatsNow();
+    if (!hasPendingWork(pendingDelta)) return;
+    // Always persist locally so reloads/iframe refreshes never lose buffered metrics!
+    persistPendingDeltaToStorage(pendingDelta);
+
+    // Enforce cooldown to prevent hot-document contention on quotaStats/{dateKey}
+    const elapsedSinceFlush = Date.now() - getLastFlushTimestampMs();
+    const totalPending = getPendingTotalUnits(pendingDelta);
+    if (elapsedSinceFlush < MIN_LEAVE_FLUSH_COOLDOWN_MS && totalPending < LARGE_BATCH_EARLY_FLUSH_UNITS) {
+      return;
     }
+    void flushQuotaStatsNow();
   };
 
   document.addEventListener('visibilitychange', () => {
@@ -203,8 +282,8 @@ function bindLifecycleFlushListeners(): void {
 }
 
 /**
- * Records estimated Firestore Enterprise units in memory and schedules a single batched flush
- * (at most 1 tiny 1-KiB write per 5 minutes per active user). Zero overhead on hot paths!
+ * Records estimated Firestore Enterprise units in memory + localStorage and schedules a single batched flush
+ * (at most 1 tiny 1-KiB write per 10 minutes per active user). Survives page/iframe reloads!
  */
 export function trackQuotaUsage(params: {
   readUnits?: number;
@@ -217,6 +296,7 @@ export function trackQuotaUsage(params: {
   const rt = Math.max(0, Math.floor(params.realtimeUnits || 0));
   if (r === 0 && w === 0 && rt === 0) return;
 
+  hydratePendingDeltaFromStorage();
   bindLifecycleFlushListeners();
 
   const todayKey = getPacificDateKey();
@@ -247,15 +327,22 @@ export function trackQuotaUsage(params: {
       break;
   }
 
-  if (flushTimer === null && typeof window !== 'undefined') {
-    flushTimer = window.setTimeout(() => {
-      flushTimer = null;
-      void flushQuotaStatsNow();
-    }, FLUSH_INTERVAL_MS);
+  persistPendingDeltaToStorage(pendingDelta);
+
+  if (typeof window !== 'undefined') {
+    const shouldFlushSoon = getPendingTotalUnits(pendingDelta) >= LARGE_BATCH_EARLY_FLUSH_UNITS;
+    const targetDelay = shouldFlushSoon ? 8_000 : FLUSH_INTERVAL_MS;
+    if (flushTimer === null) {
+      flushTimer = window.setTimeout(() => {
+        flushTimer = null;
+        void flushQuotaStatsNow();
+      }, targetDelay);
+    }
   }
 }
 
 export function getLocalPendingQuotaDelta(): PendingQuotaDelta {
+  hydratePendingDeltaFromStorage();
   const todayKey = getPacificDateKey();
   if (!pendingDelta || pendingDelta.dateKey !== todayKey) {
     return createEmptyDelta(todayKey);
@@ -267,7 +354,8 @@ export function getLocalPendingQuotaDelta(): PendingQuotaDelta {
  * Flushes accumulated local quota delta to `/quotaStats/{pacificDateKey}` using atomic increment().
  * Silently skips if user is unauthenticated or not verified (never blocks learning!).
  */
-export async function flushQuotaStatsNow(): Promise<boolean> {
+export async function flushQuotaStatsNow(force = false): Promise<boolean> {
+  hydratePendingDeltaFromStorage();
   if (flushTimer !== null && typeof window !== 'undefined') {
     window.clearTimeout(flushTimer);
     flushTimer = null;
@@ -277,10 +365,18 @@ export async function flushQuotaStatsNow(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return false;
 
+  if (!force) {
+    const elapsed = Date.now() - getLastFlushTimestampMs();
+    const totalPending = getPendingTotalUnits(pendingDelta);
+    if (elapsed < 60_000 && totalPending < LARGE_BATCH_EARLY_FLUSH_UNITS) {
+      return false;
+    }
+  }
+
   const snapshot = pendingDelta!;
   const chunk: PendingQuotaDelta = {
     dateKey: snapshot.dateKey,
-    readUnits: clampDeltaVal(snapshot.readUnits),
+    readUnits: clampDeltaVal(snapshot.readUnits + 1), // Include 1 rule-level auth check read on quotaStats write
     writeUnits: clampDeltaVal(snapshot.writeUnits) + 1, // Account for this 1-KiB telemetry write itself
     realtimeUnits: clampDeltaVal(snapshot.realtimeUnits),
     studentAuthReads: clampDeltaVal(snapshot.studentAuthReads),
@@ -290,8 +386,9 @@ export async function flushQuotaStatsNow(): Promise<boolean> {
     adminOps: clampDeltaVal(snapshot.adminOps),
   };
 
-  // Deduct the chunk optimistically; restore on transient failure
+  // Deduct the chunk optimistically
   pendingDelta = createEmptyDelta(snapshot.dateKey);
+  persistPendingDeltaToStorage(null);
   flushing = true;
 
   const docRef = doc(db, 'quotaStats', chunk.dateKey);
@@ -308,6 +405,7 @@ export async function flushQuotaStatsNow(): Promise<boolean> {
       syncFlushCount: increment(1),
       updatedAt: serverTimestamp(),
     });
+    markLastFlushTimestampMs();
     return true;
   } catch (err) {
     const code =
@@ -332,6 +430,7 @@ export async function flushQuotaStatsNow(): Promise<boolean> {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        markLastFlushTimestampMs();
         return true;
       } catch {
         // Silently ignore (e.g., pending student without write access or race condition)
@@ -339,7 +438,7 @@ export async function flushQuotaStatsNow(): Promise<boolean> {
       }
     }
 
-    // Do not retry permission-denied (e.g. unapproved student on login screen)
+    // Do not retry permission-denied or resource-exhausted
     return false;
   } finally {
     flushing = false;

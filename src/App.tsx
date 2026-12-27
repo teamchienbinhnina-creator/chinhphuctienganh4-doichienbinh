@@ -18,7 +18,7 @@ import {
   MessageCircle,
   X,
 } from 'lucide-react';
-import type { AppRoute } from './types/curriculum';
+import { getUnitGrade, type AppRoute } from './types/curriculum';
 import {
   isRouteControllableFeature,
   sanitizeSupportContactUrl,
@@ -195,7 +195,7 @@ const AppShell: React.FC = () => {
   const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
   const [lockedFeaturePromptTitle, setLockedFeaturePromptTitle] = useState<string | null>(null);
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
-    (m) => !m.resolved
+    (m) => !m.resolved && getUnitGrade(m.unitId) === activeGrade && isUnitVisible(m.unitId)
   ).length;
 
   const studentExpiryNotice = useMemo(() => {

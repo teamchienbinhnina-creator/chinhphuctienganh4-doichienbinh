@@ -115,16 +115,21 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-const FIRESTORE_CONN_CHECKED_KEY = 'eq4_firestore_conn_checked_v1';
+const FIRESTORE_CONN_CHECKED_KEY = 'eq4_firestore_conn_checked_v2';
+const FIRESTORE_CONN_TTL_MS = 6 * 60 * 60 * 1000;
 
 export async function testFirestoreConnection(): Promise<boolean> {
   try {
-    if (typeof window !== 'undefined' && window.sessionStorage.getItem(FIRESTORE_CONN_CHECKED_KEY)) {
-      return true;
+    if (typeof window !== 'undefined') {
+      const rawTs = window.localStorage.getItem(FIRESTORE_CONN_CHECKED_KEY);
+      const lastChecked = rawTs ? Number(rawTs) : 0;
+      if (Number.isFinite(lastChecked) && Date.now() - lastChecked < FIRESTORE_CONN_TTL_MS) {
+        return true;
+      }
     }
     await getDocFromServer(doc(db, 'siteConfig', 'global'));
     try {
-      window.sessionStorage.setItem(FIRESTORE_CONN_CHECKED_KEY, '1');
+      window.localStorage.setItem(FIRESTORE_CONN_CHECKED_KEY, String(Date.now()));
     } catch {
       // Ignore storage error
     }

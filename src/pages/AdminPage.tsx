@@ -58,6 +58,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     pendingBundleCount,
     flushPendingBundlePublish,
     publishQuestionCacheNow,
+    ensureAdminQuestionsLoaded,
     ensureStudentsLoaded,
     refreshAdminDataFromCloud,
   } = useAdmin();
@@ -73,12 +74,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [signingIn, setSigningIn] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  // Lazy-load student roster ONLY when Admin actually opens the Admin portal (with 10-min cache)
+  // Lazy-load full adminQuestions (2h IndexedDB cache) & student roster (30m cache) ONLY when Admin opens /admin
   useEffect(() => {
     if (authReady && isAdmin) {
+      void ensureAdminQuestionsLoaded();
       void ensureStudentsLoaded();
     }
-  }, [authReady, isAdmin, ensureStudentsLoaded]);
+  }, [authReady, isAdmin, ensureAdminQuestionsLoaded, ensureStudentsLoaded]);
 
   const questionStats = useMemo(() => {
     void overlayVersion;
