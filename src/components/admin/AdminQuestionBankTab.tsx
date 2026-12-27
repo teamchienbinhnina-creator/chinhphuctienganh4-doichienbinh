@@ -174,10 +174,12 @@ function createEmptyQuestion(defaultUnitId = 'unit-1'): QuestionItem {
 
 interface AdminQuestionBankTabProps {
   initialUnitFilter?: string;
+  openImportSignal?: number;
 }
 
 export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   initialUnitFilter,
+  openImportSignal,
 }) => {
   const {
     siteConfig,
@@ -233,6 +235,12 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   // Smart PDF / Word / Multi-Image AI Import Modal state
   const [importOpen, setImportOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (openImportSignal && openImportSignal > 0) {
+      setImportOpen(true);
+    }
+  }, [openImportSignal]);
 
   const [confirmAction, setConfirmAction] = useState<{
     id: string;

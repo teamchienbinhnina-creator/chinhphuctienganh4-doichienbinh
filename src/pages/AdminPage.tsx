@@ -3,17 +3,19 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   BookOpenCheck,
+  CheckCircle2,
   Clock,
   CloudUpload,
-  Database,
   ExternalLink,
-  Gamepad2,
+  FileUp,
+  Gauge,
   LayoutDashboard,
   Lock,
   LogIn,
   LogOut,
-  RefreshCw,
+  Megaphone,
   ShieldAlert,
   ShieldCheck,
   Sliders,
@@ -28,20 +30,32 @@ import {
   getEffectiveStudentExpiresAtMs,
   isStudentAccountExpired,
 } from '../services/adminFirestoreService';
+import {
+  FIRESTORE_FREE_TIER_LIMITS,
+  getLocalPendingQuotaDelta,
+  getNextQuotaResetInfo,
+} from '../services/quotaTrackerService';
+import { readCachedQuotaHistory } from '../services/studentCacheService';
 import { AdminQuestionBankTab } from '../components/admin/AdminQuestionBankTab';
-import { AdminGamesBossTab } from '../components/admin/AdminGamesBossTab';
-import { AdminFeaturesTab } from '../components/admin/AdminFeaturesTab';
-import { AdminStudentsTab } from '../components/admin/AdminStudentsTab';
-import { AdminQuotaMonitorCard } from '../components/admin/AdminQuotaMonitorCard';
-import { AdminStudentSessionQuotaTable } from '../components/admin/AdminStudentSessionQuotaTable';
-import { BrowserFirestoreProfilerPanel } from '../components/admin/BrowserFirestoreProfilerPanel';
+import { AdminFeaturesTab, type AccessSubTabId } from '../components/admin/AdminFeaturesTab';
+import { AdminStudentsTab, type StudentsSubTabId } from '../components/admin/AdminStudentsTab';
+import { AdminSlidesPanel } from '../components/admin/AdminSlidesPanel';
+import { AdminAnnouncementsPanel } from '../components/admin/AdminAnnouncementsPanel';
+import { AdminSystemCloudPanel } from '../components/admin/AdminSystemCloudPanel';
 import loginHeroArt from '../assets/images/hero_floating_islands_1796705507633.jpg';
 
 interface AdminPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type AdminTabId = 'overview' | 'questions' | 'games-boss' | 'features' | 'students';
+type AdminSectionId =
+  | 'overview'
+  | 'students'
+  | 'materials'
+  | 'access'
+  | 'announcements'
+  | 'system';
+type MaterialsSubTabId = 'questions' | 'slides';
 type StudentFilterPreset = 'ALL' | StudentStatus | 'EXPIRED' | 'EXPIRING_SOON';
 
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
@@ -65,8 +79,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     refreshAdminDataFromCloud,
   } = useAdmin();
 
-  const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
+  const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
+  const [materialsSubTab, setMaterialsSubTab] = useState<MaterialsSubTabId>('questions');
+  const [accessSubTab, setAccessSubTab] = useState<AccessSubTabId>('general');
+  const [studentsSubTab, setStudentsSubTab] = useState<StudentsSubTabId>('list');
   const [questionJumpUnit, setQuestionJumpUnit] = useState<string | undefined>(undefined);
+  const [openImportSignal, setOpenImportSignal] = useState(0);
   const [studentJumpFilter, setStudentJumpFilter] = useState<StudentFilterPreset | undefined>(
     undefined
   );
@@ -76,7 +94,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [signingIn, setSigningIn] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  // Lazy-load full adminQuestions (2h IndexedDB cache) & student roster (30m cache) ONLY when Admin opens /admin
+  // Lazy-load full adminQuestions (24h IndexedDB cache) & student roster (30m cache) ONLY when Admin opens /admin
   useEffect(() => {
     if (authReady && isAdmin) {
       void ensureAdminQuestionsLoaded();
@@ -119,20 +137,78 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     return { total: students.length, active, pending, expired, expiringSoon };
   }, [students]);
 
-  const hiddenGamesBossCount =
-    siteConfig.hiddenMiniGameIds.length + siteConfig.hiddenBossIds.length;
+  // Zero-Cloud-read daily quota traffic-light snapshot for Overview card
+  const cloudHealth = useMemo(() => {
+    const resetInfo = getNextQuotaResetInfo();
+    const cachedHistory = readCachedQuotaHistory() || [];
+    const localPending = getLocalPendingQuotaDelta();
+    const todayRow = cachedHistory.find((r) => r.dateKey === resetInfo.pacificDateKey);
+    const sameDayPending = localPending.dateKey === resetInfo.pacificDateKey ? localPending : null;
+    const readUnits = (todayRow?.readUnits ?? 0) + (sameDayPending?.readUnits ?? 0);
+    const writeUnits = (todayRow?.writeUnits ?? 0) + (sameDayPending?.writeUnits ?? 0);
+    const readPct = Math.min(100, (readUnits / FIRESTORE_FREE_TIER_LIMITS.readUnitsPerDay) * 100);
+    const writePct = Math.min(100, (writeUnits / FIRESTORE_FREE_TIER_LIMITS.writeUnitsPerDay) * 100);
+    const maxPct = Math.max(readPct, writePct);
+    const tone =
+      maxPct >= 85
+        ? { label: 'Sắp chạm trần', textClass: 'text-rose-700', dotLabel: 'Đỏ' }
+        : maxPct >= 65
+        ? { label: 'Cần chú ý', textClass: 'text-amber-700', dotLabel: 'Vàng' }
+        : { label: 'An toàn', textClass: 'text-emerald-700', dotLabel: 'Xanh' };
+    return { maxPct, tone, resetTimeLabel: resetInfo.resetTimeVietnamLabel };
+  }, [cacheMessage, publishingCache, refreshingCloud]);
+
   const openGamesCount = MINI_GAMES_CATALOG.length - siteConfig.hiddenMiniGameIds.length;
   const openBossesCount = BOSSES_CATALOG.length - siteConfig.hiddenBossIds.length;
   const openFeaturesCount = SITE_FEATURE_CATALOG.length - siteConfig.hiddenFeatures.length;
+  const slidesCount = Object.keys(siteConfig.unitHeyzineLinks || {}).length;
 
   const handleOpenUnitQuestions = (unitId: string) => {
     setQuestionJumpUnit(unitId);
-    setActiveTab('questions');
+    setMaterialsSubTab('questions');
+    setActiveSection('materials');
   };
 
   const handleOpenStudentsWithFilter = (filter: StudentFilterPreset) => {
     setStudentJumpFilter(filter);
-    setActiveTab('students');
+    setStudentsSubTab('list');
+    setActiveSection('students');
+  };
+
+  const handlePublishCache = async () => {
+    setPublishingCache(true);
+    setCacheMessage(null);
+    try {
+      const res = await publishQuestionCacheNow();
+      if (res.writtenChunks === 0 && res.deletedChunks === 0) {
+        setCacheMessage(
+          `Học liệu (${res.totalVisible} câu) đã là bản mới nhất — 0 lượt ghi Cloud.`
+        );
+      } else if (res.compactedFromLegacy) {
+        setCacheMessage(
+          `Đã tối ưu và xuất bản ${res.totalVisible} câu hỏi sang ${res.chunkCount} gói phân vùng theo Khối/Unit.`
+        );
+      } else {
+        setCacheMessage(
+          `Đã xuất bản ${res.totalVisible} câu hỏi (chỉ cập nhật ${res.writtenChunks}/${res.chunkCount} gói có thay đổi).`
+        );
+      }
+    } catch (err) {
+      setCacheMessage(
+        err instanceof Error ? err.message : 'Không thể xuất bản câu hỏi lúc này.'
+      );
+    } finally {
+      setPublishingCache(false);
+    }
+  };
+
+  const handleRefreshCloud = async () => {
+    setRefreshingCloud(true);
+    try {
+      await refreshAdminDataFromCloud();
+    } finally {
+      setRefreshingCloud(false);
+    }
   };
 
   const handleAdminPopupLogin = async () => {
@@ -341,455 +417,706 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     );
   }
 
-  const tabs: Array<{
-    id: AdminTabId;
+  interface NavItem {
+    id: AdminSectionId;
+    group: 'teaching' | 'settings';
     label: string;
-    subtitle: string;
+    helper: string;
+    counter?: string;
+    highlightCounter?: boolean;
     icon: React.ReactNode;
-    iconIdleClass: string;
-    iconActiveClass: string;
-    highlightSubtitle?: boolean;
-  }> = [
+  }
+
+  const navItems: NavItem[] = [
     {
       id: 'overview',
-      label: 'Tổng quan',
-      subtitle: 'Bảng điều hành',
+      group: 'teaching',
+      label: 'Bảng điều khiển',
+      helper: 'Tổng hợp việc cần làm hôm nay và lối tắt nhanh vào các khu vực dạy học.',
       icon: <LayoutDashboard className="w-4 h-4 shrink-0" />,
-      iconIdleClass: 'bg-amber-100/90 text-amber-800',
-      iconActiveClass: 'bg-white/15 text-[#FCD34D]',
-    },
-    {
-      id: 'questions',
-      label: 'Ngân hàng câu hỏi',
-      subtitle: `L4: ${questionStats.g4Visible} · L5: ${questionStats.g5Visible} câu`,
-      icon: <Database className="w-4 h-4 shrink-0" />,
-      iconIdleClass: 'bg-sky-100 text-[#0284C7]',
-      iconActiveClass: 'bg-sky-400/20 text-sky-200',
-    },
-    {
-      id: 'games-boss',
-      label: 'Game & Boss',
-      subtitle: `${openGamesCount}/8 Game · ${openBossesCount}/6 Boss`,
-      icon: <Gamepad2 className="w-4 h-4 shrink-0" />,
-      iconIdleClass: 'bg-purple-100 text-purple-700',
-      iconActiveClass: 'bg-purple-400/25 text-purple-200',
-    },
-    {
-      id: 'features',
-      label: 'Phân quyền & Hiển thị',
-      subtitle: siteConfig.guestAccessEnabled
-        ? `Khách: ${siteConfig.guestAllowedFeatures.length} mục · TV: ${openFeaturesCount}/${SITE_FEATURE_CATALOG.length}`
-        : `Khách: Tắt · TV: ${openFeaturesCount}/${SITE_FEATURE_CATALOG.length}`,
-      icon: <Sliders className="w-4 h-4 shrink-0" />,
-      iconIdleClass: 'bg-indigo-100 text-indigo-700',
-      iconActiveClass: 'bg-indigo-400/25 text-indigo-200',
     },
     {
       id: 'students',
-      label: 'Học sinh & Bảo mật',
-      subtitle:
-        studentStats.pending > 0
-          ? `${studentStats.pending} học sinh chờ duyệt`
-          : `${studentStats.total} học sinh`,
+      group: 'teaching',
+      label: 'Học sinh & Lớp học',
+      helper: 'Duyệt tài khoản mới, xem bảng điểm lớp, nhập danh sách từ Sheets và cài đặt thiết bị.',
+      counter: studentStats.pending > 0 ? `${studentStats.pending} chờ` : `${studentStats.active}`,
+      highlightCounter: studentStats.pending > 0,
       icon: <Users className="w-4 h-4 shrink-0" />,
-      iconIdleClass:
-        studentStats.pending > 0
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-emerald-100 text-emerald-700',
-      iconActiveClass:
-        studentStats.pending > 0
-          ? 'bg-amber-400/25 text-[#FCD34D]'
-          : 'bg-emerald-400/25 text-emerald-200',
-      highlightSubtitle: studentStats.pending > 0,
+    },
+    {
+      id: 'materials',
+      group: 'teaching',
+      label: 'Học liệu & Câu hỏi',
+      helper: 'Quản lý ngân hàng câu hỏi Lớp 4 & 5, nhập đề Word/PDF/Ảnh và gắn link Slide bài giảng.',
+      counter: `${questionStats.visible}`,
+      icon: <BookOpenCheck className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'access',
+      group: 'teaching',
+      label: 'Mở / Khóa Nội dung',
+      helper: 'Bật tắt Khối lớp, chế độ Khách học thử, 12 chức năng, 20 Unit, Sổ tay từ vựng, 8 Trò chơi & 6 Boss.',
+      counter: `${openFeaturesCount}/${SITE_FEATURE_CATALOG.length}`,
+      icon: <Sliders className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'announcements',
+      group: 'settings',
+      label: 'Thông báo & Hỗ trợ',
+      helper: 'Sửa thông báo nổi đầu trang học sinh và nút liên hệ Zalo / Facebook / SĐT của giáo viên.',
+      counter: siteConfig.announcementEnabled ? 'Đang bật' : undefined,
+      icon: <Megaphone className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'system',
+      group: 'settings',
+      label: 'Hệ thống & Hạn mức',
+      helper: 'Theo dõi sức khỏe máy chủ miễn phí và xuất bản câu hỏi mới lên web học sinh.',
+      counter: cloudHealth.tone.label,
+      highlightCounter: cloudHealth.maxPct >= 65,
+      icon: <Gauge className="w-4 h-4 shrink-0" />,
     },
   ];
 
-  return (
-    <div className="max-w-7xl mx-auto space-y-5">
-      {/* Compact Admin Header + Integrated Tab Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
-        <div className="bg-[#0F1E3F] text-white px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-sky-200/90">
-              <ShieldCheck className="w-4 h-4 text-[#FCD34D] shrink-0" />
-              <span>Admin Đội Chiến binh</span>
-              <span aria-hidden="true" className="text-white/30">
-                ·
-              </span>
-              <span className="truncate">{user.email}</span>
-            </div>
-            <h1 className="mt-0.5 text-xl sm:text-2xl font-display font-extrabold tracking-tight text-white">
-              Quản Trị Hệ Thống Tiếng Anh 4 &amp; 5
-            </h1>
-          </div>
+  const teachingNavItems = navItems.filter((i) => i.group === 'teaching');
+  const settingsNavItems = navItems.filter((i) => i.group === 'settings');
+  const currentSectionMeta = navItems.find((i) => i.id === activeSection) || navItems[0];
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={refreshingCloud}
-              onClick={async () => {
-                setRefreshingCloud(true);
-                try {
-                  await refreshAdminDataFromCloud();
-                } finally {
-                  setRefreshingCloud(false);
-                }
-              }}
-              title="Tải dữ liệu mới nhất từ Cloud (câu hỏi, cấu hình & danh sách học sinh)"
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-60"
-            >
-              <RefreshCw className={`w-4 h-4 shrink-0 ${refreshingCloud ? 'animate-spin' : ''}`} />
-              <span>{refreshingCloud ? 'Đang tải...' : 'Tải lại Cloud'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'hub' })}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span>Xem trang HS</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOutUser()}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/25 border border-white/15 text-slate-200 hover:text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Đăng xuất</span>
-            </button>
+  const handleSelectSection = (id: AdminSectionId) => {
+    if (id !== 'students') setStudentJumpFilter(undefined);
+    setActiveSection(id);
+  };
+
+  const hasUrgentTasks =
+    studentStats.pending > 0 ||
+    studentStats.expiringSoon > 0 ||
+    studentStats.expired > 0 ||
+    pendingBundleCount > 0;
+
+  return (
+    <div className="max-w-[1380px] mx-auto space-y-4">
+      {/* Clean Contextual Top Bar (No dangerous Cloud Reload button) */}
+      <header className="rounded-2xl bg-[#0F1E3F] text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className="inline-flex items-center gap-2 font-display font-extrabold text-base sm:text-lg tracking-tight text-white whitespace-nowrap shrink-0">
+            <ShieldCheck className="w-5 h-5 text-[#FCD34D] shrink-0" />
+            <span>Quản Trị Tiếng Anh 4 &amp; 5</span>
           </div>
+          <span aria-hidden="true" className="text-white/30 hidden sm:inline">
+            /
+          </span>
+          <span className="text-xs sm:text-sm font-semibold text-sky-200 truncate">
+            {currentSectionMeta.label}
+          </span>
+          <span aria-hidden="true" className="text-white/25 hidden md:inline">
+            ·
+          </span>
+          <span className="text-xs font-medium text-slate-300 truncate hidden md:inline">
+            {user.email}
+          </span>
         </div>
 
-        {/* 5-Column Color-Coded Functional Tab Bar */}
-        <div
-          role="tablist"
-          aria-label="Danh mục quản trị"
-          className="p-2.5 bg-slate-100/80 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"
-        >
-          {tabs.map((t) => {
-            const active = activeTab === t.id;
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate({ page: 'hub' })}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Xem trang học sinh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOutUser()}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/25 border border-white/15 text-slate-200 hover:text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Compact Horizontal Section Switcher (< lg) */}
+      <nav
+        aria-label="Danh mục quản trị di động"
+        className="lg:hidden rounded-2xl bg-white border border-slate-200/90 p-2 overflow-x-auto"
+      >
+        <div className="flex items-center gap-1.5 min-w-max">
+          {navItems.map((item) => {
+            const active = activeSection === item.id;
             return (
               <button
-                key={t.id}
-                role="tab"
-                aria-selected={active}
+                key={item.id}
                 type="button"
-                onClick={() => {
-                  if (t.id !== 'students') setStudentJumpFilter(undefined);
-                  setActiveTab(t.id);
-                }}
-                className={`px-3 py-2.5 rounded-xl border text-left flex items-center gap-3 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                onClick={() => handleSelectSection(item.id)}
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white shadow-sm'
-                    : 'bg-white border-slate-200/90 text-slate-800 hover:border-sky-300 hover:bg-sky-50/30'
+                    ? 'bg-[#0F1E3F] text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    active ? t.iconActiveClass : t.iconIdleClass
-                  }`}
-                >
-                  {t.icon}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div
-                    className={`text-sm font-extrabold leading-tight truncate ${
-                      active ? 'text-white' : 'text-slate-900'
-                    }`}
-                  >
-                    {t.label}
-                  </div>
-                  <div
-                    className={`text-xs font-semibold leading-tight truncate mt-0.5 tabular-nums ${
+                {item.icon}
+                <span>{item.label}</span>
+                {item.counter && (
+                  <span
+                    className={`text-[11px] font-extrabold tabular-nums ${
                       active
-                        ? t.highlightSubtitle
+                        ? item.highlightCounter
                           ? 'text-[#FCD34D]'
                           : 'text-slate-300'
-                        : t.highlightSubtitle
-                        ? 'text-amber-700 font-bold'
-                        : 'text-slate-500'
+                        : item.highlightCounter
+                        ? 'text-amber-700'
+                        : 'text-slate-400'
                     }`}
                   >
-                    {t.subtitle}
-                  </div>
-                </div>
+                    ({item.counter})
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-      </div>
+      </nav>
 
-      {/* Coalesced Question Bundle Pending Bar (Saves 90%+ Write Units during batch edits) */}
-      {pendingBundleCount > 0 && (
-        <div className="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-sky-950">
-            <CloudUpload className="w-4 h-4 text-[#0284C7] shrink-0" />
-            <span>
-              Đang gom <strong className="tabular-nums">{pendingBundleCount}</strong> thay đổi câu
-              hỏi để tiết kiệm lượt ghi Cloud (tự đồng bộ cho học sinh sau 20 giây ngừng sửa).
-            </span>
+      {/* Desktop 2-Column Workspace: 256px Left Sidebar + Main Content Viewport */}
+      <div className="grid grid-cols-1 lg:grid-cols-[256px_minmax(0,1fr)] gap-5 items-start">
+        {/* Left Navigation Sidebar (Desktop) */}
+        <aside
+          aria-label="Thanh điều hướng quản trị"
+          className="hidden lg:block sticky top-4 rounded-2xl bg-white border border-slate-200/90 p-3 space-y-5"
+        >
+          {/* Group 1: Daily Teaching Operations */}
+          <div className="space-y-1">
+            <div className="px-3 pt-1 pb-1.5 text-xs font-bold text-slate-400">
+              Vận hành dạy học
+            </div>
+            {teachingNavItems.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectSection(item.id)}
+                  className={`w-full min-h-[42px] px-3 py-2 rounded-xl text-left text-sm font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#0F1E3F] text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <span className={active ? 'text-[#FCD34D]' : 'text-slate-500'}>
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.counter && (
+                    <span
+                      className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                        active
+                          ? item.highlightCounter
+                            ? 'text-[#FCD34D]'
+                            : 'text-slate-300'
+                          : item.highlightCounter
+                          ? 'text-amber-700'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {item.counter}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            disabled={publishingCache}
-            onClick={async () => {
-              setPublishingCache(true);
-              try {
-                const count = await flushPendingBundlePublish();
-                setCacheMessage(`Đã xuất bản ${count} câu hỏi tùy chỉnh.`);
-              } finally {
-                setPublishingCache(false);
-              }
-            }}
-            className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            <CloudUpload className="w-3.5 h-3.5 shrink-0" />
-            <span>{publishingCache ? 'Đang xuất bản...' : 'Xuất bản ngay cho học sinh'}</span>
-          </button>
-        </div>
-      )}
 
-      {/* Active Tab Content */}
-      {activeTab === 'overview' && (
-        <div className="space-y-5">
-          {/* Action-Needed Reminder Strip (Only shown when pending approvals, expiring soon, or expired accounts exist) */}
-          {(studentStats.pending > 0 ||
-            studentStats.expiringSoon > 0 ||
-            studentStats.expired > 0) && (
-            <div className="rounded-2xl bg-amber-50/80 border border-amber-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                {studentStats.pending > 0 ? (
-                  <Clock className="w-5 h-5 text-amber-700 shrink-0" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
-                )}
-                <div className="text-sm font-semibold text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  {studentStats.pending > 0 && (
-                    <span>
-                      Có <strong className="text-amber-950 tabular-nums">{studentStats.pending}</strong> học
-                      sinh đang chờ duyệt
+          <hr className="border-slate-200/80" />
+
+          {/* Group 2: Settings & Cloud Health */}
+          <div className="space-y-1">
+            <div className="px-3 pt-0.5 pb-1.5 text-xs font-bold text-slate-400">
+              Cài đặt &amp; Hệ thống
+            </div>
+            {settingsNavItems.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectSection(item.id)}
+                  className={`w-full min-h-[42px] px-3 py-2 rounded-xl text-left text-sm font-bold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#0F1E3F] text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <span className={active ? 'text-[#FCD34D]' : 'text-slate-500'}>
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.counter && (
+                    <span
+                      className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                        active
+                          ? item.highlightCounter
+                            ? 'text-[#FCD34D]'
+                            : 'text-slate-300'
+                          : item.highlightCounter
+                          ? 'text-amber-700'
+                          : 'text-emerald-700'
+                      }`}
+                    >
+                      {item.counter}
                     </span>
                   )}
-                  {studentStats.expiringSoon > 0 && (
-                    <span>
-                      {studentStats.pending > 0 && <span className="mr-2 text-slate-400">·</span>}
-                      <strong className="text-amber-900 tabular-nums">
-                        {studentStats.expiringSoon}
-                      </strong>{' '}
-                      tài khoản sắp hết hạn (≤30 ngày)
-                    </span>
-                  )}
-                  {studentStats.expired > 0 && (
-                    <span>
-                      {(studentStats.pending > 0 || studentStats.expiringSoon > 0) && (
-                        <span className="mr-2 text-slate-400">·</span>
-                      )}
-                      <strong className="text-rose-800 tabular-nums">{studentStats.expired}</strong> tài
-                      khoản đã hết hạn 1 năm
-                    </span>
-                  )}
-                </div>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Right Main Content Viewport */}
+        <main className="min-w-0 space-y-5">
+          {/* 1-Line Contextual Section Guide (Beginner-Friendly) */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-tight">
+                {currentSectionMeta.label}
+              </h1>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 mt-0.5">
+                {currentSectionMeta.helper}
+              </p>
+            </div>
+          </div>
+
+          {/* Global Pending Question Bundle Notification (when edits are waiting to publish) */}
+          {pendingBundleCount > 0 && (
+            <div className="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-sky-950">
+                <CloudUpload className="w-4 h-4 text-[#0284C7] shrink-0" />
+                <span>
+                  Có <strong className="tabular-nums">{pendingBundleCount}</strong> thay đổi câu hỏi
+                  chưa xuất bản (hệ thống tự cập nhật cho học sinh sau 20 giây ngừng sửa).
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {studentStats.pending > 0 && (
+              <button
+                type="button"
+                disabled={publishingCache}
+                onClick={async () => {
+                  setPublishingCache(true);
+                  try {
+                    const count = await flushPendingBundlePublish();
+                    setCacheMessage(`Đã xuất bản ${count} câu hỏi tùy chỉnh lên web học sinh.`);
+                  } finally {
+                    setPublishingCache(false);
+                  }
+                }}
+                className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {publishingCache ? 'Đang xuất bản...' : 'Xuất bản ngay cho học sinh'}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* SECTION 1: BẢNG ĐIỀU KHIỂN (CLEAN DAILY OVERVIEW) */}
+          {activeSection === 'overview' && (
+            <div className="space-y-5">
+              {/* Block 1: Việc cần xử lý hôm nay */}
+              {hasUrgentTasks ? (
+                <div className="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="flex items-start gap-3 min-w-0">
+                    {studentStats.pending > 0 ? (
+                      <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                    )}
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-sm font-display font-extrabold text-amber-950">
+                        Việc cần xử lý hôm nay
+                      </div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+                        {studentStats.pending > 0 && (
+                          <span>
+                            <strong>{studentStats.pending}</strong> học sinh đang chờ duyệt
+                          </span>
+                        )}
+                        {studentStats.expiringSoon > 0 && (
+                          <span>
+                            {studentStats.pending > 0 && (
+                              <span className="mr-2 text-slate-400">·</span>
+                            )}
+                            <strong>{studentStats.expiringSoon}</strong> tài khoản sắp hết hạn
+                            (≤30 ngày)
+                          </span>
+                        )}
+                        {studentStats.expired > 0 && (
+                          <span>
+                            {(studentStats.pending > 0 || studentStats.expiringSoon > 0) && (
+                              <span className="mr-2 text-slate-400">·</span>
+                            )}
+                            <strong className="text-rose-800">{studentStats.expired}</strong> tài
+                            khoản đã hết hạn 1 năm
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {studentStats.pending > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenStudentsWithFilter('PENDING')}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Duyệt học sinh ngay</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </button>
+                    )}
+                    {studentStats.expiringSoon > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenStudentsWithFilter('EXPIRING_SOON')}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Xem sắp hết hạn</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </button>
+                    )}
+                    {studentStats.pending === 0 &&
+                      studentStats.expiringSoon === 0 &&
+                      studentStats.expired > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenStudentsWithFilter('EXPIRED')}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Xem danh sách hết hạn</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+                      )}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-5 py-3.5 flex items-center gap-3 text-xs sm:text-sm font-semibold text-emerald-950">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>
+                    Mọi thứ đều ổn định — không có học sinh chờ duyệt hay tài khoản sắp hết hạn hôm
+                    nay.
+                  </span>
+                </div>
+              )}
+
+              {/* Block 2: 4 Clean Overview Cards (Zero Technical Clutter, Zero Pill Sandwiches) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {/* Card 1: Students */}
+                <button
+                  type="button"
+                  onClick={() => handleOpenStudentsWithFilter('ALL')}
+                  className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span className="text-xs font-bold">Học sinh đang học</span>
+                      <Users className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
+                      {studentStats.active}
+                    </div>
+                    <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
+                      {studentStats.pending} chờ duyệt · {studentStats.expiringSoon} sắp hết hạn ·
+                      Tối đa {siteConfig.defaultMaxDevices} máy
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
+                    <span>Quản lý lớp &amp; bảng điểm</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+
+                {/* Card 2: Questions & Slides */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMaterialsSubTab('questions');
+                    setActiveSection('materials');
+                  }}
+                  className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span className="text-xs font-bold">Học liệu &amp; Câu hỏi</span>
+                      <BookOpenCheck className="w-4 h-4 text-[#0284C7]" />
+                    </div>
+                    <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
+                      {questionStats.visible}
+                    </div>
+                    <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
+                      Lớp 4: {questionStats.g4Visible} · Lớp 5: {questionStats.g5Visible} ·{' '}
+                      {slidesCount} link Slide
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
+                    <span>Soạn câu hỏi &amp; gắn Slide</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+
+                {/* Card 3: Access & Games/Boss */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccessSubTab('general');
+                    setActiveSection('access');
+                  }}
+                  className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span className="text-xs font-bold">Nội dung đang mở</span>
+                      <Sliders className="w-4 h-4 text-indigo-600" />
+                    </div>
+                    <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
+                      {openFeaturesCount}/{SITE_FEATURE_CATALOG.length}
+                    </div>
+                    <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
+                      {openGamesCount}/8 Game · {openBossesCount}/6 Boss · Khách:{' '}
+                      {siteConfig.guestAccessEnabled ? 'Đang mở' : 'Đang tắt'}
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
+                    <span>Mở / Khóa bài &amp; Trò chơi</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+
+                {/* Card 4: Simple Cloud Traffic Light (0 Extra Reads) */}
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('system')}
+                  className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span className="text-xs font-bold">Sức khỏe Hệ thống</span>
+                      <Gauge className="w-4 h-4 text-slate-500" />
+                    </div>
+                    <div
+                      className={`text-2xl font-display font-extrabold leading-tight ${cloudHealth.tone.textClass}`}
+                    >
+                      {cloudHealth.tone.label}
+                    </div>
+                    <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
+                      Hạn mức miễn phí hôm nay:{' '}
+                      <strong className="text-slate-700">
+                        {cloudHealth.maxPct < 0.1 && cloudHealth.maxPct > 0
+                          ? '< 0.1%'
+                          : `${cloudHealth.maxPct.toFixed(1)}%`}
+                      </strong>{' '}
+                      · Đặt lại {cloudHealth.resetTimeLabel}
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
+                    <span>Xem chi tiết &amp; Xuất bản</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+              </div>
+
+              {/* Block 3: 4 One-Click Teacher Shortcuts */}
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-display font-extrabold text-slate-900">
+                    Thao tác nhanh hay dùng
+                  </h2>
+                  <span className="text-xs font-medium text-slate-500">
+                    Chạm 1 lần để đi thẳng tới đúng công việc
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                   <button
                     type="button"
                     onClick={() => handleOpenStudentsWithFilter('PENDING')}
-                    className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="p-3.5 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200/80 hover:border-sky-300 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
-                    <span>Duyệt học sinh ngay</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-slate-900 truncate">
+                        Duyệt học sinh mới
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 mt-0.5 truncate tabular-nums">
+                        {studentStats.pending > 0
+                          ? `${studentStats.pending} em đang chờ`
+                          : 'Xem danh sách lớp'}
+                      </div>
+                    </div>
+                    <Users className="w-4 h-4 text-[#0284C7] shrink-0" />
                   </button>
-                )}
-                {studentStats.expiringSoon > 0 && (
+
                   <button
                     type="button"
-                    onClick={() => handleOpenStudentsWithFilter('EXPIRING_SOON')}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    onClick={() => {
+                      setMaterialsSubTab('questions');
+                      setActiveSection('materials');
+                      setOpenImportSignal((n) => n + 1);
+                    }}
+                    className="p-3.5 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200/80 hover:border-sky-300 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
-                    <span>Xem sắp hết hạn</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-slate-900 truncate">
+                        Nhập đề Word / PDF / Ảnh
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 mt-0.5 truncate">
+                        Thêm nhanh câu hỏi Lớp 4 &amp; 5
+                      </div>
+                    </div>
+                    <FileUp className="w-4 h-4 text-[#0284C7] shrink-0" />
                   </button>
-                )}
-                {studentStats.pending === 0 &&
-                  studentStats.expiringSoon === 0 &&
-                  studentStats.expired > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenStudentsWithFilter('EXPIRED')}
-                      className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>Xem danh sách hết hạn</span>
-                      <ArrowRight className="w-4 h-4 shrink-0" />
-                    </button>
-                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccessSubTab('features-units');
+                      setActiveSection('access');
+                    }}
+                    className="p-3.5 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200/80 hover:border-sky-300 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-slate-900 truncate">
+                        Mở / Khóa Unit tuần này
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 mt-0.5 truncate">
+                        Bật bài mới cho Khách &amp; Thành viên
+                      </div>
+                    </div>
+                    <Sliders className="w-4 h-4 text-indigo-600 shrink-0" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('announcements')}
+                    className="p-3.5 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200/80 hover:border-sky-300 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-slate-900 truncate">
+                        Sửa Thông báo &amp; Zalo
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 mt-0.5 truncate">
+                        Nhắc lịch thi &amp; kênh hỗ trợ
+                      </div>
+                    </div>
+                    <Megaphone className="w-4 h-4 text-amber-600 shrink-0" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Unified 4 Interactive KPI + Navigation Cards (No duplicate rows) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveTab('questions')}
-              className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors shadow-xs"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-xs font-bold">Ngân hàng câu hỏi</span>
-                  <BookOpenCheck className="w-4 h-4 text-[#0284C7]" />
-                </div>
-                <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
-                  {questionStats.visible}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold tabular-nums">
-                  <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#0369A1]">
-                    Lớp 4: {questionStats.g4Visible}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#EBF4EE] border border-[#B8D8C6] text-[#164A2E]">
-                    Lớp 5: {questionStats.g5Visible}
-                  </span>
-                </div>
-                <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  {questionStats.custom} tự thêm · {questionStats.hidden} ẩn ·{' '}
-                  {questionStats.deleted} thùng rác
-                </p>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Quản lý Lớp 4 &amp; 5 · Word/PDF</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
+          {/* SECTION 2: HỌC SINH & LỚP HỌC */}
+          {activeSection === 'students' && (
+            <AdminStudentsTab
+              initialStatusFilter={studentJumpFilter}
+              initialSubTab={studentsSubTab}
+            />
+          )}
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('games-boss')}
-              className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors shadow-xs"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-xs font-bold">Game &amp; Đấu Boss</span>
-                  <Gamepad2 className="w-4 h-4 text-purple-600" />
-                </div>
-                <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
-                  {openGamesCount}/8{' '}
-                  <span className="text-lg font-bold text-slate-400">·</span> {openBossesCount}/6
-                </div>
-                <p className="text-xs font-medium text-slate-500 leading-relaxed">
-                  {hiddenGamesBossCount > 0
-                    ? `Đang ẩn ${hiddenGamesBossCount} trò chơi / Boss với học sinh`
-                    : 'Tất cả 8 Trò chơi & 6 Boss đang mở'}
-                </p>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Bật / tắt Game &amp; Boss</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
+          {/* SECTION 3: HỌC LIỆU & CÂU HỎI (2 SUB-TABS: QUESTION BANK + SLIDES) */}
+          {activeSection === 'materials' && (
+            <div className="space-y-5">
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-2">
+                <div
+                  role="tablist"
+                  aria-label="Phân mục Học liệu và Câu hỏi"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={materialsSubTab === 'questions'}
+                    onClick={() => setMaterialsSubTab('questions')}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                      materialsSubTab === 'questions'
+                        ? 'bg-[#0F1E3F] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <BookOpenCheck className="w-4 h-4 shrink-0" />
+                    <span>Ngân hàng câu hỏi (Lớp 4 &amp; 5)</span>
+                    <span
+                      className={`text-[11px] font-extrabold tabular-nums ${
+                        materialsSubTab === 'questions' ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      · {questionStats.visible}
+                    </span>
+                  </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('features')}
-              className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors shadow-xs"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-xs font-bold">Phân quyền &amp; Hiển thị</span>
-                  <Sliders className="w-4 h-4 text-indigo-600" />
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={materialsSubTab === 'slides'}
+                    onClick={() => setMaterialsSubTab('slides')}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                      materialsSubTab === 'slides'
+                        ? 'bg-[#0F1E3F] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Slide &amp; Sách lật bài giảng (Unit 1–20)</span>
+                    <span
+                      className={`text-[11px] font-extrabold tabular-nums ${
+                        materialsSubTab === 'slides' ? 'text-slate-300' : 'text-slate-400'
+                      }`}
+                    >
+                      · {slidesCount} link
+                    </span>
+                  </button>
                 </div>
-                <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
-                  {openFeaturesCount}/{SITE_FEATURE_CATALOG.length}
-                </div>
-                <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  Khách:{' '}
-                  {siteConfig.guestAccessEnabled
-                    ? `${siteConfig.guestAllowedFeatures.length} mục · ${siteConfig.guestAllowedUnitIds.length} Unit`
-                    : 'Đang tắt'}{' '}
-                  · TV ẩn {siteConfig.hiddenUnitIds.length} Unit
-                </p>
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Phân quyền Khách, TV &amp; lời nhắn</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
 
-            <button
-              type="button"
-              onClick={() => handleOpenStudentsWithFilter('ALL')}
-              className="group rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400 p-5 text-left flex flex-col justify-between gap-4 cursor-pointer transition-colors shadow-xs"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="text-xs font-bold">Học sinh &amp; Bảo mật</span>
-                  <Users className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="text-3xl font-display font-extrabold text-slate-900 tabular-nums">
-                  {studentStats.active}
-                </div>
-                <p className="text-xs font-medium text-slate-500 leading-relaxed tabular-nums">
-                  {studentStats.pending} chờ duyệt · {studentStats.expiringSoon} sắp hết hạn · Tối
-                  đa {siteConfig.defaultMaxDevices} máy
-                </p>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0369A1]">
-                <span>Duyệt lớp, Gmail &amp; Thiết bị</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
-          </div>
+              {materialsSubTab === 'questions' && (
+                <AdminQuestionBankTab
+                  initialUnitFilter={questionJumpUnit}
+                  openImportSignal={openImportSignal}
+                />
+              )}
+              {materialsSubTab === 'slides' && <AdminSlidesPanel />}
+            </div>
+          )}
 
-          {/* Daily Firestore Free-Tier Quota Monitor & Cache Utility */}
-          <AdminQuotaMonitorCard
-            contentVersion={siteConfig.contentVersion}
-            bundleChunkCount={siteConfig.bundleChunkCount}
-            activeStudentCount={studentStats.active}
-            publishingCache={publishingCache}
-            cacheMessage={cacheMessage}
-            onPublishCache={async () => {
-              setPublishingCache(true);
-              setCacheMessage(null);
-              try {
-                const res = await publishQuestionCacheNow();
-                if (res.writtenChunks === 0 && res.deletedChunks === 0) {
-                  setCacheMessage(
-                    `Gói dữ liệu (${res.totalVisible} câu) đã ở bản nén tối ưu mới nhất — 0 lượt ghi Cloud (tiết kiệm 100%).`
-                  );
-                } else if (res.compactedFromLegacy) {
-                  setCacheMessage(
-                    `Đã nén tối ưu ${res.totalVisible} câu sang ${res.chunkCount} gói phân vùng theo Khối/Unit (${res.writeUnits.toLocaleString('vi-VN')} Write Units). Từ giờ chỉ ghi phần thay đổi!`
-                  );
-                } else {
-                  setCacheMessage(
-                    `Đã đồng bộ ${res.totalVisible} câu: chỉ ghi ${res.writtenChunks}/${res.chunkCount} gói thay đổi, giữ nguyên ${res.skippedChunks} gói (${res.writeUnits.toLocaleString('vi-VN')} Write Units).`
-                  );
-                }
-              } catch (err) {
-                setCacheMessage(
-                  err instanceof Error ? err.message : 'Không thể đồng bộ gói dữ liệu lúc này.'
-                );
-              } finally {
-                setPublishingCache(false);
-              }
-            }}
-          />
+          {/* SECTION 4: MỞ / KHÓA NỘI DUNG (UNIFIED ACCESS + GAMES/BOSSES) */}
+          {activeSection === 'access' && (
+            <AdminFeaturesTab
+              initialSubTab={accessSubTab}
+              onOpenUnitQuestions={handleOpenUnitQuestions}
+            />
+          )}
 
-          {/* Per-Student Session Read/Write Statistics Table (bounded 1-shot query, 3-min cache) */}
-          <AdminStudentSessionQuotaTable />
+          {/* SECTION 5: THÔNG BÁO & HỖ TRỢ */}
+          {activeSection === 'announcements' && <AdminAnnouncementsPanel />}
 
-          {/* Live Browser Firestore Read/Write Profiler & Early Anomaly Detector (0 Cloud cost) */}
-          <BrowserFirestoreProfilerPanel />
-        </div>
-      )}
-
-      {activeTab === 'questions' && (
-        <AdminQuestionBankTab initialUnitFilter={questionJumpUnit} />
-      )}
-      {activeTab === 'games-boss' && (
-        <AdminGamesBossTab onOpenUnitQuestions={handleOpenUnitQuestions} />
-      )}
-      {activeTab === 'features' && <AdminFeaturesTab />}
-      {activeTab === 'students' && <AdminStudentsTab initialStatusFilter={studentJumpFilter} />}
+          {/* SECTION 6: HỆ THỐNG & HẠN MỨC CLOUD (BASIC / ADVANCED MODES) */}
+          {activeSection === 'system' && (
+            <AdminSystemCloudPanel
+              contentVersion={siteConfig.contentVersion}
+              bundleChunkCount={siteConfig.bundleChunkCount}
+              activeStudentCount={studentStats.active}
+              pendingBundleCount={pendingBundleCount}
+              publishingCache={publishingCache}
+              refreshingCloud={refreshingCloud}
+              cacheMessage={cacheMessage}
+              onPublishCache={handlePublishCache}
+              onRefreshFromCloud={handleRefreshCloud}
+            />
+          )}
+        </main>
+      </div>
     </div>
   );
 };

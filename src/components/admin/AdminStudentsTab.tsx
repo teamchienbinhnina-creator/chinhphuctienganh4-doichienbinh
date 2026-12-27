@@ -270,12 +270,17 @@ function exportStudentsToCsv(rows: StudentAccount[], filename: string): void {
 }
 
 type StudentStatusFilter = 'ALL' | StudentStatus | 'EXPIRED' | 'EXPIRING_SOON';
+export type StudentsSubTabId = 'list' | 'import-gmail' | 'security';
 
 interface AdminStudentsTabProps {
   initialStatusFilter?: StudentStatusFilter;
+  initialSubTab?: StudentsSubTabId;
 }
 
-export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatusFilter }) => {
+export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
+  initialStatusFilter,
+  initialSubTab,
+}) => {
   const {
     user,
     gmailConnected,
@@ -315,7 +320,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [gatePreviewTab, setGatePreviewTab] = useState<GatePreviewMode | null>(null);
   const [entryPreviewMode, setEntryPreviewMode] = useState<EntryPreviewMode | null>(null);
-  const [settingsExpanded, setSettingsExpanded] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<StudentsSubTabId>(initialSubTab ?? 'list');
+  const [confirmToggleGate, setConfirmToggleGate] = useState(false);
   const [progressModalStudent, setProgressModalStudent] = useState<StudentAccount | null>(null);
   const [gradebookModalOpen, setGradebookModalOpen] = useState(false);
   const progressCacheRef = useRef<Map<string, AdminStudentProgressResult>>(new Map());
@@ -323,8 +329,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
   useEffect(() => {
     if (initialStatusFilter) {
       setStatusFilter(initialStatusFilter);
+      setActiveSubTab('list');
     }
   }, [initialStatusFilter]);
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setActiveSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
 
   // Explicit Email Confirmation Modal state
   const [emailConfirmModal, setEmailConfirmModal] = useState<EmailConfirmModalState | null>(null);
@@ -962,175 +975,295 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
         </div>
       )}
 
-      {/* Compact Collapsible Class Security, Device Limit & Gmail Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
-        <div className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-medium text-slate-600">
-            <span className="inline-flex items-center gap-1.5">
-              {siteConfig.requireStudentLogin ? (
-                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-              ) : (
-                <LockOpen className="w-4 h-4 text-emerald-600 shrink-0" />
-              )}
-              <span>Cổng lớp học:</span>
-              <strong
-                className={
-                  siteConfig.requireStudentLogin ? 'text-amber-800' : 'text-emerald-700'
-                }
+      {/* 3-Sub-Tab Bar for Students & Class Operations */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-2 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Phân mục Học sinh và Lớp học"
+          className="flex flex-wrap items-center gap-1"
+        >
+          {(
+            [
+              {
+                id: 'list' as const,
+                label: 'Danh sách & Duyệt học sinh',
+                badge: stats.pending > 0 ? `${stats.pending} chờ duyệt` : `${stats.total}`,
+                highlight: stats.pending > 0,
+              },
+              {
+                id: 'import-gmail' as const,
+                label: 'Nhập/Xuất & Gmail tự động',
+                badge: gmailConnected ? 'Gmail sẵn sàng' : 'Chưa nối Gmail',
+                highlight: false,
+              },
+              {
+                id: 'security' as const,
+                label: 'Cổng vào lớp & Thiết bị',
+                badge: siteConfig.requireStudentLogin ? 'Đang khóa lớp' : 'Mở tự do',
+                highlight: false,
+              },
+            ] as const
+          ).map((tab) => {
+            const active = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-[#0F1E3F] text-white'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
               >
-                {siteConfig.requireStudentLogin ? 'Đang khóa (Chỉ HS duyệt)' : 'Đang mở tự do'}
-              </strong>
-            </span>
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] font-extrabold tabular-nums ${
+                    active
+                      ? tab.highlight
+                        ? 'text-[#FCD34D]'
+                        : 'text-slate-300'
+                      : tab.highlight
+                      ? 'text-amber-700'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  · {tab.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
-              ·
-            </span>
+        <button
+          type="button"
+          onClick={() => setFormState(createEmptyStudentForm(siteConfig.defaultMaxDevices))}
+          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+        >
+          <UserPlus className="w-4 h-4 shrink-0" />
+          <span>Thêm học sinh</span>
+        </button>
+      </div>
 
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <span>Khách học thử:</span>
-              <strong
-                className={
-                  siteConfig.guestAccessEnabled ? 'text-[#0369A1]' : 'text-slate-500'
-                }
+      {/* SUB-TAB 2: Import / Export & Gmail Automation */}
+      {activeSubTab === 'import-gmail' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Card A: Bulk Import & Exports */}
+          <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                <h3 className="text-base font-display font-extrabold text-slate-900">
+                  Nhập danh sách cả lớp &amp; Xuất bảng điểm
+                </h3>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                Dán danh sách học sinh từ Google Sheets / Excel để thêm nhanh hàng loạt, hoặc tải
+                xuống bảng điểm tổng hợp (XP, Unit, 10 mã đề thi) theo từng lớp.
+              </p>
+              <div className="text-xs font-semibold text-slate-500 pt-1 tabular-nums">
+                Hiện có <strong className="text-slate-800">{students.length}</strong> tài khoản
+                trong danh sách ({stats.active} đang học · {stats.pending} chờ duyệt).
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setBulkOpen(true)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {siteConfig.guestAccessEnabled
-                  ? `Đang mở (${siteConfig.guestAllowedFeatures.length} mục · ${siteConfig.guestAllowedUnitIds.length} Unit)`
-                  : 'Đang tắt'}
-              </strong>
-            </span>
-
-            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
-              ·
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Smartphone className="w-4 h-4 text-[#0284C7] shrink-0" />
-              <span>
-                Tối đa <strong className="text-slate-900">{siteConfig.defaultMaxDevices} máy</strong>{' '}
-                (1 máy/thời điểm)
-              </span>
-            </span>
-
-            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
-              ·
-            </span>
-
-            <span className="inline-flex items-center gap-1.5">
-              <span>Đăng ký mới:</span>
-              <strong className="text-slate-800">
-                {siteConfig.allowSelfRequestAccess ? 'Google Form + Tự gửi' : 'Chỉ Google Form'}
-              </strong>
-            </span>
-
-            <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
-              ·
-            </span>
-
-            <span className="inline-flex items-center gap-1.5">
-              {gmailConnected ? (
-                <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-              )}
-              <span>Gmail duyệt:</span>
-              <strong className={gmailConnected ? 'text-emerald-700' : 'text-slate-700'}>
-                {gmailConnected ? 'Đã kết nối' : 'Chưa kết nối'}
-              </strong>
-            </span>
+                <Upload className="w-4 h-4 shrink-0" />
+                <span>Nhập nhanh từ Sheets / Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGradebookModalOpen(true)}
+                disabled={filteredStudents.length === 0}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>Xuất Bảng điểm lớp</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredStudents.length === 0}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50"
+              >
+                <Download className="w-4 h-4 text-[#0284C7] shrink-0" />
+                <span>Tải danh sách CSV</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {!gmailConnected && (
+          {/* Card B: Gmail Approval Automation */}
+          <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {gmailConnected ? (
+                    <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                  <h3 className="text-base font-display font-extrabold text-slate-900">
+                    Gửi Email duyệt tự động qua Gmail
+                  </h3>
+                </div>
+                <span
+                  className={`text-xs font-extrabold ${
+                    gmailConnected ? 'text-emerald-700' : 'text-slate-500'
+                  }`}
+                >
+                  {gmailConnected ? 'Đã kết nối' : 'Chưa kết nối'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
+                {gmailConnected
+                  ? `Đang dùng tài khoản ${user?.email || 'Admin'} để gửi thư thông báo duyệt & hạn dùng 1 năm cho phụ huynh/học sinh. Luôn mở bản xem trước để bạn kiểm tra trước khi gửi.`
+                  : 'Kết nối tài khoản Gmail của giáo viên để tự động gửi thư chúc mừng và hướng dẫn vào học ngay khi bấm nút "Duyệt" học sinh.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 disabled={connectingGmail}
                 onClick={() => void handleConnectGmail()}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
               >
-                <GoogleGIcon className="w-3.5 h-3.5" />
-                <span>{connectingGmail ? 'Đang kết nối...' : 'Kết nối Gmail'}</span>
+                <GoogleGIcon className="w-4 h-4" />
+                <span>
+                  {connectingGmail
+                    ? 'Đang kết nối Gmail...'
+                    : gmailConnected
+                    ? 'Làm mới kết nối Gmail'
+                    : 'Kết nối Gmail của giáo viên'}
+                </span>
               </button>
-            )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB 3: Access Gate, Registration & Device Rules */}
+      {activeSubTab === 'security' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h3 className="text-base font-display font-extrabold text-slate-900">
+                Quy định Cổng vào lớp &amp; Thiết bị (Thiết lập đầu kỳ)
+              </h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-600">
+                Kiểm soát ai được vào lớp học và mỗi học sinh được dùng tối đa bao nhiêu thiết bị.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setGatePreviewTab('DEVICE_LIMIT_EXCEEDED')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-              title="Xem trước các màn hình đăng nhập và khóa thiết bị phía học sinh"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369A1] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-center transition-colors"
             >
-              <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
-              <span>Xem màn hình HS</span>
-            </button>
-            <button
-              type="button"
-              aria-expanded={settingsExpanded}
-              onClick={() => setSettingsExpanded((prev) => !prev)}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                settingsExpanded
-                  ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white'
-                  : 'bg-slate-50 hover:bg-slate-100 border-slate-300 text-slate-800'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Cài đặt lớp</span>
-              {settingsExpanded ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
+              <Eye className="w-4 h-4 shrink-0" />
+              <span>Xem trước màn hình phía học sinh</span>
             </button>
           </div>
-        </div>
 
-        {/* Expandable 2x2 Class Settings Drawer */}
-        {settingsExpanded && (
-          <div className="border-t border-slate-200/80 bg-slate-50/60 p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Setting 1: Access Gate */}
-            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1">
-                <h3 className="text-sm font-display font-extrabold text-slate-900">
-                  Khóa cổng lớp học
-                </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Setting 1: Access Gate (with safe confirmation) */}
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-display font-extrabold text-slate-900">
+                    Chế độ vào lớp
+                  </h4>
+                  <span
+                    className={`text-xs font-extrabold ${
+                      siteConfig.requireStudentLogin ? 'text-amber-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    {siteConfig.requireStudentLogin ? 'Bắt buộc đăng nhập' : 'Mở tự do'}
+                  </span>
+                </div>
                 <p className="text-xs font-medium text-slate-600 leading-relaxed">
                   {siteConfig.requireStudentLogin
-                    ? 'Chỉ học sinh có Email Google Đang học & còn hạn 1 năm mới vào lớp được.'
-                    : 'Đang mở tự do. Nên bật khóa cổng để bảo mật lớp và tiết kiệm hạn mức Cloud.'}
+                    ? 'Chỉ học sinh đã được duyệt & còn hạn 1 năm mới vào học chính thức (khách vẫn học thử được nếu bạn bật chế độ Khách).'
+                    : 'Ai mở web cũng vào học được ngay mà không cần duyệt tài khoản. Nên bật bắt buộc đăng nhập để quản lý lớp chặt chẽ.'}
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={savingGate}
-                onClick={() => void handleToggleRequireLogin()}
-                className={`min-h-[38px] px-4 py-1.5 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap ${
-                  siteConfig.requireStudentLogin
-                    ? 'bg-white border border-amber-400 text-amber-900 hover:bg-amber-50'
-                    : 'bg-[#0F1E3F] text-white hover:bg-[#1E3A8A]'
-                }`}
-              >
-                {savingGate
-                  ? 'Đang lưu...'
-                  : siteConfig.requireStudentLogin
-                  ? 'Tắt khóa cổng'
-                  : 'Bật khóa cổng'}
-              </button>
+
+              {!confirmToggleGate ? (
+                <button
+                  type="button"
+                  disabled={savingGate}
+                  onClick={() => setConfirmToggleGate(true)}
+                  className={`min-h-[40px] px-4 py-2 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap ${
+                    siteConfig.requireStudentLogin
+                      ? 'bg-white border border-amber-400 text-amber-900 hover:bg-amber-50'
+                      : 'bg-[#0F1E3F] text-white hover:bg-[#1E3A8A]'
+                  }`}
+                >
+                  {savingGate
+                    ? 'Đang lưu...'
+                    : siteConfig.requireStudentLogin
+                    ? 'Chuyển sang Mở tự do'
+                    : 'Bật bắt buộc đăng nhập'}
+                </button>
+              ) : (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2">
+                  <div className="text-xs font-bold text-amber-950">
+                    {siteConfig.requireStudentLogin
+                      ? 'Tắt yêu cầu đăng nhập sẽ mở tự do cho mọi người vào web. Bạn chắc chắn chứ?'
+                      : 'Bật yêu cầu đăng nhập cho toàn bộ lớp học?'}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={savingGate}
+                      onClick={async () => {
+                        setConfirmToggleGate(false);
+                        await handleToggleRequireLogin();
+                      }}
+                      className="min-h-[34px] px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer"
+                    >
+                      Xác nhận
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmToggleGate(false)}
+                      className="min-h-[34px] px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Setting 2: Self-Request Access Toggle */}
-            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1">
-                <h3 className="text-sm font-display font-extrabold text-slate-900">
-                  Kênh đăng ký học sinh mới
-                </h3>
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-display font-extrabold text-slate-900">
+                    Kênh đăng ký học sinh mới
+                  </h4>
+                  <span className="text-xs font-extrabold text-slate-600">
+                    {siteConfig.allowSelfRequestAccess ? 'Google Form + Tự gửi' : 'Chỉ Google Form'}
+                  </span>
+                </div>
                 <p className="text-xs font-medium text-slate-600 leading-relaxed">
                   {siteConfig.allowSelfRequestAccess
-                    ? 'Đang mở cả Google Form và form tự gửi yêu cầu trong app (dễ phát sinh spam mục Chờ duyệt).'
-                    : 'Khuyên dùng: chỉ nhận đăng ký qua Google Form chính thức, chặn người lạ gửi spam Chờ duyệt.'}
+                    ? 'Đang mở cả Google Form và form tự gửi yêu cầu trong web (có thể có người lạ gửi yêu cầu chờ duyệt).'
+                    : 'Khuyên dùng: chỉ nhận đăng ký qua Google Form chính thức của giáo viên, tránh spam danh sách chờ duyệt.'}
                 </p>
               </div>
               <button
                 type="button"
                 disabled={savingSelfRequest}
                 onClick={() => void handleToggleSelfRequest()}
-                className={`min-h-[38px] px-4 py-1.5 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap border ${
+                className={`min-h-[40px] px-4 py-2 rounded-xl font-bold text-xs self-start cursor-pointer transition-colors whitespace-nowrap border ${
                   siteConfig.allowSelfRequestAccess
                     ? 'bg-white border-amber-400 text-amber-900 hover:bg-amber-50'
                     : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
@@ -1139,20 +1272,25 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                 {savingSelfRequest
                   ? 'Đang lưu...'
                   : siteConfig.allowSelfRequestAccess
-                  ? 'Tắt tự gửi trong app (Chỉ Google Form)'
-                  : 'Mở thêm form tự gửi trong app'}
+                  ? 'Chỉ dùng Google Form'
+                  : 'Mở thêm form tự gửi'}
               </button>
             </div>
 
             {/* Setting 3: Default Device Limit */}
-            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1">
-                <h3 className="text-sm font-display font-extrabold text-slate-900">
-                  Giới hạn thiết bị mặc định
-                </h3>
+            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-3.5 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-display font-extrabold text-slate-900">
+                    Giới hạn thiết bị mặc định
+                  </h4>
+                  <span className="text-xs font-extrabold text-[#0369A1] tabular-nums">
+                    Tối đa {siteConfig.defaultMaxDevices} máy
+                  </span>
+                </div>
                 <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                  Áp dụng cho học sinh mới thêm (có thể đổi riêng 1 hoặc 2 máy cho từng em ở bảng
-                  dưới). Luôn khóa học 1 máy tại một thời điểm.
+                  Áp dụng tự động cho học sinh mới thêm (vẫn có thể chỉnh riêng 1 hoặc 2 máy cho từng
+                  em). Luôn khóa chỉ học 1 máy tại cùng một thời điểm.
                 </p>
               </div>
               <div className="inline-flex items-center gap-2">
@@ -1164,7 +1302,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                       type="button"
                       disabled={savingDefaultDevices}
                       onClick={() => void handleSetDefaultMaxDevices(limitVal)}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors border whitespace-nowrap ${
+                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors border whitespace-nowrap ${
                         active
                           ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white'
                           : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
@@ -1176,57 +1314,31 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
                 })}
               </div>
             </div>
-
-            {/* Setting 4: Gmail Direct Approval Email */}
-            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 flex flex-col justify-between">
-              <div className="space-y-1">
-                <h3 className="text-sm font-display font-extrabold text-slate-900">
-                  Gửi Email duyệt qua Gmail Admin
-                </h3>
-                <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                  {gmailConnected
-                    ? `Đã kết nối${user?.email ? ` (${user.email})` : ''}. Luôn mở xem trước mẫu [Đội chiến binh] để Admin xác nhận trước khi gửi.`
-                    : 'Kết nối Gmail để tự động gửi thư thông báo duyệt & hạn dùng 1 năm cho học sinh.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={connectingGmail}
-                onClick={() => void handleConnectGmail()}
-                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold inline-flex items-center gap-2 self-start cursor-pointer whitespace-nowrap transition-colors"
-              >
-                <GoogleGIcon className="w-4 h-4" />
-                <span>
-                  {connectingGmail
-                    ? 'Đang kết nối Gmail...'
-                    : gmailConnected
-                    ? 'Làm mới kết nối Gmail'
-                    : 'Kết nối Gmail (Google)'}
-                </span>
-              </button>
-            </div>
           </div>
-        )}
-      </div>
-
-      {/* Capacity Warning Banner when roster approaches 1,000-record query limit */}
-      {students.length >= Math.floor(MAX_ADMIN_STUDENTS_QUERY * 0.9) && (
-        <div
-          role="status"
-          className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3.5 text-xs sm:text-sm font-semibold text-amber-950 flex items-start gap-2.5"
-        >
-          <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
-          <p className="leading-relaxed">
-            Danh sách hiện có <strong className="tabular-nums">{students.length}</strong> /{' '}
-            <strong className="tabular-nums">{MAX_ADMIN_STUDENTS_QUERY}</strong> tài khoản tối đa
-            trên một lượt tải. Admin nên xuất file CSV lưu trữ rồi dọn bớt các tài khoản đã hết hạn
-            khóa cũ để trang quản trị luôn mượt mà.
-          </p>
         </div>
       )}
 
-      {/* Unified Student List Card (Clickable Status Strip + Clean 2-Zone Toolbar + Table) */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden">
+      {/* SUB-TAB 1: Daily Student Roster & Approvals */}
+      {activeSubTab === 'list' && (
+        <>
+          {/* Capacity Warning Banner when roster approaches 1,000-record query limit */}
+          {students.length >= Math.floor(MAX_ADMIN_STUDENTS_QUERY * 0.9) && (
+            <div
+              role="status"
+              className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3.5 text-xs sm:text-sm font-semibold text-amber-950 flex items-start gap-2.5"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+              <p className="leading-relaxed">
+                Danh sách hiện có <strong className="tabular-nums">{students.length}</strong> /{' '}
+                <strong className="tabular-nums">{MAX_ADMIN_STUDENTS_QUERY}</strong> tài khoản tối đa
+                trên một lượt tải. Giáo viên nên xuất file CSV lưu trữ rồi dọn bớt các tài khoản đã
+                hết hạn cũ để trang quản trị luôn mượt mà.
+              </p>
+            </div>
+          )}
+
+          {/* Unified Student List Card (Clickable Status Strip + Clean 2-Zone Toolbar + Table) */}
+          <div className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
         {/* Row 1: Unified Clickable Status Filter Tabs */}
         <div className="px-4 sm:px-5 pt-3.5 pb-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1741,6 +1853,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ initialStatu
         )}
         </div>
       </div>
+        </>
+      )}
 
       {/* Explicit Approval & Gmail Send Confirmation Modal */}
       {emailConfirmModal && previewDraft && (

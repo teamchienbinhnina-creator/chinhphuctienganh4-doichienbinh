@@ -587,7 +587,7 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
           className="min-h-[34px] px-3 py-1 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${publishingCache ? 'animate-spin' : ''}`} />
-          <span>{publishingCache ? 'Đang đồng bộ...' : 'Đồng bộ gói dữ liệu'}</span>
+          <span>{publishingCache ? 'Đang xuất bản...' : 'Xuất bản câu hỏi mới cho học sinh'}</span>
         </button>
       </div>
     </div>
