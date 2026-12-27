@@ -229,6 +229,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
   const buildExportData = (): LearningReportExportData => ({
     studentName: studentDisplayName,
     className: studentClassName,
+    grade: activeGrade,
     email: user?.email || undefined,
     reportDateVi,
     officialAttempts: officialAttempts.length,
@@ -335,7 +336,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             Quay lại Trang chủ
           </button>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900">
-            Báo Cáo Học Tập Tiếng Anh 4
+            Báo Cáo Học Tập Tiếng Anh {activeGrade}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
             Theo dõi kết quả Đề cương, Ngân hàng Mở rộng SGK và lộ trình ôn đủ 20 Unit (HK1 &amp; HK2) cho phụ huynh &amp; học sinh.

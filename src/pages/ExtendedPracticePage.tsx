@@ -1282,7 +1282,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
                       page: 'practice',
                       sessionKey: `ext-unit-${selectedUnit.id}${partSuffix}`,
                       title: partTitle,
-                      subtitle: `Global Success 4 · Trọn bộ ${selectedUnitActiveQuestions.length} câu`,
+                      subtitle: `Global Success ${activeGrade} · Trọn bộ ${selectedUnitActiveQuestions.length} câu`,
                       sourceMode: 'EXTENDED',
                       questionIds: selectedUnitActiveQuestions.map((q) => q.id),
                       forceRestart: false,

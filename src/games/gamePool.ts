@@ -436,7 +436,7 @@ export const BOSSES_CATALOG: BossMeta[] = [
       'Đánh bại Đại Thủ Lĩnh Đảo Bay nhận phần thưởng lớn +200 XP & +10 Ngọc!',
       'Không bao giờ bắt làm lại từ đầu khi sai — hãy tự tin chinh phục trọn vẹn 15 câu!',
     ],
-    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh 4 Global Success để hạ gục Đại Thủ Lĩnh Đảo Bay!',
+    instructionsVi: 'Vận dụng toàn bộ kiến thức Tiếng Anh Global Success để hạ gục Đại Thủ Lĩnh Đảo Bay!',
     objectiveVi: 'Đạt ít nhất 9/15 câu trả lời đúng để lên ngôi Huyền Thoại Đảo Bay!',
     rewardXp: 200,
     rewardGold: 120,
@@ -463,8 +463,8 @@ export const BOSSES_CATALOG: BossMeta[] = [
       'unit-19',
       'unit-20',
     ],
-    battleTauntVi: 'Chào mừng Chiến Binh! Hãy chứng minh em đã làm chủ trọn vẹn 20 Unit Tiếng Anh 4!',
-    victoryLineVi: 'VINH QUANG! Em đã chính thức chinh phục thử thách Tiếng Anh 4 Global Success!',
+    battleTauntVi: 'Chào mừng Chiến Binh! Hãy chứng minh em đã làm chủ trọn vẹn 20 Unit Global Success!',
+    victoryLineVi: 'VINH QUANG! Em đã chính thức chinh phục thử thách Tiếng Anh Global Success!',
   },
 ];
 

@@ -773,7 +773,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                     subtitle:
                       sourceBank === 'OFFICIAL'
                         ? 'Tổng hợp các dạng bài trong Đề cương chính thức'
-                        : 'Tổng hợp các dạng bài trong Mở rộng & Bài tập Global Success 4',
+                        : `Tổng hợp các dạng bài trong Mở rộng & Bài tập Global Success ${activeGrade}`,
                     sourceMode: sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
                     questionIds: chosen,
                     forceRestart: true,

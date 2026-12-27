@@ -24,6 +24,7 @@ export interface DifficultyReportRow {
 export interface LearningReportExportData {
   studentName: string;
   className: string;
+  grade?: 4 | 5;
   email?: string;
   reportDateVi: string;
   officialAttempts: number;
@@ -135,9 +136,10 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       ],
     });
 
+  const gradeNum = data.grade ?? 4;
   const dateSlug = data.reportDateVi.replace(/\//g, '-');
   const nameSlug = sanitizeFileSlug(data.studentName);
-  const filename = `Bao_Cao_Hoc_Tap_TA4_${nameSlug}_${dateSlug}.docx`;
+  const filename = `Bao_Cao_Hoc_Tap_TA${gradeNum}_${nameSlug}_${dateSlug}.docx`;
 
   const thinBorder = {
     style: BorderStyle.SINGLE,
@@ -354,7 +356,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             spacing: { after: 60 },
             children: [
               new TextRun({
-                text: 'ĐỘI CHIẾN BINH · TIẾNG ANH LỚP 4 – GLOBAL SUCCESS (HK1 & HK2)',
+                text: `ĐỘI CHIẾN BINH · TIẾNG ANH LỚP ${gradeNum} – GLOBAL SUCCESS (HK1 & HK2)`,
                 bold: true,
                 color: '0369A1',
                 size: 20,
@@ -403,7 +405,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             spacing: { before: 240 },
             children: [
               new TextRun({
-                text: 'Tiếng Anh Lớp 4 – Global Success (HK1 & HK2) · Đội Chiến binh (Created by FB Sương Bạch)',
+                text: `Tiếng Anh Lớp ${gradeNum} – Global Success (HK1 & HK2) · Đội Chiến binh (Created by FB Sương Bạch)`,
                 italics: true,
                 color: '64748B',
                 size: 18,
@@ -422,9 +424,10 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
 }
 
 export function exportLearningReportToPrintableHtml(data: LearningReportExportData): string {
+  const gradeNum = data.grade ?? 4;
   const dateSlug = data.reportDateVi.replace(/\//g, '-');
   const nameSlug = sanitizeFileSlug(data.studentName);
-  const filename = `Ban_In_PDF_Bao_Cao_TA4_${nameSlug}_${dateSlug}.html`;
+  const filename = `Ban_In_PDF_Bao_Cao_TA${gradeNum}_${nameSlug}_${dateSlug}.html`;
 
   const hk1Rows = data.unitRows.filter((u) => u.unitNumber <= 10);
   const hk2Rows = data.unitRows.filter((u) => u.unitNumber >= 11);
@@ -511,7 +514,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Báo cáo Học tập Tiếng Anh 4 — ${escapeHtml(data.studentName)}</title>
+  <title>Báo cáo Học tập Tiếng Anh ${gradeNum} — ${escapeHtml(data.studentName)}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; }
@@ -670,7 +673,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
 
   <div class="sheet">
     <div class="header">
-      <div class="brand">Đội Chiến binh · Tiếng Anh Lớp 4 – Global Success (HK1 &amp; HK2)</div>
+      <div class="brand">Đội Chiến binh · Tiếng Anh Lớp ${gradeNum} – Global Success (HK1 &amp; HK2)</div>
       <h1>BÁO CÁO KẾT QUẢ HỌC TẬP</h1>
     </div>
 
@@ -751,7 +754,7 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
     <div class="parts-grid">${partBoxesHtml}</div>
 
     <div class="footer">
-      <span>Tiếng Anh Lớp 4 – Global Success (HK1 &amp; HK2) · Đội Chiến binh</span>
+      <span>Tiếng Anh Lớp ${gradeNum} – Global Success (HK1 &amp; HK2) · Đội Chiến binh</span>
       <span>Created by FB Sương Bạch</span>
     </div>
   </div>

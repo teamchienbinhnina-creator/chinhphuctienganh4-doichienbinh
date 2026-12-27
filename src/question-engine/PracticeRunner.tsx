@@ -16,7 +16,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import type { ActivePracticeSession, PetMood, QuestionItem } from '../types/curriculum';
+import { getQuestionGrade, type ActivePracticeSession, type PetMood, type QuestionItem } from '../types/curriculum';
 import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
@@ -636,14 +636,15 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const mockMeta =
     currentQuestion.originalPart >= 101 ? getMockExamMeta(currentQuestion.originalPart) : undefined;
 
+  const currentQuestionGrade = getQuestionGrade(currentQuestion);
   const sourceReferenceText =
     currentQuestion.originalPart >= 101
       ? `Bộ đề kiểm tra ${mockMeta?.semester === 'hk2' ? 'HK2' : 'HK1'} · Mã đề ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber}/${mockMeta?.totalQuestions ?? 25}${mockMeta?.structureRows ? ' (thang 10 điểm)' : ' (0.4 điểm/câu)'}`
       : currentQuestion.sourceType === 'OFFICIAL_OUTLINE'
         ? `Đề cương chính thức · Phần ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber} · Trang ${currentQuestion.sourcePage}`
         : currentQuestion.workbookPart
-          ? `Bài tập Global Success 4${currentQuestion.exerciseLabel ? ` · ${currentQuestion.exerciseLabel}` : ''} · Trang ${currentQuestion.sourcePage}`
-          : `Luyện mở rộng SGK Global Success 4 · Trang ${currentQuestion.sourcePage}`;
+          ? `Bài tập Global Success ${currentQuestionGrade}${currentQuestion.exerciseLabel ? ` · ${currentQuestion.exerciseLabel}` : ''} · Trang ${currentQuestion.sourcePage}`
+          : `Luyện mở rộng SGK Global Success ${currentQuestionGrade} · Trang ${currentQuestion.sourcePage}`;
 
   const difficultyLabel =
     currentQuestion.sourceType !== 'OFFICIAL_OUTLINE' && !currentQuestion.workbookPart

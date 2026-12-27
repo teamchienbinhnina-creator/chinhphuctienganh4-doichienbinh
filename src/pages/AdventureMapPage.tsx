@@ -861,7 +861,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
               Quay lại Trang chủ
             </button>
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 leading-tight">
-              Học Theo Unit – Global Success 4
+              Học Theo Unit – Global Success {activeGrade}
             </h1>
             <p className="text-sm font-semibold text-slate-600">
               Chọn trực tiếp bất kỳ bài học nào từ Unit 1 đến Unit 20 (Học kỳ I &amp; II) để học trọn gói Từ vựng, Ngữ pháp, Bài tập trọng tâm, Trò chơi và Đấu Boss.
@@ -968,7 +968,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     Học kỳ I · Unit 1 – Unit 10
                   </h2>
                   <span className="text-xs font-bold text-[#0284C7]">
-                    Sổ từ vựng SGK · Đề cương HK1 · Bài tập Global Success 4
+                    Sổ từ vựng SGK · {activeGrade === 5 ? 'Ôn tập HK1' : 'Đề cương HK1'} · Bài tập Global Success {activeGrade}
                   </span>
                 </div>
                 {renderUnitGrid(hk1DisplayUnits)}
@@ -982,7 +982,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                     Học kỳ II · Unit 11 – Unit 20
                   </h2>
                   <span className="text-xs font-bold text-emerald-700">
-                    Sổ từ vựng SGK · Bài tập trọng tâm HK2 · Global Success 4
+                    Sổ từ vựng SGK · Bài tập trọng tâm HK2 · Global Success {activeGrade}
                   </span>
                 </div>
                 {renderUnitGrid(hk2DisplayUnits)}
@@ -1523,7 +1523,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                 handleLaunchExtendedSubset(
                                   `hk2-core-${activeModalUnit.id}`,
                                   `Unit ${activeModalUnit.number}: Ngữ âm & Từ vựng`,
-                                  `Phần 1 & 2 · Bài tập Global Success 4 – ${activeModalUnit.title}`,
+                                  `Phần 1 & 2 · Bài tập Global Success ${activeGrade} – ${activeModalUnit.title}`,
                                   hk2PhoneticsVocabQuestions
                                 )
                               }
@@ -1591,7 +1591,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                               : handleLaunchExtendedSubset(
                                   `ext-unit-${activeModalUnit.id}`,
                                   `Mở rộng SGK Unit ${activeModalUnit.number}: ${activeModalUnit.title}`,
-                                  'Ngân hàng SGK & Bài tập Global Success 4 · Phonics, Bài đọc & Mức 1–3',
+                                  `Ngân hàng SGK & Bài tập Global Success ${activeGrade} · Phonics, Bài đọc & Mức 1–3`,
                                   modalExtendedQuestions
                                 )
                           }

@@ -786,7 +786,7 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
             const isDefeated = defeatedBossIds.has(boss.id);
             const hiddenForStudents = isAdmin && siteConfig.hiddenBossIds.includes(boss.id);
             const stageLabel =
-              boss.id === 'final-boss' ? 'Trùm Cuối HK1' : `Chặng ${idx + 1}`;
+              boss.id === 'final-boss' ? 'Trùm Cuối U1–20' : `Chặng ${idx + 1}`;
 
             return (
               <div

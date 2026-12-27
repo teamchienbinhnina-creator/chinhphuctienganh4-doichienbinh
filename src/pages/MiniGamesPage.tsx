@@ -212,7 +212,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     return (
       <GameSetupPanel
         titleVi={selectedMeta.titleVi}
-        titleEn="Trò chơi học tập Tiếng Anh 4"
+        titleEn={`Trò chơi học tập Tiếng Anh ${activeGrade}`}
         taglineVi={selectedMeta.taglineVi}
         accentColor={selectedMeta.accentColor}
         rulesVi={selectedMeta.rulesVi}
@@ -261,7 +261,7 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
             Kho 8 Trò Chơi Học Tập
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Vừa chơi vừa ôn từ vựng, mẫu câu Global Success 4 · Tự cộng XP, Vàng và lưu câu sai.
+            Vừa chơi vừa ôn từ vựng, mẫu câu Global Success {activeGrade} · Tự cộng XP, Vàng và lưu câu sai.
           </p>
         </div>
 
