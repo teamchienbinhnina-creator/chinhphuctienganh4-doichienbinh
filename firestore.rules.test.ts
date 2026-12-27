@@ -7,7 +7,7 @@
 export interface DirtyDozenCase {
   id: number;
   name: string;
-  collection: 'admins' | 'siteConfig' | 'adminQuestions' | 'students';
+  collection: 'admins' | 'siteConfig' | 'adminQuestions' | 'students' | 'quotaSessions';
   operation: 'get' | 'list' | 'create' | 'update' | 'delete';
   actor: {
     uid: string | null;
@@ -159,5 +159,26 @@ export const DIRTY_DOZEN_TESTS: DirtyDozenCase[] = [
     payload: { updatedAt: '2020-01-01T00:00:00.000Z' },
     expected: 'PERMISSION_DENIED',
     enforcedByRule: 'Temporal Integrity enforces incoming().updatedAt == request.time',
+  },
+  {
+    id: 13,
+    name: 'Cross-Student Session Telemetry Read Attempt',
+    collection: 'quotaSessions',
+    operation: 'list',
+    actor: { uid: 'student_a', email: 'a@gmail.com', email_verified: true, isAdmin: false },
+    path: '/quotaStats/2026-12-27/sessions',
+    expected: 'PERMISSION_DENIED',
+    enforcedByRule: 'quotaStats/sessions allow get/list strictly enforces isAdmin()',
+  },
+  {
+    id: 14,
+    name: 'Student Session Telemetry Role Spoofing',
+    collection: 'quotaSessions',
+    operation: 'create',
+    actor: { uid: 'student_a', email: 'a@gmail.com', email_verified: true, isAdmin: false },
+    path: '/quotaStats/2026-12-27/sessions/student_a_sess1',
+    payload: { uid: 'student_a', email: 'a@gmail.com', role: 'ADMIN', readUnits: 1, writeUnits: 1 },
+    expected: 'PERMISSION_DENIED',
+    enforcedByRule: 'Non-admin session telemetry create strictly enforces incoming().role == STUDENT',
   },
 ];

@@ -5,7 +5,10 @@ import {
   type SiteConfigData,
   type StudentAccount,
 } from '../types/admin';
-import type { DailyQuotaSnapshot } from './quotaTrackerService';
+import type {
+  DailyQuotaSnapshot,
+  StudentSessionQuotaRecord,
+} from './quotaTrackerService';
 
 const SITE_CONFIG_STORAGE_KEY = 'eq4_site_config_cache_v5';
 const QUESTION_BUNDLE_CACHE_KEY = 'eq4_question_bundle_cache_v1';
@@ -14,6 +17,7 @@ const ADMIN_QUESTIONS_SESSION_KEY = 'eq4_admin_questions_session_v1';
 const ADMIN_STUDENTS_STORAGE_KEY = 'eq4_admin_students_cache_v2';
 const PUBLISHED_BUNDLE_HASHES_KEY = 'eq4_published_bundle_hashes_v1';
 const ADMIN_QUOTA_HISTORY_KEY = 'eq4_admin_quota_history_v1';
+const ADMIN_QUOTA_SESSIONS_KEY_PREFIX = 'eq4_admin_quota_sessions_v1_';
 const ADMIN_ROLE_CACHE_KEY = 'eq4_admin_role_cache_v1';
 const STUDENT_RECORD_CACHE_KEY = 'eq4_student_record_cache_v1';
 const STUDENT_PROGRESS_FRESH_KEY = 'eq4_student_progress_fresh_v1';
@@ -536,6 +540,54 @@ export function writeCachedQuotaHistory(rows: DailyQuotaSnapshot[]): void {
   memoryQuotaHistoryCache = payload;
   try {
     window.sessionStorage.setItem(ADMIN_QUOTA_HISTORY_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore
+  }
+}
+
+interface CachedQuotaSessions {
+  rows: StudentSessionQuotaRecord[];
+  cachedAtMs: number;
+}
+
+const memoryQuotaSessionsCache = new Map<string, CachedQuotaSessions>();
+
+export function readCachedQuotaSessions(
+  dateKey: string,
+  maxAgeMs = ADMIN_QUOTA_HISTORY_TTL_MS
+): StudentSessionQuotaRecord[] | null {
+  if (!dateKey) return null;
+  const mem = memoryQuotaSessionsCache.get(dateKey);
+  if (mem && Date.now() - mem.cachedAtMs <= maxAgeMs) {
+    return mem.rows;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(`${ADMIN_QUOTA_SESSIONS_KEY_PREFIX}${dateKey}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedQuotaSessions;
+    if (!parsed || typeof parsed.cachedAtMs !== 'number' || !Array.isArray(parsed.rows)) {
+      return null;
+    }
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    memoryQuotaSessionsCache.set(dateKey, parsed);
+    return parsed.rows;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedQuotaSessions(
+  dateKey: string,
+  rows: StudentSessionQuotaRecord[]
+): void {
+  if (!dateKey) return;
+  const payload: CachedQuotaSessions = { rows, cachedAtMs: Date.now() };
+  memoryQuotaSessionsCache.set(dateKey, payload);
+  try {
+    window.sessionStorage.setItem(
+      `${ADMIN_QUOTA_SESSIONS_KEY_PREFIX}${dateKey}`,
+      JSON.stringify(payload)
+    );
   } catch {
     // Ignore
   }

@@ -92,7 +92,7 @@ import {
   writeCachedSiteConfig,
   writeCachedStudentRecord,
 } from '../services/studentCacheService';
-import { trackCacheHit } from '../services/quotaTrackerService';
+import { setQuotaSessionActor, trackCacheHit } from '../services/quotaTrackerService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
 const BUNDLE_PUBLISH_DEBOUNCE_MS = 20_000;
@@ -533,6 +533,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deviceBlocked,
     sessionBlocked,
   ]);
+
+  // Keep per-session quota telemetry tagged with real learner/admin identity (0 Firestore reads)
+  useEffect(() => {
+    if (!user) {
+      setQuotaSessionActor(null);
+      return;
+    }
+    setQuotaSessionActor({
+      email: user.email || currentStudent?.email || '',
+      displayName: currentStudent?.fullName || user.displayName || user.email?.split('@')[0] || 'Học sinh',
+      className: currentStudent?.className || (isAdmin ? 'Quản trị' : ''),
+      role: isAdmin ? 'ADMIN' : 'STUDENT',
+      deviceLabel: currentDeviceLabel || 'Trình duyệt web',
+    });
+  }, [user, isAdmin, currentStudent, currentDeviceLabel]);
 
   const isGuestMode = accessGateState === 'GUEST';
 

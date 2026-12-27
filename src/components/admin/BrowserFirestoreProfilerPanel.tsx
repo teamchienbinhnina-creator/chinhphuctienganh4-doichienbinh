@@ -77,25 +77,38 @@ export const BrowserFirestoreProfilerPanel: React.FC = () => {
 
   // Zero-cost local diagnostic of loaded custom questions (detects heavy Base64 images & v1 legacy bundle)
   const payloadHealth = useMemo(() => {
-    const hiddenSet = new Set(siteConfig.hiddenQuestionIds);
-    const deletedSet = new Set(siteConfig.deletedQuestionIds);
+    const safeQuestions = Array.isArray(adminQuestions) ? adminQuestions : [];
+    const hiddenSet = new Set(
+      Array.isArray(siteConfig?.hiddenQuestionIds) ? siteConfig.hiddenQuestionIds : []
+    );
+    const deletedSet = new Set(
+      Array.isArray(siteConfig?.deletedQuestionIds) ? siteConfig.deletedQuestionIds : []
+    );
     let visibleCount = 0;
     let hiddenCount = 0;
     let base64QuestionCount = 0;
     let base64TotalBytes = 0;
     let estCompactTextBytes = 0;
 
-    for (const q of adminQuestions) {
+    for (const q of safeQuestions) {
+      if (!q || typeof q.id !== 'string') continue;
       const isVisible = !q.isHidden && !hiddenSet.has(q.id) && !deletedSet.has(q.id);
       if (isVisible) {
         visibleCount += 1;
-        // Estimate compact serialized payload size (excluding stripped rawSource/defaults)
+        let optionsLen = 0;
+        if (q.options) {
+          try {
+            optionsLen = JSON.stringify(q.options).length;
+          } catch {
+            optionsLen = 120;
+          }
+        }
         estCompactTextBytes +=
           (q.questionText?.length || 0) +
           (q.explanationVi?.length || 0) +
           (q.instruction?.length || 0) +
           (q.audioScript?.length || 0) +
-          (q.options ? JSON.stringify(q.options).length : 0) +
+          optionsLen +
           140;
       } else {
         hiddenCount += 1;
@@ -118,9 +131,10 @@ export const BrowserFirestoreProfilerPanel: React.FC = () => {
     const savedHashes = readPublishedBundleHashes();
     const isV2Compacted = savedHashes?.schemaVersion === PUBLISHED_BUNDLE_SCHEMA_VERSION;
     const estTotalBundleBytes = estCompactTextBytes + base64TotalBytes;
+    const chunkCount = siteConfig?.bundleChunkCount || 0;
     const estReadUnitsPerNewStudent = Math.max(
-      siteConfig.bundleChunkCount || 1,
-      Math.ceil(estTotalBundleBytes / 4096) + (siteConfig.bundleChunkCount || 0)
+      chunkCount || 1,
+      Math.ceil(estTotalBundleBytes / 4096) + chunkCount
     );
 
     return {
@@ -132,7 +146,12 @@ export const BrowserFirestoreProfilerPanel: React.FC = () => {
       estReadUnitsPerNewStudent,
       isV2Compacted,
     };
-  }, [adminQuestions, siteConfig.hiddenQuestionIds, siteConfig.deletedQuestionIds, siteConfig.bundleChunkCount]);
+  }, [
+    adminQuestions,
+    siteConfig?.hiddenQuestionIds,
+    siteConfig?.deletedQuestionIds,
+    siteConfig?.bundleChunkCount,
+  ]);
 
   const sortedGroups = useMemo(() => {
     const rank = (status: 'normal' | 'warning' | 'anomaly') =>

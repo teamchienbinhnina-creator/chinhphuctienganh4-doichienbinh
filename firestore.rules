@@ -951,6 +951,67 @@ service cloud.firestore {
         inc.syncFlushCount >= ex.syncFlushCount && inc.syncFlushCount - ex.syncFlushCount <= 5;
     }
 
+    function isValidQuotaSession(data, dateKey, sessionId) {
+      return data.keys().hasAll([
+          'sessionId',
+          'dateKey',
+          'uid',
+          'email',
+          'displayName',
+          'className',
+          'role',
+          'deviceLabel',
+          'readUnits',
+          'writeUnits',
+          'cloudCalls',
+          'cacheHits',
+          'estBytes',
+          'topGroup',
+          'startedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sessionId',
+          'dateKey',
+          'uid',
+          'email',
+          'displayName',
+          'className',
+          'role',
+          'deviceLabel',
+          'readUnits',
+          'writeUnits',
+          'cloudCalls',
+          'cacheHits',
+          'estBytes',
+          'topGroup',
+          'startedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.sessionId) &&
+        data.sessionId == sessionId &&
+        isValidQuotaDateKey(data.dateKey) &&
+        data.dateKey == dateKey &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.email == data.email.lower() &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.className is string && data.className.size() <= 40 &&
+        data.role in ['STUDENT', 'ADMIN'] &&
+        data.deviceLabel is string && data.deviceLabel.size() <= 80 &&
+        data.readUnits is int && data.readUnits >= 0 && data.readUnits <= 100000 &&
+        data.writeUnits is int && data.writeUnits >= 0 && data.writeUnits <= 100000 &&
+        data.cloudCalls is int && data.cloudCalls >= 0 && data.cloudCalls <= 10000 &&
+        data.cacheHits is int && data.cacheHits >= 0 && data.cacheHits <= 50000 &&
+        data.estBytes is int && data.estBytes >= 0 && data.estBytes <= 200000000 &&
+        data.topGroup is string && data.topGroup.size() <= 40 &&
+        data.startedAtMs is int && data.startedAtMs >= 0 && data.startedAtMs <= 9999999999999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 7. Daily Quota Usage Telemetry (Admin-only read, monotonic bounded increments for verified learners)
     match /quotaStats/{dateKey} {
       allow get: if isValidQuotaDateKey(dateKey) && isAdmin();
@@ -996,6 +1057,60 @@ service cloud.firestore {
           )
         );
       allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isAdmin();
+
+      // 7b. Per-Student Study Session Quota Telemetry (PII isolated to Admin reads; Master Gate verifies parent dateKey)
+      match /sessions/{sessionId} {
+        allow get: if isValidQuotaDateKey(dateKey) && isValidId(sessionId) && isAdmin();
+        allow list: if isValidQuotaDateKey(dateKey) && isAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidQuotaDateKey(dateKey) &&
+          isValidId(sessionId) &&
+          isValidQuotaSession(incoming(), dateKey, sessionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          incoming().uid == request.auth.uid &&
+          request.auth.token.email is string &&
+          incoming().email == request.auth.token.email.lower() &&
+          exists(/databases/$(database)/documents/quotaStats/$(dateKey)) && (
+            isAdmin() || (
+              incoming().role == 'STUDENT' &&
+              (isApprovedStudent() || isOpenAccessMode())
+            )
+          );
+        allow update: if isVerifiedUser() &&
+          isValidQuotaDateKey(dateKey) &&
+          isValidId(sessionId) &&
+          isValidQuotaSession(incoming(), dateKey, sessionId) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().uid == existing().uid &&
+          incoming().email == existing().email &&
+          incoming().role == existing().role &&
+          incoming().startedAtMs == existing().startedAtMs &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'className',
+            'deviceLabel',
+            'readUnits',
+            'writeUnits',
+            'cloudCalls',
+            'cacheHits',
+            'estBytes',
+            'topGroup',
+            'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/quotaStats/$(dateKey)) && (
+            isAdmin() || (
+              existing().uid == request.auth.uid &&
+              incoming().readUnits >= existing().readUnits &&
+              incoming().writeUnits >= existing().writeUnits &&
+              (isApprovedStudent() || isOpenAccessMode())
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isValidId(sessionId) && isAdmin();
+      }
     }
   }
 }

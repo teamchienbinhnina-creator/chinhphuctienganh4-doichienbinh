@@ -10,7 +10,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { auth, db, emailToStudentKey, sanitizeFirestoreId } from './firebase';
 
 /**
  * Firebase Firestore Enterprise Edition — Spark (Free) Daily Caps
@@ -201,6 +201,46 @@ interface PendingQuotaDelta {
   adminOps: number;
 }
 
+export interface StudentSessionQuotaRecord {
+  sessionId: string;
+  dateKey: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  className: string;
+  role: 'STUDENT' | 'ADMIN';
+  deviceLabel: string;
+  readUnits: number;
+  writeUnits: number;
+  cloudCalls: number;
+  cacheHits: number;
+  estBytes: number;
+  topGroup: string;
+  startedAtMs: number;
+  createdAtMs?: number;
+  updatedAtMs?: number;
+}
+
+export interface QuotaSessionActorMeta {
+  email?: string;
+  displayName?: string;
+  className?: string;
+  role: 'STUDENT' | 'ADMIN';
+  deviceLabel?: string;
+}
+
+interface LocalSessionQuotaAccumulator {
+  dateKey: string;
+  shortId: string;
+  startedAtMs: number;
+  readUnits: number;
+  writeUnits: number;
+  cloudCalls: number;
+  cacheHits: number;
+  estBytes: number;
+  groupUnits: Partial<Record<BrowserOpGroup, number>>;
+}
+
 const MAX_DELTA_PER_FLUSH = 4000;
 const FLUSH_INTERVAL_MS = 15 * 60 * 1000; // Flush at most once per 15 min (+ random jitter) -> supports 300+ concurrent students with 0 hot-doc contention
 const FLUSH_JITTER_MAX_MS = 120 * 1000; // Spread simultaneous student flushes over 2 minutes
@@ -209,6 +249,7 @@ const LARGE_BATCH_EARLY_FLUSH_UNITS = 80; // Flush quickly if a large batch (e.g
 const PENDING_QUOTA_STORAGE_KEY = 'eq4_pending_quota_delta_v2';
 const LAST_FLUSH_TS_STORAGE_KEY = 'eq4_last_quota_flush_ts_v2';
 const BROWSER_PROFILER_STORAGE_KEY = 'eq4_browser_fs_profiler_v1';
+const SESSION_QUOTA_ACC_STORAGE_KEY = 'eq4_session_quota_acc_v1';
 const MAX_PROFILER_EVENTS = 150;
 
 interface StoredBrowserProfilerState {
@@ -233,7 +274,147 @@ let flushing = false;
 let listenersBound = false;
 let hydratedFromStorage = false;
 let profilerState: StoredBrowserProfilerState | null = null;
+let sessionAccumulator: LocalSessionQuotaAccumulator | null = null;
+let activeSessionActor: QuotaSessionActorMeta | null = null;
 const profilerSubscribers = new Set<() => void>();
+
+export function setQuotaSessionActor(actor: QuotaSessionActorMeta | null): void {
+  activeSessionActor = actor;
+}
+
+function createFreshSessionAccumulator(dateKey: string): LocalSessionQuotaAccumulator {
+  const rand = Math.random().toString(36).slice(2, 8).replace(/[^a-z0-9]/g, 'x');
+  return {
+    dateKey,
+    shortId: `s_${Date.now().toString(36).slice(-5)}_${rand || 'a1'}`,
+    startedAtMs: Date.now(),
+    readUnits: 0,
+    writeUnits: 0,
+    cloudCalls: 0,
+    cacheHits: 0,
+    estBytes: 0,
+    groupUnits: {},
+  };
+}
+
+function loadSessionAccumulator(): LocalSessionQuotaAccumulator {
+  const todayKey = getPacificDateKey();
+  if (sessionAccumulator && sessionAccumulator.dateKey === todayKey) {
+    return sessionAccumulator;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_QUOTA_ACC_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<LocalSessionQuotaAccumulator>;
+        if (parsed && parsed.dateKey === todayKey && typeof parsed.shortId === 'string') {
+          sessionAccumulator = {
+            dateKey: todayKey,
+            shortId: sanitizeFirestoreId(parsed.shortId, 's_1').slice(0, 24),
+            startedAtMs:
+              typeof parsed.startedAtMs === 'number' && parsed.startedAtMs > 0
+                ? Math.floor(parsed.startedAtMs)
+                : Date.now(),
+            readUnits: Math.max(0, Math.floor(Number(parsed.readUnits) || 0)),
+            writeUnits: Math.max(0, Math.floor(Number(parsed.writeUnits) || 0)),
+            cloudCalls: Math.max(0, Math.floor(Number(parsed.cloudCalls) || 0)),
+            cacheHits: Math.max(0, Math.floor(Number(parsed.cacheHits) || 0)),
+            estBytes: Math.max(0, Math.floor(Number(parsed.estBytes) || 0)),
+            groupUnits:
+              parsed.groupUnits && typeof parsed.groupUnits === 'object' ? parsed.groupUnits : {},
+          };
+          return sessionAccumulator;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage error
+    }
+  }
+  sessionAccumulator = createFreshSessionAccumulator(todayKey);
+  persistSessionAccumulator();
+  return sessionAccumulator;
+}
+
+function persistSessionAccumulator(): void {
+  if (!sessionAccumulator || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(
+      SESSION_QUOTA_ACC_STORAGE_KEY,
+      JSON.stringify(sessionAccumulator)
+    );
+  } catch {
+    // Ignore storage error
+  }
+}
+
+function resolveTopSessionGroup(groupUnits: Partial<Record<BrowserOpGroup, number>>): string {
+  let bestGroup = 'studentProgress';
+  let bestVal = -1;
+  for (const [key, val] of Object.entries(groupUnits)) {
+    const num = Number(val) || 0;
+    if (num > bestVal) {
+      bestVal = num;
+      bestGroup = key;
+    }
+  }
+  return bestGroup.slice(0, 40);
+}
+
+function buildCurrentSessionDocPayload(
+  dateKey: string
+): { sessionDocId: string; payload: Omit<StudentSessionQuotaRecord, 'createdAtMs' | 'updatedAtMs'> } | null {
+  const user = auth.currentUser;
+  const emailRaw = (user?.email || activeSessionActor?.email || '').trim().toLowerCase();
+  if (!user || !user.uid || !emailRaw || emailRaw.length < 3) return null;
+
+  const acc = loadSessionAccumulator();
+  if (acc.dateKey !== dateKey) return null;
+
+  const studentPrefix = emailToStudentKey(emailRaw).slice(0, 92);
+  const sessionDocId = sanitizeFirestoreId(`${studentPrefix}_${acc.shortId}`, 'sess').slice(0, 124);
+  const role: 'STUDENT' | 'ADMIN' = activeSessionActor?.role === 'ADMIN' ? 'ADMIN' : 'STUDENT';
+  const displayName = (
+    activeSessionActor?.displayName ||
+    user.displayName ||
+    emailRaw.split('@')[0] ||
+    'Học sinh'
+  )
+    .trim()
+    .slice(0, 120) || 'Học sinh';
+  const className = (activeSessionActor?.className || '').trim().slice(0, 40);
+  const deviceLabel = (activeSessionActor?.deviceLabel || 'Trình duyệt web').trim().slice(0, 80);
+
+  return {
+    sessionDocId,
+    payload: {
+      sessionId: sessionDocId,
+      dateKey,
+      uid: sanitizeFirestoreId(user.uid, 'u').slice(0, 128),
+      email: emailRaw.slice(0, 160),
+      displayName,
+      className,
+      role,
+      deviceLabel,
+      readUnits: Math.min(100_000, Math.max(0, Math.floor(acc.readUnits))),
+      writeUnits: Math.min(100_000, Math.max(0, Math.floor(acc.writeUnits))),
+      cloudCalls: Math.min(10_000, Math.max(0, Math.floor(acc.cloudCalls))),
+      cacheHits: Math.min(50_000, Math.max(0, Math.floor(acc.cacheHits))),
+      estBytes: Math.min(200_000_000, Math.max(0, Math.floor(acc.estBytes))),
+      topGroup: resolveTopSessionGroup(acc.groupUnits),
+      startedAtMs: Math.floor(acc.startedAtMs),
+    },
+  };
+}
+
+export function getLocalActiveSessionQuotaPreview(): StudentSessionQuotaRecord | null {
+  const todayKey = getPacificDateKey();
+  const built = buildCurrentSessionDocPayload(todayKey);
+  if (!built) return null;
+  return {
+    ...built.payload,
+    updatedAtMs: Date.now(),
+  };
+}
 
 function createEmptyProfilerState(nowMs = Date.now()): StoredBrowserProfilerState {
   const counters = {} as StoredBrowserProfilerState['counters'];
@@ -361,6 +542,9 @@ export function trackCacheHit(
     bytes: 0,
   };
   state.events = [ev, ...state.events].slice(0, MAX_PROFILER_EVENTS);
+  const acc = loadSessionAccumulator();
+  acc.cacheHits += 1;
+  persistSessionAccumulator();
   persistProfilerState();
 }
 
@@ -382,6 +566,14 @@ function recordBrowserCloudEvent(params: {
     bucket.bytes += params.bytes;
     bucket.lastAtMs = now;
   }
+  const acc = loadSessionAccumulator();
+  acc.cloudCalls += 1;
+  acc.readUnits += params.readUnits;
+  acc.writeUnits += params.writeUnits;
+  acc.estBytes += params.bytes;
+  acc.groupUnits[params.group] =
+    (acc.groupUnits[params.group] || 0) + params.readUnits + params.writeUnits;
+  persistSessionAccumulator();
 
   let anomalyReason: string | undefined;
   if (params.readUnits >= 50) {
@@ -911,6 +1103,7 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
   flushing = true;
 
   const docRef = doc(db, 'quotaStats', chunk.dateKey);
+  let parentSaved = false;
   try {
     await updateDoc(docRef, {
       readUnits: increment(chunk.readUnits),
@@ -933,7 +1126,7 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
       bytes: 512,
     });
     markLastFlushTimestampMs();
-    return true;
+    parentSaved = true;
   } catch (err) {
     const code =
       typeof err === 'object' && err !== null && 'code' in err
@@ -958,17 +1151,62 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
           updatedAt: serverTimestamp(),
         });
         markLastFlushTimestampMs();
-        return true;
+        parentSaved = true;
       } catch {
         // Silently ignore (e.g., pending student without write access or race condition)
         return false;
       }
+    } else {
+      // Do not retry permission-denied or resource-exhausted
+      return false;
     }
-
-    // Do not retry permission-denied or resource-exhausted
-    return false;
   } finally {
     flushing = false;
+  }
+
+  // Piggyback per-student-session telemetry upsert in the SAME 15-min window (1 tiny ~450B write, 0 hot-doc contention)
+  if (parentSaved) {
+    void upsertCurrentQuotaSessionDoc(chunk.dateKey);
+  }
+  return parentSaved;
+}
+
+async function upsertCurrentQuotaSessionDoc(dateKey: string): Promise<void> {
+  const built = buildCurrentSessionDocPayload(dateKey);
+  if (!built) return;
+  const { sessionDocId, payload } = built;
+  const sessionRef = doc(db, 'quotaStats', dateKey, 'sessions', sessionDocId);
+
+  try {
+    await updateDoc(sessionRef, {
+      displayName: payload.displayName,
+      className: payload.className,
+      deviceLabel: payload.deviceLabel,
+      readUnits: payload.readUnits,
+      writeUnits: payload.writeUnits,
+      cloudCalls: payload.cloudCalls,
+      cacheHits: payload.cacheHits,
+      estBytes: payload.estBytes,
+      topGroup: payload.topGroup,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    const msg = err instanceof Error ? err.message : String(err);
+    if (code === 'not-found' || msg.includes('No document to update')) {
+      try {
+        await setDoc(sessionRef, {
+          ...payload,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch {
+        // Silently ignore (never block learning)
+      }
+    }
   }
 }
 
@@ -1035,6 +1273,63 @@ export async function fetchDailyQuotaHistory(maxDays = 7): Promise<DailyQuotaSna
     return list.sort((a, b) => b.dateKey.localeCompare(a.dateKey));
   } catch (err) {
     console.warn('Could not load daily quota history:', err);
+    return [];
+  }
+}
+
+/**
+ * Admin-only bounded one-shot query fetching per-student study session read/write telemetry
+ * for a given Pacific dateKey (/quotaStats/{dateKey}/sessions). Zero realtime listeners!
+ */
+export async function fetchQuotaSessionsForDate(
+  dateKey: string,
+  maxRows = 80
+): Promise<StudentSessionQuotaRecord[]> {
+  if (!dateKey || !/^20\d{2}-\d{2}-\d{2}$/.test(dateKey)) return [];
+  const safeLimit = Math.max(1, Math.min(120, Math.floor(maxRows)));
+  try {
+    const q = query(
+      collection(db, 'quotaStats', dateKey, 'sessions'),
+      orderBy('updatedAt', 'desc'),
+      limit(safeLimit)
+    );
+    const snap = await getDocs(q);
+    const rows: StudentSessionQuotaRecord[] = [];
+    snap.forEach((docSnap) => {
+      const raw = docSnap.data() as Record<string, unknown>;
+      rows.push({
+        sessionId: typeof raw.sessionId === 'string' ? raw.sessionId : docSnap.id,
+        dateKey: typeof raw.dateKey === 'string' ? raw.dateKey : dateKey,
+        uid: typeof raw.uid === 'string' ? raw.uid : '',
+        email: typeof raw.email === 'string' ? raw.email : '',
+        displayName: typeof raw.displayName === 'string' ? raw.displayName : 'Học sinh',
+        className: typeof raw.className === 'string' ? raw.className : '',
+        role: raw.role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
+        deviceLabel: typeof raw.deviceLabel === 'string' ? raw.deviceLabel : 'Trình duyệt web',
+        readUnits: toInt(raw.readUnits),
+        writeUnits: toInt(raw.writeUnits),
+        cloudCalls: toInt(raw.cloudCalls),
+        cacheHits: toInt(raw.cacheHits),
+        estBytes: toInt(raw.estBytes),
+        topGroup: typeof raw.topGroup === 'string' ? raw.topGroup : 'studentProgress',
+        startedAtMs: toInt(raw.startedAtMs),
+        createdAtMs: toMillis(raw.createdAt),
+        updatedAtMs: toMillis(raw.updatedAt),
+      });
+    });
+
+    trackQuotaUsage({
+      readUnits: Math.max(1, Math.ceil(Math.max(1, rows.length) / 6)),
+      category: 'adminOps',
+      group: 'quotaTelemetry',
+      op: 'getDocs(sessions)',
+      target: `quotaStats/${dateKey}/sessions (${rows.length} phiên)`,
+      bytes: Math.max(1, rows.length) * 480,
+    });
+
+    return rows;
+  } catch (err) {
+    console.warn('Could not load student session quota stats:', err);
     return [];
   }
 }

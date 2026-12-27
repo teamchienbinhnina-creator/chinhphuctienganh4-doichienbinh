@@ -33,6 +33,7 @@ import { AdminGamesBossTab } from '../components/admin/AdminGamesBossTab';
 import { AdminFeaturesTab } from '../components/admin/AdminFeaturesTab';
 import { AdminStudentsTab } from '../components/admin/AdminStudentsTab';
 import { AdminQuotaMonitorCard } from '../components/admin/AdminQuotaMonitorCard';
+import { AdminStudentSessionQuotaTable } from '../components/admin/AdminStudentSessionQuotaTable';
 import { BrowserFirestoreProfilerPanel } from '../components/admin/BrowserFirestoreProfilerPanel';
 import loginHeroArt from '../assets/images/hero_floating_islands_1796705507633.jpg';
 
@@ -772,6 +773,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               }
             }}
           />
+
+          {/* Per-Student Session Read/Write Statistics Table (bounded 1-shot query, 3-min cache) */}
+          <AdminStudentSessionQuotaTable />
 
           {/* Live Browser Firestore Read/Write Profiler & Early Anomaly Detector (0 Cloud cost) */}
           <BrowserFirestoreProfilerPanel />
