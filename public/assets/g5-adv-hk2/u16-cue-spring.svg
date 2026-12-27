@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FDF2F8" stroke="#F9A8D4" stroke-width="3.5"/>
+  
+    <rect x="24" y="34" width="90" height="62" rx="10" fill="#EF4444" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M69 47 L73 59 L86 59 L76 67 L80 79 L69 72 L58 79 L62 67 L52 59 L65 59 Z" fill="#FACC15"/>
+    <text x="69" y="114" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="800" fill="#991B1B">VIET NAM</text>
+    <path d="M126 174 Q162 110 206 66" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+    <g fill="#F472B6" stroke="#4A3428" stroke-width="3">
+      <circle cx="152" cy="128" r="16"/><circle cx="182" cy="96" r="18"/><circle cx="192" cy="138" r="14"/><circle cx="146" cy="82" r="14"/>
+    </g>
+    <circle cx="152" cy="128" r="5" fill="#FDE047"/><circle cx="182" cy="96" r="6" fill="#FDE047"/>
+    <rect x="30" y="148" width="78" height="58" rx="14" fill="#DCFCE7" stroke="#4A3428" stroke-width="3"/>
+    <text x="69" y="182" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="800" fill="#166534">SPRING</text>
+  
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFF7ED" stroke="#FDBA74" stroke-width="3.5"/>
+  
+    <rect x="34" y="34" width="172" height="104" rx="18" fill="#FFFFFF" stroke="#4A3428" stroke-width="4"/>
+    <path d="M34 52 Q34 34 52 34 H188 Q206 34 206 52 V68 H34 Z" fill="#F97316" stroke="#4A3428" stroke-width="4"/>
+    <text x="120" y="57" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="800" fill="#FFFFFF">SAT · SUN</text>
+    <rect x="52" y="82" width="60" height="42" rx="10" fill="#FEF08A" stroke="#E11D48" stroke-width="3"/>
+    <text x="82" y="109" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#BE123C">SAT</text>
+    <rect x="128" y="82" width="60" height="42" rx="10" fill="#FEF08A" stroke="#E11D48" stroke-width="3"/>
+    <text x="158" y="109" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#BE123C">SUN</text>
+    <circle cx="68" cy="180" r="24" fill="#FDE047" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M112 204 L148 152 L184 204 Z" fill="#34D399" stroke="#4A3428" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M148 152 L148 204" stroke="#4A3428" stroke-width="3"/>
+    <path d="M28 206 Q120 194 212 206" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round"/>
+  
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FEF3C7" stroke="#FCD34D" stroke-width="3.5"/>
+  
+    <path d="M26 52 Q120 82 214 52" fill="none" stroke="#4A3428" stroke-width="3"/>
+    <path d="M44 58 L58 80 L72 62 Z" fill="#EF4444" stroke="#4A3428" stroke-width="2.5"/>
+    <path d="M88 66 L102 88 L116 68 Z" fill="#3B82F6" stroke="#4A3428" stroke-width="2.5"/>
+    <path d="M130 68 L144 88 L158 66 Z" fill="#10B981" stroke="#4A3428" stroke-width="2.5"/>
+    <path d="M170 60 L184 80 L198 56 Z" fill="#F59E0B" stroke="#4A3428" stroke-width="2.5"/>
+    <rect x="44" y="104" width="152" height="54" rx="12" fill="#FFFFFF" stroke="#4A3428" stroke-width="3.5"/>
+    <text x="120" y="138" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="800" fill="#DB2777">FESTIVAL</text>
+    <circle cx="64" cy="186" r="14" fill="#FDE68A" stroke="#4A3428" stroke-width="3"/>
+    <circle cx="102" cy="182" r="14" fill="#FED7AA" stroke="#4A3428" stroke-width="3"/>
+    <circle cx="140" cy="182" r="14" fill="#FDE68A" stroke="#4A3428" stroke-width="3"/>
+    <circle cx="178" cy="186" r="14" fill="#FED7AA" stroke="#4A3428" stroke-width="3"/>
+  
+</svg>

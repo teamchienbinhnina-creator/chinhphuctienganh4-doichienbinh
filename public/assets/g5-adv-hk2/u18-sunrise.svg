@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFFBEB" stroke="#FDE047" stroke-width="3.5"/>
+  
+    <path d="M68 148 A52 52 0 0 1 172 148 Z" fill="#FACC15" stroke="#4A3428" stroke-width="4"/>
+    <g stroke="#F97316" stroke-width="5" stroke-linecap="round">
+      <line x1="120" y1="62" x2="120" y2="80"/>
+      <line x1="68" y1="84" x2="80" y2="96"/>
+      <line x1="172" y1="84" x2="160" y2="96"/>
+      <line x1="44" y1="124" x2="60" y2="128"/>
+      <line x1="196" y1="124" x2="180" y2="128"/>
+    </g>
+    <rect x="24" y="148" width="192" height="58" rx="14" fill="#38BDF8" stroke="#4A3428" stroke-width="4"/>
+    <path d="M120 52 L110 66 H130 Z" fill="#EF4444"/>
+    <text x="120" y="184" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">SUNRISE ↑</text>
+  
+</svg>

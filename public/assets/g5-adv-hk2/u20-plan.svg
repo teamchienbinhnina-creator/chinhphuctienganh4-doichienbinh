@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#EFF6FF" stroke="#93C5FD" stroke-width="3.5"/>
+  
+    <rect x="48" y="36" width="144" height="174" rx="18" fill="#FFFFFF" stroke="#4A3428" stroke-width="4"/>
+    <rect x="86" y="24" width="68" height="24" rx="10" fill="#3B82F6" stroke="#4A3428" stroke-width="3.5"/>
+    <text x="120" y="72" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#1D4ED8">SUMMER PLAN</text>
+    <path d="M68 102 L78 112 L94 94" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="106" y1="104" x2="170" y2="104" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+    <path d="M68 138 L78 148 L94 130" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="106" y1="140" x2="170" y2="140" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="78" cy="176" r="8" fill="#FACC15" stroke="#4A3428" stroke-width="3"/>
+    <line x1="106" y1="176" x2="160" y2="176" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+  
+</svg>

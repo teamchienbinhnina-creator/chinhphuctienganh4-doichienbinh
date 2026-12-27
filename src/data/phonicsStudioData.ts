@@ -1052,6 +1052,14 @@ export function isPhonicsQuestion(q: QuestionItem): boolean {
   if (q.skillId === 'phonics' || q.skillId === 'g5-phonetics' || q.workbookPart === 'phonetics') {
     return true;
   }
+  if (
+    q.workbookPart === 'vocabulary' ||
+    q.workbookPart === 'grammar' ||
+    q.workbookPart === 'reading' ||
+    q.workbookPart === 'writing'
+  ) {
+    return false;
+  }
   const combined = `${q.instruction || ''} ${q.questionText || ''} ${q.grammarPoint || ''}`;
   return /phonics|phát âm|trọng âm|âm tiết|ngữ điệu|nhịp điệu|sound|pronounced|stress|syllable|intonation|rhythm|underlined part/i.test(
     combined

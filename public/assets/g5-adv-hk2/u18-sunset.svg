@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="3.5"/>
+  
+    <path d="M68 148 A52 52 0 0 1 172 148 Z" fill="#FB923C" stroke="#4A3428" stroke-width="4"/>
+    <path d="M24 148 H216 V192 Q216 206 202 206 H38 Q24 206 24 192 Z" fill="#6366F1" stroke="#4A3428" stroke-width="4"/>
+    <path d="M76 164 H164 M92 178 H148" stroke="#FDE047" stroke-width="5" stroke-linecap="round"/>
+    <path d="M120 82 L110 68 H130 Z" fill="#E11D48"/>
+    <text x="120" y="198" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">SUNSET ↓</text>
+  
+</svg>
