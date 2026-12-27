@@ -685,9 +685,11 @@ export const ArcadeMiniGameEngine: React.FC<ArcadeMiniGameEngineProps> = ({
                 )}
                 <div>
                   <p className="font-display font-extrabold text-base">
-                    {isCorrectCurrent
-                      ? 'Chính xác tuyệt vời!'
-                      : `Chưa đúng rồi — Đáp án đúng là: ${currentRound.correctAnswerDisplay}`}
+                    {isCorrectCurrent ? (
+                      'Chính xác tuyệt vời!'
+                    ) : (
+                      <>Chưa đúng rồi — Đáp án đúng là: {renderFormattedText(currentRound.correctAnswerDisplay)}</>
+                    )}
                   </p>
                   <p className="text-sm font-semibold opacity-90 mt-0.5">
                     {currentRound.explanationVi}

@@ -17,6 +17,7 @@ import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
+import { renderFormattedText } from '../question-engine/QuestionRenderer';
 
 interface MistakeNotebookPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -368,7 +369,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
 
                   {/* Question Text */}
                   <div className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
-                    {q.questionText}
+                    {renderFormattedText(q.questionText || q.instruction)}
                   </div>
 
                   {/* Compact Side-by-Side Answer Comparison */}
@@ -376,13 +377,13 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                     <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200">
                       <span className="font-bold text-slate-600">Em chọn: </span>
                       <span className="font-extrabold text-rose-700 break-words">
-                        {m.lastStudentAnswer}
+                        {renderFormattedText(m.lastStudentAnswer)}
                       </span>
                     </div>
                     <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
                       <span className="font-bold text-slate-600">Đáp án: </span>
                       <span className="font-extrabold text-emerald-700 break-words">
-                        {m.correctAnswerDisplay}
+                        {renderFormattedText(m.correctAnswerDisplay)}
                       </span>
                     </div>
                   </div>

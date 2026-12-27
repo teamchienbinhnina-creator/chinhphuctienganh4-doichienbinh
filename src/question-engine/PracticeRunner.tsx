@@ -551,10 +551,10 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                       {res && (
                         <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs sm:text-sm font-semibold">
                           <span className="text-rose-700">
-                            Em chọn: <strong>{res.studentDisplay}</strong>
+                            Em chọn: <strong>{renderFormattedText(res.studentDisplay)}</strong>
                           </span>
                           <span className="text-emerald-700">
-                            Đáp án đúng: <strong>{res.correctDisplay}</strong>
+                            Đáp án đúng: <strong>{renderFormattedText(res.correctDisplay)}</strong>
                           </span>
                         </div>
                       )}
@@ -973,7 +973,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                           currentResult.isCorrect ? 'text-emerald-700' : 'text-rose-600'
                         }`}
                       >
-                        {currentResult.studentDisplay}
+                        {renderFormattedText(currentResult.studentDisplay)}
                       </span>
                     </div>
                     <div>
@@ -981,7 +981,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                         {currentResult.isSelfReview ? 'Đáp án tham khảo: ' : 'Đáp án đúng: '}
                       </span>
                       <span className="font-extrabold text-emerald-700">
-                        {currentResult.correctDisplay}
+                        {renderFormattedText(currentResult.correctDisplay)}
                       </span>
                     </div>
                   </div>

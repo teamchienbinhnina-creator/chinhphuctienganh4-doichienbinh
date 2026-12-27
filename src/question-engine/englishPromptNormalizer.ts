@@ -80,6 +80,19 @@ function buildInstructionEn(question: QuestionItem): string {
   switch (question.questionType) {
     case 'MultipleChoice':
     case 'MultipleAcceptedChoice': {
+      // Check SAME underlined sound BEFORE different sound (e.g., "phần gạch chân phát âm GIỐNG với từ đầu tiên")
+      if (
+        combined.includes('phát âm giống') ||
+        combined.includes('same sound') ||
+        combined.includes('same underlined')
+      ) {
+        return 'Choose the word with the same underlined sound as the given word.';
+      }
+      // Check specific -ed ending sound BEFORE syllable/stress rules (some mention "tạo thêm 1 âm tiết")
+      const edSoundMatch = `${rawInstr} ${rawQ}`.match(/đuôi\s*-ed\s*phát âm là\s*(\/[^/\s]+\/)/i);
+      if (edSoundMatch) {
+        return `Choose the verb whose -ed ending is pronounced ${edSoundMatch[1]}.`;
+      }
       // Check underlined-sound phonics BEFORE odd-one-out because some phonics instructions include "(Odd one out)"
       if (
         combined.includes('phát âm khác') ||
@@ -91,12 +104,50 @@ function buildInstructionEn(question: QuestionItem): string {
       ) {
         return 'Choose the word with a different underlined sound.';
       }
-      // Check different stress pattern BEFORE stressed syllable
+      // Check different stress pattern (including "trọng âm chính khác") BEFORE stressed syllable
       if (
-        combined.includes('trọng âm khác') ||
+        /trọng âm(?:\s+chính)?\s+khác/i.test(combined) ||
         combined.includes('different stress')
       ) {
         return 'Choose the word with a different stress pattern.';
+      }
+      // Check sentence rhythm / stressed words in a given sentence BEFORE single-word stress
+      if (
+        combined.includes('trong câu') &&
+        (combined.includes('nhấn mạnh') ||
+          combined.includes('trọng âm câu') ||
+          combined.includes('nhịp điệu'))
+      ) {
+        return 'Choose the stressed word(s) in the sentence.';
+      }
+      // Check intonation questions (rising / falling / sentence intonation)
+      if (combined.includes('ngữ điệu') || combined.includes('intonation')) {
+        if (
+          (combined.includes('đi lên') || combined.includes('rising')) &&
+          combined.includes('câu nào')
+        ) {
+          return 'Choose the sentence with rising intonation (↗).';
+        }
+        if (
+          (combined.includes('đi xuống') || combined.includes('falling')) &&
+          combined.includes('câu nào')
+        ) {
+          return 'Choose the sentence with falling intonation (↘).';
+        }
+        return 'Choose the correct intonation for the sentence.';
+      }
+      // Check specific target syllable stress (e.g., "trọng âm rơi vào âm tiết thứ 2")
+      const nthStressMatch = `${rawInstr} ${rawQ}`.match(
+        /trọng âm[^?.:]*âm tiết thứ\s*(\d+)/i
+      );
+      if (nthStressMatch) {
+        const n = Number(nthStressMatch[1]);
+        const ordinal = n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+        return `Choose the word stressed on the ${ordinal} syllable.`;
+      }
+      // Check picture-phrase matching ("Cụm từ: ... — Tranh minh họa có khớp không?")
+      if (combined.includes('tranh minh họa có khớp không')) {
+        return 'Look at the picture. Does it match the phrase?';
       }
       // Check misspelled / wrong-word questions BEFORE generic default
       if (
@@ -442,7 +493,27 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return `Which syllable is stressed in "${stressMatch[1]}"?`;
   }
 
-  // 9. Phonics sound identification
+  // 9. Phonics sound identification, same-sound lead word, intonation & sentence stress
+  const sameSoundLeadMatch = raw.match(
+    /^(?:\d+\.\s*)?([^\s—–-]+(?:\s+[^\s—–-]+)?)\s*[—–-]\s*Chọn từ có phần gạch chân phát âm giống/i
+  );
+  if (sameSoundLeadMatch) {
+    return `Word: ${sameSoundLeadMatch[1].trim()}`;
+  }
+  const intonationSentenceMatch =
+    raw.match(/Ngữ điệu đúng khi đọc câu(?:\s+hỏi)?\s*:\s*"([^"]+)"/i) ||
+    raw.match(/Câu(?:\s+hỏi)?\s*"([^"]+)"\s*đọc với ngữ điệu/i);
+  if (intonationSentenceMatch) {
+    return `"${intonationSentenceMatch[1].trim()}"`;
+  }
+  const sentenceStressMatch = raw.match(/Trong câu\s*"([^"]+)"/i);
+  if (sentenceStressMatch) {
+    return `"${sentenceStressMatch[1].trim()}"`;
+  }
+  const phraseMatchPic = raw.match(/^Cụm từ\s*:\s*"([^"]+)"\s*[—–-]\s*Tranh minh họa có khớp không/i);
+  if (phraseMatchPic) {
+    return `"${phraseMatchPic[1].trim()}"`;
+  }
   const endingSoundMatch = raw.match(/Từ\s+"([^"]+)"\s+có âm cuối là âm nào/i);
   if (endingSoundMatch) {
     return `What is the ending sound of "${endingSoundMatch[1]}"?`;
@@ -545,14 +616,31 @@ function buildQuestionTextEn(question: QuestionItem, instructionEn: string): str
     return cleaned;
   }
 
-  // 17. SAFETY NET: NEVER blank out essential stems on open/fill/reading questions!
-  // Only MultipleChoice / ListeningChoice with self-contained options can safely omit redundant Vietnamese labels.
+  // 17. SAFETY NET: NEVER blank out essential stems or listening questions!
+  // Only hide truly redundant Vietnamese instruction echoes on MCQ when they contain NO target word, quote, or underlined token.
+  if (question.questionType === 'ListeningChoice') {
+    const isGenericListeningEcho =
+      /^(?:nghe và chọn đáp án đúng|listen and choose(?: the best answer)?)\.?$/i.test(raw);
+    return isGenericListeningEcho ? '' : raw;
+  }
+
   if (
     question.questionType === 'MultipleChoice' ||
-    question.questionType === 'MultipleAcceptedChoice' ||
-    question.questionType === 'ListeningChoice'
+    question.questionType === 'MultipleAcceptedChoice'
   ) {
-    return '';
+    const hasEmbeddedTarget =
+      /\[u\][^\[]+\[\/u\]/i.test(raw) || /"[^"]{2,}"/.test(raw) || /\/[^/\s]{1,20}\//.test(raw);
+    if (hasEmbeddedTarget) {
+      return raw;
+    }
+    const isRedundantVietnameseInstruction =
+      /^(?:(?:câu\s*\d+\s*[:.]|\d+\.)\s*)?(?:odd one out\s*[—–-]\s*)?(?:chọn\s+(?:\d+\s+)?từ|chọn đáp án|chọn động từ|từ nào sau đây|từ chỉ đường nào|câu nào sau đây)/i.test(
+        raw
+      );
+    if (isRedundantVietnameseInstruction) {
+      return '';
+    }
+    return raw;
   }
 
   return raw;

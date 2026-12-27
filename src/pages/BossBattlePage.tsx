@@ -24,7 +24,7 @@ import { BossArenaArt, BossSprite, type BossVisualState } from '../games/GameArt
 import { BOSS_ARENA_IMAGES } from '../data/assets';
 import { getUnitsForGrade } from '../data/gradeRegistry';
 import { GameSetupPanel } from '../games/GameSetupPanel';
-import { QuestionRenderer } from '../question-engine/QuestionRenderer';
+import { QuestionRenderer, renderFormattedText } from '../question-engine/QuestionRenderer';
 import { getNormalizedQuestionPrompt } from '../question-engine/englishPromptNormalizer';
 import { gradeQuestion, hasValidAnswer, type GradeResult } from '../question-engine/grading';
 import { getAnyPassageById } from '../data/questionLookup';
@@ -630,9 +630,11 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
                   )}
                   <div>
                     <p className="font-display font-extrabold text-base">
-                      {checkedResult.isCorrect
-                        ? 'Đòn đánh chuẩn xác!'
-                        : `Chưa trúng đích — Đáp án đúng: ${checkedResult.correctDisplay}`}
+                      {checkedResult.isCorrect ? (
+                        'Đòn đánh chuẩn xác!'
+                      ) : (
+                        <>Chưa trúng đích — Đáp án đúng: {renderFormattedText(checkedResult.correctDisplay)}</>
+                      )}
                     </p>
                     <p className="text-sm font-semibold opacity-90 mt-0.5">
                       {currentQuestion.explanationVi}
