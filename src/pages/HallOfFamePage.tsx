@@ -28,11 +28,12 @@ import {
   getCompletedOfficialPartsCount,
   getExploredSimLabsCount,
   getResolvedMistakesCount,
-  getTotalOfficialStars,
+  getTotalGradeStars,
   getUnitCompletionStats,
 } from '../data/gamificationCatalog';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
+import { useGrade } from '../game-engine/GradeContext';
 import { AvatarBadge, PetBadge } from '../components/AvatarPetArt';
 import { soundService } from '../services/soundService';
 

@@ -88,7 +88,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `english-quest-4-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `english-quest-4-5-progress-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatusMsg({ type: 'ok', text: 'Đã xuất file sao lưu tiến độ JSON thành công!' });

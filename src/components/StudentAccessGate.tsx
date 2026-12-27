@@ -336,7 +336,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
           {!heroImgFailed && (
             <img
               src={loginHeroArt}
-              alt="Vương Quốc Tri Thức — Tiếng Anh Lớp 4 Global Success"
+              alt="Vương Quốc Tri Thức — Tiếng Anh Lớp 4 & 5 Global Success"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
               className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
@@ -351,7 +351,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
           {/* Top Copy Block */}
           <div className="relative z-10 space-y-4 text-left">
             <div className="text-sm font-semibold text-sky-200/95 tracking-wide">
-              Vương Quốc Tri Thức <span aria-hidden="true">·</span> Lớp 4
+              Vương Quốc Tri Thức <span aria-hidden="true">·</span> Lớp 4 &amp; 5
             </div>
 
             <h1 className="font-display font-extrabold text-[26px] sm:text-[32px] leading-[1.18] text-white text-balance">

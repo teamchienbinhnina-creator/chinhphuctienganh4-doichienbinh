@@ -14,6 +14,9 @@ const ADMIN_QUESTIONS_SESSION_KEY = 'eq4_admin_questions_session_v1';
 const ADMIN_STUDENTS_STORAGE_KEY = 'eq4_admin_students_cache_v2';
 const PUBLISHED_BUNDLE_HASHES_KEY = 'eq4_published_bundle_hashes_v1';
 const ADMIN_QUOTA_HISTORY_KEY = 'eq4_admin_quota_history_v1';
+const ADMIN_ROLE_CACHE_KEY = 'eq4_admin_role_cache_v1';
+const STUDENT_RECORD_CACHE_KEY = 'eq4_student_record_cache_v1';
+const STUDENT_PROGRESS_FRESH_KEY = 'eq4_student_progress_fresh_v1';
 
 // Persistent IndexedDB store for large payloads (question bundles & full admin questions)
 // Solves the 5MB localStorage/sessionStorage QuotaExceededError that caused 0% cache hits
@@ -52,6 +55,7 @@ interface CachedAdminStudents {
 }
 
 export interface PublishedBundleHashState {
+  schemaVersion?: string;
   contentVersion: number;
   visibleHash: string;
   chunkHashes: Record<number, string>;
@@ -69,11 +73,14 @@ let memoryAdminQuestionsCache: CachedAdminQuestions | null = null;
 let memoryAdminStudentsCache: CachedAdminStudents | null = null;
 let memoryQuotaHistoryCache: CachedQuotaHistory | null = null;
 
-export const SITE_CONFIG_TTL_MS = 30 * 60 * 1000; // 30 minutes persistent cache across tabs/PWA reopens
+export const SITE_CONFIG_TTL_MS = 60 * 60 * 1000; // 60 minutes persistent cache across tabs/PWA reopens
 export const LOGIN_HEARTBEAT_INTERVAL_MS = 12 * 60 * 60 * 1000; // Write lastLoginAt at most once per 12h
-export const ADMIN_QUESTIONS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours IndexedDB cache (0 reads on reload/new tab)
+export const ADMIN_QUESTIONS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours IndexedDB cache (Admin edits keep it live; 0 reads on reload/new tab)
 export const ADMIN_STUDENTS_TTL_MS = 30 * 60 * 1000; // 30 minutes persistent cache
 export const ADMIN_QUOTA_HISTORY_TTL_MS = 3 * 60 * 1000; // 3 minutes quota monitor tab cache
+export const ADMIN_ROLE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours per-UID role cache (0 reads on reload)
+export const STUDENT_RECORD_TTL_MS = 5 * 60 * 1000; // 5 minutes same-device reload cache (still enforces 10m/15m single-session guard)
+export const STUDENT_PROGRESS_FRESH_TTL_MS = 20 * 60 * 1000; // 20 minutes same-device reload cache (2nd device always fetches fresh)
 
 // ==================== INDEXEDDB BLOB HELPERS ====================
 
@@ -570,6 +577,162 @@ export function markLoginHeartbeatWritten(email: string, deviceId: string): void
       writtenAtMs: Date.now(),
     };
     window.localStorage.setItem(LOGIN_HEARTBEAT_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore
+  }
+}
+
+// ==================== ADMIN ROLE CHECK (6H PER-UID CACHE) ====================
+
+interface CachedAdminRole {
+  uid: string;
+  isAdmin: boolean;
+  cachedAtMs: number;
+}
+
+export function readCachedAdminRole(
+  uid: string,
+  maxAgeMs = ADMIN_ROLE_TTL_MS
+): boolean | null {
+  if (!uid) return null;
+  try {
+    const raw = window.localStorage.getItem(ADMIN_ROLE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedAdminRole;
+    if (!parsed || parsed.uid !== uid || typeof parsed.cachedAtMs !== 'number') return null;
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    return Boolean(parsed.isAdmin);
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedAdminRole(uid: string, isAdmin: boolean): void {
+  if (!uid) return;
+  try {
+    const payload: CachedAdminRole = { uid, isAdmin, cachedAtMs: Date.now() };
+    window.localStorage.setItem(ADMIN_ROLE_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearCachedAdminRole(): void {
+  try {
+    window.localStorage.removeItem(ADMIN_ROLE_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+// ==================== STUDENT RECORD (5-MIN SAME-DEVICE RELOAD CACHE) ====================
+
+interface CachedStudentRecord {
+  email: string;
+  deviceId: string;
+  student: StudentAccount;
+  cachedAtMs: number;
+}
+
+export function readCachedStudentRecord(
+  email: string,
+  deviceId: string,
+  maxAgeMs = STUDENT_RECORD_TTL_MS
+): StudentAccount | null {
+  const norm = email.trim().toLowerCase();
+  if (!norm || !deviceId) return null;
+  try {
+    const raw = window.localStorage.getItem(STUDENT_RECORD_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedStudentRecord;
+    if (
+      !parsed ||
+      parsed.email !== norm ||
+      parsed.deviceId !== deviceId ||
+      !parsed.student ||
+      typeof parsed.cachedAtMs !== 'number'
+    ) {
+      return null;
+    }
+    if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    return parsed.student;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedStudentRecord(
+  email: string,
+  deviceId: string,
+  student: StudentAccount
+): void {
+  const norm = email.trim().toLowerCase();
+  if (!norm || !deviceId) return;
+  try {
+    const payload: CachedStudentRecord = {
+      email: norm,
+      deviceId,
+      student,
+      cachedAtMs: Date.now(),
+    };
+    window.localStorage.setItem(STUDENT_RECORD_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearCachedStudentRecord(): void {
+  try {
+    window.localStorage.removeItem(STUDENT_RECORD_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+// ==================== STUDENT PROGRESS CLOUD FRESHNESS (20-MIN SAME-DEVICE CACHE) ====================
+
+interface CachedProgressFreshness {
+  email: string;
+  syncedAtMs: number;
+  hasCloudDoc: boolean;
+}
+
+export function readStudentProgressFreshness(
+  email: string,
+  maxAgeMs = STUDENT_PROGRESS_FRESH_TTL_MS
+): CachedProgressFreshness | null {
+  const norm = email.trim().toLowerCase();
+  if (!norm) return null;
+  try {
+    const raw = window.localStorage.getItem(STUDENT_PROGRESS_FRESH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedProgressFreshness;
+    if (!parsed || parsed.email !== norm || typeof parsed.syncedAtMs !== 'number') return null;
+    if (Date.now() - parsed.syncedAtMs > maxAgeMs) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function markStudentProgressCloudFresh(email: string, hasCloudDoc: boolean): void {
+  const norm = email.trim().toLowerCase();
+  if (!norm) return;
+  try {
+    const payload: CachedProgressFreshness = {
+      email: norm,
+      syncedAtMs: Date.now(),
+      hasCloudDoc,
+    };
+    window.localStorage.setItem(STUDENT_PROGRESS_FRESH_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearStudentProgressFreshness(): void {
+  try {
+    window.localStorage.removeItem(STUDENT_PROGRESS_FRESH_KEY);
   } catch {
     // Ignore
   }

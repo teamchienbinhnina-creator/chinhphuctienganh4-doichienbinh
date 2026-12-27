@@ -20,6 +20,8 @@ import {
 } from '../../games/gamePool';
 import { BossSprite, MiniGameIconArt } from '../../games/GameArt';
 import { ALL_20_UNITS } from '../../data/hk2Units';
+import { getUnitsForGrade } from '../../data/gradeRegistry';
+import { getUnitGrade, type GradeLevel } from '../../types/curriculum';
 import { useAdmin } from '../../game-engine/AdminContext';
 
 interface AdminGamesBossTabProps {
@@ -38,6 +40,7 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
   } = useAdmin();
 
   const [subTab, setSubTab] = useState<'games' | 'bosses'>('games');
+  const [poolGrade, setPoolGrade] = useState<'all' | GradeLevel>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -55,19 +58,40 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
   const gamesModuleHidden = siteConfig.hiddenFeatures.includes('mini-games');
   const bossModuleHidden = siteConfig.hiddenFeatures.includes('boss-battle');
 
+  const allowedUnitIdsForPool = useMemo<string[] | undefined>(() => {
+    if (poolGrade === 'all') return undefined;
+    const ids = getUnitsForGrade(poolGrade).map((u) => u.id);
+    if (poolGrade === 4) {
+      ids.push('review-1', 'review-2', 'review-3', 'review-4', 'exam-hk1', 'exam-hk2', 'general');
+    } else {
+      ids.push('g5-review-1', 'g5-review-2', 'g5-review-3', 'g5-review-4', 'g5-exam-hk1', 'g5-exam-hk2');
+    }
+    return ids;
+  }, [poolGrade]);
+
   const livePoolSummary = useMemo(() => {
     void overlayVersion;
-    const totalShared = getAllSharedApprovedQuestions().length;
+    const allShared = getAllSharedApprovedQuestions();
+    const totalG4 = allShared.filter((q) => getUnitGrade(q.unitId) === 4).length;
+    const totalG5 = allShared.filter((q) => getUnitGrade(q.unitId) === 5).length;
+    const totalShared =
+      poolGrade === 4 ? totalG4 : poolGrade === 5 ? totalG5 : allShared.length;
     const gameCounts: Record<string, number> = {};
     for (const g of MINI_GAMES_CATALOG) {
-      gameCounts[g.id] = countMatchingPool({ unitId: 'all', skill: 'all', difficulty: 'all' }, g.id);
+      gameCounts[g.id] = countMatchingPool(
+        { unitId: 'all', skill: 'all', difficulty: 'all', allowedUnitIds: allowedUnitIdsForPool },
+        g.id
+      );
     }
     const bossCounts: Record<string, number> = {};
     for (const b of BOSSES_CATALOG) {
-      bossCounts[b.id] = buildBossQuestions(b.id, 'all', 'all', { recordHistory: false }).length;
+      bossCounts[b.id] = buildBossQuestions(b.id, 'all', 'all', {
+        recordHistory: false,
+        allowedUnitIds: allowedUnitIdsForPool,
+      }).length;
     }
-    return { totalShared, gameCounts, bossCounts };
-  }, [overlayVersion]);
+    return { totalShared, totalG4, totalG5, gameCounts, bossCounts };
+  }, [overlayVersion, poolGrade, allowedUnitIdsForPool]);
 
   const activeGamesCount = MINI_GAMES_CATALOG.filter(
     (g) => !hiddenMiniGameIds.includes(g.id)
@@ -262,10 +286,35 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-            <span className="font-medium text-slate-500 tabular-nums">
-              Nguồn đồng bộ: <strong className="text-slate-800">{livePoolSummary.totalShared}</strong> câu
-            </span>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+            <div
+              className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200/80"
+              role="group"
+              aria-label="Lọc số câu hỏi theo khối lớp"
+            >
+              {(
+                [
+                  { id: 'all' as const, label: `Cả 2 (${livePoolSummary.totalG4 + livePoolSummary.totalG5})` },
+                  { id: 4 as const, label: `L4 (${livePoolSummary.totalG4})` },
+                  { id: 5 as const, label: `L5 (${livePoolSummary.totalG5})` },
+                ]
+              ).map((opt) => (
+                <button
+                  key={String(opt.id)}
+                  type="button"
+                  onClick={() => setPoolGrade(opt.id)}
+                  className={`min-h-[30px] px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors whitespace-nowrap tabular-nums ${
+                    poolGrade === opt.id
+                      ? opt.id === 5
+                        ? 'bg-[#D97706] text-white'
+                        : 'bg-[#0284C7] text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => onOpenUnitQuestions('all')}
@@ -522,19 +571,22 @@ export const AdminGamesBossTab: React.FC<AdminGamesBossTabProps> = ({ onOpenUnit
                             onClick={() => onOpenUnitQuestions('all')}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer"
                           >
-                            Câu hỏi Unit 1–20 →
+                            Câu hỏi Unit 1–20 ({poolGrade === 5 ? 'Lớp 5' : poolGrade === 4 ? 'Lớp 4' : 'L4 & L5'}) →
                           </button>
                         ) : (
-                          recUnits.map((u) => (
-                            <button
-                              key={u.id}
-                              type="button"
-                              onClick={() => onOpenUnitQuestions(u.id)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer tabular-nums"
-                            >
-                              Unit {u.number} →
-                            </button>
-                          ))
+                          recUnits.map((u) => {
+                            const targetUnitId = poolGrade === 5 ? `g5-${u.id}` : u.id;
+                            return (
+                              <button
+                                key={targetUnitId}
+                                type="button"
+                                onClick={() => onOpenUnitQuestions(targetUnitId)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 hover:text-[#0369A1] text-slate-700 text-xs font-bold cursor-pointer tabular-nums"
+                              >
+                                {poolGrade === 5 ? `L5 · Unit ${u.number} →` : `Unit ${u.number} →`}
+                              </button>
+                            );
+                          })
                         )}
                       </div>
                     </div>

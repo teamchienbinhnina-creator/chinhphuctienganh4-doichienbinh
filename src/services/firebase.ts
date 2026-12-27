@@ -1,10 +1,14 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
 import {
+  CACHE_SIZE_UNLIMITED,
   doc,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -13,19 +17,47 @@ export const BOOTSTRAP_ADMIN_EMAIL = 'teamchienbinh.nina@gmail.com';
 
 const app = initializeApp(firebaseConfig);
 
+export type FirestoreSdkCacheMode = 'persistent-multi-tab' | 'memory-fallback' | 'default';
+let activeFirestoreSdkCacheMode: FirestoreSdkCacheMode = 'default';
+
+export function getFirestoreSdkCacheMode(): FirestoreSdkCacheMode {
+  return activeFirestoreSdkCacheMode;
+}
+
 // Pass firestoreDatabaseId explicitly per Firebase Enterprise provisioning config,
-// and enable auto-detect long-polling so students on restricted Wi-Fi/4G/Netlify never hit "client is offline".
+// enable persistent multi-tab IndexedDB cache (survives reloads & shares cache across browser tabs),
+// and enable auto-detect long-polling so students on restricted Wi-Fi/4G never hit "client is offline".
 function createFirestoreInstance(): Firestore {
   try {
-    return initializeFirestore(
+    const instance = initializeFirestore(
       app,
       {
         experimentalAutoDetectLongPolling: true,
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+          cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+        }),
       },
       firebaseConfig.firestoreDatabaseId
     );
+    activeFirestoreSdkCacheMode = 'persistent-multi-tab';
+    return instance;
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    try {
+      const memInstance = initializeFirestore(
+        app,
+        {
+          experimentalAutoDetectLongPolling: true,
+          localCache: memoryLocalCache(),
+        },
+        firebaseConfig.firestoreDatabaseId
+      );
+      activeFirestoreSdkCacheMode = 'memory-fallback';
+      return memInstance;
+    } catch {
+      activeFirestoreSdkCacheMode = 'default';
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
   }
 }
 

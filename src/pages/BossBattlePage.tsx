@@ -91,6 +91,10 @@ export const BossBattlePage: React.FC<BossBattlePageProps> = ({
     difficulty: 'all',
   });
 
+  useEffect(() => {
+    setFilter((prev) => (prev.unitId === 'all' ? prev : { ...prev, unitId: 'all' }));
+  }, [activeGrade]);
+
   // Active battle state
   const [sessionId, setSessionId] = useState(() => `boss-${Date.now()}`);
   const [questions, setQuestions] = useState<QuestionItem[]>([]);

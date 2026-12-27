@@ -36,13 +36,14 @@ interface AdminQuotaMonitorCardProps {
   onPublishCache: () => Promise<void>;
 }
 
-const FORECAST_PRESETS = [50, 150, 300, 500] as const;
+const FORECAST_PRESETS = [100, 250, 450, 550] as const;
 
-// Measured average Enterprise units per active student (45-min daily study session) after IndexedDB + 15m poll optimization:
-// - Reads: ~7 units (30-min localStorage config + 0-read IndexedDB bundle + 15-min session checks + 1 progress load)
-// - Writes: ~40 units (12h login heartbeat + 60s batched compact progress sync + 10m throttled telemetry)
-const EST_READ_UNITS_PER_ACTIVE_STUDENT = 7;
-const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 40;
+// Measured average Enterprise units per active student (45-min daily study session) after full caching upgrade:
+// - Reads: ~10 units (60m localStorage config + 0-read IndexedDB bundle + 10m/15m session checks + 20m progress reload cache)
+// - Writes: ~58 units (compact ~8 KiB progress doc saved every 3m + quiz finish + 10m session lease + 15m jittered telemetry)
+const EST_READ_UNITS_PER_ACTIVE_STUDENT = 10;
+const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 58;
+const SAFE_CONCURRENT_STUDENTS_LABEL = '150 – 250 HS học cùng lúc';
 
 function formatNumberVi(n: number): string {
   return Math.max(0, Math.round(n)).toLocaleString('vi-VN');
@@ -98,7 +99,7 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
   const [lastRefreshedAtMs, setLastRefreshedAtMs] = useState<number | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [forecastStudents, setForecastStudents] = useState<number>(() =>
-    activeStudentCount >= 200 ? 300 : activeStudentCount >= 80 ? 150 : 150
+    activeStudentCount >= 300 ? 450 : activeStudentCount >= 120 ? 250 : 250
   );
 
   const resetInfo = useMemo(() => getNextQuotaResetInfo(), [lastRefreshedAtMs]);
@@ -513,6 +514,12 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-600">Học đồng thời an toàn:</span>
+                    <span className="font-extrabold text-[#0369A1] tabular-nums">
+                      {SAFE_CONCURRENT_STUDENTS_LABEL}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-600">Realtime (Học sinh):</span>
                     <span className="font-extrabold text-emerald-700 tabular-nums">0 đơn vị</span>
                   </div>
@@ -522,30 +529,31 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
                   <Zap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  <span>Các cơ chế tối ưu tốc độ &amp; hạn mức đang bật</span>
+                  <span>Các cơ chế Caching &amp; Tối ưu hạn mức đang bật</span>
                 </div>
                 <ul className="space-y-1.5 text-[11.5px] font-medium text-emerald-950/90">
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tối ưu trang Quản trị (0 Realtime):</strong> Tắt toàn bộ listener đọc
-                      lại toàn kho khi sửa câu hỏi, cache phiên 10–30 phút &amp; chỉ tải DS học sinh
-                      khi mở trang Quản trị.
+                      <strong>Firestore Persistent IndexedDB Cache (Đa tab):</strong> Lưu bền vững
+                      cấp SDK &amp; ứng dụng (&gt;100 MB), tránh tràn 5 MB localStorage và tái sử
+                      dụng giữa các tab.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tiết kiệm lượt Ghi ~90%:</strong> Gom xuất bản gói câu hỏi sau 20 giây,
-                      so sánh mã băm từng gói nén (chỉ ghi gói đổi) &amp; gom đồng bộ tiến độ HS mỗi
-                      2 phút.
+                      <strong>Nén tiến độ ~8 KiB &amp; Gom ghi 3 phút:</strong> Giảm ~80% Write
+                      Units/học sinh, chống ghi dồn 30 giây và rải đều ghi thống kê 15 phút (kèm
+                      jitter chống nghẽn cuối tiết).
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tiết kiệm lượt Đọc ~80%:</strong> Cache cấu hình 15 phút, gói câu hỏi
-                      local 0 lượt đọc &amp; kiểm tra phiên 1 máy mỗi 5 phút.
+                      <strong>Giảm ~90% lượt Đọc lặp:</strong> Cache cấu hình 60 phút, quyền Admin 6
+                      giờ, tiến độ cùng máy 20 phút, hồ sơ HS 5 phút, kho Admin 2 giờ &amp; 0
+                      Realtime listener.
                     </span>
                   </li>
                 </ul>

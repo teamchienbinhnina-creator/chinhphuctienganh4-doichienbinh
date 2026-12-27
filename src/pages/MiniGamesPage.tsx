@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Lock, LogIn, Play, Sparkles, Swords, Trophy } from 'lucide-react';
 import type { AppRoute, MiniGameId } from '../types/curriculum';
 import {
@@ -105,10 +105,18 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
     );
   }, [progress.awardedEventIds]);
 
+  useEffect(() => {
+    setFilter((prev) => (prev.unitId === 'all' ? prev : { ...prev, unitId: 'all' }));
+  }, [activeGrade]);
+
   const effectiveFilter = useMemo<GameFilterConfig>(
     () => ({
       ...filter,
-      unitId: filter.unitId !== 'all' && !isUnitVisible(filter.unitId) ? 'all' : filter.unitId,
+      unitId:
+        filter.unitId !== 'all' &&
+        (!isUnitVisible(filter.unitId) || !allowedUnitIds.includes(filter.unitId))
+          ? 'all'
+          : filter.unitId,
       allowedUnitIds,
     }),
     [filter, isUnitVisible, allowedUnitIds]

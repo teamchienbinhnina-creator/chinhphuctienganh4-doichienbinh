@@ -766,7 +766,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
           </div>
         </div>
 
-        {isFeatureVisible('interactive-lab') && (
+        {activeGrade === 4 && isFeatureVisible('interactive-lab') && (
           <button
             type="button"
             onClick={() => {
@@ -776,7 +776,7 @@ export const PhonicsStudioPage: React.FC<PhonicsStudioPageProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0284C7] hover:bg-sky-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Compass className="w-4 h-4 text-[#0284C7] shrink-0" />
-            <span>{activeGrade === 5 ? 'Mô phỏng ngữ cảnh' : 'Mô phỏng ngữ cảnh (8 Unit)'}</span>
+            <span>Mô phỏng ngữ cảnh (8 Unit)</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         )}

@@ -86,7 +86,7 @@ function compactAwardedEventIdsForCloud(arr: unknown): string[] {
       transient.push(id);
     }
   }
-  return [...permanent.slice(-360), ...transient.slice(-200)];
+  return [...permanent.slice(-360), ...transient.slice(-80)];
 }
 
 function trunc(val: unknown, maxLen: number): string {
@@ -147,15 +147,15 @@ function serializeMistakesList(
       }
       return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
     })
-    .slice(0, 100)
+    .slice(0, 80)
     .map((m) => {
       const rec: Record<string, unknown> = {
         questionId: trunc(m.questionId, 120),
         partNumber: clampInt(m.partNumber, 0, 999, 0),
         unitId: trunc(m.unitId || 'unit-1', 32),
         questionType: trunc(m.questionType || 'MultipleChoice', 40),
-        lastStudentAnswer: trunc(m.lastStudentAnswer, 180),
-        correctAnswerDisplay: trunc(m.correctAnswerDisplay, 180),
+        lastStudentAnswer: trunc(m.lastStudentAnswer, 100),
+        correctAnswerDisplay: trunc(m.correctAnswerDisplay, 100),
         mistakeCount: clampInt(m.mistakeCount, 1, 1000, 1),
         lastPracticedAt: clampInt(m.lastPracticedAt, 0, 9_999_999_999_999, Date.now()),
         resolved: Boolean(m.resolved),
@@ -172,7 +172,7 @@ function serializeAttemptsHistoryList(
 ): Array<Record<string, unknown>> {
   return (Array.isArray(attemptsHistory) ? attemptsHistory : [])
     .filter((a) => a && typeof a.questionId === 'string')
-    .slice(0, 80)
+    .slice(0, 50)
     .map((a) => ({
       questionId: trunc(a.questionId, 120),
       sourceType: a.sourceType === 'OFFICIAL_OUTLINE' ? 'OFFICIAL_OUTLINE' : 'EXTENDED_PRACTICE',
@@ -180,8 +180,8 @@ function serializeAttemptsHistoryList(
       unitId: trunc(a.unitId || 'unit-1', 32),
       questionType: trunc(a.questionType || 'MultipleChoice', 40),
       isCorrect: Boolean(a.isCorrect),
-      studentAnswerDisplay: trunc(a.studentAnswerDisplay, 180),
-      correctAnswerDisplay: trunc(a.correctAnswerDisplay, 180),
+      studentAnswerDisplay: trunc(a.studentAnswerDisplay, 100),
+      correctAnswerDisplay: trunc(a.correctAnswerDisplay, 100),
       attemptedAt: clampInt(a.attemptedAt, 0, 9_999_999_999_999, Date.now()),
     }));
 }
@@ -370,7 +370,14 @@ export async function fetchStudentCloudProgress(
       knownExistingProgressDocs.delete(studentKey);
       knownMissingProgressDocs.add(studentKey);
       lastKnownDocBytes.delete(studentKey);
-      trackQuotaUsage({ readUnits: 1, category: 'studentProgress' });
+      trackQuotaUsage({
+        readUnits: 1,
+        category: 'studentProgress',
+        group: 'studentProgress',
+        op: 'getDoc',
+        target: `studentProgress/${studentKey} (empty)`,
+        bytes: 256,
+      });
       return { ok: true, data: null };
     }
     knownMissingProgressDocs.delete(studentKey);
@@ -381,6 +388,10 @@ export async function fetchStudentCloudProgress(
     trackQuotaUsage({
       readUnits: calcEnterpriseReadUnits(bytes),
       category: 'studentProgress',
+      group: 'studentProgress',
+      op: 'getDoc',
+      target: `studentProgress/${studentKey}`,
+      bytes,
     });
     const parsed = parseCloudProgressDoc(raw);
     return {
@@ -441,7 +452,14 @@ export async function fetchStudentProgressForAdmin(
   try {
     const snap = await getDoc(doc(db, 'studentProgress', studentKey));
     if (!snap.exists()) {
-      trackQuotaUsage({ readUnits: 1, category: 'adminOps' });
+      trackQuotaUsage({
+        readUnits: 1,
+        category: 'adminOps',
+        group: 'adminStudents',
+        op: 'getDoc',
+        target: `studentProgress/${studentKey} (empty)`,
+        bytes: 256,
+      });
       return {
         ok: true,
         found: false,
@@ -455,6 +473,10 @@ export async function fetchStudentProgressForAdmin(
     trackQuotaUsage({
       readUnits: calcEnterpriseReadUnits(bytes),
       category: 'adminOps',
+      group: 'adminStudents',
+      op: 'getDoc',
+      target: `studentProgress/${studentKey}`,
+      bytes,
     });
 
     const parsed = parseCloudProgressDoc(raw);
@@ -627,7 +649,14 @@ export async function saveStudentCloudProgress(
         attemptedOp = OperationType.UPDATE;
         await updateDoc(docRef, mutableFields);
         lastKnownDocBytes.set(studentKey, newBytes);
-        trackQuotaUsage({ writeUnits: billedWriteUnits, category: 'studentProgress' });
+        trackQuotaUsage({
+          writeUnits: billedWriteUnits,
+          category: 'studentProgress',
+          group: 'studentProgress',
+          op: 'updateDoc',
+          target: `studentProgress/${studentKey}`,
+          bytes: Math.max(prevBytes, newBytes),
+        });
       } catch (updateErr) {
         const uCode = getFirestoreErrorCode(updateErr);
         if (uCode === 'not-found') {
@@ -640,6 +669,10 @@ export async function saveStudentCloudProgress(
           trackQuotaUsage({
             writeUnits: calcEnterpriseWriteUnits(newBytes),
             category: 'studentProgress',
+            group: 'studentProgress',
+            op: 'setDoc',
+            target: `studentProgress/${studentKey}`,
+            bytes: newBytes,
           });
         } else if (uCode === 'permission-denied') {
           // Existing doc may have legacy/drifted fields (e.g. extra keys or missing createdAt/studentKey):
@@ -659,6 +692,10 @@ export async function saveStudentCloudProgress(
         trackQuotaUsage({
           writeUnits: calcEnterpriseWriteUnits(newBytes),
           category: 'studentProgress',
+          group: 'studentProgress',
+          op: 'setDoc',
+          target: `studentProgress/${studentKey}`,
+          bytes: newBytes,
         });
       } catch (createErr) {
         const cCode = getFirestoreErrorCode(createErr);
@@ -688,6 +725,10 @@ export async function saveStudentCloudProgress(
             readUnits: calcEnterpriseReadUnits(oldBytes),
             writeUnits: calcEnterpriseWriteUnits(Math.max(oldBytes, newBytes)),
             category: 'studentProgress',
+            group: 'studentProgress',
+            op: 'getDoc+updateDoc',
+            target: `studentProgress/${studentKey}`,
+            bytes: Math.max(oldBytes, newBytes),
           });
         } catch (updateErr) {
           if (getFirestoreErrorCode(updateErr) === 'permission-denied') {
@@ -706,6 +747,10 @@ export async function saveStudentCloudProgress(
           readUnits: 1,
           writeUnits: calcEnterpriseWriteUnits(newBytes),
           category: 'studentProgress',
+          group: 'studentProgress',
+          op: 'getDoc+setDoc',
+          target: `studentProgress/${studentKey}`,
+          bytes: newBytes,
         });
       }
     }

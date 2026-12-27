@@ -215,7 +215,7 @@ export const EntryScreenPreviewModal: React.FC<EntryScreenPreviewModalProps> = (
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
               </div>
               <div className="flex-1 max-w-md bg-white border border-slate-300/80 rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 text-center truncate">
-                tienganhlop4 · Global Success Tập 1 (HK1)
+                tienganh4-5 · Global Success (HK1 &amp; HK2)
               </div>
               <span className="text-[11px] font-extrabold text-slate-600 whitespace-nowrap hidden sm:inline">
                 Khách chưa đăng nhập
@@ -225,15 +225,15 @@ export const EntryScreenPreviewModal: React.FC<EntryScreenPreviewModalProps> = (
             {/* Simulated Website HeaderHUD */}
             <div className="bg-[#0F1E3F] text-white px-4 sm:px-6 h-14 flex items-center justify-between gap-4 border-b border-white/10">
               <div className="flex items-center gap-2.5 shrink-0">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FBBF24] to-[#F59E0B] text-[#0F1E3F] flex items-center justify-center font-display font-black text-sm shadow-xs">
-                  E4
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FBBF24] to-[#F59E0B] text-[#0F1E3F] flex items-center justify-center font-display font-black text-xs shadow-xs">
+                  E4–5
                 </div>
                 <div className="leading-tight">
                   <div className="text-sm font-display font-extrabold text-white">
-                    Tiếng Anh Lớp 4
+                    Tiếng Anh Lớp 4 &amp; 5
                   </div>
                   <div className="text-[11px] font-semibold text-sky-200/90">
-                    Global Success HK1
+                    Global Success HK1 &amp; HK2
                   </div>
                 </div>
               </div>

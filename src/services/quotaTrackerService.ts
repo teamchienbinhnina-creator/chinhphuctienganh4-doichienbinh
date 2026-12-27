@@ -32,6 +32,149 @@ export type QuotaOperationCategory =
   | 'bundleSync'
   | 'adminOps';
 
+/**
+ * Granular functional groups measured directly on the browser (0 Firestore cost)
+ * to pinpoint abnormal read/write consumption immediately.
+ */
+export type BrowserOpGroup =
+  | 'siteConfig'
+  | 'authRole'
+  | 'studentSession'
+  | 'bundleSync'
+  | 'studentProgress'
+  | 'adminQuestions'
+  | 'adminStudents'
+  | 'quotaTelemetry';
+
+export interface BrowserOpGroupMeta {
+  id: BrowserOpGroup;
+  labelVi: string;
+  collectionHint: string;
+  cacheable: boolean;
+  maxReadWarnPerSession: number;
+  maxWriteWarnPerSession: number;
+}
+
+export const BROWSER_OP_GROUPS: BrowserOpGroupMeta[] = [
+  {
+    id: 'siteConfig',
+    labelVi: 'Cấu hình hệ thống',
+    collectionHint: 'siteConfig/global',
+    cacheable: true,
+    maxReadWarnPerSession: 12,
+    maxWriteWarnPerSession: 20,
+  },
+  {
+    id: 'authRole',
+    labelVi: 'Xác thực & Kiểm tra quyền',
+    collectionHint: 'admins / kết nối',
+    cacheable: true,
+    maxReadWarnPerSession: 10,
+    maxWriteWarnPerSession: 10,
+  },
+  {
+    id: 'studentSession',
+    labelVi: 'Phiên học & Khóa 1 máy',
+    collectionHint: 'students/{key}',
+    cacheable: true,
+    maxReadWarnPerSession: 25,
+    maxWriteWarnPerSession: 30,
+  },
+  {
+    id: 'bundleSync',
+    labelVi: 'Gói câu hỏi xuất bản',
+    collectionHint: 'publishedBundles',
+    cacheable: true,
+    maxReadWarnPerSession: 150,
+    maxWriteWarnPerSession: 300,
+  },
+  {
+    id: 'studentProgress',
+    labelVi: 'Đồng bộ tiến độ HS',
+    collectionHint: 'studentProgress',
+    cacheable: true,
+    maxReadWarnPerSession: 40,
+    maxWriteWarnPerSession: 120,
+  },
+  {
+    id: 'adminQuestions',
+    labelVi: 'Ngân hàng câu hỏi Admin',
+    collectionHint: 'adminQuestions',
+    cacheable: true,
+    maxReadWarnPerSession: 250,
+    maxWriteWarnPerSession: 200,
+  },
+  {
+    id: 'adminStudents',
+    labelVi: 'Quản lý danh sách HS',
+    collectionHint: 'students (Admin)',
+    cacheable: true,
+    maxReadWarnPerSession: 200,
+    maxWriteWarnPerSession: 120,
+  },
+  {
+    id: 'quotaTelemetry',
+    labelVi: 'Ghi nhận hạn mức Cloud',
+    collectionHint: 'quotaStats',
+    cacheable: false,
+    maxReadWarnPerSession: 25,
+    maxWriteWarnPerSession: 20,
+  },
+];
+
+export type BrowserLogKind = 'READ' | 'WRITE' | 'READ_WRITE' | 'CACHE_HIT';
+
+export interface BrowserProfilerEvent {
+  id: string;
+  atMs: number;
+  kind: BrowserLogKind;
+  group: BrowserOpGroup;
+  op: string;
+  target: string;
+  readUnits: number;
+  writeUnits: number;
+  bytes: number;
+  anomalyReason?: string;
+}
+
+export interface BrowserGroupSummary {
+  group: BrowserOpGroup;
+  labelVi: string;
+  collectionHint: string;
+  cacheable: boolean;
+  cloudCalls: number;
+  cacheHits: number;
+  readUnits: number;
+  writeUnits: number;
+  bytes: number;
+  cacheHitRatePct: number | null;
+  lastAtMs: number | null;
+  recentCalls60s: number;
+  status: 'normal' | 'warning' | 'anomaly';
+  anomalyReasons: string[];
+}
+
+export interface BrowserProfilerAnomaly {
+  group: BrowserOpGroup;
+  labelVi: string;
+  severity: 'warning' | 'anomaly';
+  reasonVi: string;
+  actionVi: string;
+}
+
+export interface BrowserProfilerReport {
+  startedAtMs: number;
+  totalCloudCalls: number;
+  totalCacheHits: number;
+  cacheHitRatePct: number | null;
+  totalReadUnits: number;
+  totalWriteUnits: number;
+  totalBytes: number;
+  groups: BrowserGroupSummary[];
+  anomalies: BrowserProfilerAnomaly[];
+  events: BrowserProfilerEvent[];
+}
+
 export interface DailyQuotaSnapshot {
   dateKey: string; // Pacific YYYY-MM-DD
   readUnits: number;
@@ -59,17 +202,373 @@ interface PendingQuotaDelta {
 }
 
 const MAX_DELTA_PER_FLUSH = 4000;
-const FLUSH_INTERVAL_MS = 10 * 60 * 1000; // Flush at most once per 10 min -> slashes hot-doc contention & rule reads!
-const MIN_LEAVE_FLUSH_COOLDOWN_MS = 10 * 60 * 1000; // Prevent visibilitychange spam on mobile tab switches
-const LARGE_BATCH_EARLY_FLUSH_UNITS = 60; // Flush quickly if a large batch (e.g. Admin reload) occurred so reloads don't lose telemetry
+const FLUSH_INTERVAL_MS = 15 * 60 * 1000; // Flush at most once per 15 min (+ random jitter) -> supports 300+ concurrent students with 0 hot-doc contention
+const FLUSH_JITTER_MAX_MS = 120 * 1000; // Spread simultaneous student flushes over 2 minutes
+const MIN_LEAVE_FLUSH_COOLDOWN_MS = 15 * 60 * 1000; // Prevent simultaneous end-of-class pagehide bursts on quotaStats/{dateKey}
+const LARGE_BATCH_EARLY_FLUSH_UNITS = 80; // Flush quickly if a large batch (e.g. Admin reload) occurred so reloads don't lose telemetry
 const PENDING_QUOTA_STORAGE_KEY = 'eq4_pending_quota_delta_v2';
 const LAST_FLUSH_TS_STORAGE_KEY = 'eq4_last_quota_flush_ts_v2';
+const BROWSER_PROFILER_STORAGE_KEY = 'eq4_browser_fs_profiler_v1';
+const MAX_PROFILER_EVENTS = 150;
+
+interface StoredBrowserProfilerState {
+  startedAtMs: number;
+  events: BrowserProfilerEvent[];
+  counters: Record<
+    BrowserOpGroup,
+    {
+      cloudCalls: number;
+      cacheHits: number;
+      readUnits: number;
+      writeUnits: number;
+      bytes: number;
+      lastAtMs: number | null;
+    }
+  >;
+}
 
 let pendingDelta: PendingQuotaDelta | null = null;
 let flushTimer: number | null = null;
 let flushing = false;
 let listenersBound = false;
 let hydratedFromStorage = false;
+let profilerState: StoredBrowserProfilerState | null = null;
+const profilerSubscribers = new Set<() => void>();
+
+function createEmptyProfilerState(nowMs = Date.now()): StoredBrowserProfilerState {
+  const counters = {} as StoredBrowserProfilerState['counters'];
+  for (const meta of BROWSER_OP_GROUPS) {
+    counters[meta.id] = {
+      cloudCalls: 0,
+      cacheHits: 0,
+      readUnits: 0,
+      writeUnits: 0,
+      bytes: 0,
+      lastAtMs: null,
+    };
+  }
+  return {
+    startedAtMs: nowMs,
+    events: [],
+    counters,
+  };
+}
+
+function loadProfilerState(): StoredBrowserProfilerState {
+  if (profilerState) return profilerState;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(BROWSER_PROFILER_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<StoredBrowserProfilerState>;
+        const base = createEmptyProfilerState(
+          typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : Date.now()
+        );
+        if (parsed.counters && typeof parsed.counters === 'object') {
+          for (const meta of BROWSER_OP_GROUPS) {
+            const c = parsed.counters[meta.id];
+            if (c) {
+              base.counters[meta.id] = {
+                cloudCalls: Math.max(0, Math.floor(Number(c.cloudCalls) || 0)),
+                cacheHits: Math.max(0, Math.floor(Number(c.cacheHits) || 0)),
+                readUnits: Math.max(0, Math.floor(Number(c.readUnits) || 0)),
+                writeUnits: Math.max(0, Math.floor(Number(c.writeUnits) || 0)),
+                bytes: Math.max(0, Math.floor(Number(c.bytes) || 0)),
+                lastAtMs: typeof c.lastAtMs === 'number' ? c.lastAtMs : null,
+              };
+            }
+          }
+        }
+        if (Array.isArray(parsed.events)) {
+          base.events = parsed.events.slice(0, MAX_PROFILER_EVENTS);
+        }
+        profilerState = base;
+        return profilerState;
+      }
+    } catch {
+      // Ignore storage parse error
+    }
+  }
+  profilerState = createEmptyProfilerState();
+  return profilerState;
+}
+
+function persistProfilerState(): void {
+  if (!profilerState || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BROWSER_PROFILER_STORAGE_KEY, JSON.stringify(profilerState));
+  } catch {
+    // Ignore storage quota error
+  }
+  profilerSubscribers.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      // Ignore listener error
+    }
+  });
+}
+
+function inferDefaultBrowserGroup(category: QuotaOperationCategory): BrowserOpGroup {
+  switch (category) {
+    case 'studentAuth':
+      return 'authRole';
+    case 'studentSession':
+      return 'studentSession';
+    case 'studentProgress':
+      return 'studentProgress';
+    case 'bundleSync':
+      return 'bundleSync';
+    case 'adminOps':
+    default:
+      return 'adminQuestions';
+  }
+}
+
+export function subscribeBrowserProfiler(listener: () => void): () => void {
+  profilerSubscribers.add(listener);
+  return () => {
+    profilerSubscribers.delete(listener);
+  };
+}
+
+export function resetBrowserProfiler(): void {
+  profilerState = createEmptyProfilerState(Date.now());
+  persistProfilerState();
+}
+
+export function trackCacheHit(
+  group: BrowserOpGroup,
+  target: string,
+  sourceLabel = 'Cache'
+): void {
+  const state = loadProfilerState();
+  const now = Date.now();
+  const bucket = state.counters[group];
+  if (bucket) {
+    bucket.cacheHits += 1;
+    bucket.lastAtMs = now;
+  }
+  const ev: BrowserProfilerEvent = {
+    id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+    atMs: now,
+    kind: 'CACHE_HIT',
+    group,
+    op: sourceLabel,
+    target: target.slice(0, 120),
+    readUnits: 0,
+    writeUnits: 0,
+    bytes: 0,
+  };
+  state.events = [ev, ...state.events].slice(0, MAX_PROFILER_EVENTS);
+  persistProfilerState();
+}
+
+function recordBrowserCloudEvent(params: {
+  group: BrowserOpGroup;
+  op: string;
+  target: string;
+  readUnits: number;
+  writeUnits: number;
+  bytes: number;
+}): void {
+  const state = loadProfilerState();
+  const now = Date.now();
+  const bucket = state.counters[params.group];
+  if (bucket) {
+    bucket.cloudCalls += 1;
+    bucket.readUnits += params.readUnits;
+    bucket.writeUnits += params.writeUnits;
+    bucket.bytes += params.bytes;
+    bucket.lastAtMs = now;
+  }
+
+  let anomalyReason: string | undefined;
+  if (params.readUnits >= 50) {
+    anomalyReason = `Đọc lớn bất thường (${params.readUnits} Read Units/lần)`;
+  } else if (params.writeUnits >= 40) {
+    anomalyReason = `Ghi lớn bất thường (${params.writeUnits} Write Units/lần)`;
+  } else {
+    const recentSameGroup = state.events.filter(
+      (e) => e.kind !== 'CACHE_HIT' && e.group === params.group && now - e.atMs <= 60_000
+    ).length;
+    if (recentSameGroup >= 4) {
+      anomalyReason = `Gọi lặp nhanh (${recentSameGroup + 1} lần/phút)`;
+    }
+  }
+
+  const kind: BrowserLogKind =
+    params.readUnits > 0 && params.writeUnits > 0
+      ? 'READ_WRITE'
+      : params.writeUnits > 0
+        ? 'WRITE'
+        : 'READ';
+
+  const ev: BrowserProfilerEvent = {
+    id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+    atMs: now,
+    kind,
+    group: params.group,
+    op: params.op.slice(0, 48),
+    target: params.target.slice(0, 120),
+    readUnits: params.readUnits,
+    writeUnits: params.writeUnits,
+    bytes: params.bytes,
+    anomalyReason,
+  };
+  state.events = [ev, ...state.events].slice(0, MAX_PROFILER_EVENTS);
+  persistProfilerState();
+}
+
+export function getBrowserProfilerReport(): BrowserProfilerReport {
+  const state = loadProfilerState();
+  const now = Date.now();
+  let totalCloudCalls = 0;
+  let totalCacheHits = 0;
+  let totalReadUnits = 0;
+  let totalWriteUnits = 0;
+  let totalBytes = 0;
+
+  const anomalies: BrowserProfilerAnomaly[] = [];
+  const groups: BrowserGroupSummary[] = BROWSER_OP_GROUPS.map((meta) => {
+    const c = state.counters[meta.id];
+    totalCloudCalls += c.cloudCalls;
+    totalCacheHits += c.cacheHits;
+    totalReadUnits += c.readUnits;
+    totalWriteUnits += c.writeUnits;
+    totalBytes += c.bytes;
+
+    const totalReqs = c.cloudCalls + c.cacheHits;
+    const cacheHitRatePct =
+      meta.cacheable && totalReqs > 0 ? Math.round((c.cacheHits / totalReqs) * 100) : null;
+
+    const recentCalls60s = state.events.filter(
+      (e) => e.kind !== 'CACHE_HIT' && e.group === meta.id && now - e.atMs <= 60_000
+    ).length;
+
+    const reasons: string[] = [];
+    let severity: 'normal' | 'warning' | 'anomaly' = 'normal';
+
+    if (recentCalls60s >= 5) {
+      severity = 'anomaly';
+      const msg = `Gọi Cloud lặp nhanh: ${recentCalls60s} lần trong 60 giây gần nhất.`;
+      reasons.push(msg);
+      anomalies.push({
+        group: meta.id,
+        labelVi: meta.labelVi,
+        severity: 'anomaly',
+        reasonVi: msg,
+        actionVi: 'Kiểm tra thao tác vừa thực hiện hoặc kiểm tra xem có bị lặp tải lại trang/tab không.',
+      });
+    }
+
+    if (c.readUnits >= meta.maxReadWarnPerSession) {
+      const isHigh = c.readUnits >= meta.maxReadWarnPerSession * 2;
+      severity = isHigh ? 'anomaly' : severity === 'anomaly' ? 'anomaly' : 'warning';
+      const msg = `Tiêu thụ Đọc cao trong phiên này (${c.readUnits.toLocaleString('vi-VN')} Read Units).`;
+      reasons.push(msg);
+      anomalies.push({
+        group: meta.id,
+        labelVi: meta.labelVi,
+        severity: isHigh ? 'anomaly' : 'warning',
+        reasonVi: msg,
+        actionVi:
+          meta.id === 'adminQuestions' || meta.id === 'adminStudents'
+            ? 'Hạn chế bấm tải lại toàn bộ danh sách liên tục; tận dụng cache 30–120 phút.'
+            : 'Kiểm tra dung lượng gói câu hỏi (hạn chế ảnh base64 nặng) hoặc kiểm tra xem cache trình duyệt có bị xóa không.',
+      });
+    }
+
+    if (c.writeUnits >= meta.maxWriteWarnPerSession) {
+      const isHigh = c.writeUnits >= meta.maxWriteWarnPerSession * 2;
+      severity = isHigh ? 'anomaly' : severity === 'anomaly' ? 'anomaly' : 'warning';
+      const msg = `Tiêu thụ Ghi cao trong phiên này (${c.writeUnits.toLocaleString('vi-VN')} Write Units).`;
+      reasons.push(msg);
+      anomalies.push({
+        group: meta.id,
+        labelVi: meta.labelVi,
+        severity: isHigh ? 'anomaly' : 'warning',
+        reasonVi: msg,
+        actionVi:
+          meta.id === 'studentProgress'
+            ? 'Tiến độ đã được gom mỗi 3 phút — tránh bấm nút "Đồng bộ ngay" liên tục nhiều lần.'
+            : 'Gom các chỉnh sửa câu hỏi rồi đồng bộ gói 1 lần duy nhất thay vì xuất bản rời rạc.',
+      });
+    }
+
+    if (meta.cacheable && totalReqs >= 4 && cacheHitRatePct !== null && cacheHitRatePct < 40) {
+      if (severity === 'normal') severity = 'warning';
+      const msg = `Tỷ lệ trúng Cache thấp (${cacheHitRatePct}% trên ${totalReqs} lượt).`;
+      reasons.push(msg);
+      anomalies.push({
+        group: meta.id,
+        labelVi: meta.labelVi,
+        severity: 'warning',
+        reasonVi: msg,
+        actionVi:
+          'Kiểm tra trình duyệt có đang bật chế độ Ẩn danh (chặn IndexedDB) hoặc vừa bấm làm mới cưỡng bức hay không.',
+      });
+    }
+
+    return {
+      group: meta.id,
+      labelVi: meta.labelVi,
+      collectionHint: meta.collectionHint,
+      cacheable: meta.cacheable,
+      cloudCalls: c.cloudCalls,
+      cacheHits: c.cacheHits,
+      readUnits: c.readUnits,
+      writeUnits: c.writeUnits,
+      bytes: c.bytes,
+      cacheHitRatePct,
+      lastAtMs: c.lastAtMs,
+      recentCalls60s,
+      status: severity,
+      anomalyReasons: reasons,
+    };
+  });
+
+  const totalRequests = totalCloudCalls + totalCacheHits;
+  return {
+    startedAtMs: state.startedAtMs,
+    totalCloudCalls,
+    totalCacheHits,
+    cacheHitRatePct: totalRequests > 0 ? Math.round((totalCacheHits / totalRequests) * 100) : null,
+    totalReadUnits,
+    totalWriteUnits,
+    totalBytes,
+    groups,
+    anomalies,
+    events: state.events,
+  };
+}
+
+export function formatBrowserProfilerReportText(report: BrowserProfilerReport): string {
+  const startStr = new Date(report.startedAtMs).toLocaleString('vi-VN');
+  const lines: string[] = [
+    `=== BÁO CÁO ĐO ĐỌC/GHI FIRESTORE TRÊN TRÌNH DUYỆT ===`,
+    `Bắt đầu đo: ${startStr}`,
+    `Gọi Cloud: ${report.totalCloudCalls} | Trúng Cache: ${report.totalCacheHits} (${report.cacheHitRatePct ?? 0}%)`,
+    `Tổng Read Units: ${report.totalReadUnits} | Tổng Write Units: ${report.totalWriteUnits} | Dung lượng: ~${Math.round(report.totalBytes / 1024)} KiB`,
+    ``,
+    `--- CHI TIẾT THEO NHÓM CHỨC NĂNG ---`,
+    ...report.groups
+      .filter((g) => g.cloudCalls > 0 || g.cacheHits > 0)
+      .map(
+        (g) =>
+          `• ${g.labelVi} (${g.collectionHint}): Cloud=${g.cloudCalls}, Cache=${g.cacheHits}, Read=${g.readUnits}u, Write=${g.writeUnits}u, ~${Math.round(g.bytes / 1024)} KiB [${g.status.toUpperCase()}]`
+      ),
+  ];
+  if (report.anomalies.length > 0) {
+    lines.push(``, `--- CẢNH BÁO BẤT THƯỜNG (${report.anomalies.length}) ---`);
+    report.anomalies.forEach((a) => {
+      lines.push(`! [${a.labelVi}] ${a.reasonVi} -> ${a.actionVi}`);
+    });
+  } else {
+    lines.push(``, `Trạng thái: AN TOÀN (chưa phát hiện điểm tiêu thụ bất thường).`);
+  }
+  return lines.join('\n');
+}
 
 /**
  * Returns YYYY-MM-DD in America/Los_Angeles (exact Firebase daily quota reset timezone).
@@ -290,11 +789,30 @@ export function trackQuotaUsage(params: {
   writeUnits?: number;
   realtimeUnits?: number;
   category: QuotaOperationCategory;
+  group?: BrowserOpGroup;
+  op?: string;
+  target?: string;
+  bytes?: number;
 }): void {
   const r = Math.max(0, Math.floor(params.readUnits || 0));
   const w = Math.max(0, Math.floor(params.writeUnits || 0));
   const rt = Math.max(0, Math.floor(params.realtimeUnits || 0));
   if (r === 0 && w === 0 && rt === 0) return;
+
+  // Record granular browser-local diagnostic telemetry (0 Firestore cost!)
+  const resolvedGroup = params.group ?? inferDefaultBrowserGroup(params.category);
+  const estBytes =
+    typeof params.bytes === 'number' && params.bytes > 0
+      ? Math.round(params.bytes)
+      : r * 2048 + w * 1024;
+  recordBrowserCloudEvent({
+    group: resolvedGroup,
+    op: params.op || (w > 0 ? 'write' : 'read'),
+    target: params.target || resolvedGroup,
+    readUnits: r,
+    writeUnits: w,
+    bytes: estBytes,
+  });
 
   hydratePendingDeltaFromStorage();
   bindLifecycleFlushListeners();
@@ -331,7 +849,8 @@ export function trackQuotaUsage(params: {
 
   if (typeof window !== 'undefined') {
     const shouldFlushSoon = getPendingTotalUnits(pendingDelta) >= LARGE_BATCH_EARLY_FLUSH_UNITS;
-    const targetDelay = shouldFlushSoon ? 8_000 : FLUSH_INTERVAL_MS;
+    const jitterMs = Math.floor(Math.random() * FLUSH_JITTER_MAX_MS);
+    const targetDelay = shouldFlushSoon ? 8_000 : FLUSH_INTERVAL_MS + jitterMs;
     if (flushTimer === null) {
       flushTimer = window.setTimeout(() => {
         flushTimer = null;
@@ -404,6 +923,14 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
       adminOps: increment(chunk.adminOps),
       syncFlushCount: increment(1),
       updatedAt: serverTimestamp(),
+    });
+    recordBrowserCloudEvent({
+      group: 'quotaTelemetry',
+      op: 'updateDoc',
+      target: `quotaStats/${chunk.dateKey}`,
+      readUnits: 1,
+      writeUnits: 1,
+      bytes: 512,
     });
     markLastFlushTimestampMs();
     return true;
@@ -499,6 +1026,10 @@ export async function fetchDailyQuotaHistory(maxDays = 7): Promise<DailyQuotaSna
     trackQuotaUsage({
       readUnits: Math.max(1, list.length),
       category: 'adminOps',
+      group: 'quotaTelemetry',
+      op: 'getDocs',
+      target: `quotaStats (limit ${safeLimit})`,
+      bytes: Math.max(1, list.length) * 512,
     });
 
     return list.sort((a, b) => b.dateKey.localeCompare(a.dateKey));

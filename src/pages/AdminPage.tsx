@@ -33,6 +33,7 @@ import { AdminGamesBossTab } from '../components/admin/AdminGamesBossTab';
 import { AdminFeaturesTab } from '../components/admin/AdminFeaturesTab';
 import { AdminStudentsTab } from '../components/admin/AdminStudentsTab';
 import { AdminQuotaMonitorCard } from '../components/admin/AdminQuotaMonitorCard';
+import { BrowserFirestoreProfilerPanel } from '../components/admin/BrowserFirestoreProfilerPanel';
 import loginHeroArt from '../assets/images/hero_floating_islands_1796705507633.jpg';
 
 interface AdminPageProps {
@@ -748,8 +749,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               setPublishingCache(true);
               setCacheMessage(null);
               try {
-                const count = await publishQuestionCacheNow();
-                setCacheMessage(`Đã đồng bộ ${count} câu hỏi tùy chỉnh.`);
+                const res = await publishQuestionCacheNow();
+                if (res.writtenChunks === 0 && res.deletedChunks === 0) {
+                  setCacheMessage(
+                    `Gói dữ liệu (${res.totalVisible} câu) đã ở bản nén tối ưu mới nhất — 0 lượt ghi Cloud (tiết kiệm 100%).`
+                  );
+                } else if (res.compactedFromLegacy) {
+                  setCacheMessage(
+                    `Đã nén tối ưu ${res.totalVisible} câu sang ${res.chunkCount} gói phân vùng theo Khối/Unit (${res.writeUnits.toLocaleString('vi-VN')} Write Units). Từ giờ chỉ ghi phần thay đổi!`
+                  );
+                } else {
+                  setCacheMessage(
+                    `Đã đồng bộ ${res.totalVisible} câu: chỉ ghi ${res.writtenChunks}/${res.chunkCount} gói thay đổi, giữ nguyên ${res.skippedChunks} gói (${res.writeUnits.toLocaleString('vi-VN')} Write Units).`
+                  );
+                }
               } catch (err) {
                 setCacheMessage(
                   err instanceof Error ? err.message : 'Không thể đồng bộ gói dữ liệu lúc này.'
@@ -759,6 +772,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               }
             }}
           />
+
+          {/* Live Browser Firestore Read/Write Profiler & Early Anomaly Detector (0 Cloud cost) */}
+          <BrowserFirestoreProfilerPanel />
         </div>
       )}
 

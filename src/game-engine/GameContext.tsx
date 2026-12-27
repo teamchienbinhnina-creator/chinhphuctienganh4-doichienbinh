@@ -23,6 +23,11 @@ import {
   saveStudentCloudProgress,
 } from '../services/studentProgressService';
 import { emailToStudentKey } from '../services/firebase';
+import {
+  markStudentProgressCloudFresh,
+  readStudentProgressFreshness,
+} from '../services/studentCacheService';
+import { trackCacheHit } from '../services/quotaTrackerService';
 import { useAdmin } from './AdminContext';
 import { soundService } from '../services/soundService';
 import { getApprovedQuestionsByPart } from '../data/officialQuestions';
@@ -137,8 +142,9 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-const CLOUD_SYNC_BATCH_DELAY_MS = 60_000; // 60s coalescing while answering individual questions (slashes Write Units ~4x while milestones/quiz completions/exits still flush in 2.5s)
+const CLOUD_SYNC_BATCH_DELAY_MS = 180_000; // 3-min coalescing while answering questions (slashes Write Units ~3x; local IndexedDB still saves instantly in <5ms, and exits/sign-out flush immediately)
 const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 2_500; // 2.5s coalescing window for milestones, quiz completions, exits, and first cloud doc creation
+const CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS = 30_000; // Prevent burst writes when finishing quizzes/claiming badges back-to-back
 const CLOUD_SYNC_RETRY_DELAY_MS = 30_000; // 30s backoff when a write fails temporarily
 
 function getCloudSyncSignature(p: PlayerProgressData): string {
@@ -245,6 +251,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const syncInFlightRef = useRef(false);
   const pendingResyncRef = useRef(false);
   const lastCloudSignatureRef = useRef<string>('');
+  const lastCloudWriteAtRef = useRef<number>(0);
 
   useEffect(() => {
     soundService.updateSettings(settings);
@@ -288,6 +295,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         hasCloudDocRef.current = true;
         lastCloudSignatureRef.current = sig;
+        lastCloudWriteAtRef.current = Date.now();
+        markStudentProgressCloudFresh(email, true);
         setLastSyncError(null);
         // Only clear dirty flag if no newer local mutation happened during upload
         if (progressRef.current.updatedAt === snapshot.updatedAt) {
@@ -335,8 +344,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dirtyForCloudRef.current = true;
       // If no Cloud doc exists yet for this student, promote first write to immediate (2.5s)
       const effectiveMode = !hasCloudDocRef.current ? 'immediate' : mode;
-      const delay =
+      let delay =
         effectiveMode === 'immediate' ? CLOUD_SYNC_IMMEDIATE_DELAY_MS : CLOUD_SYNC_BATCH_DELAY_MS;
+      if (effectiveMode === 'immediate' && hasCloudDocRef.current && lastCloudWriteAtRef.current > 0) {
+        const sinceLastWrite = Date.now() - lastCloudWriteAtRef.current;
+        if (sinceLastWrite < CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS) {
+          delay = Math.max(delay, CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS - sinceLastWrite);
+        }
+      }
 
       if (syncInFlightRef.current) {
         pendingResyncRef.current = true;
@@ -391,6 +406,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
+      // Free-Tier Same-Device Reload Cache: if this exact device synced this account within 20 min,
+      // skip redundant Cloud getDoc on F5 reload (0 Read Units!). A 2nd device has no local freshness token
+      // and always fetches fresh Cloud progress immediately.
+      const localFresh = readStudentProgressFreshness(signedInEmail);
+      if (localFresh) {
+        hasCloudDocRef.current = localFresh.hasCloudDoc;
+        lastCloudSignatureRef.current = getCloudSyncSignature(localData);
+        setLastCloudSyncedAtMs(localFresh.syncedAtMs);
+        setCloudSyncState(localFresh.hasCloudDoc ? 'synced' : 'idle');
+        trackCacheHit('studentProgress', `studentProgress/${activeProfileKey}`, 'LocalCache-20m');
+        setIsReady(true);
+        return;
+      }
+
       setCloudSyncState('syncing');
       const cloudRes = await fetchStudentCloudProgress(signedInEmail);
       if (!active) return;
@@ -421,6 +450,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (pushRes.ok) {
           hasCloudDocRef.current = true;
           lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
+          lastCloudWriteAtRef.current = Date.now();
+          markStudentProgressCloudFresh(signedInEmail, true);
           setLastSyncError(null);
           setLastCloudSyncedAtMs(pushRes.syncedAtMs ?? Date.now());
           setCloudSyncState('synced');
@@ -431,11 +462,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } else if (cloudRes.data) {
         lastCloudSignatureRef.current = getCloudSyncSignature(resolved);
+        markStudentProgressCloudFresh(signedInEmail, true);
         setLastCloudSyncedAtMs(cloudRes.cloudUpdatedAtMs ?? Date.now());
         setCloudSyncState('synced');
       } else {
         // Brand-new account with zero progress yet: ready to create cloud doc on first answer
         lastCloudSignatureRef.current = '';
+        markStudentProgressCloudFresh(signedInEmail, false);
         setLastCloudSyncedAtMs(null);
         setCloudSyncState('idle');
       }

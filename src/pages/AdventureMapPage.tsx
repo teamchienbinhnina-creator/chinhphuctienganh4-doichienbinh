@@ -908,7 +908,7 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
 
       {/* SEMESTER SWITCHER + 20-UNIT GRID */}
       <section
-        aria-label="Danh sách 20 Unit Tiếng Anh lớp 4 Global Success"
+        aria-label={`Danh sách 20 Unit Tiếng Anh Lớp ${activeGrade} Global Success`}
         className="rounded-3xl bg-gradient-to-b from-sky-50/90 to-white border border-sky-200/80 shadow-sm p-4 sm:p-5 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">

@@ -29,14 +29,14 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { AppRoute, GradeLevel } from '../types/curriculum';
+import { getUnitGrade, type AppRoute, type GradeLevel } from '../types/curriculum';
 import type { SiteFeatureId } from '../types/admin';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import {
   ACHIEVEMENT_CATALOG,
-  getTotalOfficialStars,
+  getTotalGradeStars,
 } from '../data/gamificationCatalog';
 import { AvatarBadge } from './AvatarPetArt';
 import { PWAInstallGuideModal } from './PWAInstallUI';
@@ -67,6 +67,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     isGuestMode,
     siteConfig,
     isFeatureVisible,
+    isUnitVisible,
     signInWithGoogle,
     signOutUser,
     recheckStudentAccess,

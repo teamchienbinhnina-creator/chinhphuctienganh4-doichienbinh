@@ -21,7 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { StudentAccount } from '../../types/admin';
-import type { PlayerProgressData } from '../../types/curriculum';
+import { getUnitGrade, type GradeLevel, type PlayerProgressData } from '../../types/curriculum';
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { ALL_20_UNITS } from '../../data/hk2Units';
 import { GRADE_5_UNITS } from '../../data/grade5Units';
@@ -30,7 +30,11 @@ import {
   getLiveApprovedExtendedQuestions,
 } from '../../data/extendedQuestions';
 import { getAnyQuestionById } from '../../data/questionLookup';
-import { ACHIEVEMENT_CATALOG, getUnitCompletionStats } from '../../data/gamificationCatalog';
+import {
+  ACHIEVEMENT_CATALOG,
+  getTotalGradeStars,
+  getUnitCompletionStats,
+} from '../../data/gamificationCatalog';
 import {
   fetchStudentProgressForAdmin,
   type AdminStudentProgressResult,
@@ -128,12 +132,29 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
   );
   const [loading, setLoading] = useState<boolean>(() => !initialHasFresh);
   const [fromSessionCache, setFromSessionCache] = useState<boolean>(() => initialHasFresh);
+  const inferDefaultGrade = (s: StudentAccount): GradeLevel => {
+    if (Array.isArray(s.allowedGrades) && s.allowedGrades.length === 1) {
+      return s.allowedGrades[0] === 5 ? 5 : 4;
+    }
+    if (/^\s*(lớp\s*)?5\b/i.test(s.className || '')) return 5;
+    return 4;
+  };
+
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(() => inferDefaultGrade(student));
   const [activeTab, setActiveTab] = useState<ProgressSubTab>('overview');
   const [partFilter, setPartFilter] = useState<PartStatusFilter>('ALL');
   const [partSearch, setPartSearch] = useState('');
   const [mistakeFilter, setMistakeFilter] = useState<MistakeFilter>('UNRESOLVED');
   const [exportingDocx, setExportingDocx] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextGrade = inferDefaultGrade(student);
+    setSelectedGrade(nextGrade);
+    if (nextGrade === 5 && activeTab === 'parts') {
+      setActiveTab('overview');
+    }
+  }, [student.studentKey]);
 
   const loadProgress = useCallback(
     async (target: StudentAccount, forceRefresh: boolean) => {
@@ -197,7 +218,9 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
   const analytics = useMemo(() => {
     if (!progress) return null;
 
-    const attempts = progress.attemptsHistory || [];
+    const attempts = (progress.attemptsHistory || []).filter(
+      (a) => getUnitGrade(a.unitId) === selectedGrade
+    );
     const officialAttempts = attempts.filter((a) => a.sourceType === 'OFFICIAL_OUTLINE');
     const officialCorrect = officialAttempts.filter((a) => a.isCorrect).length;
     const officialWrong = officialAttempts.length - officialCorrect;
@@ -221,7 +244,6 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     const overallAccuracy =
       totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null;
 
-    const partValues = Object.values(progress.partProgress || {});
     const gradedParts = OFFICIAL_PARTS.filter((p) => p.importPhase !== 'PHASE_2_NEEDS_REVIEW');
     const completedGradedParts = gradedParts.filter(
       (p) => progress.partProgress[p.partNumber]?.status === 'COMPLETED'
@@ -230,10 +252,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       const st = progress.partProgress[p.partNumber];
       return st && st.status === 'IN_PROGRESS';
     }).length;
-    const totalStars = partValues.reduce((sum, p) => sum + (p.stars || 0), 0);
-    const maxStars = gradedParts.length * 3;
+    const totalStars = getTotalGradeStars(progress, selectedGrade);
+    const maxStars = selectedGrade === 5 ? 60 : gradedParts.length * 3;
 
-    const unitCompletion = getUnitCompletionStats(progress);
+    const unitCompletion = getUnitCompletionStats(progress, selectedGrade);
     const completedUnitsCount = unitCompletion.filter((u) => u.isCompleted).length;
 
     const unitRows = unitCompletion.map((entry) => {
@@ -273,11 +295,13 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       .filter((u) => (u.allAttempts >= 2 && (u.allAccuracy ?? 100) < 75) || u.openMistakes >= 3)
       .sort((a, b) => (a.allAccuracy ?? 100) - (b.allAccuracy ?? 100));
 
-    const allMistakes = Object.values(progress.mistakes || {}).sort((a, b) => {
-      if (a.resolved !== b.resolved) return a.resolved ? 1 : -1;
-      if (b.mistakeCount !== a.mistakeCount) return b.mistakeCount - a.mistakeCount;
-      return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
-    });
+    const allMistakes = Object.values(progress.mistakes || {})
+      .filter((m) => getUnitGrade(m.unitId) === selectedGrade)
+      .sort((a, b) => {
+        if (a.resolved !== b.resolved) return a.resolved ? 1 : -1;
+        if (b.mistakeCount !== a.mistakeCount) return b.mistakeCount - a.mistakeCount;
+        return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
+      });
     const unresolvedMistakesCount = allMistakes.filter((m) => !m.resolved).length;
     const resolvedMistakesCount = allMistakes.length - unresolvedMistakesCount;
 
@@ -354,7 +378,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       isDailyQuestToday,
       sortedAttempts: [...attempts].sort((a, b) => (b.attemptedAt || 0) - (a.attemptedAt || 0)),
     };
-  }, [progress, liveApprovedExtended]);
+  }, [progress, liveApprovedExtended, selectedGrade]);
 
   const filteredParts = useMemo(() => {
     const q = partSearch.trim().toLowerCase();
@@ -739,19 +763,33 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
 
                 <div className="px-5 py-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Đề cương HK1 (25 phần)
+                    {selectedGrade === 5 ? 'Sao tích lũy Lớp 5' : 'Đề cương HK1 (25 phần)'}
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-2xl font-display font-extrabold text-slate-900 tabular-nums">
-                      {analytics.completedGradedParts}/{analytics.totalGradedParts}
-                    </span>
-                    <span className="text-xs font-bold text-amber-600 inline-flex items-center gap-0.5 tabular-nums">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                      {analytics.totalStars}/{analytics.maxStars}
-                    </span>
+                    {selectedGrade === 5 ? (
+                      <>
+                        <span className="text-2xl font-display font-extrabold text-teal-700 inline-flex items-center gap-1 tabular-nums">
+                          <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+                          {analytics.totalStars}/{analytics.maxStars}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-600">sao (20 Unit)</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-2xl font-display font-extrabold text-slate-900 tabular-nums">
+                          {analytics.completedGradedParts}/{analytics.totalGradedParts}
+                        </span>
+                        <span className="text-xs font-bold text-amber-600 inline-flex items-center gap-0.5 tabular-nums">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                          {analytics.totalStars}/{analytics.maxStars}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="mt-1 text-xs text-slate-500 tabular-nums">
-                    Đang làm: {analytics.inProgressParts} phần · Tự đối chiếu: 2 phần
+                    {selectedGrade === 5
+                      ? `Đề ôn Lớp 5: ${analytics.officialCorrect}/${analytics.officialAttempts} câu đúng`
+                      : `Đang làm: ${analytics.inProgressParts} phần · Tự đối chiếu: 2 phần`}
                   </div>
                 </div>
 
@@ -807,27 +845,32 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                 </div>
               </div>
 
-              {/* Segmented Sub-Tab Navigation */}
-              <div className="px-5 py-2.5 bg-slate-50 flex flex-wrap items-center gap-1.5">
+              {/* Segmented Sub-Tab Navigation + Grade 4/5 Switcher */}
+              <div className="px-5 py-2.5 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: 'overview', label: 'Tổng quan & 20 Unit', icon: Target },
+                    { id: 'overview' as const, label: `Tổng quan & 20 Unit L${selectedGrade}`, icon: Target },
+                    ...(selectedGrade === 4
+                      ? [
+                          {
+                            id: 'parts' as const,
+                            label: `25 Phần Đề cương (${analytics.completedGradedParts}/${analytics.totalGradedParts})`,
+                            icon: BookOpen,
+                          },
+                        ]
+                      : []),
                     {
-                      id: 'parts',
-                      label: `25 Phần Đề cương (${analytics.completedGradedParts}/${analytics.totalGradedParts})`,
-                      icon: BookOpen,
-                    },
-                    {
-                      id: 'mistakes',
+                      id: 'mistakes' as const,
                       label: `Câu hay sai (${analytics.unresolvedMistakesCount})`,
                       icon: AlertTriangle,
                     },
                     {
-                      id: 'history',
+                      id: 'history' as const,
                       label: `Lịch sử gần đây (${analytics.sortedAttempts.length})`,
                       icon: History,
                     },
-                  ] as const
+                  ]
                 ).map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -847,6 +890,39 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                     </button>
                   );
                 })}
+                </div>
+
+                {/* Grade 4 / Grade 5 switcher for student analytics */}
+                <div
+                  className="inline-flex items-center p-0.5 rounded-lg bg-white border border-slate-200 shadow-xs"
+                  role="group"
+                  aria-label="Chọn khối lớp xem tiến độ học sinh"
+                >
+                  {([4, 5] as const).map((g) => {
+                    const active = selectedGrade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => {
+                          setSelectedGrade(g);
+                          if (g === 5 && activeTab === 'parts') {
+                            setActiveTab('overview');
+                          }
+                        }}
+                        className={`min-h-[30px] px-2.5 py-1 rounded-md text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                          active
+                            ? g === 5
+                              ? 'bg-[#D97706] text-white'
+                              : 'bg-[#0284C7] text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        Lớp {g}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* TAB 1: OVERVIEW & 10 UNITS */}
