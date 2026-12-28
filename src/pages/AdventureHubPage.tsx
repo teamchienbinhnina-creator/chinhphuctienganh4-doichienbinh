@@ -47,6 +47,7 @@ import { useGrade } from '../game-engine/GradeContext';
 import { PetBadge } from '../components/AvatarPetArt';
 import { IslandPortalArt, type PortalIslandVariant } from '../components/IslandPortalArt';
 import { PWAInstallSection } from '../components/PWAInstallUI';
+import { TodayStudyRoadmapCard } from '../components/TodayStudyRoadmapCard';
 import { soundService } from '../services/soundService';
 
 interface AdventureHubPageProps {
@@ -76,8 +77,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   onLockedFeatureClick,
 }) => {
   const { progress, claimDailyQuest } = useGame();
-  const { isGuestMode, isFeatureVisible, isUnitVisible, siteConfig, overlayVersion } = useAdmin();
+  const {
+    user,
+    currentStudent,
+    isGuestMode,
+    isFeatureVisible,
+    isUnitVisible,
+    siteConfig,
+    overlayVersion,
+  } = useAdmin();
   const { activeGrade, availableGrades, canSwitchGrade, setActiveGrade } = useGrade();
+  const studentDisplayName =
+    currentStudent?.fullName || user?.displayName || 'Chiến binh Đội Chiến binh';
+  const studentClassLabel = currentStudent?.className || `Lớp ${activeGrade}`;
   const gradeMeta = getGradeMeta(activeGrade);
   const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
   const [heroImgError, setHeroImgError] = useState(false);
@@ -664,6 +676,20 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+      {/* TIER 0: MOBILE-FIRST 3-STEP TODAY STUDY ROADMAP (1-TAP TO LEARN + ZALO REPORT) */}
+      <TodayStudyRoadmapCard
+        progress={progress}
+        activeGrade={activeGrade}
+        studentName={studentDisplayName}
+        classNameLabel={studentClassLabel}
+        isUnitVisible={isUnitVisible}
+        isFeatureVisible={effectiveIsFeatureVisible}
+        isGuestMode={effectiveGuestMode}
+        previewAsGuest={previewAsGuest}
+        onSelectStep={(step) => handleOpenFeature(step.featureId, step.title, step.route)}
+        onOpenUnitReview={(route) => safeNavigate(route)}
+      />
+
       {/* TIER 1: HERO COMMAND BANNER */}
       <section
         className={`rounded-3xl overflow-hidden shadow-[0_14px_32px_rgba(15,23,42,0.16)] grid grid-cols-1 lg:grid-cols-12 items-stretch border-2 transition-colors ${

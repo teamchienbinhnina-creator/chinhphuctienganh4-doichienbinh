@@ -4,12 +4,14 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Info,
   Lock,
   RotateCcw,
+  Share2,
   Sparkles,
   Star,
   Trophy,
@@ -20,6 +22,7 @@ import { getQuestionGrade, type ActivePracticeSession, type PetMood, type Questi
 import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
+import { formatUnitLabel } from '../data/gradeRegistry';
 import { getMockExamMeta } from '../data/mockExams';
 import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
 import { QuestionRenderer, renderFormattedText } from './QuestionRenderer';
@@ -27,6 +30,11 @@ import { getNormalizedQuestionPrompt } from './englishPromptNormalizer';
 import { QuestionIllustration } from './QuestionIllustration';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
+import { useGrade } from '../game-engine/GradeContext';
+import {
+  buildSessionZaloSummary,
+  copyTextToClipboard,
+} from '../services/dailyStudyPlanService';
 import { soundService } from '../services/soundService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 import { ClockSVG } from './ClockSVG';
@@ -67,7 +75,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     finalizePartAttempt,
     requestImmediateCloudSync,
   } = useGame();
-  const { isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
+  const { isUnitVisible, isFeatureVisible, isGuestMode, user, currentStudent } = useAdmin();
+  const { activeGrade } = useGrade();
 
   const [session, setSession] = useState<ActivePracticeSession>(() => {
     const isAllowedQuestion = (id: string) => {
@@ -204,6 +213,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
 
   const [showSummary, setShowSummary] = useState(false);
   const [showWrongReview, setShowWrongReview] = useState(false);
+  const [copiedSessionZalo, setCopiedSessionZalo] = useState(false);
   const [mobilePassageOpen, setMobilePassageOpen] = useState(true);
   const [showQuestionJump, setShowQuestionJump] = useState(false);
   const [petMood, setPetMood] = useState<PetMood>('idle');
@@ -513,12 +523,49 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           {isReviewOnlySession
             ? 'Em có thể làm lại bất kỳ lúc nào để ghi nhớ kiến thức ngữ pháp và từ vựng của phần này.'
             : wrongIds.length > 0
-              ? 'Tất cả câu làm sai đã được tự động lưu vào Sổ tay câu sai để em ôn lại bất cứ lúc nào!'
+              ? 'Các câu làm sai đã được lưu vào Sổ tay câu sai. Sửa lại ngay lúc này giúp em nhớ lâu gấp đôi!'
               : 'Xuất sắc! Em đã vượt qua toàn bộ câu hỏi một cách hoàn hảo!'}
         </p>
 
+        {/* Prominent, Friendly Instant Mistake Review Nudge */}
+        {!isReviewOnlySession &&
+          wrongIds.length > 0 &&
+          onStartMistakesOnly &&
+          (canOpenMistakes || isGuestMode) && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 sm:p-5 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="space-y-1 min-w-0">
+                <div className="font-display text-base sm:text-lg font-extrabold text-amber-950">
+                  Ôn ngay {wrongIds.length} câu vừa làm sai (~
+                  {Math.max(1, Math.ceil(wrongIds.length * 0.5))} phút)
+                </div>
+                <p className="text-xs sm:text-sm font-semibold text-amber-900/90 leading-snug">
+                  Sửa đúng ngay khi vừa xem giải thích để xóa lỗi sai và nhận lại +5 XP mỗi câu!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  onStartMistakesOnly(wrongIds);
+                }}
+                className={
+                  canOpenMistakes
+                    ? 'min-h-[48px] w-full sm:w-auto px-5 py-3 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-display font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap shrink-0'
+                    : 'min-h-[48px] w-full sm:w-auto px-5 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-300 text-slate-700 font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0'
+                }
+              >
+                {canOpenMistakes ? (
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                )}
+                <span>Ôn ngay {wrongIds.length} câu sai</span>
+              </button>
+            </div>
+          )}
+
         {!isReviewOnlySession && wrongQuestions.length > 0 && (
-          <div className="text-left rounded-2xl border border-amber-200 bg-amber-50/70 overflow-hidden">
+          <div className="text-left rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
             <button
               type="button"
               aria-expanded={showWrongReview}
@@ -526,9 +573,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 soundService.playClick();
                 setShowWrongReview((prev) => !prev);
               }}
-              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-sm sm:text-base font-extrabold text-amber-950 hover:bg-amber-100/60 cursor-pointer transition-colors"
+              className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm sm:text-base font-extrabold text-slate-800 hover:bg-slate-100/80 cursor-pointer transition-colors"
             >
-              <span>Xem nhanh {wrongQuestions.length} câu cần ôn lại ngay</span>
+              <span>Xem nhanh đáp án &amp; giải thích ({wrongQuestions.length} câu sai)</span>
               {showWrongReview ? (
                 <ChevronUp className="w-4 h-4 shrink-0" />
               ) : (
@@ -536,7 +583,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               )}
             </button>
             {showWrongReview && (
-              <div className="divide-y divide-amber-200/80 border-t border-amber-200/80 bg-white max-h-80 overflow-y-auto">
+              <div className="divide-y divide-slate-200/80 border-t border-slate-200/80 bg-white max-h-80 overflow-y-auto">
                 {wrongQuestions.map((wq, idx) => {
                   const res = session.checkedResults[wq.id];
                   return (
@@ -571,24 +618,51 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          {!isReviewOnlySession &&
-            wrongIds.length > 0 &&
-            onStartMistakesOnly &&
-            (canOpenMistakes || isGuestMode) && (
-              <button
-                type="button"
-                onClick={() => onStartMistakesOnly(wrongIds)}
-                className={
-                  canOpenMistakes
-                    ? 'btn-3d btn-3d-orange px-5 py-3 text-base'
-                    : 'px-5 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-base inline-flex items-center gap-2 cursor-pointer'
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-2">
+          {!isReviewOnlySession && (
+            <button
+              type="button"
+              onClick={async () => {
+                soundService.playClick();
+                const weakUnitLabels = Array.from(
+                  new Set(wrongQuestions.map((wq) => formatUnitLabel(wq.unitId)))
+                ).slice(0, 3);
+                const text = buildSessionZaloSummary({
+                  studentName: currentStudent?.fullName || user?.displayName || 'Chiến binh Đội Chiến binh',
+                  className: currentStudent?.className || `Lớp ${activeGrade}`,
+                  grade: activeGrade,
+                  sessionTitle: title,
+                  correctCount,
+                  totalCount,
+                  wrongCount: wrongIds.length,
+                  weakUnitLabels,
+                  partNumber,
+                });
+                const ok = await copyTextToClipboard(text);
+                if (ok) {
+                  setCopiedSessionZalo(true);
+                  window.setTimeout(() => setCopiedSessionZalo(false), 4000);
                 }
-              >
-                {!canOpenMistakes && <Lock className="w-4 h-4 text-amber-600 shrink-0" />}
-                Luyện lại {wrongIds.length} câu sai
-              </button>
-            )}
+              }}
+              className={`min-h-[48px] px-5 py-3 rounded-2xl font-display font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 border transition-colors cursor-pointer ${
+                copiedSessionZalo
+                  ? 'bg-emerald-600 border-emerald-700 text-white'
+                  : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-[#0369A1]'
+              }`}
+            >
+              {copiedSessionZalo ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>Đã chép · Dán vào Zalo!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-4 h-4 shrink-0" />
+                  <span>Chép kết quả gửi Zalo</span>
+                </>
+              )}
+            </button>
+          )}
           {similarExtended.length > 0 &&
             onStartSimilarExtended &&
             (canOpenExtended || isGuestMode) && (
@@ -602,8 +676,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 }
                 className={
                   canOpenExtended
-                    ? 'btn-3d btn-3d-green px-5 py-3 text-base'
-                    : 'px-5 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-base inline-flex items-center gap-2 cursor-pointer'
+                    ? 'btn-3d btn-3d-green min-h-[48px] px-5 py-3 text-sm sm:text-base'
+                    : 'min-h-[48px] px-5 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 hover:border-sky-300 text-slate-600 font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-pointer'
                 }
               >
                 {canOpenExtended ? (
@@ -611,19 +685,19 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 ) : (
                   <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                 )}
-                Luyện thêm {similarExtended.length} câu tương tự (SGK)
+                Luyện thêm {similarExtended.length} câu tương tự
               </button>
             )}
           <button
             type="button"
             onClick={() => handleRestartFresh(Boolean(shuffleQuestions))}
-            className="btn-3d btn-3d-purple px-5 py-3 text-base"
+            className="btn-3d btn-3d-purple min-h-[48px] px-5 py-3 text-sm sm:text-base"
           >
             <RotateCcw className="w-4 h-4" />
             Luyện lại từ đầu
           </button>
-          <button type="button" onClick={onExit} className="btn-3d btn-3d-sky px-6 py-3 text-base">
-            Quay về danh sách
+          <button type="button" onClick={onExit} className="btn-3d btn-3d-sky min-h-[48px] px-6 py-3 text-sm sm:text-base">
+            Quay về
           </button>
         </div>
       </div>
@@ -1015,16 +1089,17 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               </div>
             )}
 
-            {/* Tier 4: Clean Action Bar */}
-            <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            {/* Tier 4: Thumb-Zone Friendly Action Bar (Sticky on Mobile, Inline on Tablet/Desktop) */}
+            <div className="sticky bottom-0 z-30 -mx-5 sm:mx-0 px-5 sm:px-0 py-3 sm:py-0 sm:pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0 bg-white/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border-t border-slate-200 sm:border-slate-100 flex items-center justify-between gap-2.5 sm:gap-3 rounded-b-2xl sm:rounded-none">
               <button
                 type="button"
                 disabled={session.currentIndex === 0}
                 onClick={handlePrev}
-                className="btn-3d btn-3d-surface px-4 sm:px-5 py-2.5 text-sm sm:text-base whitespace-nowrap"
+                className="btn-3d btn-3d-surface min-h-[48px] px-3.5 sm:px-5 py-2.5 text-sm sm:text-base whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Câu trước
+                <span className="hidden sm:inline">Câu trước</span>
+                <span className="sm:hidden">Trước</span>
               </button>
 
               {!currentResult ? (
@@ -1034,8 +1109,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   onClick={handleCheck}
                   className={
                     canCheck
-                      ? 'btn-3d btn-3d-green px-6 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap'
-                      : 'min-h-[48px] px-6 sm:px-7 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-400 font-display font-extrabold text-base sm:text-lg whitespace-nowrap cursor-not-allowed'
+                      ? 'btn-3d btn-3d-green min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap'
+                      : 'min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-400 font-display font-extrabold text-base sm:text-lg whitespace-nowrap cursor-not-allowed'
                   }
                 >
                   Kiểm tra đáp án
@@ -1044,7 +1119,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="btn-3d btn-3d-sky px-6 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap"
+                  className="btn-3d btn-3d-sky min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap"
                 >
                   {session.currentIndex < totalCount - 1 ? 'Câu tiếp theo' : 'Xem tổng kết'}
                   <ArrowRight className="w-5 h-5" />

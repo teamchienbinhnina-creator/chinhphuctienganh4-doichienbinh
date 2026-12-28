@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpenCheck,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -13,6 +14,7 @@ import {
   Info,
   Play,
   Printer,
+  Share2,
   Sparkles,
   Table2,
   X,
@@ -43,6 +45,11 @@ import {
   exportLearningReportToPrintableHtml,
   type LearningReportExportData,
 } from '../services/learningReportExport';
+import {
+  buildDailyStudyPlan,
+  buildTodayParentZaloReport,
+  copyTextToClipboard,
+} from '../services/dailyStudyPlanService';
 import { soundService } from '../services/soundService';
 
 interface LearningReportPageProps {
@@ -51,11 +58,13 @@ interface LearningReportPageProps {
 
 export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
-  const { isAdmin, user, currentStudent, overlayVersion } = useAdmin();
+  const { isAdmin, user, currentStudent, overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } =
+    useAdmin();
   const { activeGrade } = useGrade();
   const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
   const [adminAuditOpen, setAdminAuditOpen] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
+  const [copiedZaloReport, setCopiedZaloReport] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const liveApprovedOfficial = useMemo(() => {
@@ -327,6 +336,31 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     }
   };
 
+  const handleCopyZaloDailyReport = async () => {
+    soundService.playClick();
+    const plan = buildDailyStudyPlan({
+      progress,
+      activeGrade,
+      isUnitVisible,
+      isFeatureVisible,
+      isGuestMode,
+    });
+    const text = buildTodayParentZaloReport({
+      plan,
+      progress,
+      studentName: studentDisplayName,
+      className: studentClassName,
+    });
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedZaloReport(true);
+      showNotice('Đã sao chép báo cáo học tập hôm nay kèm điểm yếu — dán trực tiếp vào Zalo gửi phụ huynh / giáo viên!');
+      window.setTimeout(() => setCopiedZaloReport(false), 4000);
+    } else {
+      showNotice('Trình duyệt không cho phép sao chép tự động. Phụ huynh hãy thử mở nút Xem trước báo cáo Zalo ở Trang chủ nhé.');
+    }
+  };
+
   const handleDownloadPrintablePdfHtml = () => {
     soundService.playClick();
     if (!isEmbeddedIframe && typeof window !== 'undefined' && typeof window.print === 'function') {
@@ -367,9 +401,30 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         <div className="no-print flex flex-wrap items-center gap-2.5 self-start lg:self-end">
           <button
             type="button"
+            onClick={() => void handleCopyZaloDailyReport()}
+            className={`min-h-[44px] px-4 py-2.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 whitespace-nowrap border transition-colors cursor-pointer ${
+              copiedZaloReport
+                ? 'bg-emerald-600 border-emerald-700 text-white'
+                : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900'
+            }`}
+          >
+            {copiedZaloReport ? (
+              <>
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Đã chép cho Zalo!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4 shrink-0" />
+                <span>Chép báo cáo ngày (Zalo)</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
             disabled={exportingDocx}
             onClick={() => void handleDownloadWordReport()}
-            className="btn-3d btn-3d-sky px-4 py-2.5 text-sm font-extrabold whitespace-nowrap disabled:opacity-60"
+            className="btn-3d btn-3d-sky min-h-[44px] px-4 py-2.5 text-sm font-extrabold whitespace-nowrap disabled:opacity-60"
           >
             <FileText className="w-4 h-4 shrink-0" />
             <span>{exportingDocx ? 'Đang tạo file Word...' : 'Tải báo cáo Word (.docx)'}</span>
@@ -377,7 +432,7 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           <button
             type="button"
             onClick={handleDownloadPrintablePdfHtml}
-            className="btn-3d btn-3d-surface px-4 py-2.5 text-sm font-extrabold whitespace-nowrap"
+            className="btn-3d btn-3d-surface min-h-[44px] px-4 py-2.5 text-sm font-extrabold whitespace-nowrap"
           >
             {isEmbeddedIframe ? (
               <Download className="w-4 h-4 text-[#0284C7] shrink-0" />
