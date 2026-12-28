@@ -7,6 +7,7 @@ import { getOutlineSupplementQuestionById, OUTLINE_SUPPLEMENT_QUESTIONS } from '
 import {
   isAdvHk1WorkbookQuestion,
   isAdvHk2WorkbookQuestion,
+  isG5AdvHk1Question,
   isG5AdvHk2Question,
   isG5Hk2ReviewPdfQuestion,
   isG5IntensiveHk2Question,
@@ -185,6 +186,10 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
     'Phiếu ôn tập tổng hợp HK2 Lớp 5 (Unit 11–20)'
   );
   pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter((q) => isG5AdvHk1Question(q)),
+    'Bài tập Bổ trợ & Nâng cao HK1 (Global Success 5)'
+  );
+  pushBuiltIns(
     ALL_GRADE_5_QUESTIONS.filter((q) => isG5AdvHk2Question(q)),
     'Bài tập Bổ trợ & Nâng cao HK2 (Global Success 5)'
   );
@@ -196,6 +201,7 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
         !isG5WorkbookT2Question(q) &&
         !isG5IntensiveHk2Question(q) &&
         !isG5Hk2ReviewPdfQuestion(q) &&
+        !isG5AdvHk1Question(q) &&
         !isG5AdvHk2Question(q)
     ),
     'Ngân hàng Mở rộng SGK Lớp 5 (Global Success 5 · HK1 & HK2)'

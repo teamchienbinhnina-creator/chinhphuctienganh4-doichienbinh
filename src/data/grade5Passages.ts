@@ -16,6 +16,11 @@ import { G5_HK2_PDF_U13_U14_PASSAGES } from './grade5Hk2ReviewPdfU13to14';
 import { G5_HK2_PDF_U15_U16_PASSAGES } from './grade5Hk2ReviewPdfU15to16';
 import { G5_HK2_PDF_U17_U18_PASSAGES } from './grade5Hk2ReviewPdfU17to18';
 import { G5_HK2_PDF_U19_U20_PASSAGES } from './grade5Hk2ReviewPdfU19to20';
+import { G5_ADV_HK1_U1_U2_PASSAGES } from './grade5AdvHk1U1to2';
+import { G5_ADV_HK1_U3_U4_PASSAGES } from './grade5AdvHk1U3to4';
+import { G5_ADV_HK1_U5_U6_PASSAGES } from './grade5AdvHk1U5to6';
+import { G5_ADV_HK1_U7_U8_PASSAGES } from './grade5AdvHk1U7to8';
+import { G5_ADV_HK1_U9_U10_PASSAGES } from './grade5AdvHk1U9to10';
 import { G5_ADV_HK2_U11_U12_PASSAGES } from './grade5AdvHk2U11to12';
 import { G5_ADV_HK2_U13_U14_PASSAGES } from './grade5AdvHk2U13to14';
 import { G5_ADV_HK2_U15_U16_PASSAGES } from './grade5AdvHk2U15to16';
@@ -307,6 +312,11 @@ export const GRADE_5_PASSAGES: PassageItem[] = [
   ...G5_HK2_PDF_U15_U16_PASSAGES,
   ...G5_HK2_PDF_U17_U18_PASSAGES,
   ...G5_HK2_PDF_U19_U20_PASSAGES,
+  ...G5_ADV_HK1_U1_U2_PASSAGES,
+  ...G5_ADV_HK1_U3_U4_PASSAGES,
+  ...G5_ADV_HK1_U5_U6_PASSAGES,
+  ...G5_ADV_HK1_U7_U8_PASSAGES,
+  ...G5_ADV_HK1_U9_U10_PASSAGES,
   ...G5_ADV_HK2_U11_U12_PASSAGES,
   ...G5_ADV_HK2_U13_U14_PASSAGES,
   ...G5_ADV_HK2_U15_U16_PASSAGES,

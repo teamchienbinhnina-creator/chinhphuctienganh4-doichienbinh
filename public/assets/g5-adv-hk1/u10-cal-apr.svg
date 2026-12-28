@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#F0F9FF" stroke="#0EA5E9" stroke-width="3.5"/>
+  
+    <rect x="44" y="52" width="152" height="148" rx="18" fill="#FFFFFF" stroke="#4A3428" stroke-width="4.5"/>
+    <path d="M44 70 C44 58 52 52 62 52 H178 C188 52 196 58 196 70 V106 H44 Z" fill="#0EA5E9" stroke="#4A3428" stroke-width="4.5"/>
+    <rect x="74" y="34" width="12" height="30" rx="6" fill="#475569" stroke="#4A3428" stroke-width="3"/>
+    <rect x="114" y="34" width="12" height="30" rx="6" fill="#475569" stroke="#4A3428" stroke-width="3"/>
+    <rect x="154" y="34" width="12" height="30" rx="6" fill="#475569" stroke="#4A3428" stroke-width="3"/>
+    <text x="120" y="92" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="900" fill="#FFFFFF">APR</text>
+    <rect x="64" y="122" width="22" height="18" rx="4" fill="#E2E8F0"/><rect x="94" y="122" width="22" height="18" rx="4" fill="#E2E8F0"/><rect x="124" y="122" width="22" height="18" rx="4" fill="#E2E8F0"/><rect x="154" y="122" width="22" height="18" rx="4" fill="#E2E8F0"/>
+    <rect x="64" y="148" width="22" height="18" rx="4" fill="#E2E8F0"/><rect x="94" y="148" width="22" height="18" rx="4" fill="#0EA5E9"/><rect x="124" y="148" width="22" height="18" rx="4" fill="#E2E8F0"/><rect x="154" y="148" width="22" height="18" rx="4" fill="#E2E8F0"/>
+  
+</svg>
