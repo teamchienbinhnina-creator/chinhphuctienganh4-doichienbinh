@@ -132,7 +132,14 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   }
 
   pushBuiltIns(OFFICIAL_QUESTIONS, 'Đề cương HK1 (25 phần)');
-  pushBuiltIns(MOCK_EXAM_QUESTIONS, 'Bộ Mã đề thi thử HK1 & HK2');
+  pushBuiltIns(
+    MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart >= 211 && q.originalPart <= 217),
+    'Bộ đề ôn Giữa HK2 Lớp 4 (Đề 1–7)'
+  );
+  pushBuiltIns(
+    MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart < 211 || q.originalPart > 217),
+    'Bộ Mã đề thi thử Cuối HK1 & HK2'
+  );
   pushBuiltIns(
     EXTENDED_QUESTIONS.filter((q) => !isWorkbookQuestion(q)),
     'Ngân hàng Mở rộng SGK'

@@ -12,7 +12,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { ColumnSortColumn, ColumnSortItem, QuestionItem, QuestionOption } from '../types/curriculum';
+import type {
+  ColumnSortColumn,
+  ColumnSortItem,
+  QuestionItem,
+  QuestionOption,
+  TimeOfDayCue,
+} from '../types/curriculum';
 import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrectionAnswerValue, type GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
 import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
@@ -154,23 +160,108 @@ function buildStressMarkCandidates(questionId: string, canonicalAnswer: string):
   return hash % 2 === 0 ? [clean, distractor] : [distractor, clean];
 }
 
-const QuestionImageBanner: React.FC<{ imageId?: string; alt?: string }> = ({
-  imageId,
-  alt = 'Question illustration',
-}) => {
+const TIME_OF_DAY_VISUAL: Record<
+  TimeOfDayCue,
+  { timeText: string; bgCls: string; iconSvg: React.ReactNode; titleVi: string }
+> = {
+  morning: {
+    timeText: '07:00',
+    titleVi: 'Buổi sáng (mặt trời mọc)',
+    bgCls: 'bg-amber-50/95 border-amber-300 text-amber-900',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <path d="M3 17h18" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
+        <path d="M7 17a5 5 0 0 1 10 0" fill="#FBBF24" stroke="#D97706" strokeWidth="1.5" />
+        <path d="M12 4v3M5.6 9.6l2 2M18.4 9.6l-2 2" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  noon: {
+    timeText: '12:00',
+    titleVi: 'Buổi trưa (mặt trời đỉnh đầu)',
+    bgCls: 'bg-yellow-50/95 border-yellow-400 text-amber-950',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.5" fill="#FACC15" stroke="#CA8A04" strokeWidth="1.5" />
+        <path
+          d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"
+          stroke="#EAB308"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  afternoon: {
+    timeText: '15:30',
+    titleVi: 'Buổi chiều (nắng xế chiều)',
+    bgCls: 'bg-orange-50/95 border-orange-300 text-orange-950',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <circle cx="15" cy="9" r="4" fill="#FB923C" stroke="#EA580C" strokeWidth="1.5" />
+        <path
+          d="M5 17.5h11a3.5 3.5 0 0 0 .5-6.96A4.5 4.5 0 0 0 8 9.8a3.5 3.5 0 0 0-3 7.7Z"
+          fill="#FFF7ED"
+          stroke="#F97316"
+          strokeWidth="1.5"
+        />
+      </svg>
+    ),
+  },
+  evening: {
+    timeText: '20:00',
+    titleVi: 'Buổi tối (trăng và sao)',
+    bgCls: 'bg-indigo-950/95 border-indigo-400 text-amber-200',
+    iconSvg: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <path
+          d="M19 14.5A7 7 0 0 1 9.5 5a7 7 0 1 0 9.5 9.5Z"
+          fill="#FDE047"
+          stroke="#EAB308"
+          strokeWidth="1.4"
+        />
+        <circle cx="17.5" cy="6.5" r="1.2" fill="#FEF08A" />
+        <circle cx="20.5" cy="9.5" r="0.9" fill="#FEF08A" />
+      </svg>
+    ),
+  },
+};
+
+const TimeOfDayCueBadge: React.FC<{ cue?: TimeOfDayCue }> = ({ cue }) => {
+  if (!cue) return null;
+  const info = TIME_OF_DAY_VISUAL[cue];
+  return (
+    <span
+      title={info.titleVi}
+      aria-label={info.titleVi}
+      className={`absolute top-2 right-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border shadow-sm text-xs font-extrabold tabular-nums ${info.bgCls}`}
+    >
+      {info.iconSvg}
+      <span>{info.timeText}</span>
+    </span>
+  );
+};
+
+const QuestionImageBanner: React.FC<{
+  imageId?: string;
+  alt?: string;
+  timeOfDayCue?: TimeOfDayCue;
+}> = ({ imageId, alt = 'Question illustration', timeOfDayCue }) => {
   if (!imageId) return null;
   const isRaster = isRasterImageAsset(imageId);
   const isWideScene = imageId.startsWith('wb-scene-');
   if (isWideScene) {
     return (
-      <div className="w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
+      <div className="relative w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
+        <TimeOfDayCueBadge cue={timeOfDayCue} />
         <QuestionIllustration imageId={imageId} alt={alt} zoomable className="w-full" />
       </div>
     );
   }
   return (
     <div className="flex justify-center">
-      <div className="w-full max-w-[360px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
+      <div className="relative w-full max-w-[360px] rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-2 shadow-sm">
+        <TimeOfDayCueBadge cue={timeOfDayCue} />
         <QuestionIllustration
           imageId={imageId}
           alt={alt}
@@ -317,7 +408,12 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       }
 
       const key = e.key.toUpperCase();
-      if (key === 'R' && question.questionType === 'ListeningChoice' && question.audioScript) {
+      if (
+        key === 'R' &&
+        question.questionType === 'ListeningChoice' &&
+        question.audioScript &&
+        !question.disableSpeaker
+      ) {
         e.preventDefault();
         soundService.speakEnglish(question.audioScript, 1);
         return;
@@ -347,7 +443,16 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [locked, question.questionType, question.audioScript, orderedOptions, onChange, value, onTriggerCheck]);
+  }, [
+    locked,
+    question.questionType,
+    question.audioScript,
+    question.disableSpeaker,
+    orderedOptions,
+    onChange,
+    value,
+    onTriggerCheck,
+  ]);
 
   // Keyboard shortcuts for ClockSetting (ArrowUp/Down ±1h, ArrowLeft/Right ±5m, R to speak)
   useEffect(() => {
@@ -426,10 +531,15 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const correctIds = question.correctOptionIds || [];
     const isTickCross = question.questionType === 'TrueFalse';
     const isListening = question.questionType === 'ListeningChoice';
+    const hasPictureOptions = orderedOptions.some((o) => Boolean(o.imageAsset));
+    const audioExtLabel = question.audioAsset?.toLowerCase().endsWith('.mp3') ? '.mp3' : '.wav';
 
     return (
       <div className="space-y-4">
-        <QuestionImageBanner imageId={question.imageAssets?.[0]} />
+        <QuestionImageBanner
+          imageId={question.imageAssets?.[0]}
+          timeOfDayCue={question.imageTimeOfDayCue}
+        />
 
         {isListening && (question.audioScript || question.audioAsset) && (
           <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3">
@@ -438,11 +548,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
                   <Headphones className="w-5 h-5" />
                 </div>
-                <div className="text-sm font-extrabold text-slate-900">
-                  {question.audioAsset ? `Audio · Part ${question.originalPart}` : 'Listening Audio'}
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {question.audioAsset ? `File nghe bài thi · Câu ${question.originalQuestionNumber}` : 'Listening Audio'}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-500">
+                    {question.audioAsset
+                      ? 'Nhấn nút Play để nghe đúng đoạn audio của câu này'
+                      : 'Nhấn Nghe chuẩn hoặc Nghe chậm để làm bài'}
+                  </div>
                 </div>
               </div>
-              {question.audioScript && (
+              {question.audioScript && !question.disableSpeaker && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -466,9 +583,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             </div>
 
             {question.audioAsset && (
-              <div className="rounded-xl bg-white/90 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="rounded-xl bg-white/95 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc (.wav):
+                  File nghe gốc ({audioExtLabel}):
                 </span>
                 <audio
                   key={question.audioAsset}
@@ -484,7 +601,13 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
         <QuestionStem prompt={prompt} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div
+          className={
+            hasPictureOptions
+              ? 'grid grid-cols-1 sm:grid-cols-3 gap-3.5'
+              : 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'
+          }
+        >
           {orderedOptions.map((opt, idx) => {
             const isSelected = selectedId === opt.id;
             const isCorrectOpt = correctIds.includes(opt.id);
@@ -505,6 +628,55 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
               } else {
                 cardClass = 'bg-slate-50 border-2 border-slate-200 text-slate-600 opacity-85';
               }
+            }
+
+            if (hasPictureOptions && opt.imageAsset) {
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    soundService.playClick();
+                    onChange(opt.id);
+                  }}
+                  aria-label={`Chọn hình ${OPTION_LETTERS[idx]}`}
+                  className={`relative rounded-2xl p-3 flex flex-col gap-2.5 text-left transition-all cursor-pointer disabled:cursor-default ${cardClass}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`w-9 h-9 rounded-xl font-display font-extrabold text-lg flex items-center justify-center shrink-0 ${
+                        locked && isCorrectOpt
+                          ? 'bg-emerald-500 text-white'
+                          : locked && isSelected && !isCorrectOpt
+                            ? 'bg-rose-500 text-white'
+                            : isSelected
+                              ? 'bg-[#0284C7] text-white'
+                              : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {OPTION_LETTERS[idx]}
+                    </span>
+                    {locked && isCorrectOpt && <Check className="w-5 h-5 text-emerald-600 shrink-0" />}
+                    {locked && isSelected && !isCorrectOpt && <X className="w-5 h-5 text-rose-600 shrink-0" />}
+                  </div>
+
+                  <div className="relative w-full h-36 sm:h-40 rounded-xl overflow-hidden bg-white border border-slate-100 p-1.5">
+                    <TimeOfDayCueBadge cue={opt.timeOfDayCue} />
+                    <QuestionIllustration
+                      imageId={opt.imageAsset}
+                      alt={`Picture ${OPTION_LETTERS[idx]}`}
+                      className="w-full h-full"
+                    />
+                  </div>
+
+                  {locked && (
+                    <div className="text-xs font-bold text-center text-slate-700 leading-snug pt-0.5">
+                      {opt.text}
+                    </div>
+                  )}
+                </button>
+              );
             }
 
             return (
@@ -916,7 +1088,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             {question.audioAsset && (
               <div className="rounded-xl bg-white/90 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
                 <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc (.wav):
+                  File nghe gốc ({question.audioAsset.toLowerCase().endsWith('.mp3') ? '.mp3' : '.wav'}):
                 </span>
                 <audio
                   key={question.audioAsset}

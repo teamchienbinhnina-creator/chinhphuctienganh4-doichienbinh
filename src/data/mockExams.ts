@@ -10,10 +10,16 @@ import {
   HK2_PDF_MOCK_EXAM_PASSAGES,
   HK2_PDF_MOCK_EXAM_QUESTIONS,
 } from './mockExamsHk2Pdf';
+import {
+  G4_MIDTERM2_MOCK_EXAMS,
+  G4_MIDTERM2_PASSAGES,
+  G4_MIDTERM2_QUESTIONS,
+} from './grade4Midterm2Exams';
 
 export interface MockExamMeta {
-  code: number; // 101..105 (HK1), 201..205 (HK2)
+  code: number; // 101..105 (Cuối HK1), 211..217 (Giữa HK2), 201..205 (Cuối HK2)
   semester: 'hk1' | 'hk2';
+  examPhase?: 'midterm' | 'final';
   title: string;
   subtitleVi: string;
   schoolName: string;
@@ -22,6 +28,7 @@ export interface MockExamMeta {
   totalQuestions: number;
   pointsPerQuestion: number;
   audioAsset?: string;
+  audioAssets?: Array<{ label: string; src: string }>;
   audioLabel: string;
   focusSummaryVi: string;
   tapescript: Array<{ num: number; text: string }>;
@@ -136,6 +143,7 @@ export const MOCK_EXAMS: MockExamMeta[] = [
       { num: 5, text: 'Last summer, Lucy was in Sydney.' },
     ],
   },
+  ...G4_MIDTERM2_MOCK_EXAMS,
   ...HK2_MOCK_EXAMS,
   ...HK2_PDF_MOCK_EXAMS,
 ];
@@ -186,6 +194,7 @@ export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
     content:
       "Hello. My name is Nam. My school is in the city. There are three buildings and one computer room at my school. Every morning, I have breakfast at six fifteen. My favourite subject is English because I want to be an English teacher. I can swim, but I can't roller skate. Our school sports day is in November.",
   },
+  ...G4_MIDTERM2_PASSAGES,
   ...HK2_MOCK_EXAM_PASSAGES,
   ...HK2_PDF_MOCK_EXAM_PASSAGES,
 };
@@ -1504,6 +1513,7 @@ export const MOCK_EXAM_QUESTIONS: QuestionItem[] = [
     grammarPoint: 'Where were you last summer?',
     tags: ['were', 'last summer'],
   }),
+  ...G4_MIDTERM2_QUESTIONS,
   ...HK2_MOCK_EXAM_QUESTIONS,
   ...HK2_PDF_MOCK_EXAM_QUESTIONS,
 ];

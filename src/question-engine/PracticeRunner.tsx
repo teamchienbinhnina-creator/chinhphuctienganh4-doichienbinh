@@ -639,7 +639,9 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const currentQuestionGrade = getQuestionGrade(currentQuestion);
   const sourceReferenceText =
     currentQuestion.originalPart >= 101
-      ? `Bộ đề kiểm tra ${mockMeta?.semester === 'hk2' ? 'HK2' : 'HK1'} · Mã đề ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber}/${mockMeta?.totalQuestions ?? 25}${mockMeta?.structureRows ? ' (thang 10 điểm)' : ' (0.4 điểm/câu)'}`
+      ? mockMeta?.examPhase === 'midterm'
+        ? `Bộ đề ôn Giữa HK2 · ${mockMeta.title} – Câu ${currentQuestion.originalQuestionNumber}/${mockMeta.totalQuestions} (thang 10 điểm)`
+        : `Bộ đề kiểm tra ${mockMeta?.semester === 'hk2' ? 'Cuối HK2' : 'Cuối HK1'} · Mã đề ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber}/${mockMeta?.totalQuestions ?? 25}${mockMeta?.structureRows ? ' (thang 10 điểm)' : ' (0.4 điểm/câu)'}`
       : currentQuestion.sourceType === 'OFFICIAL_OUTLINE'
         ? `Đề cương chính thức · Phần ${currentQuestion.originalPart} – Câu ${currentQuestion.originalQuestionNumber} · Trang ${currentQuestion.sourcePage}`
         : currentQuestion.workbookPart

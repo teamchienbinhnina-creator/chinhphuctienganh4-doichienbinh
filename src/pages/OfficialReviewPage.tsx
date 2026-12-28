@@ -102,9 +102,66 @@ function formatUnitLabels(unitIds: string[]): string {
 }
 
 function getMockFormatTag(exam: MockExamMeta): string {
-  if (exam.audioAsset) return 'Có file nghe .wav';
+  if (exam.audioAssets && exam.audioAssets.length > 1) {
+    return `${exam.audioAssets.length} file nghe .mp3`;
+  }
+  if (
+    (exam.audioAssets && exam.audioAssets.length === 1) ||
+    exam.audioAsset?.toLowerCase().endsWith('.mp3')
+  ) {
+    return '1 file nghe .mp3';
+  }
+  if (exam.audioAsset) return 'File nghe .wav';
   if (exam.tapescript.length > 0) return 'Có bài nghe (giọng đọc)';
+  if (exam.examPhase === 'midterm') return 'Đọc hiểu & Ngữ pháp';
   return 'Tổng hợp Tranh & Viết';
+}
+
+function getMockPhaseBadge(exam: MockExamMeta): {
+  shortLabel: string;
+  fullLabel: string;
+  textClass: string;
+  borderClass: string;
+  selectedBgClass: string;
+  detailBorderClass: string;
+  ctaBtnClass: string;
+} {
+  if (exam.semester === 'hk2' && exam.examPhase === 'midterm') {
+    return {
+      shortLabel: 'Giữa HK2',
+      fullLabel: 'Ôn Giữa HK2',
+      textClass: 'text-[#0D9488]',
+      borderClass: 'border-l-[#0D9488]',
+      selectedBgClass: 'bg-teal-50/70 border-[#0D9488] shadow-sm',
+      detailBorderClass: 'border-teal-200',
+      ctaBtnClass: 'btn-3d-emerald',
+    };
+  }
+  if (exam.semester === 'hk2') {
+    return {
+      shortLabel: 'Cuối HK2',
+      fullLabel: 'Kiểm Tra Cuối HK2',
+      textClass: 'text-[#7C3AED]',
+      borderClass: 'border-l-[#7C3AED]',
+      selectedBgClass: 'bg-purple-50/60 border-[#7C3AED] shadow-sm',
+      detailBorderClass: 'border-purple-200',
+      ctaBtnClass: 'btn-3d-purple',
+    };
+  }
+  return {
+    shortLabel: 'Cuối HK1',
+    fullLabel: 'Kiểm Tra Cuối HK1',
+    textClass: 'text-[#0284C7]',
+    borderClass: 'border-l-[#0284C7]',
+    selectedBgClass: 'bg-sky-50/70 border-[#0284C7] shadow-sm',
+    detailBorderClass: 'border-sky-200',
+    ctaBtnClass: 'btn-3d-sky',
+  };
+}
+
+function getMockExamDisplayTitle(exam: MockExamMeta): string {
+  const phase = getMockPhaseBadge(exam);
+  return `${exam.title} · ${phase.fullLabel}`;
 }
 
 function getCleanAudioFileLabel(audioLabel: string): string {
@@ -130,20 +187,22 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     return getAllLiveQuestionsForGrade(5).filter((q) => isUnitVisible(q.unitId));
   }, [activeGrade, overlayVersion, isUnitVisible]);
 
-  // Option A: Tab 1 = Mock Exams (HK1 & HK2), Tab 2 = Đề Cương Chuyên Đề (HK1 & HK2)
+  // Tab 1 = Mock Exams (Giữa HK2, Cuối HK2, Cuối HK1), Tab 2 = Đề Cương Chuyên Đề (HK1 & HK2)
   const [sectionTab, setSectionTab] = useState<'mock-exams' | 'outline'>('mock-exams');
   const [outlineSemester, setOutlineSemester] = useState<'hk1' | 'hk2'>('hk1');
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shuffleMode, setShuffleMode] = useState(false);
-  const [mockSemesterFilter, setMockSemesterFilter] = useState<'all' | 'hk1' | 'hk2'>('all');
-  const [selectedExamCode, setSelectedExamCode] = useState<number>(101);
+  const [mockSemesterFilter, setMockSemesterFilter] = useState<
+    'all' | 'midterm2' | 'hk2-final' | 'hk1'
+  >('all');
+  const [selectedExamCode, setSelectedExamCode] = useState<number>(211);
   const [selectedHk2UnitId, setSelectedHk2UnitId] = useState<string>('unit-11');
 
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
   const mockDetailRef = useRef<HTMLDivElement | null>(null);
   const hk2DetailRef = useRef<HTMLDivElement | null>(null);
 
-  // ── MOCK EXAMS DATA (HK1: 101–105 & HK2: 201–205) ───────────────────────
+  // ── MOCK EXAMS DATA (Giữa HK2: 211–217, Cuối HK2: 201–205, Cuối HK1: 101–105) ──
   const visibleMockExams = useMemo(() => {
     void overlayVersion;
     return MOCK_EXAMS.filter((exam) => {
@@ -152,19 +211,36 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     });
   }, [overlayVersion, isUnitVisible]);
 
+  const midterm2MockExams = useMemo(
+    () => visibleMockExams.filter((e) => e.semester === 'hk2' && e.examPhase === 'midterm'),
+    [visibleMockExams]
+  );
+  const hk2FinalMockExams = useMemo(
+    () => visibleMockExams.filter((e) => e.semester === 'hk2' && e.examPhase !== 'midterm'),
+    [visibleMockExams]
+  );
   const hk1MockExams = useMemo(
     () => visibleMockExams.filter((e) => e.semester === 'hk1'),
     [visibleMockExams]
   );
-  const hk2MockExams = useMemo(
-    () => visibleMockExams.filter((e) => e.semester === 'hk2'),
-    [visibleMockExams]
+
+  const orderedAllMockExams = useMemo(
+    () => [...midterm2MockExams, ...hk2FinalMockExams, ...hk1MockExams],
+    [midterm2MockExams, hk2FinalMockExams, hk1MockExams]
   );
 
   const filteredMockExams = useMemo(() => {
-    if (mockSemesterFilter === 'all') return visibleMockExams;
-    return visibleMockExams.filter((exam) => exam.semester === mockSemesterFilter);
-  }, [visibleMockExams, mockSemesterFilter]);
+    if (mockSemesterFilter === 'midterm2') return midterm2MockExams;
+    if (mockSemesterFilter === 'hk2-final') return hk2FinalMockExams;
+    if (mockSemesterFilter === 'hk1') return hk1MockExams;
+    return orderedAllMockExams;
+  }, [
+    mockSemesterFilter,
+    midterm2MockExams,
+    hk2FinalMockExams,
+    hk1MockExams,
+    orderedAllMockExams,
+  ]);
 
   const completedMockCount = useMemo(
     () =>
@@ -173,7 +249,27 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     [visibleMockExams, progress.partProgress]
   );
 
-  // Dynamic metrics reflecting the active Mock Semester filter (Tất cả / HK1 / HK2)
+  const completedMidterm2Count = useMemo(
+    () =>
+      midterm2MockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED')
+        .length,
+    [midterm2MockExams, progress.partProgress]
+  );
+
+  const completedHk2FinalCount = useMemo(
+    () =>
+      hk2FinalMockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED')
+        .length,
+    [hk2FinalMockExams, progress.partProgress]
+  );
+
+  const completedHk1Count = useMemo(
+    () =>
+      hk1MockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED').length,
+    [hk1MockExams, progress.partProgress]
+  );
+
+  // Dynamic metrics reflecting the active Mock Phase filter
   const filteredCompletedMockCount = useMemo(
     () =>
       filteredMockExams.filter((exam) => progress.partProgress[exam.code]?.status === 'COMPLETED')
@@ -210,19 +306,21 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   );
 
   const mockScopeLabel =
-    mockSemesterFilter === 'hk1'
-      ? 'Học kỳ I'
-      : mockSemesterFilter === 'hk2'
-        ? 'Học kỳ II'
-        : 'HK1 & HK2';
+    mockSemesterFilter === 'midterm2'
+      ? 'Giữa HK2'
+      : mockSemesterFilter === 'hk2-final'
+        ? 'Cuối HK2'
+        : mockSemesterFilter === 'hk1'
+          ? 'Cuối HK1'
+          : 'Tất cả đề';
 
   const selectedMockExam = useMemo(
     () =>
       filteredMockExams.find((m) => m.code === selectedExamCode) ||
       filteredMockExams[0] ||
-      visibleMockExams[0] ||
+      orderedAllMockExams[0] ||
       MOCK_EXAMS[0],
-    [filteredMockExams, visibleMockExams, selectedExamCode]
+    [filteredMockExams, orderedAllMockExams, selectedExamCode]
   );
 
   // ── HK1 OFFICIAL OUTLINE DATA (25 PARTS) ────────────────────────────────
@@ -462,6 +560,22 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     }
   };
 
+  const handleChangeMockPhaseFilter = (nextFilter: 'all' | 'midterm2' | 'hk2-final' | 'hk1') => {
+    soundService.playClick();
+    setMockSemesterFilter(nextFilter);
+    const nextList =
+      nextFilter === 'midterm2'
+        ? midterm2MockExams
+        : nextFilter === 'hk2-final'
+          ? hk2FinalMockExams
+          : nextFilter === 'hk1'
+            ? hk1MockExams
+            : orderedAllMockExams;
+    if (nextList.length > 0 && !nextList.some((e) => e.code === selectedExamCode)) {
+      setSelectedExamCode(nextList[0].code);
+    }
+  };
+
   const handleSelectHk2Unit = (unitId: string, scrollOnMobile = false) => {
     soundService.playClick();
     setSelectedHk2UnitId(unitId);
@@ -569,14 +683,14 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     }
     if (questionIds.length === 0) return;
 
-    const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
+    const displayTitle = getMockExamDisplayTitle(exam);
     const scoreNote = hasCustomScoring(exam) ? 'thang 10đ' : '0.4đ/câu';
 
     soundService.playClick();
     onNavigate({
       page: 'practice',
       sessionKey,
-      title: `${exam.title} · Đề Kiểm Tra ${semLabel}`,
+      title: displayTitle,
       subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${questionIds.length} câu (${scoreNote})`,
       sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
       partNumber: exam.code,
@@ -637,64 +751,67 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
   const activeProgressBarClass =
     sectionTab === 'mock-exams'
-      ? 'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#22C55E]'
+      ? mockSemesterFilter === 'midterm2'
+        ? 'bg-gradient-to-r from-[#0D9488] via-[#14B8A6] to-[#22C55E]'
+        : mockSemesterFilter === 'hk1'
+          ? 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E]'
+          : 'bg-gradient-to-r from-[#0D9488] via-[#7C3AED] to-[#22C55E]'
       : outlineSemester === 'hk1'
         ? 'bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#22C55E]'
         : 'bg-gradient-to-r from-[#0D9488] via-[#14B8A6] to-[#22C55E]';
 
-  // ── MOCK EXAM GROUPING FOR CLEAR HK1 / HK2 STRUCTURE ────────────────────
+  // ── MOCK EXAM GROUPING FOR CLEAR GIỮA HK2 / CUỐI HK2 / CUỐI HK1 STRUCTURE ──
   const mockExamGroups = useMemo(() => {
+    const hk2Audio = hk2FinalMockExams.filter((e) => !hasCustomScoring(e));
+    const hk2Comprehensive = hk2FinalMockExams.filter((e) => hasCustomScoring(e));
+
+    const midtermGroup = {
+      id: 'midterm2',
+      label: 'Bộ đề ôn Giữa Học kỳ II · Đề số 1–7 (Unit 11–15)',
+      note: '7 đề · 15–25 câu/đề · File nghe .mp3 gốc & Tranh minh họa',
+      accentBar: 'border-l-[#0D9488]',
+      titleColor: 'text-[#0F766E]',
+      exams: midterm2MockExams,
+    };
+
+    const hk2AudioGroup = {
+      id: 'hk2-audio',
+      label: 'Cuối Học kỳ II · Mã đề 201–203 (25 câu có Nghe)',
+      note: '3 đề · 40 phút · 0.4đ/câu · Giọng đọc tích hợp',
+      accentBar: 'border-l-[#7C3AED]',
+      titleColor: 'text-[#6D28D9]',
+      exams: hk2Audio,
+    };
+
+    const hk2PdfGroup = {
+      id: 'hk2-pdf',
+      label: 'Cuối Học kỳ II · Mã đề 204–205 (47 câu tổng hợp)',
+      note: '2 đề · 40 phút · Thang 10đ · Phonics, Tranh & Đọc viết',
+      accentBar: 'border-l-[#7C3AED]',
+      titleColor: 'text-[#6D28D9]',
+      exams: hk2Comprehensive,
+    };
+
+    const hk1Group = {
+      id: 'hk1',
+      label: 'Cuối Học kỳ I · Mã đề 101–105 (Unit 1–10)',
+      note: '5 đề · 25 câu/đề · 40 phút · Kèm file nghe .wav',
+      accentBar: 'border-l-[#0284C7]',
+      titleColor: 'text-[#0369A1]',
+      exams: hk1MockExams,
+    };
+
+    if (mockSemesterFilter === 'midterm2') {
+      return [midtermGroup].filter((g) => g.exams.length > 0);
+    }
+    if (mockSemesterFilter === 'hk2-final') {
+      return [hk2AudioGroup, hk2PdfGroup].filter((g) => g.exams.length > 0);
+    }
     if (mockSemesterFilter === 'hk1') {
-      return [
-        {
-          id: 'hk1',
-          label: 'Học kỳ I · Mã đề 101–105',
-          note: '25 câu · 40 phút · Kèm file nghe .wav',
-          exams: hk1MockExams,
-        },
-      ].filter((g) => g.exams.length > 0);
+      return [hk1Group].filter((g) => g.exams.length > 0);
     }
-    const hk2Audio = hk2MockExams.filter((e) => !hasCustomScoring(e));
-    const hk2Comprehensive = hk2MockExams.filter((e) => hasCustomScoring(e));
-
-    if (mockSemesterFilter === 'hk2') {
-      return [
-        {
-          id: 'hk2-audio',
-          label: 'Đề chuẩn 25 câu có Nghe (201–203)',
-          note: '40 phút · 0.4đ/câu · Giọng đọc tích hợp',
-          exams: hk2Audio,
-        },
-        {
-          id: 'hk2-pdf',
-          label: 'Đề tổng hợp 47 câu có Tranh & Viết (204–205)',
-          note: '40 phút · Thang 10đ · Phonics, Từ vựng tranh, Ngữ pháp & Đọc viết',
-          exams: hk2Comprehensive,
-        },
-      ].filter((g) => g.exams.length > 0);
-    }
-
-    return [
-      {
-        id: 'hk1',
-        label: 'Học kỳ I · Mã đề 101–105',
-        note: '5 đề · 25 câu/đề · Kèm file nghe .wav',
-        exams: hk1MockExams,
-      },
-      {
-        id: 'hk2-audio',
-        label: 'Học kỳ II · Mã đề 201–203 (25 câu có Nghe)',
-        note: '3 đề · 25 câu/đề · Giọng đọc tích hợp',
-        exams: hk2Audio,
-      },
-      {
-        id: 'hk2-pdf',
-        label: 'Học kỳ II · Mã đề 204–205 (47 câu tổng hợp)',
-        note: '2 đề · 47 câu/đề · Tranh minh họa, Nối cặp & Đọc viết',
-        exams: hk2Comprehensive,
-      },
-    ].filter((g) => g.exams.length > 0);
-  }, [mockSemesterFilter, hk1MockExams, hk2MockExams]);
+    return [midtermGroup, hk2AudioGroup, hk2PdfGroup, hk1Group].filter((g) => g.exams.length > 0);
+  }, [mockSemesterFilter, midterm2MockExams, hk2FinalMockExams, hk1MockExams]);
 
   // ── SELECTED HK1 PART META ──────────────────────────────────────────────
   const sel = selectedEntry;
@@ -1299,45 +1416,73 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       </section>
 
       {/* ================================================================== */}
-      {/* TAB 1: BỘ 10 MÃ ĐỀ KIỂM TRA (HK1 101–105 & HK2 201–205)             */}
+      {/* TAB 1: BỘ ĐỀ KIỂM TRA (GIỮA HK2 · CUỐI HK2 · CUỐI HK1)              */}
       {/* ================================================================== */}
       {sectionTab === 'mock-exams' ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT 7 COLS: COMPACT SEMESTER FILTER + CLEAN GROUPED SELECTION LIST */}
+          {/* LEFT 7 COLS: 3-PHASE FILTER BAR + CLEAN GROUPED EXAM LIST */}
           <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-            {hk2MockExams.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
-                {(
-                  [
-                    { id: 'all', label: `Tất cả (${visibleMockExams.length})` },
-                    { id: 'hk1', label: `Học kỳ I · 101–105 (${hk1MockExams.length})` },
-                    { id: 'hk2', label: `Học kỳ II · 201–205 (${hk2MockExams.length})` },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setMockSemesterFilter(tab.id);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
-                      mockSemesterFilter === tab.id
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5 pb-3.5 border-b border-slate-100">
+              {(
+                [
+                  {
+                    id: 'all',
+                    label: `Tất cả (${visibleMockExams.length})`,
+                    activeClass: 'bg-slate-900 text-white shadow-sm',
+                    idleClass: 'bg-slate-100 text-slate-700 hover:bg-slate-200/70',
+                  },
+                  ...(midterm2MockExams.length > 0
+                    ? [
+                        {
+                          id: 'midterm2' as const,
+                          label: `Giữa HK2 · Đề 1–7 (${completedMidterm2Count}/${midterm2MockExams.length})`,
+                          activeClass: 'bg-[#0D9488] text-white shadow-sm',
+                          idleClass: 'bg-teal-50 text-[#0F766E] hover:bg-teal-100/80',
+                        },
+                      ]
+                    : []),
+                  ...(hk2FinalMockExams.length > 0
+                    ? [
+                        {
+                          id: 'hk2-final' as const,
+                          label: `Cuối HK2 · 201–205 (${completedHk2FinalCount}/${hk2FinalMockExams.length})`,
+                          activeClass: 'bg-[#7C3AED] text-white shadow-sm',
+                          idleClass: 'bg-purple-50 text-[#6D28D9] hover:bg-purple-100/80',
+                        },
+                      ]
+                    : []),
+                  ...(hk1MockExams.length > 0
+                    ? [
+                        {
+                          id: 'hk1' as const,
+                          label: `Cuối HK1 · 101–105 (${completedHk1Count}/${hk1MockExams.length})`,
+                          activeClass: 'bg-[#0284C7] text-white shadow-sm',
+                          idleClass: 'bg-sky-50 text-[#0369A1] hover:bg-sky-100/80',
+                        },
+                      ]
+                    : []),
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleChangeMockPhaseFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors whitespace-nowrap tabular-nums ${
+                    mockSemesterFilter === tab.id ? tab.activeClass : tab.idleClass
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-            <div className="space-y-4">
+            <div className="space-y-5">
               {mockExamGroups.map((group) => (
-                <div key={group.id} className="space-y-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-                    <h2 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                <div key={group.id} className="space-y-2.5">
+                  <div
+                    className={`flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 pl-3 border-l-4 ${group.accentBar}`}
+                  >
+                    <h2 className={`text-sm sm:text-[15px] font-display font-extrabold ${group.titleColor}`}>
                       {group.label}
                     </h2>
                     <span className="text-xs font-semibold text-slate-500">{group.note}</span>
@@ -1349,7 +1494,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
                       const isSelected = selectedMockExam.code === exam.code;
                       const isCompleted = prog?.status === 'COMPLETED';
-                      const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
+                      const phase = getMockPhaseBadge(exam);
                       const answeredCount = prog?.answeredIds.length || 0;
                       const wrongCount = prog?.wrongIds.length || 0;
                       const bestScoreTen =
@@ -1364,16 +1509,16 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                           onClick={() => handleSelectMockExam(exam.code, true)}
                           className={`w-full text-left rounded-2xl border-2 px-4 py-3 transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
-                              ? 'bg-purple-50/60 border-[#7C3AED] shadow-sm'
+                              ? phase.selectedBgClass
                               : isCompleted
                                 ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400'
-                                : 'bg-white border-slate-200 hover:border-purple-300 hover:bg-slate-50/60'
+                                : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
                           }`}
                         >
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span className="text-sm sm:text-base font-display font-extrabold text-slate-900">
-                                {exam.title} · Đề Kiểm Tra {semLabel}
+                                {getMockExamDisplayTitle(exam)}
                               </span>
                               {isCompleted && (
                                 <CheckCircle2
@@ -1384,14 +1529,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                             </div>
 
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-slate-500 tabular-nums">
-                              <span
-                                className={
-                                  exam.semester === 'hk2'
-                                    ? 'font-bold text-teal-700'
-                                    : 'font-bold text-[#0284C7]'
-                                }
-                              >
-                                {semLabel}
+                              <span className={`font-bold ${phase.textClass}`}>
+                                {phase.shortLabel}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{exam.totalQuestions} câu</span>
@@ -1415,7 +1554,9 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                             <div className="text-right tabular-nums">
                               {bestScoreTen ? (
                                 <>
-                                  <div className="text-sm sm:text-base font-display font-extrabold text-[#7C3AED] leading-tight">
+                                  <div
+                                    className={`text-sm sm:text-base font-display font-extrabold leading-tight ${phase.textClass}`}
+                                  >
                                     {bestScoreTen}/10
                                   </div>
                                   <div className="flex items-center justify-end gap-0.5 mt-0.5">
@@ -1444,7 +1585,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                             </div>
                             <ChevronRight
                               className={`w-4 h-4 shrink-0 ${
-                                isSelected ? 'text-[#7C3AED]' : 'text-slate-300'
+                                isSelected ? phase.textClass : 'text-slate-300'
                               }`}
                             />
                           </div>
@@ -1460,7 +1601,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           {/* RIGHT 5 COLS: SELECTED MOCK EXAM DETAIL — PRIMARY CTA ABOVE THE FOLD */}
           {(() => {
             const exam = selectedMockExam;
-            const semLabel = exam.semester === 'hk2' ? 'HK2' : 'HK1';
+            const phase = getMockPhaseBadge(exam);
             const prog = progress.partProgress[exam.code];
             const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
             const isCompleted = prog?.status === 'COMPLETED';
@@ -1476,24 +1617,31 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
               examIdx >= 0 && examIdx < filteredMockExams.length - 1
                 ? filteredMockExams[examIdx + 1]
                 : null;
+            const audioTracks =
+              exam.audioAssets && exam.audioAssets.length > 0
+                ? exam.audioAssets
+                : exam.audioAsset
+                  ? [{ label: getCleanAudioFileLabel(exam.audioLabel), src: exam.audioAsset }]
+                  : [];
+            const listeningCount = exam.tapescript.length;
 
             return (
               <div
                 ref={mockDetailRef}
-                className="lg:col-span-5 lg:sticky lg:top-[84px] rounded-3xl bg-white border-2 border-purple-200 shadow-sm p-5 space-y-4"
+                className={`lg:col-span-5 lg:sticky lg:top-[84px] rounded-3xl bg-white border-2 ${phase.detailBorderClass} shadow-sm p-5 space-y-4`}
               >
                 {/* Top metadata + Prev/Next */}
                 <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                  <span className="text-xs font-extrabold text-[#7C3AED] truncate">
-                    {exam.schoolName} · {exam.academicYear}
+                  <span className={`text-xs font-extrabold truncate ${phase.textClass}`}>
+                    {phase.shortLabel} · {exam.schoolName}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       disabled={!prevExam}
                       onClick={() => prevExam && handleSelectMockExam(prevExam.code)}
-                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                      aria-label="Xem mã đề trước"
+                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                      aria-label="Xem đề trước"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -1504,8 +1652,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       type="button"
                       disabled={!nextExam}
                       onClick={() => nextExam && handleSelectMockExam(nextExam.code)}
-                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-purple-50 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
-                      aria-label="Xem mã đề tiếp theo"
+                      className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                      aria-label="Xem đề tiếp theo"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -1515,7 +1663,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                 {/* Unified Title & Focus Summary */}
                 <div className="space-y-1">
                   <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 leading-snug">
-                    {exam.title} · Đề Kiểm Tra {semLabel}
+                    {getMockExamDisplayTitle(exam)}
                   </h2>
                   <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
                     {exam.focusSummaryVi}
@@ -1555,7 +1703,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                         )
                       }
                       className={`btn-3d flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap ${
-                        activeSession ? 'btn-3d-green' : 'btn-3d-purple'
+                        activeSession ? 'btn-3d-green' : phase.ctaBtnClass
                       }`}
                     >
                       <Play className="w-4 h-4 fill-current" />
@@ -1619,7 +1767,9 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       </div>
                     </>
                   )}
-                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[#7C3AED]">
+                  <div
+                    className={`pt-2 border-t border-slate-200 flex items-center justify-between ${phase.textClass}`}
+                  >
                     <span>
                       {hasCustomScoring(exam)
                         ? `Tổng điểm (${exam.totalQuestions} câu · ${exam.durationMinutes} phút)`
@@ -1631,25 +1781,39 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                   </div>
                 </div>
 
-                {/* Clean Audio Preview Box (no nested parentheses) */}
-                {(exam.audioAsset || exam.tapescript.length > 0) && (
-                  <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-2">
+                {/* Clean Audio Preview Box (supports single WAV or dual native MP3 tracks) */}
+                {(audioTracks.length > 0 || listeningCount > 0) && (
+                  <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-2.5">
                     <div className="flex items-center gap-2 text-xs font-extrabold text-[#0284C7]">
                       <Headphones className="w-4 h-4 shrink-0" />
                       <span>
-                        {exam.audioAsset
-                          ? `File Audio gốc · ${getCleanAudioFileLabel(exam.audioLabel)}`
-                          : 'Bài nghe tích hợp · Giọng đọc chuẩn'}
+                        {audioTracks.length > 1
+                          ? `File Audio gốc (${audioTracks.length} bài nghe .mp3)`
+                          : audioTracks.length === 1
+                            ? `File Audio gốc · ${audioTracks[0].label}`
+                            : 'Bài nghe tích hợp · Giọng đọc chuẩn'}
                       </span>
                     </div>
-                    {exam.audioAsset ? (
-                      <audio
-                        key={exam.audioAsset}
-                        controls
-                        preload="metadata"
-                        src={exam.audioAsset}
-                        className="w-full h-9"
-                      />
+
+                    {audioTracks.length > 0 ? (
+                      <div className="space-y-2">
+                        {audioTracks.map((track) => (
+                          <div key={track.src} className="space-y-1">
+                            {audioTracks.length > 1 && (
+                              <div className="text-[11px] font-bold text-slate-700">
+                                {track.label}
+                              </div>
+                            )}
+                            <audio
+                              key={track.src}
+                              controls
+                              preload="metadata"
+                              src={track.src}
+                              className="w-full h-9"
+                            />
+                          </div>
+                        ))}
+                      </div>
                     ) : (
                       <button
                         type="button"
@@ -1666,10 +1830,13 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                         Nghe thử câu 1
                       </button>
                     )}
+
                     <p className="text-[11px] font-semibold text-slate-600 leading-snug">
-                      {exam.audioAsset
-                        ? 'File nghe gốc tích hợp sẵn trong 5 câu Nghe đầu tiên khi vào làm bài.'
-                        : 'Cả 5 câu Nghe Part A có sẵn nút nghe tốc độ chuẩn (1x) và chậm (0.78x).'}
+                      {audioTracks.length > 0
+                        ? exam.examPhase === 'midterm'
+                          ? `Mỗi câu trong ${listeningCount} câu Nghe đầu tiên đã tách sẵn đoạn audio riêng biệt khi vào làm bài.`
+                          : `File nghe gốc tích hợp sẵn trong ${listeningCount || 5} câu Nghe đầu tiên khi vào làm bài.`
+                        : `Cả ${listeningCount || 5} câu Nghe Part A có sẵn nút nghe tốc độ chuẩn (1x) và chậm (0.78x).`}
                     </p>
                   </div>
                 )}
@@ -2220,9 +2387,23 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                   .filter((g) => g.items.length > 0)
                   .map((group) => (
                     <div key={group.id} className="space-y-2.5">
-                      <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 px-0.5">
-                        {group.label}
-                      </h2>
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                        <h2 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                          {group.label}
+                        </h2>
+                        {group.id === 'hk2-p1' && midterm2MockExams.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSectionTab('mock-exams');
+                              handleChangeMockPhaseFilter('midterm2');
+                            }}
+                            className="text-xs font-extrabold text-[#0D9488] hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            Làm Bộ {midterm2MockExams.length} đề ôn Giữa HK2 →
+                          </button>
+                        )}
+                      </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         {group.items.map((item) => {
                           const isSelected = selectedHk2?.meta.id === item.meta.id;

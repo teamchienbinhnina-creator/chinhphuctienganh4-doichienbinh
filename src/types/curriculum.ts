@@ -80,10 +80,14 @@ export type QuestionType =
 
 export type DifficultyLevel = 1 | 2 | 3;
 
+export type TimeOfDayCue = 'morning' | 'noon' | 'afternoon' | 'evening';
+
 export interface QuestionOption {
   id: string;
   label?: string;
   text: string;
+  imageAsset?: string;
+  timeOfDayCue?: TimeOfDayCue;
 }
 
 export interface BlankDefinition {
@@ -190,6 +194,7 @@ export interface QuestionItem {
   questionText: string;
   passageId?: string;
   imageAssets?: string[];
+  imageTimeOfDayCue?: TimeOfDayCue;
   audioAsset?: string;
   audioScript?: string;
   disableSpeaker?: boolean;

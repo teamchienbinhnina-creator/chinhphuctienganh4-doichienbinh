@@ -1892,10 +1892,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Bộ Mã Đề Thi Thử HK2 (201–205)">
-                    {MOCK_EXAMS.filter((m) => m.semester === 'hk2').map((m) => (
+                  <optgroup label="Bộ Đề Ôn Giữa HK2 (Đề 1–7 · 211–217)">
+                    {MOCK_EXAMS.filter((m) => m.semester === 'hk2' && m.examPhase === 'midterm').map((m) => (
                       <option key={m.code} value={m.code}>
-                        {m.title} – HK2 ({m.code})
+                        {m.title} – Giữa HK2 ({m.code})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Bộ Mã Đề Thi Thử Cuối HK2 (201–205)">
+                    {MOCK_EXAMS.filter((m) => m.semester === 'hk2' && m.examPhase !== 'midterm').map((m) => (
+                      <option key={m.code} value={m.code}>
+                        {m.title} – Cuối HK2 ({m.code})
                       </option>
                     ))}
                   </optgroup>
@@ -2382,10 +2389,17 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Bộ Mã Đề Thi Thử HK2 (201–205)">
-                  {MOCK_EXAMS.filter((m) => m.semester === 'hk2').map((m) => (
+                <optgroup label="Bộ Đề Ôn Giữa HK2 (Đề 1–7 · 211–217)">
+                  {MOCK_EXAMS.filter((m) => m.semester === 'hk2' && m.examPhase === 'midterm').map((m) => (
                     <option key={m.code} value={String(m.code)}>
-                      {m.title} – HK2 ({m.code})
+                      {m.title} – Giữa HK2 ({m.code})
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Bộ Mã Đề Thi Thử Cuối HK2 (201–205)">
+                  {MOCK_EXAMS.filter((m) => m.semester === 'hk2' && m.examPhase !== 'midterm').map((m) => (
+                    <option key={m.code} value={String(m.code)}>
+                      {m.title} – Cuối HK2 ({m.code})
                     </option>
                   ))}
                 </optgroup>

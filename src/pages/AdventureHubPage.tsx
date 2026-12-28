@@ -444,7 +444,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         purposeLine:
           activeGrade === 5
             ? `Ôn trọng tâm Starter, Review 1–4 và tổng hợp đề kiểm tra HK1 & HK2 Lớp 5 chấm điểm ngay.`
-            : `Bộ ${MOCK_EXAMS.length} mã đề thi thử HK1 & HK2 và đề cương chuyên đề chấm điểm ngay.`,
+            : `Trọn bộ ${MOCK_EXAMS.length} đề kiểm tra (Giữa HK2 · Cuối HK1 & HK2) và đề cương chuyên đề chấm điểm ngay.`,
         progressPercent:
           activeGrade === 5
             ? Math.min(100, Math.round((g5OfficialCorrectCount / Math.max(1, liveOfficialCount)) * 100))
