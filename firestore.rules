@@ -295,7 +295,7 @@ service cloud.firestore {
     }
 
     function isValidAdminQuestion(data, qIdPath) {
-      return data.keys().hasAll([
+      return data.keys().toSet().hasAll([
           'id',
           'origin',
           'isHidden',
@@ -322,7 +322,7 @@ service cloud.firestore {
           'updatedAt',
           'updatedByUid'
         ]) &&
-        data.keys().hasOnly([
+        data.keys().toSet().hasOnly([
           'id',
           'grade',
           'origin',
@@ -692,8 +692,8 @@ service cloud.firestore {
     // ==================== STUDENT PROGRESS VALIDATION ====================
     function isValidAvatarLoadout(loadout) {
       return loadout is map &&
-        loadout.keys().hasAll(['outfitId', 'hatId', 'glassesId', 'accessoryId']) &&
-        loadout.keys().hasOnly(['outfitId', 'hatId', 'glassesId', 'accessoryId']) &&
+        loadout.keys().size() == 4 &&
+        loadout.keys().toSet().hasOnly(['outfitId', 'hatId', 'glassesId', 'accessoryId']) &&
         loadout.outfitId is string && loadout.outfitId.size() <= 64 &&
         loadout.hatId is string && loadout.hatId.size() <= 64 &&
         loadout.glassesId is string && loadout.glassesId.size() <= 64 &&
@@ -702,15 +702,8 @@ service cloud.firestore {
 
     function isValidDailyQuest(dq) {
       return dq is map &&
-        dq.keys().hasAll([
-          'dateKey',
-          'answeredToday',
-          'correctToday',
-          'simulationsToday',
-          'mistakesFixedToday',
-          'claimedIds'
-        ]) &&
-        dq.keys().hasOnly([
+        dq.keys().size() == 6 &&
+        dq.keys().toSet().hasOnly([
           'dateKey',
           'answeredToday',
           'correctToday',
@@ -727,38 +720,9 @@ service cloud.firestore {
     }
 
     function isValidStudentProgress(data, studentKey) {
-      return data.keys().hasAll([
-          'studentKey',
-          'email',
-          'uid',
-          'schemaVersion',
-          'xp',
-          'level',
-          'gold',
-          'gems',
-          'streak',
-          'bestCombo',
-          'dailyStreakDays',
-          'lastActiveDateKey',
-          'avatarId',
-          'avatarColor',
-          'avatarLoadout',
-          'petId',
-          'petAccessoryId',
-          'ownedItemIds',
-          'unlockedAchievementIds',
-          'claimedAchievementIds',
-          'completedUnitIds',
-          'awardedEventIds',
-          'partProgress',
-          'mistakes',
-          'attemptsHistory',
-          'dailyQuest',
-          'clientUpdatedAtMs',
-          'createdAt',
-          'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
+      // Exact 29-key schema lock using Set lookup (avoids O(N^2) List hasAll + hasOnly expression limit)
+      return data.keys().size() == 29 &&
+        data.keys().toSet().hasOnly([
           'studentKey',
           'email',
           'uid',
@@ -790,7 +754,6 @@ service cloud.firestore {
           'updatedAt'
         ]) &&
         data.studentKey == studentKey &&
-        isValidId(data.studentKey) &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         isValidId(data.uid) &&
         data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10 &&
@@ -836,9 +799,7 @@ service cloud.firestore {
       ) || isAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(studentKey) &&
-        isValidStudentProgress(incoming(), studentKey) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
+        (
           isAdmin() || (
             request.auth.token.email is string &&
             studentKey == emailToKey(request.auth.token.email) &&
@@ -846,16 +807,27 @@ service cloud.firestore {
             incoming().uid == request.auth.uid &&
             (isApprovedStudent() || isOpenAccessMode())
           )
-        );
+        ) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidStudentProgress(incoming(), studentKey);
       allow update: if isVerifiedUser() &&
         isValidId(studentKey) &&
-        isValidStudentProgress(incoming(), studentKey) &&
-        incoming().updatedAt == request.time && (
+        (
+          isAdmin() || (
+            request.auth.token.email is string &&
+            studentKey == emailToKey(request.auth.token.email) &&
+            (!('email' in existing()) || existing().email.lower() == request.auth.token.email.lower()) &&
+            incoming().email == request.auth.token.email.lower() &&
+            incoming().uid == request.auth.uid &&
+            (isApprovedStudent() || isOpenAccessMode())
+          )
+        ) &&
+        incoming().updatedAt == request.time &&
+        isValidStudentProgress(incoming(), studentKey) && (
           // Action 1: Standard update on a schema-compliant document.
-          // Note: isValidStudentProgress already locks incoming() to the exact 29 allowed keys (hasAll + hasOnly),
+          // isValidStudentProgress locks incoming() to the exact 29 allowed keys (size == 29 + Set hasOnly),
           // and the 3 immutable fields (createdAt, studentKey, email) are strictly pinned to existing().
-          // Avoid incoming().diff(existing()) here because deep-comparing large arrays of maps
-          // (attemptsHistory, mistakes, partProgress) can exceed Firestore Rules evaluation limits.
           (
             ('createdAt' in existing()) &&
             incoming().createdAt == existing().createdAt &&
@@ -874,15 +846,6 @@ service cloud.firestore {
             ) &&
             (!('studentKey' in existing()) || incoming().studentKey == existing().studentKey) &&
             (!('email' in existing()) || incoming().email == existing().email.lower())
-          )
-        ) && (
-          isAdmin() || (
-            request.auth.token.email is string &&
-            studentKey == emailToKey(request.auth.token.email) &&
-            (!('email' in existing()) || existing().email.lower() == request.auth.token.email.lower()) &&
-            incoming().email == request.auth.token.email.lower() &&
-            incoming().uid == request.auth.uid &&
-            (isApprovedStudent() || isOpenAccessMode())
           )
         );
       allow delete: if isVerifiedUser() && isValidId(studentKey) && isAdmin();

@@ -795,6 +795,8 @@ export async function saveStudentCloudProgress(
               petIdLen: String(mutableFields.petId ?? '').length,
               petAccessoryIdLen: String(mutableFields.petAccessoryId ?? '').length,
               lastActiveDateKeyLen: String(mutableFields.lastActiveDateKey ?? '').length,
+              avatarLoadout: mutableFields.avatarLoadout,
+              dailyQuest: mutableFields.dailyQuest,
               clientUpdatedAtMs: mutableFields.clientUpdatedAtMs,
             },
           };
