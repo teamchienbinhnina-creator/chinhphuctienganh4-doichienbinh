@@ -119,7 +119,7 @@ function findLatestActiveSessionForGrade(
       );
     if (validQuestions.length === 0) return false;
     const checkedCount = Object.keys(session.checkedResults || {}).length;
-    return checkedCount < session.questionOrder.length;
+    return checkedCount > 0 && checkedCount < session.questionOrder.length;
   });
 
   if (sessions.length === 0) return null;

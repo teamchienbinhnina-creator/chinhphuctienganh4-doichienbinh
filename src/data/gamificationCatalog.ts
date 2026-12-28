@@ -327,8 +327,8 @@ export const DAILY_QUEST_CATALOG: DailyQuestDef[] = [
   },
   {
     id: 'dq-sim-2',
-    titleVi: 'Khám phá tương tác: Hoàn thành 2 lượt Mô phỏng',
-    subtitleVi: 'Thử sức tại Time Workshop, Sentence Train, Word Builder...',
+    titleVi: 'Khám phá tương tác: Hoàn thành 2 lượt Thực hành / Ngữ âm',
+    subtitleVi: 'Luyện nghe nói, Flashcard hoặc trò chơi tương tác theo Unit',
     target: 2,
     xp: 50,
     gold: 20,
