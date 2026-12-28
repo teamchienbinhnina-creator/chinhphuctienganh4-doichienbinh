@@ -660,31 +660,9 @@ export function getNormalizedQuestionPrompt(question: QuestionItem): NormalizedQ
   const instructionEn = buildInstructionEn(question);
   const questionTextEn = buildQuestionTextEn(question, instructionEn);
 
-  const isListening =
-    question.questionType === 'ListeningChoice' || question.questionType === 'ListeningDictation';
-  const isTranslation = question.questionType === 'Translation';
-  const isStressMarkingTask =
-    question.questionType === 'FillBlank' &&
-    /trọng âm|stress/i.test(`${question.instruction || ''} ${question.grammarPoint || ''}`);
-
   const ttsText = buildTtsText(questionTextEn);
-  const isNonReadingPhonicsOrTask =
-    Boolean(question.disableSpeaker) ||
-    isStressMarkingTask ||
-    question.questionType === 'FillMissingLetters' ||
-    question.questionType === 'ColumnSort' ||
-    question.questionType === 'Matching' ||
-    /\/[^/\s]{1,20}\//.test(questionTextEn) ||
-    /^(?:Complete with|Sound\b|Word:)/i.test(questionTextEn);
-
-  const showSpeaker = Boolean(
-    questionTextEn &&
-      !isListening &&
-      !isTranslation &&
-      !isNonReadingPhonicsOrTask &&
-      ttsText.length >= 2 &&
-      !hasVietnameseChars(ttsText)
-  );
+  // Only dedicated listening questions render audio controls; never show TTS speaker buttons on non-listening tasks
+  const showSpeaker = false;
 
   return {
     instructionEn,

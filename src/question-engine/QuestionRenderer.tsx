@@ -488,14 +488,11 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         e.preventDefault();
         soundService.playClick();
         onChange({ hour: clockVal.hour, minute: (clockVal.minute + 55) % 60 });
-      } else if (e.key.toUpperCase() === 'R') {
-        e.preventDefault();
-        soundService.speakEnglish(prompt.ttsText || question.questionText);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [locked, question.questionType, question.clockData, question.questionText, prompt.ttsText, value, onChange]);
+  }, [locked, question.questionType, question.clockData, value, onChange]);
 
   // Keyboard shortcut 1/2 for Part 23 was/were quick select when not typing
   useEffect(() => {
@@ -917,15 +914,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(prompt.ttsText || question.questionText)}
-            className="w-9 h-9 rounded-xl bg-purple-100 text-[#7C3AED] hover:bg-purple-200 flex items-center justify-center cursor-pointer shrink-0"
-            aria-label="Nghe đọc giờ"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
+        <div className="flex items-center justify-center">
           <p className="text-3xl md:text-4xl font-display font-extrabold text-[#7C3AED]">
             {prompt.questionTextEn || question.questionText}
           </p>
@@ -2034,15 +2023,7 @@ const WordBankCompletionBlock: React.FC<{
       </div>
 
       {/* Sentence preview */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-200 flex items-start gap-2.5">
-        <button
-          type="button"
-          onClick={() => soundService.speakEnglish(displaySentence.replace(/_+/g, selectedWord || 'blank'))}
-          className="shrink-0 w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center cursor-pointer mt-1"
-          aria-label="Nghe đọc câu"
-        >
-          <Volume2 className="w-4 h-4" />
-        </button>
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-200">
         <p className="text-[20px] sm:text-[24px] font-bold text-slate-900 leading-relaxed">
           {renderFormattedText(parts[0])}
           <span className="inline-block min-w-[100px] mx-1.5 px-3 py-0.5 text-center rounded-xl border-b-4 border-[#0284C7] bg-sky-50 text-[#0284C7] font-display font-extrabold">
@@ -2923,18 +2904,6 @@ const ColumnSortBlock: React.FC<{
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            soundService.speakEnglish(item.speakText || item.text);
-          }}
-          aria-label={`Nghe phát âm từ ${item.text}`}
-          title="Nghe phát âm"
-          className="w-7 h-7 rounded-lg bg-sky-100/80 text-sky-700 hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-        >
-          <Volume2 className="w-3.5 h-3.5" />
-        </button>
         {!locked && inColumn && (
           <button
             type="button"
@@ -3159,17 +3128,7 @@ const WordHighlightBlock: React.FC<{
 
       {/* Interactive Sentence Canvas */}
       <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => soundService.speakEnglish(cfg.sentenceText)}
-            className="w-9 h-9 rounded-xl bg-sky-100 hover:bg-sky-200 text-[#0284C7] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-            title="Nghe đọc cả câu"
-            aria-label="Nghe đọc cả câu"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
-
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <span className="px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-sky-800 tabular-nums">
               Đã chọn {selectedIds.length} từ

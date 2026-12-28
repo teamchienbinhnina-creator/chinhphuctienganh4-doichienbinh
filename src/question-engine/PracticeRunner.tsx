@@ -22,7 +22,7 @@ import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
 import { getMockExamMeta } from '../data/mockExams';
 import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
-import { QuestionRenderer, renderFormattedText, stripFormattingTags } from './QuestionRenderer';
+import { QuestionRenderer, renderFormattedText } from './QuestionRenderer';
 import { getNormalizedQuestionPrompt } from './englishPromptNormalizer';
 import { QuestionIllustration } from './QuestionIllustration';
 import { useGame } from '../game-engine/GameContext';
@@ -841,19 +841,6 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 <span>{currentPassage.title}</span>
               </div>
               <div className="flex items-center gap-2">
-                {currentPassage.content.trim().length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      soundService.speakEnglish(stripFormattingTags(currentPassage.content))
-                    }
-                    className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 hover:bg-purple-200 flex items-center justify-center cursor-pointer transition-colors"
-                    title="Nghe đọc đoạn văn"
-                    aria-label="Nghe đọc đoạn văn"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => setMobilePassageOpen((v) => !v)}
@@ -997,15 +984,17 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                         {currentQuestion.audioScript}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => soundService.speakEnglish(currentQuestion.audioScript!, 0.9)}
-                      className="w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
-                      title="Nghe lại lời thoại"
-                      aria-label="Nghe lại lời thoại"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                    {!currentQuestion.disableSpeaker && (
+                      <button
+                        type="button"
+                        onClick={() => soundService.speakEnglish(currentQuestion.audioScript!, 0.9)}
+                        className="w-9 h-9 rounded-xl bg-sky-100 text-[#0284C7] hover:bg-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+                        title="Nghe lại lời thoại"
+                        aria-label="Nghe lại lời thoại"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 )}
 
