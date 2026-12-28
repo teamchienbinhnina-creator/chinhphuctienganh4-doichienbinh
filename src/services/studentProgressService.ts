@@ -1,6 +1,7 @@
 import {
   doc,
   getDoc,
+  getDocFromServer,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -603,7 +604,7 @@ export async function saveStudentCloudProgress(
   ];
 
   const healExistingDocViaSetDoc = async (): Promise<boolean> => {
-    const existingSnap = await getDoc(docRef);
+    const existingSnap = await getDocFromServer(docRef).catch(() => getDoc(docRef));
     if (!existingSnap.exists()) {
       attemptedOp = OperationType.CREATE;
       await setDoc(docRef, createPayload);
@@ -763,13 +764,14 @@ export async function saveStudentCloudProgress(
       knownExistingProgressDocs.delete(studentKey);
       knownMissingProgressDocs.delete(studentKey);
       try {
-        const diagSnap = await getDoc(docRef);
+        const diagSnap = await getDocFromServer(docRef).catch(() => getDoc(docRef));
         if (diagSnap.exists()) {
           const raw = diagSnap.data() as Record<string, unknown>;
           const existingKeys = Object.keys(raw);
           const allowedSet = new Set(ALLOWED_CLOUD_KEYS);
           schemaDiagnostics = {
             docExists: true,
+            fromCache: diagSnap.metadata.fromCache,
             extraKeys: existingKeys.filter((k) => !allowedSet.has(k)),
             missingKeys: ALLOWED_CLOUD_KEYS.filter((k) => !(k in raw)),
             hasTimestampCreatedAt: raw.createdAt instanceof Timestamp,
@@ -781,7 +783,12 @@ export async function saveStudentCloudProgress(
                 typeof mutableFields.uid === 'string' &&
                 /^[a-zA-Z0-9_-]{1,128}$/.test(mutableFields.uid),
               schemaVersion: mutableFields.schemaVersion,
+              xp: mutableFields.xp,
               level: mutableFields.level,
+              gold: mutableFields.gold,
+              gems: mutableFields.gems,
+              streak: mutableFields.streak,
+              bestCombo: mutableFields.bestCombo,
               dailyStreakDays: mutableFields.dailyStreakDays,
               avatarIdLen: String(mutableFields.avatarId ?? '').length,
               avatarColorLen: String(mutableFields.avatarColor ?? '').length,
@@ -792,7 +799,7 @@ export async function saveStudentCloudProgress(
             },
           };
         } else {
-          schemaDiagnostics = { docExists: false };
+          schemaDiagnostics = { docExists: false, fromCache: diagSnap.metadata.fromCache };
         }
       } catch {
         schemaDiagnostics = { diagReadFailed: true };

@@ -23,10 +23,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Tiếng Anh Lớp 4 – Global Success',
-          short_name: 'Tiếng Anh 4',
+          name: 'Chinh Phục Tiếng Anh – Đội Chiến Binh',
+          short_name: 'Đội Chiến Binh English',
           description:
-            'Ôn tập trọn năm Học kỳ I & II môn Tiếng Anh lớp 4 Global Success: trọn bộ 20 Unit SGK, 25 phần đề cương, 10 đề thi thử, Phòng Phonics, 13 góc thực hành và 8 trò chơi học tập.',
+            'Nền tảng Chinh Phục Tiếng Anh – Đội Chiến Binh theo chương trình Global Success: học theo Unit, Từ vựng, Ngữ pháp, Phonics, Luyện đề HK1–HK2 và 8 trò chơi học tập.',
           lang: 'vi',
           theme_color: '#0F1E3F',
           background_color: '#F0F9FF',

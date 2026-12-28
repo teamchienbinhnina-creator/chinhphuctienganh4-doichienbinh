@@ -58,7 +58,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/pwa-192x192.png"
-              alt="Biểu tượng Tiếng Anh 4 & 5"
+              alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh"
               className="w-10 h-10 rounded-xl border border-white/20 shrink-0"
             />
             <div className="min-w-0">
@@ -66,7 +66,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                 id="pwa-guide-modal-title"
                 className="text-base sm:text-lg font-display font-extrabold leading-tight truncate"
               >
-                Cài Ứng Dụng Tiếng Anh 4 &amp; 5
+                Cài Chinh Phục Tiếng Anh – Đội Chiến Binh
               </h3>
               <p className="text-xs text-slate-300 truncate">
                 Tạo biểu tượng ngay ngoài màn hình chính / Desktop
@@ -154,7 +154,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                     Nhìn lên góc phải thanh địa chỉ web và bấm vào biểu tượng{' '}
                     <strong className="text-slate-900">Cài đặt ứng dụng (màn hình có mũi tên tải xuống)</strong>{' '}
                     — hoặc bấm nút menu <strong>⋮ / ⋯</strong> góc trên phải → chọn{' '}
-                    <strong>Lưu và chia sẻ → Cài đặt Tiếng Anh 4 &amp; 5</strong> (trên Edge chọn{' '}
+                    <strong>Lưu và chia sẻ → Cài đặt Chinh Phục Tiếng Anh – Đội Chiến Binh</strong> (trên Edge chọn{' '}
                     <strong>Ứng dụng → Cài đặt trang này như ứng dụng</strong>).
                   </span>
                 </li>
@@ -164,7 +164,7 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
                   </span>
                   <span className="leading-relaxed">
                     Bấm <strong className="text-slate-900">Cài đặt (Install)</strong>. Hệ thống sẽ
-                    tự động tạo biểu tượng <strong className="text-slate-900">Tiếng Anh 4 &amp; 5</strong>{' '}
+                    tự động tạo biểu tượng <strong className="text-slate-900">Chinh Phục Tiếng Anh – Đội Chiến Binh</strong>{' '}
                     ngay ngoài màn hình <strong>Desktop</strong> (và hỏi ghim ra thanh Taskbar để
                     bấm 1 cái là vào học ngay).
                   </span>
@@ -285,7 +285,7 @@ export const PWAInstallButton: React.FC = () => {
         disabled={installing}
         onClick={() => void handleClick()}
         className="h-9 px-2.5 sm:px-3 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60"
-        title="Cài ứng dụng Tiếng Anh 4 & 5 ra màn hình Desktop / Điện thoại để vào học nhanh"
+        title="Cài ứng dụng Chinh Phục Tiếng Anh – Đội Chiến Binh ra màn hình Desktop / Điện thoại để vào học nhanh"
       >
         <MonitorDown className="w-4 h-4 text-[#FCD34D] shrink-0" />
         <span className="hidden md:inline">{installing ? 'Đang cài...' : 'Cài App'}</span>
@@ -343,7 +343,7 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
       if (outcome === 'accepted') {
         soundService.playComplete();
         setInstallNotice(
-          'Đã cài đặt ứng dụng Tiếng Anh 4 & 5 thành công! Biểu tượng truy cập nhanh sẽ xuất hiện trên Desktop / Màn hình chính của em.'
+          'Đã cài đặt ứng dụng Chinh Phục Tiếng Anh – Đội Chiến Binh thành công! Biểu tượng truy cập nhanh sẽ xuất hiện trên Desktop / Màn hình chính của em.'
         );
       } else if (outcome === 'dismissed') {
         setInstallNotice('Em có thể bấm nút Cài đặt bất cứ lúc nào khi muốn đưa biểu tượng ra màn hình.');
@@ -362,12 +362,12 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
           <div className="flex items-center gap-3">
             <img
               src="/pwa-192x192.png"
-              alt="Biểu tượng Tiếng Anh 4 & 5"
+              alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh"
               className="w-12 h-12 rounded-2xl border border-slate-200 shadow-xs shrink-0"
             />
             <div>
               <h2 className="text-xl font-display font-extrabold text-slate-900">
-                Ứng dụng Tiếng Anh 4 &amp; 5 trên máy
+                Ứng dụng Chinh Phục Tiếng Anh – Đội Chiến Binh
               </h2>
               <p className="text-sm font-semibold text-emerald-700 inline-flex items-center gap-1.5 mt-0.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -410,14 +410,14 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4 min-w-0">
           {/* Desktop Shortcut Icon Preview */}
-          <div className="shrink-0 flex flex-col items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 w-[92px]">
+          <div className="shrink-0 flex flex-col items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 w-[108px]">
             <img
               src="/pwa-192x192.png"
-              alt="Biểu tượng Tiếng Anh 4 & 5 trên Desktop"
+              alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh trên Desktop"
               className="w-12 h-12 rounded-xl shadow-sm"
             />
             <span className="text-[11px] font-extrabold text-slate-800 text-center leading-tight">
-              Tiếng Anh 4–5
+              Đội Chiến Binh English
             </span>
           </div>
 
@@ -426,11 +426,11 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
               Cài đặt ứng dụng vào máy · Vào học 1 chạm
             </div>
             <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-snug">
-              Cài Tiếng Anh 4 &amp; 5 ra màn hình Desktop như phần mềm
+              Cài Chinh Phục Tiếng Anh – Đội Chiến Binh ra màn hình Desktop
             </h2>
             <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
               Sau khi cài, hệ thống sẽ tự tạo biểu tượng{' '}
-              <strong className="text-slate-800">Tiếng Anh 4 &amp; 5</strong> ngay ngoài Desktop
+              <strong className="text-slate-800">Chinh Phục Tiếng Anh – Đội Chiến Binh</strong> ngay ngoài Desktop
               (Windows / MacBook) hoặc Màn hình chính điện thoại — mở học toàn màn hình gọn gàng,
               không cần gõ lại link web.
             </p>

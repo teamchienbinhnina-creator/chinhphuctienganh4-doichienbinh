@@ -32,7 +32,9 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isVerifiedUser() && request.auth.token.email.lower() == 'teamchienbinh.nina@gmail.com';
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'teamchienbinh.nina@gmail.com';
     }
 
     function isAdmin() {
@@ -817,7 +819,8 @@ service cloud.firestore {
         data.attemptsHistory is list && data.attemptsHistory.size() <= 120 &&
           (data.attemptsHistory.size() == 0 || data.attemptsHistory[0] is map) &&
         isValidDailyQuest(data.dailyQuest) &&
-        data.clientUpdatedAtMs is number && data.clientUpdatedAtMs >= 0 && data.clientUpdatedAtMs <= 9999999999999 &&
+        (data.clientUpdatedAtMs is int || data.clientUpdatedAtMs is float) &&
+        data.clientUpdatedAtMs >= 0 && data.clientUpdatedAtMs <= 9999999999999 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -859,7 +862,8 @@ service cloud.firestore {
             ('studentKey' in existing()) &&
             incoming().studentKey == existing().studentKey &&
             ('email' in existing()) &&
-            incoming().email == existing().email
+            existing().email is string &&
+            incoming().email == existing().email.lower()
           ) || (
             // Action 2: One-time self-healing normalization for legacy/drifted studentProgress docs
             !isValidStudentProgress(existing(), studentKey) &&

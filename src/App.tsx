@@ -200,7 +200,7 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.title = `Tiếng Anh Lớp ${activeGrade} – Trọn Năm HK1 & HK2 | Global Success`;
+      document.title = `Chinh Phục Tiếng Anh – Đội Chiến Binh | Lớp ${activeGrade}`;
     }
   }, [activeGrade]);
 
