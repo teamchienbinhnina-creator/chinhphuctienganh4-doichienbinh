@@ -453,6 +453,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
       fullName: first.fullName,
       className: first.className,
       email: first.email,
+      allowedGrades: first.allowedGrades,
       registeredAtMs,
       expiresAtMs,
       maxDevices: first.maxDevices,
@@ -536,7 +537,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
     const today = toDateInputValue(Date.now());
     const classPart =
       classFilter !== 'ALL' ? `_${classFilter.replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
-    const filename = `Danh_Sach_Hoc_Sinh_TA4${classPart}_${today}.csv`;
+    const filename = `Danh_Sach_Hoc_Sinh_TA4_TA5${classPart}_${today}.csv`;
     exportStudentsToCsv(filteredStudents, filename);
     showToast(
       'success',
@@ -839,7 +840,9 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
       const saved = await saveStudent({
         email: emailClean,
         fullName: nameClean,
-        className: formState.className.trim() || 'Lớp 4',
+        className:
+          formState.className.trim() ||
+          (formState.gradeAccessMode === '5' ? 'Lớp 5' : 'Lớp 4'),
         status: formState.status,
         role: formState.role,
         maxDevices: formState.maxDevices,
@@ -1905,8 +1908,17 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
                     <div>
                       <span className="font-bold text-slate-600">Học sinh: </span>
                       <span className="font-extrabold text-slate-900">
-                        {emailConfirmModal.students[0].fullName} (Lớp{' '}
-                        {emailConfirmModal.students[0].className || 'Lớp 4'})
+                        {emailConfirmModal.students[0].fullName} (
+                        {/^lớp\b/i.test((emailConfirmModal.students[0].className || '').trim())
+                          ? emailConfirmModal.students[0].className.trim()
+                          : `Lớp ${
+                              (emailConfirmModal.students[0].className || '').trim() ||
+                              (emailConfirmModal.students[0].allowedGrades?.length === 1 &&
+                              emailConfirmModal.students[0].allowedGrades[0] === 5
+                                ? '5'
+                                : '4')
+                            }`}
+                        )
                       </span>
                     </div>
                     <div>
@@ -1948,7 +1960,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({
               {/* Study Link Verification */}
               <div>
                 <label className="block text-xs font-extrabold uppercase text-slate-600 mb-1">
-                  Đường dẫn lớp học gắn trong nút &quot;VÀO LỚP HỌC TIẾNG ANH 4 NGAY&quot;
+                  Đường dẫn lớp học gắn trong nút &quot;{previewDraft.ctaButtonLabel}&quot;
                 </label>
                 <input
                   type="url"

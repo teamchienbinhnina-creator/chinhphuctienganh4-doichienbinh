@@ -146,6 +146,12 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     [liveApprovedExtended]
   );
 
+  const extendedReadingCount = useMemo(
+    () =>
+      liveApprovedExtended.filter((q) => q.questionType === 'ReadingComprehension').length,
+    [liveApprovedExtended]
+  );
+
   const interactiveLabStats = useMemo(() => {
     const simAttempts = progress.attemptsHistory.filter((a) => a.questionId.startsWith('sim-'));
     const simCorrect = simAttempts.filter((a) => a.isCorrect).length;
@@ -226,6 +232,15 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     }
   }, []);
 
+  const completedUnitsInGrade = useMemo(
+    () =>
+      unitAnalytics.filter(
+        (entry) =>
+          (progress.completedUnitIds || []).includes(entry.unit.id) || entry.correct >= 6
+      ).length,
+    [unitAnalytics, progress.completedUnitIds]
+  );
+
   const buildExportData = (): LearningReportExportData => ({
     studentName: studentDisplayName,
     className: studentClassName,
@@ -236,8 +251,9 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
     officialCorrect,
     officialWrong,
     officialAccuracy,
-    completedPartsCount,
-    totalGradedParts: 23,
+    completedPartsCount: activeGrade === 5 ? 0 : completedPartsCount,
+    totalGradedParts: activeGrade === 5 ? 0 : 23,
+    completedUnitsCount: completedUnitsInGrade,
     bestCombo: progress.bestCombo,
     xp: progress.xp,
     extendedAttempts: extendedAttempts.length,
@@ -263,29 +279,32 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
       accuracy: u.accuracy,
     })),
     suggestedUnitNumbers: suggestedUnits.map((s) => s.unit.number),
-    partRows: OFFICIAL_PARTS.map((p) => {
-      const prog = progress.partProgress[p.partNumber];
-      const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
-      const statusLabel = isReviewPart
-        ? 'Tự đối chiếu'
-        : prog?.status === 'COMPLETED'
-          ? 'Hoàn thành'
-          : prog && prog.answeredIds.length > 0
-            ? 'Đang làm'
-            : 'Chưa làm';
-      const bestScoreLabel = isReviewPart
-        ? 'Đối chiếu'
-        : prog?.attemptsCount
-          ? `${prog.bestScorePercent}%`
-          : '—';
-      return {
-        partNumber: p.partNumber,
-        title: p.title,
-        isReviewPart,
-        statusLabel,
-        bestScoreLabel,
-      };
-    }),
+    partRows:
+      activeGrade === 5
+        ? []
+        : OFFICIAL_PARTS.map((p) => {
+            const prog = progress.partProgress[p.partNumber];
+            const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
+            const statusLabel = isReviewPart
+              ? 'Tự đối chiếu'
+              : prog?.status === 'COMPLETED'
+                ? 'Hoàn thành'
+                : prog && prog.answeredIds.length > 0
+                  ? 'Đang làm'
+                  : 'Chưa làm';
+            const bestScoreLabel = isReviewPart
+              ? 'Đối chiếu'
+              : prog?.attemptsCount
+                ? `${prog.bestScorePercent}%`
+                : '—';
+            return {
+              partNumber: p.partNumber,
+              title: p.title,
+              isReviewPart,
+              statusLabel,
+              bestScoreLabel,
+            };
+          }),
   });
 
   const showNotice = (msg: string) => {
@@ -339,7 +358,9 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
             Báo Cáo Học Tập Tiếng Anh {activeGrade}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 font-semibold">
-            Theo dõi kết quả Đề cương, Ngân hàng Mở rộng SGK và lộ trình ôn đủ 20 Unit (HK1 &amp; HK2) cho phụ huynh &amp; học sinh.
+            {activeGrade === 5
+              ? 'Theo dõi kết quả Ôn tập trọng tâm, Ngân hàng Mở rộng SGK và lộ trình ôn đủ 20 Unit Lớp 5 (HK1 & HK2) cho phụ huynh & học sinh.'
+              : 'Theo dõi kết quả Đề cương, Ngân hàng Mở rộng SGK và lộ trình ôn đủ 20 Unit (HK1 & HK2) cho phụ huynh & học sinh.'}
           </p>
         </div>
 
@@ -415,7 +436,9 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
             <BookOpenCheck className="w-6 h-6 text-[#0284C7]" />
-            1. Kết quả Đề cương chính thức (25 Phần)
+            {activeGrade === 5
+              ? '1. Kết quả Ôn tập Trọng tâm & Đề kiểm tra Lớp 5'
+              : '1. Kết quả Đề cương chính thức (25 Phần)'}
           </h2>
           <span className="text-xs font-bold text-slate-500">
             Tiến độ được tự động lưu trên máy và đồng bộ theo tài khoản
@@ -438,17 +461,35 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
               {officialAttempts.length > 0 ? `${officialAccuracy}%` : '—'}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-1">
-              {officialAttempts.length < 5 ? 'Cần luyện thêm vài câu để đánh giá rõ hơn' : 'Tính trên các câu đề cương chuẩn'}
+              {officialAttempts.length < 5
+                ? 'Cần luyện thêm vài câu để đánh giá rõ hơn'
+                : activeGrade === 5
+                  ? 'Tính trên các câu ôn tập chuẩn Lớp 5'
+                  : 'Tính trên các câu đề cương chuẩn'}
             </div>
           </div>
           <div className="quest-card p-5">
-            <div className="text-xs font-bold text-slate-500">Hoàn thành theo Part</div>
-            <div className="text-3xl font-display font-extrabold text-[#0284C7] mt-1 tabular-nums">
-              {completedPartsCount} / 23
-            </div>
-            <div className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
-              Đầy đủ 25/25 phần ({liveApprovedOfficial.length} câu chấm điểm)
-            </div>
+            {activeGrade === 5 ? (
+              <>
+                <div className="text-xs font-bold text-slate-500">Hoàn thành theo Unit</div>
+                <div className="text-3xl font-display font-extrabold text-teal-700 mt-1 tabular-nums">
+                  {completedUnitsInGrade} / 20
+                </div>
+                <div className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
+                  Ôn tập chuẩn Lớp 5 ({liveApprovedOfficial.length} câu chấm điểm)
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-xs font-bold text-slate-500">Hoàn thành theo Part</div>
+                <div className="text-3xl font-display font-extrabold text-[#0284C7] mt-1 tabular-nums">
+                  {completedPartsCount} / 23
+                </div>
+                <div className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
+                  Đầy đủ 25/25 phần ({liveApprovedOfficial.length} câu chấm điểm)
+                </div>
+              </>
+            )}
           </div>
           <div className="quest-card p-5">
             <div className="text-xs font-bold text-slate-500">Chuỗi đúng tốt nhất</div>
@@ -468,10 +509,14 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           <div className="space-y-1">
             <h2 className="text-2xl font-display font-extrabold text-slate-900 flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-[#7C3AED]" />
-              2. Ngân hàng Mở rộng SGK — Tách biệt Đề cương chính thức
+              {activeGrade === 5
+                ? '2. Ngân hàng Mở rộng SGK Lớp 5 (20 Unit · HK1 & HK2)'
+                : '2. Ngân hàng Mở rộng SGK — Tách biệt Đề cương chính thức'}
             </h2>
             <p className="text-sm font-semibold text-slate-600 max-w-3xl">
-              {EXTENDED_BANK_STATUS.noteVi}
+              {activeGrade === 5
+                ? 'Kho câu hỏi luyện tập mở rộng trọn bộ 20 Unit Tiếng Anh 5 Global Success (HK1 & HK2), bám sát 3 mức độ từ Cơ bản đến Nâng cao.'
+                : EXTENDED_BANK_STATUS.noteVi}
             </p>
           </div>
           <button
@@ -491,10 +536,14 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
             <div className="text-xs font-bold text-slate-500">Kho câu hỏi Mở rộng</div>
             <div className="text-2xl font-display font-extrabold text-[#7C3AED] mt-1 tabular-nums">
-              {liveApprovedExtended.length} / {Math.max(EXTENDED_BANK_STATUS.targetGoal, liveApprovedExtended.length)}
+              {activeGrade === 5
+                ? `${liveApprovedExtended.length} câu`
+                : `${liveApprovedExtended.length} / ${Math.max(EXTENDED_BANK_STATUS.targetGoal, liveApprovedExtended.length)}`}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5 tabular-nums">
-              {EXTENDED_BANK_STATUS.totalPassages} bài đọc · {extendedListeningCount} câu Nghe · 20 Unit + Review
+              {activeGrade === 5
+                ? `${extendedReadingCount} câu Đọc hiểu · ${extendedListeningCount} câu Nghe · 20 Unit HK1 & HK2`
+                : `${EXTENDED_BANK_STATUS.totalPassages} bài đọc · ${extendedListeningCount} câu Nghe · 20 Unit + Review`}
             </div>
           </div>
           <div className="p-4 rounded-2xl bg-white border-2 border-purple-100">
@@ -535,7 +584,9 @@ export const LearningReportPage: React.FC<LearningReportPageProps> = ({ onNaviga
         {/* Compact per-unit breakdown for Extended Bank */}
         <div className="pt-1 space-y-2">
           <div className="text-xs font-extrabold text-slate-600">
-            Phân bổ &amp; tiến độ Ngân hàng Mở rộng theo 20 Unit (HK1 &amp; HK2) + Review:
+            {activeGrade === 5
+              ? 'Phân bổ & tiến độ Ngân hàng Mở rộng theo 20 Unit Lớp 5 (HK1 & HK2):'
+              : 'Phân bổ & tiến độ Ngân hàng Mở rộng theo 20 Unit (HK1 & HK2) + Review:'}
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
             {extendedByUnit.map((item) => {

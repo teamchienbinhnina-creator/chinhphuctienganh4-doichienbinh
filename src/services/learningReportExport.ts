@@ -33,6 +33,7 @@ export interface LearningReportExportData {
   officialAccuracy: number;
   completedPartsCount: number;
   totalGradedParts: number;
+  completedUnitsCount?: number;
   bestCombo: number;
   xp: number;
   extendedAttempts: number;
@@ -196,6 +197,11 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
   const hk1Summary = summarizeSemester(hk1Rows);
   const hk2Summary = summarizeSemester(hk2Rows);
 
+  const isGrade5 = gradeNum === 5;
+  const showPartSection = !isGrade5 && data.partRows.length > 0;
+  const completedUnitsSummary =
+    data.completedUnitsCount ?? data.unitRows.filter((u) => u.attempts > 0).length;
+
   const summaryTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: tableBorders,
@@ -208,7 +214,12 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       }),
       new TableRow({
         children: [
-          makeTableCell('1. Đề cương chính thức (25 Phần)', { bold: true }),
+          makeTableCell(
+            isGrade5
+              ? '1. Ôn tập Trọng tâm & Đề kiểm tra Lớp 5'
+              : '1. Đề cương chính thức (25 Phần)',
+            { bold: true }
+          ),
           makeTableCell(
             `${data.officialAttempts} lượt trả lời (Đúng ${data.officialCorrect} / Sai ${data.officialWrong}) · Chính xác: ${
               data.officialAttempts > 0 ? `${data.officialAccuracy}%` : 'Chưa có dữ liệu'
@@ -218,8 +229,14 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       }),
       new TableRow({
         children: [
-          makeTableCell('Hoàn thành theo Part đề cương'),
-          makeTableCell(`${data.completedPartsCount} / ${data.totalGradedParts} phần chấm điểm`),
+          makeTableCell(
+            isGrade5 ? 'Hoàn thành theo Unit SGK Lớp 5' : 'Hoàn thành theo Part đề cương'
+          ),
+          makeTableCell(
+            isGrade5
+              ? `${completedUnitsSummary} / ${data.unitRows.length || 20} Unit`
+              : `${data.completedPartsCount} / ${data.totalGradedParts} phần chấm điểm`
+          ),
         ],
       }),
       new TableRow({
@@ -344,7 +361,9 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
       ? `Gợi ý ôn tập ưu tiên cho phụ huynh: Nên cho con ôn lại Từ vựng & Ngữ pháp ở ${data.suggestedUnitNumbers
           .map((n) => `Unit ${n}`)
           .join(', ')} và luyện lại các câu trong Sổ tay Câu sai để đạt trên 85%.`
-      : 'Nhận xét chung: Con đang giữ tiến độ học tập rất tốt. Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn bộ 20 Unit SGK (HK1 & HK2) và 25 Phần Đề cương.';
+      : isGrade5
+        ? 'Nhận xét chung: Con đang giữ tiến độ học tập rất tốt. Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn bộ 20 Unit SGK Tiếng Anh Lớp 5 (HK1 & HK2) và bộ đề Review 1–4.'
+        : 'Nhận xét chung: Con đang giữ tiến độ học tập rất tốt. Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn bộ 20 Unit SGK (HK1 & HK2) và 25 Phần Đề cương.';
 
   const doc = new Document({
     sections: [
@@ -358,7 +377,7 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
               new TextRun({
                 text: `ĐỘI CHIẾN BINH · TIẾNG ANH LỚP ${gradeNum} – GLOBAL SUCCESS (HK1 & HK2)`,
                 bold: true,
-                color: '0369A1',
+                color: isGrade5 ? '0F766E' : '0369A1',
                 size: 20,
                 font: 'Arial',
               }),
@@ -394,12 +413,16 @@ export async function exportLearningReportToDocx(data: LearningReportExportData)
             spacing: { before: 180, after: 120 },
           }),
           unitTable,
-          new Paragraph({
-            text: 'III. TIẾN ĐỘ 25 PHẦN ĐỀ CƯƠNG HK1',
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 240, after: 120 },
-          }),
-          partTable,
+          ...(showPartSection
+            ? [
+                new Paragraph({
+                  text: 'III. TIẾN ĐỘ 25 PHẦN ĐỀ CƯƠNG HK1',
+                  heading: HeadingLevel.HEADING_2,
+                  spacing: { before: 240, after: 120 },
+                }),
+                partTable,
+              ]
+            : []),
           new Paragraph({
             alignment: AlignmentType.RIGHT,
             spacing: { before: 240 },
@@ -502,12 +525,19 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
     })
     .join('');
 
+  const isGrade5 = gradeNum === 5;
+  const showPartSection = !isGrade5 && data.partRows.length > 0;
+  const completedUnitsSummary =
+    data.completedUnitsCount ?? data.unitRows.filter((u) => u.attempts > 0).length;
+
   const adviceHtml =
     data.suggestedUnitNumbers.length > 0
       ? `<div class="advice"><strong>Gợi ý ôn tập ưu tiên:</strong> Phụ huynh nên cho con ôn lại Từ vựng &amp; Ngữ pháp ở <strong>${escapeHtml(
           data.suggestedUnitNumbers.map((n) => `Unit ${n}`).join(', ')
         )}</strong> và luyện lại Sổ tay Câu sai để nâng tỉ lệ đúng lên trên 85%.</div>`
-      : `<div class="advice ok"><strong>Nhận xét chung:</strong> Con đang giữ tiến độ học tập rất tốt! Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn vẹn 20 Unit SGK (HK1 &amp; HK2) và 25 Phần Đề cương.</div>`;
+      : isGrade5
+        ? `<div class="advice ok"><strong>Nhận xét chung:</strong> Con đang giữ tiến độ học tập rất tốt! Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn vẹn 20 Unit SGK Tiếng Anh Lớp 5 (HK1 &amp; HK2) và bộ đề Review 1–4.</div>`
+        : `<div class="advice ok"><strong>Nhận xét chung:</strong> Con đang giữ tiến độ học tập rất tốt! Hãy duy trì luyện đều 10–15 phút mỗi ngày để chinh phục trọn vẹn 20 Unit SGK (HK1 &amp; HK2) và 25 Phần Đề cương.</div>`;
 
   const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -684,7 +714,11 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
       <div>Ngày lập báo cáo: <strong>${escapeHtml(data.reportDateVi)}</strong></div>
     </div>
 
-    <h2>1. Kết quả Đề cương chính thức (25 Phần)</h2>
+    <h2>${
+      isGrade5
+        ? '1. Kết quả Ôn tập Trọng tâm &amp; Đề kiểm tra Lớp 5'
+        : '1. Kết quả Đề cương chính thức (25 Phần)'
+    }</h2>
     <div class="kpis">
       <div class="kpi">
         <div class="kpi-label">Tổng lượt trả lời</div>
@@ -694,12 +728,16 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
       <div class="kpi">
         <div class="kpi-label">Tỉ lệ chính xác</div>
         <div class="kpi-val" style="color:#059669;">${data.officialAttempts > 0 ? `${data.officialAccuracy}%` : '—'}</div>
-        <div class="kpi-sub">Trên câu đề cương chuẩn</div>
+        <div class="kpi-sub">${isGrade5 ? 'Trên câu ôn tập chuẩn Lớp 5' : 'Trên câu đề cương chuẩn'}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Hoàn thành theo Part</div>
-        <div class="kpi-val" style="color:#0284c7;">${data.completedPartsCount}/${data.totalGradedParts}</div>
-        <div class="kpi-sub">Đề cương HK1</div>
+        <div class="kpi-label">${isGrade5 ? 'Hoàn thành theo Unit' : 'Hoàn thành theo Part'}</div>
+        <div class="kpi-val" style="color:${isGrade5 ? '#0d9488' : '#0284c7'};">${
+          isGrade5
+            ? `${completedUnitsSummary}/${data.unitRows.length || 20}`
+            : `${data.completedPartsCount}/${data.totalGradedParts}`
+        }</div>
+        <div class="kpi-sub">${isGrade5 ? 'Unit SGK Lớp 5 (HK1 & HK2)' : 'Đề cương HK1'}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Chuỗi đúng &amp; XP</div>
@@ -750,8 +788,12 @@ export function exportLearningReportToPrintableHtml(data: LearningReportExportDa
     </table>
     ${adviceHtml}
 
-    <h2>4. Bản đồ tiến độ 25 Phần Đề cương</h2>
-    <div class="parts-grid">${partBoxesHtml}</div>
+    ${
+      showPartSection
+        ? `<h2>4. Bản đồ tiến độ 25 Phần Đề cương</h2>
+    <div class="parts-grid">${partBoxesHtml}</div>`
+        : ''
+    }
 
     <div class="footer">
       <span>Tiếng Anh Lớp ${gradeNum} – Global Success (HK1 &amp; HK2) · Đội Chiến binh</span>

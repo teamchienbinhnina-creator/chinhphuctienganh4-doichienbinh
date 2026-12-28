@@ -1802,6 +1802,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         fullName: student.fullName,
         className: student.className,
         email: student.email,
+        allowedGrades: student.allowedGrades,
         registeredAtMs,
         expiresAtMs,
         maxDevices: student.maxDevices,

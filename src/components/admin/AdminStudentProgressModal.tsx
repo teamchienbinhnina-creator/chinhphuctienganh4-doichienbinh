@@ -25,10 +25,7 @@ import { getUnitGrade, type GradeLevel, type PlayerProgressData } from '../../ty
 import { OFFICIAL_PARTS } from '../../data/parts';
 import { ALL_20_UNITS } from '../../data/hk2Units';
 import { GRADE_5_UNITS } from '../../data/grade5Units';
-import {
-  getExtendedQuestionById,
-  getLiveApprovedExtendedQuestions,
-} from '../../data/extendedQuestions';
+import { getLiveExtendedQuestionsForGrade } from '../../data/gradeRegistry';
 import { getAnyQuestionById } from '../../data/questionLookup';
 import {
   ACHIEVEMENT_CATALOG,
@@ -99,9 +96,13 @@ function getStudentStatusBadge(student: StudentAccount): { label: string; classN
   };
 }
 
-function getSourceLabelVi(sourceType: string, questionId: string): string {
+function getSourceLabelVi(
+  sourceType: string,
+  questionId: string,
+  grade: GradeLevel = 4
+): string {
   if (questionId.startsWith('sim-')) return 'Phòng Lab';
-  if (sourceType === 'OFFICIAL_OUTLINE') return 'Đề cương HK1';
+  if (sourceType === 'OFFICIAL_OUTLINE') return grade === 5 ? 'Ôn tập Lớp 5' : 'Đề cương HK1';
   if (sourceType === 'EXTENDED_PRACTICE') return 'Mở rộng SGK';
   return 'Luyện tập';
 }
@@ -213,7 +214,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
 
   const progress: PlayerProgressData | null = result?.ok && result.found ? result.data : null;
 
-  const liveApprovedExtended = useMemo(() => getLiveApprovedExtendedQuestions(), []);
+  const liveApprovedExtended = useMemo(
+    () => getLiveExtendedQuestionsForGrade(selectedGrade),
+    [selectedGrade]
+  );
 
   const analytics = useMemo(() => {
     if (!progress) return null;
@@ -329,7 +333,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       const totalInBank = liveApprovedExtended.filter((q) => q.difficulty === lvl).length;
       const mastered = new Set(
         extendedAttempts
-          .filter((a) => a.isCorrect && getExtendedQuestionById(a.questionId)?.difficulty === lvl)
+          .filter((a) => a.isCorrect && getAnyQuestionById(a.questionId)?.difficulty === lvl)
           .map((a) => a.questionId)
       ).size;
       return {
@@ -407,17 +411,21 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
 
   const buildExportData = (): LearningReportExportData | null => {
     if (!progress || !analytics) return null;
+    const rawClass = (student.className || '').trim();
+    const resolvedClassName = rawClass || `Lớp ${selectedGrade}`;
     return {
       studentName: student.fullName || student.email,
-      className: student.className || 'Lớp 4',
+      className: resolvedClassName,
+      grade: selectedGrade,
       email: student.email,
       reportDateVi: formatDateVi(Date.now()),
       officialAttempts: analytics.officialAttempts.length,
       officialCorrect: analytics.officialCorrect,
       officialWrong: analytics.officialWrong,
       officialAccuracy: analytics.officialAccuracy,
-      completedPartsCount: analytics.completedGradedParts,
-      totalGradedParts: analytics.totalGradedParts,
+      completedPartsCount: selectedGrade === 5 ? 0 : analytics.completedGradedParts,
+      totalGradedParts: selectedGrade === 5 ? 0 : analytics.totalGradedParts,
+      completedUnitsCount: analytics.completedUnitsCount,
       bestCombo: progress.bestCombo,
       xp: progress.xp,
       extendedAttempts: analytics.extendedAttempts.length,
@@ -438,29 +446,32 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
         accuracy: u.allAccuracy,
       })),
       suggestedUnitNumbers: analytics.weakUnits.map((u) => u.unit.number),
-      partRows: OFFICIAL_PARTS.map((p) => {
-        const prog = progress.partProgress[p.partNumber];
-        const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
-        const statusLabel = isReviewPart
-          ? 'Tự đối chiếu'
-          : prog?.status === 'COMPLETED'
-            ? 'Hoàn thành'
-            : prog && prog.answeredIds.length > 0
-              ? 'Đang làm'
-              : 'Chưa học';
-        const bestScoreLabel = isReviewPart
-          ? 'Ôn trực tiếp'
-          : prog
-            ? `${prog.bestScorePercent}% (${prog.stars} sao)`
-            : '—';
-        return {
-          partNumber: p.partNumber,
-          title: p.vietnameseTitle,
-          isReviewPart,
-          statusLabel,
-          bestScoreLabel,
-        };
-      }),
+      partRows:
+        selectedGrade === 5
+          ? []
+          : OFFICIAL_PARTS.map((p) => {
+              const prog = progress.partProgress[p.partNumber];
+              const isReviewPart = p.importPhase === 'PHASE_2_NEEDS_REVIEW';
+              const statusLabel = isReviewPart
+                ? 'Tự đối chiếu'
+                : prog?.status === 'COMPLETED'
+                  ? 'Hoàn thành'
+                  : prog && prog.answeredIds.length > 0
+                    ? 'Đang làm'
+                    : 'Chưa học';
+              const bestScoreLabel = isReviewPart
+                ? 'Ôn trực tiếp'
+                : prog
+                  ? `${prog.bestScorePercent}% (${prog.stars} sao)`
+                  : '—';
+              return {
+                partNumber: p.partNumber,
+                title: p.vietnameseTitle,
+                isReviewPart,
+                statusLabel,
+                bestScoreLabel,
+              };
+            }),
     };
   };
 
@@ -517,7 +528,10 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-1 truncate">
-              Lớp {student.className || 'Lớp 4'} · {student.email} · Thiết bị:{' '}
+              {/^lớp\b/i.test((student.className || '').trim())
+                ? student.className.trim()
+                : `Lớp ${(student.className || '').trim() || selectedGrade}`}{' '}
+              · {student.email} · Thiết bị:{' '}
               <span className="tabular-nums">
                 {student.devices.length}/{student.maxDevices}
               </span>{' '}
@@ -1048,7 +1062,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                   {/* 20 Units Mastery Table */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                      Tiến độ 20 Unit SGK Tiếng Anh 4 · Global Success (HK1 &amp; HK2)
+                      Tiến độ 20 Unit SGK Tiếng Anh {selectedGrade} · Global Success (HK1 &amp; HK2)
                     </h4>
                     <div className="overflow-x-auto rounded-xl border border-slate-200">
                       <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -1410,7 +1424,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
                                 </td>
                                 <td className="py-2.5 px-3 whitespace-nowrap">
                                   <div className="font-semibold text-slate-800">
-                                    {getSourceLabelVi(att.sourceType, att.questionId)}
+                                    {getSourceLabelVi(att.sourceType, att.questionId, selectedGrade)}
                                   </div>
                                   <div className="text-[11px] text-slate-500">
                                     {unitLabel}

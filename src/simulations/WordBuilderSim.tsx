@@ -142,7 +142,7 @@ export const WordBuilderSim: React.FC = () => {
             WORD BUILDER · MỤC TIÊU HỌC TẬP
           </div>
           <p className="text-sm font-semibold text-slate-700">
-            Luyện chính tả chuẩn các từ vựng trọng tâm lớp 4 (quốc gia, tháng, môn học, cơ sở vật chất, thành phố). Hỗ trợ kéo thả, chạm và gõ phím A–Z.
+            Luyện chính tả chuẩn các từ vựng trọng tâm SGK Global Success (quốc gia, tháng, môn học, cơ sở vật chất, thành phố). Hỗ trợ kéo thả, chạm và gõ phím A–Z.
           </p>
         </div>
         <div className="text-xs font-extrabold text-slate-600 tabular-nums">

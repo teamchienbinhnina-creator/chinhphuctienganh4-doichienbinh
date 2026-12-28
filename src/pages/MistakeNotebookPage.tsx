@@ -280,7 +280,9 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto">
             {allMistakes.length === 0
-              ? 'Hãy bắt đầu làm Đề cương 25 Phần hoặc Luyện đề mở rộng. Câu nào cần ôn lại sẽ tự động lưu gọn tại đây.'
+              ? activeGrade === 5
+                ? 'Hãy bắt đầu làm Ôn thi & Đề kiểm tra Lớp 5 hoặc Luyện đề mở rộng. Câu nào cần ôn lại sẽ tự động lưu gọn tại đây.'
+                : 'Hãy bắt đầu làm Đề cương 25 Phần hoặc Luyện đề mở rộng. Câu nào cần ôn lại sẽ tự động lưu gọn tại đây.'
               : 'Thử chuyển sang mục Tất cả hoặc chọn Unit khác để xem lịch sử câu đã khắc phục.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -306,7 +308,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                 }}
                 className="btn-3d btn-3d-sky px-5 py-2.5 text-sm"
               >
-                Mở Đề cương 25 Phần
+                {activeGrade === 5 ? 'Mở Ôn thi & Đề kiểm tra' : 'Mở Đề cương 25 Phần'}
               </button>
             ) : (
               <button

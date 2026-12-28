@@ -296,7 +296,9 @@ function parseSingleBlock(
     instruction: instruction || defaultInstructionFor(questionType),
     questionText,
     explanationVi: explanationVi || 'Xem kỹ từ khóa và cấu trúc mẫu câu trong bài học để chọn đáp án chính xác.',
-    grammarPoint: grammarPoint || 'Tổng hợp Tiếng Anh 4 HK1',
+    grammarPoint:
+      grammarPoint ||
+      (unitId.startsWith('g5-') ? 'Tổng hợp Tiếng Anh 5 Global Success' : 'Tổng hợp Tiếng Anh 4 HK1'),
     vocabularyTags: vocabTags.slice(0, 12),
     gradingPolicy: inferGradingPolicy(questionType),
     reviewStatus: 'APPROVED',
@@ -1808,7 +1810,11 @@ export async function extractQuestionsFromFilesWithAI(
           wordTokens: dto.wordTokens,
           letterTiles: dto.letterTiles,
           explanationVi: dto.explanationVi || '',
-          grammarPoint: dto.grammarPoint || 'Tổng hợp Tiếng Anh 4 HK1',
+          grammarPoint:
+            dto.grammarPoint ||
+            ((dto.unitId || options.defaultUnitId).startsWith('g5-')
+              ? 'Tổng hợp Tiếng Anh 5 Global Success'
+              : 'Tổng hợp Tiếng Anh 4 HK1'),
           vocabularyTags: Array.isArray(dto.vocabularyTags) ? dto.vocabularyTags : [],
           gradingPolicy: inferGradingPolicy(dto.questionType || 'MultipleChoice'),
           reviewStatus: 'APPROVED',

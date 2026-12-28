@@ -710,7 +710,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
     soundService.playClick();
     if (!canModalOfficial) {
       if (isGuestMode) {
-        setLockedUnitPromptTitle('Ôn Đề Cương HK1 (25 Phần)');
+        setLockedUnitPromptTitle(
+          activeGrade === 5 ? 'Ôn Thi & Đề Kiểm Tra Lớp 5' : 'Ôn Đề Cương HK1 (25 Phần)'
+        );
       }
       return;
     }
@@ -1499,7 +1501,9 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                 </div>
                                 <div className="font-display font-black text-base text-slate-900 flex items-center justify-between gap-2 leading-snug">
                                   <span className={canModalOfficial ? 'text-slate-900' : 'text-slate-700'}>
-                                    Đề cương chính thức HK1
+                                    {activeGrade === 5
+                                      ? 'Bài tập trọng tâm Lớp 5'
+                                      : 'Đề cương chính thức HK1'}
                                   </span>
                                   {canModalOfficial ? (
                                     <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -1509,8 +1513,12 @@ export const AdventureMapPage: React.FC<AdventureMapPageProps> = ({
                                 </div>
                                 <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-snug">
                                   {modalQuestions.length > 0
-                                    ? `Làm ngay ${modalQuestions.length} câu hỏi chuẩn trong Đề cương của Unit ${activeModalUnit.number}.`
-                                    : 'Luyện bảng đánh số 16 tranh thể thao Phần 22 thuộc Đề cương HK1.'}
+                                    ? activeGrade === 5
+                                      ? `Làm ngay ${modalQuestions.length} câu hỏi trọng tâm của Unit ${activeModalUnit.number}.`
+                                      : `Làm ngay ${modalQuestions.length} câu hỏi chuẩn trong Đề cương của Unit ${activeModalUnit.number}.`
+                                    : activeGrade === 5
+                                      ? `Ôn tập kiến thức trọng tâm Unit ${activeModalUnit.number} Tiếng Anh 5.`
+                                      : 'Luyện bảng đánh số 16 tranh thể thao Phần 22 thuộc Đề cương HK1.'}
                                 </p>
                               </div>
                             </button>

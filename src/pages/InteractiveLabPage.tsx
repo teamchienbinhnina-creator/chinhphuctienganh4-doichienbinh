@@ -282,7 +282,7 @@ export const InteractiveLabPage: React.FC<InteractiveLabPageProps> = ({
               8 Mô Phỏng Ngữ Cảnh Theo Unit (HK1 &amp; HK2)
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-              Các góc thực hành tương tác thực tế (đồng hồ, tiệc sinh nhật, bản đồ thành phố, quầy thu ngân, trại hè) gắn trực tiếp với từng Unit SGK Global Success 4.
+              Các góc thực hành tương tác thực tế (đồng hồ, tiệc sinh nhật, bản đồ thành phố, quầy thu ngân, trại hè) gắn trực tiếp với từng Unit SGK Global Success.
             </p>
           </div>
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
   CalendarClock,
@@ -197,6 +197,12 @@ const AppShell: React.FC = () => {
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved && getUnitGrade(m.unitId) === activeGrade && isUnitVisible(m.unitId)
   ).length;
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = `Tiếng Anh Lớp ${activeGrade} – Trọn Năm HK1 & HK2 | Global Success`;
+    }
+  }, [activeGrade]);
 
   const studentExpiryNotice = useMemo(() => {
     if (isAdmin || !currentStudent || currentStudent.status !== 'ACTIVE') return null;

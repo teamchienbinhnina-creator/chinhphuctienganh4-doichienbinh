@@ -87,7 +87,7 @@ export const AdminClassGradebookModal: React.FC<AdminClassGradebookModalProps> =
     if (rows.length === 0) return;
     const today = new Date().toISOString().slice(0, 10);
     const cleanScope = scopeLabel.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_');
-    const filename = `Bang_Diem_Lop_TA4_${cleanScope}_${today}.csv`;
+    const filename = `Bang_Diem_Lop_TA4_TA5_${cleanScope}_${today}.csv`;
     downloadClassGradebookCsv(rows, filename);
     onNotify(
       'success',

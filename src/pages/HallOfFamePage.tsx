@@ -349,7 +349,9 @@ export const HallOfFamePage: React.FC<HallOfFamePageProps> = ({ onNavigate }) =>
               Bộ sưu tập Huy hiệu Thành tích ({unlockedCount}/{ACHIEVEMENT_CATALOG.length})
             </h2>
             <p className="text-sm font-semibold text-slate-600">
-              Mở khóa tự động khi bạn học Đề cương, Mở rộng SGK, 10 Mô phỏng và Sổ tay câu sai.
+              {activeGrade === 5
+                ? 'Mở khóa tự động khi bạn học 20 Unit SGK Lớp 5, Mở rộng SGK, Mô phỏng và Sổ tay câu sai.'
+                : 'Mở khóa tự động khi bạn học Đề cương, Mở rộng SGK, 10 Mô phỏng và Sổ tay câu sai.'}
             </p>
           </div>
 

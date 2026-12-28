@@ -1,5 +1,5 @@
 import type { StudentAccount } from '../types/admin';
-import type { PlayerProgressData } from '../types/curriculum';
+import type { GradeLevel, PlayerProgressData } from '../types/curriculum';
 import { MOCK_EXAMS } from '../data/mockExams';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { getUnitCompletionStats } from '../data/gamificationCatalog';
@@ -129,7 +129,14 @@ function computeRowFromProgress(
   const accuracyPercent =
     totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : null;
 
-  const unitStats = getUnitCompletionStats(progress);
+  const studentGrade: GradeLevel =
+    (Array.isArray(student.allowedGrades) &&
+      student.allowedGrades.length === 1 &&
+      student.allowedGrades[0] === 5) ||
+    /^\s*(lớp\s*)?5\b/i.test(student.className || '')
+      ? 5
+      : 4;
+  const unitStats = getUnitCompletionStats(progress, studentGrade);
   const completedHk1UnitsCount = unitStats.filter(
     (u) => u.isCompleted && u.unit.number <= 10
   ).length;

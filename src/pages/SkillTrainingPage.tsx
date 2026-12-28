@@ -510,7 +510,9 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
               onClick={() => {
                 soundService.playClick();
                 if (!canUseOfficialBank) {
-                  setLockedBankPromptTitle('Ôn Đề Cương HK1 (25 Phần)');
+                  setLockedBankPromptTitle(
+                    activeGrade === 5 ? 'Ôn Thi & Đề Kiểm Tra Lớp 5' : 'Ôn Đề Cương HK1 (25 Phần)'
+                  );
                   return;
                 }
                 setSourceBank('OFFICIAL');
@@ -526,7 +528,7 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
               }`}
             >
               {!canUseOfficialBank && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-              Đề cương ({liveApprovedOfficial.length})
+              {activeGrade === 5 ? 'Ôn tập Lớp 5' : 'Đề cương'} ({liveApprovedOfficial.length})
             </button>
           )}
           {(canUseExtendedBank || isGuestMode) && (
@@ -566,8 +568,12 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
           </h2>
           <p className="text-sm font-semibold text-slate-600 max-w-lg mx-auto">
             {isGuestMode
-              ? 'Cả nguồn Đề cương HK1 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
-              : 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Đề cương và Mở rộng SGK.'}
+              ? activeGrade === 5
+                ? 'Cả nguồn Ôn tập Lớp 5 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
+                : 'Cả nguồn Đề cương HK1 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
+              : activeGrade === 5
+                ? 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Ôn tập Lớp 5 và Mở rộng SGK.'
+                : 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Đề cương và Mở rộng SGK.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             {isGuestMode && (

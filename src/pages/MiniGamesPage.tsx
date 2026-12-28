@@ -297,7 +297,9 @@ export const MiniGamesPage: React.FC<MiniGamesPageProps> = ({
           <p className="text-sm font-semibold text-slate-600">
             {isGuestMode
               ? 'Hãy đăng nhập tài khoản học sinh để mở khóa toàn bộ trò chơi ôn tập!'
-              : 'Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!'}
+              : activeGrade === 5
+                ? 'Em hãy ôn tập ở Ôn thi & Đề kiểm tra hoặc Luyện đề Mở rộng nhé!'
+                : 'Em hãy ôn tập ở Đề cương HK1 hoặc Luyện đề Mở rộng nhé!'}
           </p>
           {isGuestMode && (
             <div className="pt-1">

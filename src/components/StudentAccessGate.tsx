@@ -218,9 +218,13 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
       setSubmitError('Vui lòng nhập họ và tên của em.');
       return;
     }
+    if (!className.trim()) {
+      setSubmitError('Vui lòng nhập lớp học của em (VD: 4A1 hoặc 5A1).');
+      return;
+    }
     setSubmitting(true);
     try {
-      await requestAccess(fullName.trim(), className.trim() || 'Lớp 4');
+      await requestAccess(fullName.trim(), className.trim());
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : 'Không thể gửi yêu cầu lúc này. Em vui lòng thử lại.'
@@ -867,7 +871,7 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
                         required
                         value={className}
                         onChange={(e) => setClassName(e.target.value)}
-                        placeholder="VD: 4A1"
+                        placeholder="VD: 4A1 hoặc 5A1"
                         className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
