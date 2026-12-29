@@ -387,7 +387,16 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   const primaryHeroCta = heroCtaOptions[0];
   const secondaryHeroCta = heroCtaOptions[1];
 
-  // ================= TIER 2: 6 CORE LEARNING & EXAM GATES (LEARN -> PRACTICE -> EXAM) =================
+  // ================= TIER 2: 6 CORE LEARNING & EXAM GATES (HARMONIZED 2-TONE EYE-COMFORT PALETTE) =================
+  const foundationAccentText = isGrade5 ? 'text-[#0F695E]' : 'text-[#125B8D]';
+  const foundationProgressBar = isGrade5
+    ? 'bg-gradient-to-r from-[#12766A] to-[#3CA99B]'
+    : 'bg-gradient-to-r from-[#176B9F] to-[#4CA3DB]';
+  const examAccentText = isGrade5 ? 'text-[#9A5A12]' : 'text-[#3A4F96]';
+  const examProgressBar = isGrade5
+    ? 'bg-gradient-to-r from-[#B86E18] to-[#DEA045]'
+    : 'bg-gradient-to-r from-[#465CA9] to-[#768CD6]';
+
   const coreGates: CoreLearningGate[] = (
     [
       // Group A: Học bài & Nền tảng
@@ -400,12 +409,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         purposeLine:
           'Chọn đúng Unit đang học trên lớp (HK1 & HK2) để ôn trọn gói bài học và bài tập.',
         progressPercent: Math.round((completedUnitsCount / Math.max(1, totalUnitsCount)) * 100),
-        accentText: 'text-[#15803D]',
-        progressBarColor: 'bg-gradient-to-r from-[#16A34A] to-[#4ADE80]',
+        accentText: foundationAccentText,
+        progressBarColor: foundationProgressBar,
         footerLeftText: `Hoàn thành ${completedUnitsCount}/${totalUnitsCount} Unit`,
-        cornerIcon: <Map className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <Map className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'adventure-map',
-        fallbackGradient: 'from-[#0F766E] to-[#16A34A]',
+        fallbackGradient: isGrade5 ? 'from-[#0E4A43] to-[#12766A]' : 'from-[#124B76] to-[#1D6FA5]',
         route: { page: 'adventure-map' },
       },
       {
@@ -417,12 +426,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         purposeLine:
           'Tra nhanh từ mới kèm phiên âm IPA, Flashcard lật thẻ và bảng công thức ngữ pháp.',
         progressPercent: vocabProgress.percent,
-        accentText: 'text-[#C2410C]',
-        progressBarColor: 'bg-gradient-to-r from-[#EA580C] to-[#F59E0B]',
+        accentText: foundationAccentText,
+        progressBarColor: foundationProgressBar,
         footerLeftText: `Đã học ${vocabProgress.exploredUnits}/${totalUnitsCount} Unit`,
-        cornerIcon: <BookMarked className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <BookMarked className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'vocab-grammar',
-        fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
+        fallbackGradient: isGrade5 ? 'from-[#0E4A43] to-[#12766A]' : 'from-[#124B76] to-[#1D6FA5]',
         route: { page: 'vocab-grammar' },
       },
       {
@@ -435,16 +444,16 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           ? 'Luyện trọng âm từ 2–3 âm tiết, cặp âm, ngữ điệu câu & thu âm luyện nói Unit 1–20.'
           : 'Phân biệt cặp âm Unit 1–15, trọng âm Unit 16–20, soi phát âm & luyện nói theo bài.',
         progressPercent: phonicsStats.percent,
-        accentText: 'text-[#BE185D]',
-        progressBarColor: 'bg-gradient-to-r from-[#DB2777] to-[#F472B6]',
+        accentText: foundationAccentText,
+        progressBarColor: foundationProgressBar,
         footerLeftText: `Đúng ${phonicsStats.masteredCount}/${livePhonicsCount} câu · Nói ${phonicsStats.speakingUnits}/20`,
-        cornerIcon: <Headphones className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <Headphones className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'interactive-lab',
-        fallbackGradient: 'from-[#9D174D] to-[#DB2777]',
+        fallbackGradient: isGrade5 ? 'from-[#0E4A43] to-[#12766A]' : 'from-[#124B76] to-[#1D6FA5]',
         route: { page: 'phonics-studio' },
       },
 
-      // Group B: Ôn thi & Rèn kỹ năng (04: Luyện đề mở rộng -> 05: Luyện theo dạng bài -> 06: Ôn thi)
+      // Group B: Luyện tập & Ôn thi (04: Luyện đề mở rộng -> 05: Luyện theo dạng bài -> 06: Ôn thi)
       {
         id: 'extended-practice',
         group: 'exam',
@@ -457,12 +466,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           100,
           Math.round((extendedCorrectCount / Math.max(1, liveExtendedCount)) * 100)
         ),
-        accentText: 'text-[#0F766E]',
-        progressBarColor: 'bg-gradient-to-r from-[#0D9488] to-[#2DD4BF]',
+        accentText: examAccentText,
+        progressBarColor: examProgressBar,
         footerLeftText: `Chinh phục ${extendedCorrectCount}/${liveExtendedCount} câu`,
-        cornerIcon: <Sparkles className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <Sparkles className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'extended-practice',
-        fallbackGradient: 'from-[#0F766E] to-[#14B8A6]',
+        fallbackGradient: isGrade5 ? 'from-[#13544B] to-[#B86E18]' : 'from-[#1F4A7C] to-[#465CA9]',
         route: { page: 'extended-practice' },
       },
       {
@@ -475,12 +484,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           ? 'Tập trung rèn riêng Nghe, Đọc hiểu, Trọng âm, Điền từ, Sắp xếp câu hoặc Sửa lỗi.'
           : 'Tập trung rèn riêng Ghép chữ, Sắp xếp câu, Xem giờ, Đọc hiểu hoặc Sửa lỗi.',
         progressPercent: skillStats.percent,
-        accentText: 'text-[#6D28D9]',
-        progressBarColor: 'bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6]',
+        accentText: examAccentText,
+        progressBarColor: examProgressBar,
         footerLeftText: `Đã rèn ${skillStats.practicedTypes}/${skillStats.totalTypes} dạng bài`,
-        cornerIcon: <Layers className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <Layers className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'skill-training',
-        fallbackGradient: 'from-[#4F46E5] to-[#0EA5E9]',
+        fallbackGradient: isGrade5 ? 'from-[#13544B] to-[#B86E18]' : 'from-[#1F4A7C] to-[#465CA9]',
         route: { page: 'skill-training' },
       },
       {
@@ -495,14 +504,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         progressPercent: isGrade5
           ? Math.min(100, Math.round((g5OfficialCorrectCount / Math.max(1, liveOfficialCount)) * 100))
           : Math.round((completedPartsCount / Math.max(1, OFFICIAL_PARTS.length)) * 100),
-        accentText: 'text-[#0369A1]',
-        progressBarColor: 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]',
+        accentText: examAccentText,
+        progressBarColor: examProgressBar,
         footerLeftText: isGrade5
           ? `Đúng ${g5OfficialCorrectCount}/${liveOfficialCount} câu trọng tâm`
           : `Xong ${completedPartsCount}/${OFFICIAL_PARTS.length} phần`,
-        cornerIcon: <BookOpenCheck className="w-4 h-4 text-[#FDE047]" />,
+        cornerIcon: <BookOpenCheck className="w-4 h-4 text-[#FEF08A]" />,
         portalVariant: 'official-review',
-        fallbackGradient: 'from-[#0369A1] to-[#0284C7]',
+        fallbackGradient: isGrade5 ? 'from-[#13544B] to-[#B86E18]' : 'from-[#1F4A7C] to-[#465CA9]',
         route: { page: 'official-review' },
       },
     ] as CoreLearningGate[]
@@ -610,26 +619,26 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         }}
         className={`portal-card flex flex-row md:flex-col items-stretch cursor-pointer group focus:outline-none focus-visible:ring-2 ${
           isGrade5
-            ? 'border-[#CBE5DF] focus-visible:ring-[#0F766E]'
-            : 'border-sky-200/80 focus-visible:ring-sky-500'
+            ? 'border-[#CBE5DF] focus-visible:ring-[#0F695E]'
+            : 'border-[#CFE2F3] focus-visible:ring-[#125B8D]'
         } ${
           lockedForGuest
             ? 'hover:border-amber-400/80'
             : isGrade5
-              ? 'hover:border-[#0F766E]'
-              : 'hover:border-[#0284C7]'
+              ? 'hover:border-[#0F695E]'
+              : 'hover:border-[#1D6FA5]'
         }`}
       >
         {/* Classic Top Landscape Artwork on Tablet/Desktop (16:9 trim), Compact Side Thumbnail on Mobile */}
         <div
           className={`relative w-28 sm:w-32 md:w-full shrink-0 md:aspect-[16/9] overflow-hidden border-r md:border-r-0 md:border-b ${
             isGrade5
-              ? 'bg-[#0B3B36] border-[#DFEFEA]'
-              : 'bg-[#0F1E3F] border-slate-100'
+              ? 'bg-[#0E4A43] border-[#DFEFEA]'
+              : 'bg-[#124B76] border-[#E3EFF9]'
           }`}
         >
           <div
-            className={`w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.04] ${
+            className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.06] ${
               lockedForGuest ? 'grayscale-[40%] opacity-80' : ''
             }`}
           >
@@ -642,7 +651,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 onError={() => setFailedImages((prev) => ({ ...prev, [card.id]: true }))}
-                className="w-full h-full object-cover select-none"
+                className="w-full h-full object-cover select-none portal-art-alive"
               />
             ) : (
               <div
@@ -653,28 +662,28 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             )}
           </div>
 
-          {/* Minimal Grade Marker */}
+          {/* Soft Translucent Grade Marker (Harmonized with Sky/Botanical Daylight) */}
           <div
             className={`hidden md:block absolute top-2 left-2 px-2 py-0.5 rounded-lg shadow-xs border text-[11px] font-display font-extrabold tracking-wide leading-tight backdrop-blur-xs ${
               isGrade5
-                ? 'bg-[#0B3B36]/88 border-[#5EEAD4]/45 text-[#FEF08A]'
-                : 'bg-[#0369A1]/90 border-sky-200/75 text-white'
+                ? 'bg-[#0E4A43]/84 border-[#5EEAD4]/40 text-[#FEF08A]'
+                : 'bg-[#124B76]/82 border-white/40 text-white'
             }`}
           >
             Lớp {activeGrade}
           </div>
 
           {lockedForGuest ? (
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[#0F1E3F]/92 shadow-xs border border-amber-300/80 text-[#FCD34D] inline-flex items-center gap-1 text-[11px] font-extrabold">
+            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[#124B76]/90 shadow-xs border border-amber-300/80 text-[#FCD34D] inline-flex items-center gap-1 text-[11px] font-extrabold backdrop-blur-xs">
               <Lock className="w-3 h-3 shrink-0" />
               <span className="hidden md:inline">Thành viên</span>
             </div>
           ) : (
             <div
-              className={`hidden md:flex absolute top-2 right-2 w-7 h-7 rounded-lg shadow-xs border items-center justify-center backdrop-blur-xs transition-transform duration-200 group-hover:scale-105 ${
+              className={`hidden md:flex absolute top-2 right-2 w-7 h-7 rounded-lg shadow-xs border items-center justify-center backdrop-blur-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
                 isGrade5
-                  ? 'bg-[#0B3B36]/85 border-[#5EEAD4]/45'
-                  : 'bg-[#0F1E3F]/85 border-amber-300/60'
+                  ? 'bg-[#0E4A43]/78 border-[#5EEAD4]/40'
+                  : 'bg-[#124B76]/75 border-white/40'
               }`}
             >
               {card.cornerIcon}
@@ -745,80 +754,55 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-3.5 animate-scene-enter">
-      {/* TIER 1: UNIFIED HERO COMMAND DECK (Classic Brand Banner + Docked Priority Bar) */}
+      {/* TIER 1: UNIFIED HERO COMMAND DECK (Eye-Comfort Daylight Palette + Docked Priority Bar) */}
       <section
         aria-label="Bảng chỉ huy học tập"
-        className={`rounded-3xl overflow-hidden shadow-[0_14px_32px_rgba(15,23,42,0.16)] grid grid-cols-1 lg:grid-cols-12 items-stretch border-2 transition-colors ${
+        className={`rounded-3xl overflow-hidden shadow-[0_12px_28px_rgba(15,23,42,0.12)] grid grid-cols-1 lg:grid-cols-12 items-stretch border transition-colors ${
           isGrade5
-            ? 'bg-[#0B3B36] border-[#0F766E]/80 ring-2 ring-[#CBE5DF]'
-            : 'bg-[#0F1E3F] border-[#0284C7]/75 ring-4 ring-sky-100/80'
+            ? 'bg-[#0E4A43] border-[#17685F]/75 ring-1 ring-[#CBE5DF]'
+            : 'bg-[#124B76] border-[#1F6B9F]/70 ring-1 ring-[#CFE4F5]'
         }`}
       >
-        {/* Left 7 Cols: Lush Artwork + Full-Width Top Row (Corner Grade Switcher) + Title + Balanced CTAs */}
+        {/* Left 7 Cols: Soft Morning Daylight Artwork + Corner Grade Switcher + Title + Balanced CTAs */}
         <div className="lg:col-span-7 order-1 relative px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-3 overflow-hidden">
           {!heroImgError && (
             <img
               src={isGrade5 ? G5_HERO_BANNER_IMAGE : GENERATED_IMAGES.heroFloatingIslands}
-              alt={`Hành trình Tiếng Anh ${activeGrade} Global Success`}
+              alt={
+                isGrade5
+                  ? 'Vườn Kính Tri Thức & Thư viện Sáng Tiếng Anh Lớp 5 Global Success'
+                  : `Hành trình Tiếng Anh ${activeGrade} Global Success`
+              }
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}
               className={`absolute inset-0 w-full h-full object-cover ${
-                isGrade5 ? 'scale-[1.09] object-[65%_48%] opacity-85' : 'opacity-82'
+                isGrade5 ? 'object-[68%_56%] opacity-95' : 'object-[70%_52%] opacity-95'
               }`}
             />
           )}
           <div
             className={`absolute inset-0 bg-gradient-to-r ${
               isGrade5
-                ? 'from-[#072B27]/96 via-[#0B3E38]/82 to-[#0F524B]/24'
-                : 'from-[#0B1733]/96 via-[#0E1E40]/82 to-[#0F1E3F]/36'
+                ? 'from-[#0B3D37]/92 via-[#0E4A43]/72 via-[52%] to-[#12554D]/12'
+                : 'from-[#0E3A5E]/92 via-[#144C7A]/70 to-[#1B5E94]/10'
             }`}
           />
+          {isGrade5 && (
+            <div
+              aria-hidden="true"
+              className="hidden lg:block pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#12554D] via-[#12554D]/55 to-transparent"
+            />
+          )}
 
-          {/* Top Row: Curriculum Kicker (Left) & Grade Switcher (Pinned Top-Right so artwork stays unobstructed) */}
-          <div className="relative z-10 w-full flex flex-wrap items-center justify-between gap-2">
+          {/* Top Row: Clean Curriculum Kicker (Right artwork remains 100% open and unobstructed) */}
+          <div className="relative z-10 w-full flex items-center">
             <div
               className={`text-xs sm:text-sm font-extrabold tracking-wide ${
-                isGrade5 ? 'text-[#99F6E4]' : 'text-[#7DD3FC]'
+                isGrade5 ? 'text-[#A7F3D0]' : 'text-[#BAE6FD]'
               }`}
             >
               {gradeMeta.bookTitleVi} · 20 Unit
             </div>
-            {canSwitchGrade && (
-              <div
-                role="group"
-                aria-label="Chuyển đổi khối lớp trên trang chủ"
-                className="inline-flex items-center gap-0.5 rounded-xl bg-black/35 backdrop-blur-xs p-0.5 border border-white/20 shrink-0"
-              >
-                <span className="hidden sm:inline text-[11px] font-bold text-white/80 pl-2 pr-1">
-                  Khu vực:
-                </span>
-                {availableGrades.map((g) => {
-                  const active = activeGrade === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setActiveGrade(g);
-                      }}
-                      aria-pressed={active}
-                      title={`Chuyển sang khu vực Tiếng Anh Lớp ${g}`}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                        active
-                          ? g === 5
-                            ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/60 shadow-sm'
-                            : 'bg-[#0284C7] text-white ring-1 ring-sky-200/70 shadow-sm'
-                          : 'text-slate-200 hover:text-white hover:bg-white/10'
-                      }`}
-                    >
-                      Lớp {g}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {/* Main Brand Copy + Harmonized CTAs (De-emphasized when orange Priority Mistake CTA is active below) */}
@@ -826,7 +810,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance drop-shadow-xs">
               {gradeMeta.heroTitleVi}
             </h1>
-            <p className="text-xs sm:text-sm text-white/92 font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
+            <p className="text-xs sm:text-sm text-white/94 font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
               {isGrade5
                 ? 'Khung chuẩn 20 Unit Tiếng Anh 5 Global Success (HK1 & HK2): Từ vựng, Ngữ pháp, Ngữ âm trọng âm & bài tập tương tác.'
                 : 'Học từ vựng & 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.'}
@@ -845,7 +829,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     unresolvedMistakesCount > 0 &&
                     effectiveIsFeatureVisible('mistakes')
                       ? `min-h-[42px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white shadow-xs font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                          isGrade5 ? 'text-[#0B3B36]' : 'text-[#0F1E3F]'
+                          isGrade5 ? 'text-[#0E4A43]' : 'text-[#124B76]'
                         }`
                       : 'btn-3d btn-3d-gold min-h-[44px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0'
                   }
@@ -861,7 +845,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     soundService.playClick();
                     safeNavigate(secondaryHeroCta.route);
                   }}
-                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/14 hover:bg-white/22 border border-white/30 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {secondaryHeroCta.icon}
                   <span>{secondaryHeroCta.label}</span>
@@ -873,30 +857,28 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
         {/* Right 5 Cols: Level/XP Bar + Accurate Curriculum Progress & Streak Tiles + Pet Daily XP Rewards */}
         <div
-          className={`lg:col-span-5 order-3 lg:order-2 border-t lg:border-t-0 lg:border-l border-white/12 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-2.5 transition-colors ${
-            isGrade5 ? 'bg-[#0E443E]/96' : 'bg-[#122246]/95'
+          className={`lg:col-span-5 order-3 lg:order-2 border-t lg:border-t-0 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-2.5 transition-colors ${
+            isGrade5
+              ? 'border-white/12 bg-[#12554D]'
+              : 'border-white/15 lg:border-l bg-[#165584]/96'
           }`}
         >
           {/* Row 1: Level & XP Bar */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-              <span className={isGrade5 ? 'text-[#99F6E4] truncate' : 'text-[#FBBF24] truncate'}>
+              <span className={isGrade5 ? 'text-[#A7F3D0] truncate' : 'text-[#E0F2FE] truncate'}>
                 Cấp {lvl.level} · {lvl.titleVi}
               </span>
-              <span
-                className={`tabular-nums shrink-0 ${
-                  isGrade5 ? 'text-[#FCD34D]' : 'text-[#FDE047]'
-                }`}
-              >
+              <span className="tabular-nums shrink-0 text-[#FDE68A]">
                 {lvl.currentLevelXp}/{lvl.nextLevelXp} XP
               </span>
             </div>
-            <div className="h-2.5 rounded-full bg-white/15 overflow-hidden">
+            <div className="h-2.5 rounded-full bg-white/16 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   isGrade5
-                    ? 'bg-gradient-to-r from-[#2DD4BF] via-[#34D399] to-[#FCD34D]'
-                    : 'bg-gradient-to-r from-[#22C55E] via-[#FBBF24] to-[#38BDF8]'
+                    ? 'bg-gradient-to-r from-[#34D399] via-[#6EE7B7] to-[#FDE68A]'
+                    : 'bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FCD34D]'
                 }`}
                 style={{ width: `${Math.max(4, lvl.progressPercent)}%` }}
               />
@@ -913,7 +895,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     page: 'adventure-map',
                   })
                 }
-                className="min-h-[44px] rounded-xl bg-white/[0.1] hover:bg-white/[0.16] border border-white/18 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-xl bg-white/[0.09] hover:bg-white/[0.15] border border-white/16 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
                 <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
                   {isFeatureLockedForGuest('adventure-map') && (
@@ -1158,26 +1140,68 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         />
       </section>
 
-      {/* TIER 2: 6 CORE LEARNING & EXAM GATES IN PEDAGOGICAL FLOW (COMPACT BALANCED OPTION 1) */}
+      {/* TIER 2: 6 CORE LEARNING & EXAM GATES IN PEDAGOGICAL FLOW */}
       {coreGates.length > 0 && (
         <section
           aria-label="Khu học tập và ôn thi chính"
           className={`rounded-2xl sm:rounded-3xl border p-3.5 sm:p-4 space-y-3.5 transition-colors ${
             isGrade5
-              ? 'bg-gradient-to-b from-[#EFF8F6] via-[#F7FCFB] to-white border-[#CBE5DF]'
-              : 'bg-gradient-to-b from-sky-50/75 via-blue-50/30 to-white border-sky-200/90'
+              ? 'bg-gradient-to-b from-[#F1F8F6] via-[#F8FCFB] to-white border-[#CBE5DF]'
+              : 'bg-gradient-to-b from-[#F0F7FC] via-[#F8FBFE] to-white border-[#CDE1F2]'
           }`}
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
-              Chương Trình Học &amp; Ôn Thi{' '}
-              <span className={isGrade5 ? 'text-[#0F766E]' : 'text-[#0369A1]'}>
-                Tiếng Anh Lớp {activeGrade}
-              </span>
-            </h2>
-            <div className="text-xs sm:text-sm font-bold text-slate-600 tabular-nums">
-              {liveOfficialCount + liveExtendedCount} câu hỏi · 20 Unit (HK1 &amp; HK2)
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0 space-y-0.5">
+              <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
+                Chương Trình Học &amp; Ôn Thi{' '}
+                <span className={isGrade5 ? 'text-[#0F695E]' : 'text-[#125B8D]'}>
+                  Tiếng Anh Lớp {activeGrade}
+                </span>
+              </h2>
+              <div className="text-xs font-bold text-slate-500 tabular-nums">
+                {liveOfficialCount + liveExtendedCount} câu hỏi · 20 Unit (HK1 &amp; HK2)
+              </div>
             </div>
+
+            {canSwitchGrade && (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
+                  Khu vực
+                </span>
+                <div
+                  role="group"
+                  aria-label="Chuyển đổi khối lớp trên trang chủ"
+                  className={`inline-flex items-center gap-1 p-1 rounded-xl bg-white border shadow-2xs ${
+                    isGrade5 ? 'border-[#C5E2DC]' : 'border-[#C9DEF0]'
+                  }`}
+                >
+                  {availableGrades.map((g) => {
+                    const active = activeGrade === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setActiveGrade(g);
+                        }}
+                        aria-pressed={active}
+                        title={`Chuyển sang khu vực Tiếng Anh Lớp ${g}`}
+                        className={`min-h-[34px] px-3.5 py-1 rounded-lg text-xs sm:text-[13px] font-display font-extrabold whitespace-nowrap transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+                          active
+                            ? g === 5
+                              ? 'bg-[#0E4A43] text-white shadow-xs focus-visible:ring-[#0F695E]'
+                              : 'bg-[#124B76] text-white shadow-xs focus-visible:ring-[#125B8D]'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 focus-visible:ring-slate-400'
+                        }`}
+                      >
+                        Lớp {g}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {foundationGates.length > 0 && (
@@ -1249,7 +1273,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                         onError={() =>
                           setFailedImages((prev) => ({ ...prev, [`play-${item.id}`]: true }))
                         }
-                        className={`w-full h-full object-cover select-none transition-transform duration-300 ease-out group-hover:scale-105 ${
+                        className={`w-full h-full object-cover select-none portal-art-alive transition-transform duration-500 ease-out group-hover:scale-110 ${
                           lockedForGuest ? 'grayscale-[45%] opacity-75' : ''
                         }`}
                       />
@@ -1257,8 +1281,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                       item.icon
                     )}
                     {lockedForGuest && (
-                      <div className="absolute inset-0 bg-[#0F1E3F]/55 flex items-center justify-center">
-                        <Lock className="w-4 h-4 text-[#FCD34D]" />
+                      <div className="absolute inset-0 bg-[#124B76]/60 flex items-center justify-center">
+                        <Lock className="w-4 h-4 text-[#FDE68A]" />
                       </div>
                     )}
                   </div>

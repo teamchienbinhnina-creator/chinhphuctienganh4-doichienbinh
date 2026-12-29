@@ -1,4 +1,4 @@
-import heroFloatingIslandsImg from '../assets/images/hero_floating_islands_1796705507633.jpg';
+import heroFloatingIslandsImg from '../assets/images/g4_hero_floating_islands_daylight_1798508070122.jpg';
 import avatarExplorerBoyFallbackImg from '../assets/images/avatar_explorer_boy_1796705510444.jpg';
 import avatarExplorerGirlImg from '../assets/images/avatar_explorer_girl_1796705505245.jpg';
 import avatarWizardImg from '../assets/images/avatar_wizard_3d_1796718072663.jpg';
@@ -46,6 +46,7 @@ import g5SceneHaLongBayImg from '../assets/images/g5_scene_ha_long_bay_179811856
 import g5SceneHealthyHabitsImg from '../assets/images/g5_scene_healthy_habits_1798118570500.jpg';
 import g5SceneHealthClinicImg from '../assets/images/g5_scene_health_clinic_1798118570612.jpg';
 import g5SceneVietnamLandmarksImg from '../assets/images/g5_scene_vietnam_landmarks_1798118569691.jpg';
+import g5HeroBotanicalConservatoryImg from '../assets/images/g5_hero_botanical_conservatory_1798513416066.jpg';
 import gameRabbitHarvestImg from '../assets/images/game_rabbit_harvest_1796741615575.jpg';
 import gameTreasureHuntImg from '../assets/images/game_treasure_hunt_1796741597727.jpg';
 import gameSpaceAdventureImg from '../assets/images/game_space_adventure_1796741599706.jpg';
@@ -68,13 +69,13 @@ import hqPortalBossBattleImg from '../assets/images/portal_boss_battle_cute_1797
 import g5PortalUnitsImg from '../assets/images/g5_vivid_units_1798258726311.jpg';
 import g5PortalPhonicsImg from '../assets/images/g5_vivid_phonics_1798258729242.jpg';
 import g5PortalReviewImg from '../assets/images/g5_vivid_review_1798258730484.jpg';
-import g5PortalExtendedImg from '../assets/images/g5_portal_extended_practice_v2_1798506051305.jpg';
+import g5PortalExtendedImg from '../assets/images/g5_portal_extended_natural_1798511860108.jpg';
 import g5PortalGamesImg from '../assets/images/g5_vivid_games_1798258734402.jpg';
 import g5PortalBossImg from '../assets/images/g5_vivid_boss_1798258733574.jpg';
-import g5PortalVocabGrammarImg from '../assets/images/g5_portal_vocab_grammar_v2_1798505645973.jpg';
-import g5PortalSkillTrainingImg from '../assets/images/g5_portal_skill_training_v2_1798505647243.jpg';
+import g5PortalVocabGrammarImg from '../assets/images/g5_portal_vocab_natural_1798511859733.jpg';
+import g5PortalSkillTrainingImg from '../assets/images/g5_portal_skill_natural_1798511861320.jpg';
 import g4PortalVocabGrammarImg from '../assets/images/g4_portal_vocab_candid_1798507057290.jpg';
-import g4PortalSkillTrainingImg from '../assets/images/g4_portal_skill_candid_1798507059862.jpg';
+import g4PortalSkillTrainingImg from '../assets/images/g4_portal_skill_natural_1798511857705.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
 import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
 import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
@@ -124,7 +125,7 @@ export const G5_PORTAL_ISLAND_IMAGES = {
   'boss-battle': g5PortalBossImg,
 } as const;
 
-export const G5_HERO_BANNER_IMAGE = g5SceneVietnamLandmarksImg;
+export const G5_HERO_BANNER_IMAGE = g5HeroBotanicalConservatoryImg;
 
 export const G5_SCENE_IMAGES = {
   aboutMe: g5Unit01AboutMeImg,

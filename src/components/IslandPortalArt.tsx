@@ -94,6 +94,17 @@ const IMAGE_CROP_CLASS_G5: Record<PortalIslandVariant, string> = {
   'boss-battle': 'object-[50%_32%]',
 };
 
+const PORTAL_ANIMATION_DELAY: Record<PortalIslandVariant, string> = {
+  'adventure-map': '0s',
+  'vocab-grammar': '-1.7s',
+  'interactive-lab': '-3.4s',
+  'extended-practice': '-5.1s',
+  'skill-training': '-2.5s',
+  'official-review': '-4.3s',
+  'mini-games': '-1.1s',
+  'boss-battle': '-3.9s',
+};
+
 interface IslandPortalArtProps {
   variant: PortalIslandVariant;
   grade?: GradeLevel;
@@ -102,8 +113,8 @@ interface IslandPortalArtProps {
 
 /**
  * High-fidelity 3D Pixar-style Conquest Gate illustrations, visually distinct between
- * Grade 4 (bright sky-blue daylight) and Grade 5 (soothing deep botanical emerald-teal & warm lantern gold),
- * rendered crystal-clear with zero muddy dimming filters and resilient SVG fallback.
+ * Grade 4 (bright sky-blue daylight) and Grade 5 (soothing botanical emerald-teal & warm sunlit study),
+ * rendered with gentle staggered storybook motion, subtle ambient twinkle, and resilient SVG fallback.
  */
 export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
   variant,
@@ -113,6 +124,7 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
   const src = grade === 5 ? G5_PORTAL_ISLAND_IMAGES[variant] : PORTAL_ISLAND_IMAGES[variant];
   const alt = grade === 5 ? PORTAL_ALT_VI_G5[variant] : PORTAL_ALT_VI_G4[variant];
   const cropClass = grade === 5 ? IMAGE_CROP_CLASS_G5[variant] : IMAGE_CROP_CLASS_G4[variant];
+  const animDelay = PORTAL_ANIMATION_DELAY[variant];
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -121,14 +133,41 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
 
   if (!imgError && src) {
     return (
-      <img
-        src={src}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        loading="lazy"
-        onError={() => setImgError(true)}
-        className={`w-full h-full object-cover select-none ${cropClass} ${className}`}
-      />
+      <div className="relative w-full h-full overflow-hidden">
+        <img
+          src={src}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setImgError(true)}
+          style={{ animationDelay: animDelay }}
+          className={`w-full h-full object-cover select-none portal-art-alive ${cropClass} ${className}`}
+        />
+        {/* Subtle ambient 4-point storybook light sparkles (soft warm sunlight glints, non-distracting) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          style={{ animationDelay: animDelay }}
+          className="portal-sparkle pointer-events-none absolute top-[18%] right-[22%] w-3.5 h-3.5 text-[#FEF9C3] drop-shadow-[0_0_4px_rgba(254,240,138,0.8)]"
+          fill="currentColor"
+        >
+          <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          style={{ animationDelay: `calc(${animDelay} - 1.9s)` }}
+          className="portal-sparkle pointer-events-none absolute bottom-[22%] left-[18%] w-2.5 h-2.5 text-white/90 drop-shadow-[0_0_3px_rgba(255,255,255,0.85)]"
+          fill="currentColor"
+        >
+          <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
+        </svg>
+        {/* Gentle diagonal sunlight sweep on card hover */}
+        <div
+          aria-hidden="true"
+          className="portal-sheen pointer-events-none absolute inset-0"
+        />
+      </div>
     );
   }
 
