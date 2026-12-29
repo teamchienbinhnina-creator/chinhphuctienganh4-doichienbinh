@@ -745,17 +745,17 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
-      {/* TIER 1A: CLASSIC ICONIC HERO COMMAND BANNER (Restored & Balanced) */}
+      {/* TIER 1: UNIFIED HERO COMMAND DECK (Classic Brand Banner + Docked Priority Bar) */}
       <section
-        aria-label="Dải chào mừng thương hiệu"
+        aria-label="Bảng chỉ huy học tập"
         className={`rounded-3xl overflow-hidden shadow-[0_14px_32px_rgba(15,23,42,0.16)] grid grid-cols-1 lg:grid-cols-12 items-stretch border-2 transition-colors ${
           isGrade5
             ? 'bg-[#0B3B36] border-[#0F766E]/80 ring-2 ring-[#CBE5DF]'
             : 'bg-[#0F1E3F] border-[#0284C7]/75 ring-4 ring-sky-100/80'
         }`}
       >
-        {/* Left 7 Cols: Lush Artwork + Grade Label + Title + 2 Balanced Quick Launch Buttons */}
-        <div className="lg:col-span-7 relative px-5 py-5 sm:px-7 sm:py-6 flex flex-col justify-center overflow-hidden">
+        {/* Left 7 Cols: Lush Artwork + Full-Width Top Row (Corner Grade Switcher) + Title + Balanced CTAs */}
+        <div className="lg:col-span-7 order-1 relative px-5 py-5 sm:px-7 sm:py-6 flex flex-col justify-between gap-4 overflow-hidden">
           {!heroImgError && (
             <img
               src={isGrade5 ? G5_HERO_BANNER_IMAGE : GENERATED_IMAGES.heroFloatingIslands}
@@ -770,61 +770,63 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           <div
             className={`absolute inset-0 bg-gradient-to-r ${
               isGrade5
-                ? 'from-[#072B27]/96 via-[#0B3E38]/84 to-[#0F524B]/30'
-                : 'from-[#0B1733]/96 via-[#0E1E40]/84 to-[#0F1E3F]/42'
+                ? 'from-[#072B27]/96 via-[#0B3E38]/82 to-[#0F524B]/24'
+                : 'from-[#0B1733]/96 via-[#0E1E40]/82 to-[#0F1E3F]/36'
             }`}
           />
 
-          <div className="relative z-10 space-y-2.5 max-w-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                className={`text-xs sm:text-sm font-extrabold tracking-wide ${
-                  isGrade5 ? 'text-[#99F6E4]' : 'text-[#7DD3FC]'
-                }`}
-              >
-                {gradeMeta.bookTitleVi} · 20 Unit
-              </div>
-              {canSwitchGrade && (
-                <div
-                  role="group"
-                  aria-label="Chuyển đổi khối lớp trên trang chủ"
-                  className="inline-flex items-center gap-0.5 rounded-xl bg-black/30 backdrop-blur-xs p-0.5 border border-white/20"
-                >
-                  <span className="hidden sm:inline text-[11px] font-bold text-white/80 pl-2 pr-1">
-                    Khu vực:
-                  </span>
-                  {availableGrades.map((g) => {
-                    const active = activeGrade === g;
-                    return (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setActiveGrade(g);
-                        }}
-                        aria-pressed={active}
-                        title={`Chuyển sang khu vực Tiếng Anh Lớp ${g}`}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                          active
-                            ? g === 5
-                              ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/60 shadow-sm'
-                              : 'bg-[#0284C7] text-white ring-1 ring-sky-200/70 shadow-sm'
-                            : 'text-slate-200 hover:text-white hover:bg-white/10'
-                        }`}
-                      >
-                        Lớp {g}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+          {/* Top Row: Curriculum Kicker (Left) & Grade Switcher (Pinned Top-Right so artwork stays unobstructed) */}
+          <div className="relative z-10 w-full flex flex-wrap items-center justify-between gap-2">
+            <div
+              className={`text-xs sm:text-sm font-extrabold tracking-wide ${
+                isGrade5 ? 'text-[#99F6E4]' : 'text-[#7DD3FC]'
+              }`}
+            >
+              {gradeMeta.bookTitleVi} · 20 Unit
             </div>
+            {canSwitchGrade && (
+              <div
+                role="group"
+                aria-label="Chuyển đổi khối lớp trên trang chủ"
+                className="inline-flex items-center gap-0.5 rounded-xl bg-black/35 backdrop-blur-xs p-0.5 border border-white/20 shrink-0"
+              >
+                <span className="hidden sm:inline text-[11px] font-bold text-white/80 pl-2 pr-1">
+                  Khu vực:
+                </span>
+                {availableGrades.map((g) => {
+                  const active = activeGrade === g;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setActiveGrade(g);
+                      }}
+                      aria-pressed={active}
+                      title={`Chuyển sang khu vực Tiếng Anh Lớp ${g}`}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                        active
+                          ? g === 5
+                            ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/60 shadow-sm'
+                            : 'bg-[#0284C7] text-white ring-1 ring-sky-200/70 shadow-sm'
+                          : 'text-slate-200 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      Lớp {g}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
+          {/* Main Brand Copy + Harmonized CTAs (De-emphasized when orange Priority Mistake CTA is active below) */}
+          <div className="relative z-10 space-y-2.5 max-w-lg">
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance drop-shadow-xs">
               {gradeMeta.heroTitleVi}
             </h1>
-            <p className="text-xs sm:text-sm text-white/92 font-semibold leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/92 font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
               {isGrade5
                 ? 'Khung chuẩn 20 Unit Tiếng Anh 5 Global Success (HK1 & HK2): Từ vựng, Ngữ pháp, Ngữ âm trọng âm & bài tập tương tác.'
                 : 'Học từ vựng & 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.'}
@@ -838,10 +840,18 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     soundService.playClick();
                     safeNavigate(primaryHeroCta.route);
                   }}
-                  className="btn-3d btn-3d-gold min-h-[44px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                  className={
+                    !effectiveGuestMode &&
+                    unresolvedMistakesCount > 0 &&
+                    effectiveIsFeatureVisible('mistakes')
+                      ? `min-h-[42px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white shadow-xs font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                          isGrade5 ? 'text-[#0B3B36]' : 'text-[#0F1E3F]'
+                        }`
+                      : 'btn-3d btn-3d-gold min-h-[44px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0'
+                  }
                 >
-                  <Play className="w-4 h-4 fill-current" />
-                  {primaryHeroCta.label}
+                  <Play className="w-4 h-4 fill-current shrink-0" />
+                  <span>{primaryHeroCta.label}</span>
                 </button>
               )}
               {secondaryHeroCta && (
@@ -851,19 +861,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     soundService.playClick();
                     safeNavigate(secondaryHeroCta.route);
                   }}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {secondaryHeroCta.icon}
-                  {secondaryHeroCta.label}
+                  <span>{secondaryHeroCta.label}</span>
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Right 5 Cols: Level/XP Bar + 2 Stat Tiles + Pet Daily XP Rewards Bar */}
+        {/* Right 5 Cols: Level/XP Bar + Accurate Curriculum Progress & Streak Tiles + Pet Daily XP Rewards */}
         <div
-          className={`lg:col-span-5 border-t lg:border-t-0 lg:border-l border-white/12 px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between gap-3 transition-colors ${
+          className={`lg:col-span-5 order-3 lg:order-2 border-t lg:border-t-0 lg:border-l border-white/12 px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between gap-3 transition-colors ${
             isGrade5 ? 'bg-[#0E443E]/96' : 'bg-[#122246]/95'
           }`}
         >
@@ -893,53 +903,76 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             </div>
           </div>
 
-          {/* Row 2: 2 Crisp Exam & Mistake Stat Tiles */}
+          {/* Row 2: 2 Pedagogically Accurate, Non-Redundant Stat Tiles */}
           <div className="grid grid-cols-2 gap-2.5">
+            {isGrade5 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenFeature('adventure-map', 'Học Theo Unit', {
+                    page: 'adventure-map',
+                  })
+                }
+                className="min-h-[44px] rounded-xl bg-white/[0.1] hover:bg-white/[0.16] border border-white/18 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
+                  {isFeatureLockedForGuest('adventure-map') && (
+                    <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                  )}
+                  <span>Tiến độ học</span>
+                </span>
+                <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums whitespace-nowrap">
+                  {completedUnitsCount}/{totalUnitsCount} Unit
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenFeature('official-review', 'Ôn Thi & Đề Kiểm Tra HK1 · HK2', {
+                    page: 'official-review',
+                  })
+                }
+                className="min-h-[44px] rounded-xl bg-white/[0.1] hover:bg-white/[0.16] border border-white/18 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
+                  {isFeatureLockedForGuest('official-review') && (
+                    <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
+                  )}
+                  <span>Đề cương</span>
+                </span>
+                <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums whitespace-nowrap">
+                  {completedPartsCount}/{OFFICIAL_PARTS.length} phần
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() =>
-                handleOpenFeature('official-review', 'Ôn Thi & Đề Kiểm Tra HK1 · HK2', {
-                  page: 'official-review',
-                })
+                handleOpenFeature('reports', 'Báo cáo & Tiến độ', { page: 'reports' })
               }
               className="min-h-[44px] rounded-xl bg-white/[0.1] hover:bg-white/[0.16] border border-white/18 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
-              <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1">
-                {isFeatureLockedForGuest('official-review') && (
+              <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
+                {isFeatureLockedForGuest('reports') && (
                   <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
                 )}
-                <span>Ôn thi</span>
-              </span>
-              <span className="font-display text-sm sm:text-base font-extrabold text-white tabular-nums">
-                {isGrade5
-                  ? `${completedUnitsCount}/${totalUnitsCount} Unit`
-                  : `${completedPartsCount}/${OFFICIAL_PARTS.length}`}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                handleOpenFeature('mistakes', 'Sổ tay Câu sai', { page: 'mistakes' })
-              }
-              className="min-h-[44px] rounded-xl bg-white/[0.1] hover:bg-white/[0.16] border border-white/18 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
-            >
-              <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1">
-                {isFeatureLockedForGuest('mistakes') && (
-                  <Lock className="w-3 h-3 text-[#FCD34D] shrink-0" />
-                )}
-                <span>Câu cần sửa</span>
+                <span>Chuỗi học</span>
               </span>
               <span
-                className={`font-display text-sm sm:text-base font-extrabold tabular-nums ${
-                  unresolvedMistakesCount > 0 ? 'text-[#FCD34D]' : 'text-[#5EEAD4]'
+                className={`font-display text-sm sm:text-base font-extrabold tabular-nums whitespace-nowrap ${
+                  !previewAsGuest && progress.dailyStreakDays > 0
+                    ? 'text-[#FCD34D]'
+                    : 'text-[#99F6E4]'
                 }`}
               >
-                {unresolvedMistakesCount} câu
+                {previewAsGuest ? 0 : progress.dailyStreakDays || 0} ngày
               </span>
             </button>
           </div>
 
-          {/* Row 3: Pet Companion Slot -> Dedicated to Daily XP Rewards (Zero Duplication with Option B Strip) */}
+          {/* Row 3: Pet Companion Slot -> Dedicated to Daily XP Rewards */}
           <button
             type="button"
             onClick={() => {
@@ -1003,125 +1036,127 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             )}
           </button>
         </div>
-      </section>
 
-      {/* OPTIONAL COLLAPSIBLE DAILY XP REWARDS DRAWER (Only opens when tapping Pet Reward Row) */}
-      {dailyBonusDrawerOpen && (
-        <section
-          aria-label="Mục tiêu thưởng ngày"
-          className={`rounded-2xl bg-white border shadow-xs px-4 py-3 space-y-2.5 ${
-            isGrade5 ? 'border-[#CBE5DF]' : 'border-sky-200/90'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900">
-              <Award className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Mục tiêu thưởng XP/Vàng hôm nay ({completedDailyCount}/3)</span>
-            </div>
-            <div className="flex items-center gap-3">
-              {shouldDisplayFeatureOnHub('hall-of-fame') && (
+        {/* OPTIONAL COLLAPSIBLE DAILY XP REWARDS DRAWER (Integrated cleanly inside the Command Deck) */}
+        {dailyBonusDrawerOpen && (
+          <div
+            aria-label="Mục tiêu thưởng ngày"
+            className="lg:col-span-12 order-4 lg:order-3 bg-slate-50/95 border-t border-slate-200/80 px-4 py-3 sm:px-5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900">
+                <Award className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Mục tiêu thưởng XP/Vàng hôm nay ({completedDailyCount}/3)</span>
+              </div>
+              <div className="flex items-center gap-3">
+                {shouldDisplayFeatureOnHub('hall-of-fame') && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleOpenFeature('hall-of-fame', 'Đại sảnh Vinh danh', {
+                        page: 'hall-of-fame',
+                      })
+                    }
+                    className={`text-xs font-extrabold inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap ${
+                      isFeatureLockedForGuest('hall-of-fame')
+                        ? 'text-amber-700'
+                        : isGrade5
+                          ? 'text-[#0F766E]'
+                          : 'text-[#0284C7]'
+                    }`}
+                  >
+                    {isFeatureLockedForGuest('hall-of-fame') && (
+                      <Lock className="w-3 h-3 shrink-0" />
+                    )}
+                    <span>Huy hiệu →</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() =>
-                    handleOpenFeature('hall-of-fame', 'Đại sảnh Vinh danh', {
-                      page: 'hall-of-fame',
-                    })
-                  }
-                  className={`text-xs font-extrabold inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap ${
-                    isFeatureLockedForGuest('hall-of-fame')
-                      ? 'text-amber-700'
-                      : isGrade5
-                        ? 'text-[#0F766E]'
-                        : 'text-[#0284C7]'
-                  }`}
+                  onClick={() => setDailyBonusDrawerOpen(false)}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
-                  {isFeatureLockedForGuest('hall-of-fame') && <Lock className="w-3 h-3 shrink-0" />}
-                  <span>Huy hiệu →</span>
+                  Thu gọn
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setDailyBonusDrawerOpen(false)}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
-              >
-                Thu gọn
-              </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              {dailyQuests.map((q) => {
+                const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
+                return (
+                  <div
+                    key={q.id}
+                    className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 ${
+                      q.ready
+                        ? 'bg-emerald-50 border-emerald-300'
+                        : q.claimed
+                          ? 'bg-white border-emerald-200/80'
+                          : 'bg-white border-slate-200/80'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800 truncate">{q.title}</span>
+                        <span
+                          className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                            isGrade5 ? 'text-[#0F766E]' : 'text-[#0369A1]'
+                          }`}
+                        >
+                          {q.current}/{q.target}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isGrade5 ? 'bg-[#0F766E]' : 'bg-[#0284C7]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {q.claimed ? (
+                      <span className="text-xs font-extrabold text-emerald-700 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Xong
+                      </span>
+                    ) : q.ready && !previewAsGuest ? (
+                      <button
+                        type="button"
+                        onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
+                        className="btn-3d btn-3d-green min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
+                      >
+                        Nhận +{q.xp}
+                      </button>
+                    ) : (
+                      <span className="text-xs font-bold text-slate-600 tabular-nums shrink-0 whitespace-nowrap">
+                        +{q.xp} XP
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
+        )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            {dailyQuests.map((q) => {
-              const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
-              return (
-                <div
-                  key={q.id}
-                  className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 ${
-                    q.ready
-                      ? 'bg-emerald-50 border-emerald-300'
-                      : q.claimed
-                        ? 'bg-slate-50 border-emerald-200/80'
-                        : 'bg-slate-50/70 border-slate-200/80'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 truncate">{q.title}</span>
-                      <span
-                        className={`text-xs font-extrabold tabular-nums shrink-0 ${
-                          isGrade5 ? 'text-[#0F766E]' : 'text-[#0369A1]'
-                        }`}
-                      >
-                        {q.current}/{q.target}
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          isGrade5 ? 'bg-[#0F766E]' : 'bg-[#0284C7]'
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {q.claimed ? (
-                    <span className="text-xs font-extrabold text-emerald-700 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Xong
-                    </span>
-                  ) : q.ready && !previewAsGuest ? (
-                    <button
-                      type="button"
-                      onClick={() => claimDailyQuest(q.id, q.xp, q.gold, q.gems)}
-                      className="btn-3d btn-3d-green min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
-                    >
-                      Nhận +{q.xp}
-                    </button>
-                  ) : (
-                    <span className="text-xs font-bold text-slate-600 tabular-nums shrink-0 whitespace-nowrap">
-                      +{q.xp} XP
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* TIER 1B: OPTION B — SLIM SINGLE-ROW PRIORITY ACTION BAR + ZALO REPORT */}
-      <TodayStudyRoadmapCard
-        progress={progress}
-        activeGrade={activeGrade}
-        studentName={studentDisplayName}
-        classNameLabel={studentClassLabel}
-        isUnitVisible={isUnitVisible}
-        isFeatureVisible={effectiveIsFeatureVisible}
-        isGuestMode={effectiveGuestMode}
-        previewAsGuest={previewAsGuest}
-        onSelectStep={(step) => handleOpenFeature(step.featureId, step.title, step.route)}
-        onOpenUnitReview={(route) => safeNavigate(route)}
-      />
+        {/* DOCKED PRIORITY ACTION BASE (Bottom of Command Deck on Desktop, Elevated Above Stats on Mobile) */}
+        <TodayStudyRoadmapCard
+          variant="docked"
+          className="lg:col-span-12 order-2 lg:order-4"
+          progress={progress}
+          activeGrade={activeGrade}
+          studentName={studentDisplayName}
+          classNameLabel={studentClassLabel}
+          isUnitVisible={isUnitVisible}
+          isFeatureVisible={effectiveIsFeatureVisible}
+          isGuestMode={effectiveGuestMode}
+          previewAsGuest={previewAsGuest}
+          onSelectStep={(step) => handleOpenFeature(step.featureId, step.title, step.route)}
+          onOpenUnitReview={(route) => safeNavigate(route)}
+        />
+      </section>
 
       {/* TIER 2: 6 CORE LEARNING & EXAM GATES IN PEDAGOGICAL FLOW (LEARN -> PRACTICE -> EXAM) */}
       {coreGates.length > 0 && (

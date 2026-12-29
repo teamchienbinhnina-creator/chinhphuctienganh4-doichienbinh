@@ -32,14 +32,17 @@ interface TodayStudyRoadmapCardProps {
   isFeatureVisible: (featureId: SiteFeatureId) => boolean;
   isGuestMode: boolean;
   previewAsGuest?: boolean;
+  variant?: 'standalone' | 'docked';
+  className?: string;
   onSelectStep: (step: DailyRoadmapStep) => void;
   onOpenUnitReview?: (route: AppRoute) => void;
 }
 
 /**
- * Option B (Slim Priority Action Bar):
- * Shows ONLY the single most important next step right below the Hero Banner (~60px tall),
- * with an expandable 3-step roadmap toggle and a 1-tap Zalo daily report button for parents/teachers.
+ * Option B Priority Action Bar:
+ * Supports both standalone and seamless 'docked' mode attached directly to the bottom
+ * of the Hero Command Deck. Displays the single most important next step with 1-tap launch,
+ * an expandable 3-step roadmap toggle, and a subtle parent/teacher Zalo copy utility.
  */
 export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
   progress,
@@ -50,6 +53,8 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
   isFeatureVisible,
   isGuestMode,
   previewAsGuest = false,
+  variant = 'standalone',
+  className = '',
   onSelectStep,
 }) => {
   const [stepsExpanded, setStepsExpanded] = useState(false);
@@ -82,6 +87,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
   );
 
   const isGrade5 = activeGrade === 5;
+  const isDocked = variant === 'docked';
   const allDone = plan.completedStepsCount === 3;
   const activeStep: DailyRoadmapStep =
     plan.nextRecommendedStepIndex >= 0
@@ -111,25 +117,20 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
     return <Sparkles className="w-4 h-4 shrink-0" />;
   };
 
-  const shortTimeMeta = activeStep.metaText.split('·')[1]?.trim() || activeStep.metaText;
+  const outerClasses = isDocked
+    ? `bg-white border-t border-slate-200/85 ${className}`
+    : `rounded-2xl bg-white border shadow-xs transition-colors overflow-hidden ${
+        isGrade5 ? 'border-[#CBE5DF]' : 'border-sky-200/90'
+      } ${className}`;
 
   return (
-    <section
-      aria-label="Việc ưu tiên hôm nay"
-      className={`rounded-2xl bg-white border shadow-xs transition-colors overflow-hidden ${
-        isPriorityStep
-          ? 'border-amber-300/95'
-          : isGrade5
-            ? 'border-[#CBE5DF]'
-            : 'border-sky-200/90'
-      }`}
-    >
-      {/* SLIM SINGLE-ROW PRIORITY ACTION BAR */}
-      <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4">
-        {/* Left: Step Marker + Single Priority Line */}
+    <div aria-label="Việc ưu tiên hôm nay" className={outerClasses}>
+      {/* SLIM SINGLE-ROW PRIORITY ACTION DOCK */}
+      <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
+        {/* Left: Step Marker + Crisp 2-Line Priority Info */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div
-            className={`w-9 h-9 rounded-xl font-display text-sm font-extrabold flex items-center justify-center shrink-0 tabular-nums ${
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-display text-sm font-extrabold flex items-center justify-center shrink-0 tabular-nums shadow-2xs ${
               allDone
                 ? 'bg-emerald-600 text-white'
                 : isPriorityStep
@@ -143,7 +144,8 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            {/* Row 1: Quiet Unboxed Meta */}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
               <span
                 className={`font-extrabold whitespace-nowrap ${
                   allDone
@@ -163,26 +165,30 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
                 ·
               </span>
               <span className="font-bold text-slate-500 tabular-nums whitespace-nowrap">
-                {allDone
-                  ? `${plan.answeredToday} câu hôm nay`
-                  : shortTimeMeta}
+                {allDone ? `${plan.answeredToday} câu hôm nay` : activeStep.metaText}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-0.5">
-              <span className="font-display text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+            {/* Row 2: Clean Title + Concise Focus Detail */}
+            <div className="flex flex-wrap sm:flex-nowrap items-baseline gap-x-2 gap-y-0.5 mt-0.5 min-w-0">
+              <span className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug shrink-0">
                 {allDone ? 'Xuất sắc! Em đã xong đủ 3 bước hôm nay' : activeStep.title}
               </span>
               {!allDone && (
-                <span className="text-xs sm:text-sm font-semibold text-slate-600 truncate">
-                  — {activeStep.detail}
-                </span>
+                <>
+                  <span aria-hidden="true" className="hidden sm:inline text-slate-300 font-bold shrink-0">
+                    ·
+                  </span>
+                  <span className="text-xs sm:text-[13px] font-semibold text-slate-600 truncate">
+                    {activeStep.detail}
+                  </span>
+                </>
               )}
             </div>
           </div>
         </div>
 
-        {/* Right: Primary 1-Tap Action + Expand 3 Steps + Zalo Report */}
+        {/* Right: Single Focal Student CTA + Roadmap Toggle | Subtle Parent/Teacher Zalo Utility */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           {!allDone && (
             <button
@@ -195,10 +201,10 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
                 isLockedStep
                   ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
                   : isPriorityStep
-                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-xs'
+                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-sm'
                     : isGrade5
-                      ? 'bg-[#0F766E] hover:bg-[#0D5F59] text-white shadow-xs'
-                      : 'bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-xs'
+                      ? 'bg-[#0F766E] hover:bg-[#0D5F59] text-white shadow-sm'
+                      : 'bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sm'
               }`}
             >
               {getStepIcon(activeStep)}
@@ -225,37 +231,41 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
           </button>
 
           {!previewAsGuest && (
-            <button
-              type="button"
-              onClick={() => void handleCopyZalo()}
-              title="Sao chép báo cáo ngày kèm điểm yếu gửi Zalo phụ huynh / giáo viên"
-              className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
-                copiedZalo
-                  ? 'bg-emerald-600 border-emerald-700 text-white'
-                  : isGrade5
-                    ? 'bg-[#F0FDFA] hover:bg-[#CCFBF1] border-[#99F6E4] text-[#0F766E]'
-                    : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-[#0369A1]'
-              }`}
-            >
-              {copiedZalo ? (
-                <>
-                  <Check className="w-3.5 h-3.5 shrink-0" />
-                  <span>Đã chép Zalo!</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Báo cáo Zalo</span>
-                </>
-              )}
-            </button>
+            <>
+              <span
+                aria-hidden="true"
+                className="hidden sm:block w-px h-6 bg-slate-200 mx-0.5 shrink-0"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCopyZalo()}
+                title="Sao chép báo cáo ngày gửi Zalo phụ huynh / giáo viên"
+                className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
+                  copiedZalo
+                    ? 'bg-emerald-600 border-emerald-700 text-white font-extrabold'
+                    : 'bg-transparent hover:bg-slate-100 border-slate-200/90 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {copiedZalo ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Đã chép!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+                    <span>Gửi Zalo</span>
+                  </>
+                )}
+              </button>
+            </>
           )}
         </div>
       </div>
 
       {/* EXPANDED 3-STEP SLIM CLICKABLE LIST (Collapsed by default) */}
       {stepsExpanded && (
-        <div className="border-t border-slate-100 bg-slate-50/65 px-3.5 py-3 sm:px-4 space-y-2.5">
+        <div className="border-t border-slate-100 bg-slate-50/75 px-4 py-3 sm:px-5 space-y-2.5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {plan.steps.map((step) => {
               const isDone = step.status === 'done';
@@ -303,7 +313,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
                         {step.title}
                       </span>
                       <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
-                        {step.metaText.split('·')[1]?.trim() || step.statusLabel}
+                        {step.metaText.split('·')[0]?.trim() || step.statusLabel}
                       </span>
                     </div>
                     <p className="text-xs font-medium text-slate-600 truncate mt-0.5">
@@ -334,7 +344,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
           {!previewAsGuest && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
               <span className="font-semibold text-slate-600">
-                Phụ huynh &amp; giáo viên có thể xem hoặc sao chép nhanh báo cáo ngày gửi Zalo:
+                Phụ huynh &amp; giáo viên có thể xem trước hoặc sao chép nhanh báo cáo ngày gửi Zalo:
               </span>
               <button
                 type="button"
@@ -356,7 +366,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
 
       {/* OPTIONAL ZALO REPORT PREVIEW (Only when explicitly opened or clipboard fallback needed) */}
       {zaloPreviewOpen && !previewAsGuest && (
-        <div className="border-t border-slate-200 bg-slate-50 px-3.5 py-3 sm:px-4 space-y-2">
+        <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-slate-700">
               Nội dung báo cáo ngày (dán trực tiếp vào Zalo phụ huynh / giáo viên)
@@ -394,6 +404,6 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 };
