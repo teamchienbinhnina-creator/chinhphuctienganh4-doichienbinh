@@ -7,18 +7,24 @@ export type PortalIslandVariant =
   | 'extended-practice'
   | 'adventure-map'
   | 'interactive-lab'
+  | 'vocab-grammar'
+  | 'skill-training'
   | 'mini-games'
   | 'boss-battle';
 
 const PORTAL_ALT_VI_G4: Record<PortalIslandVariant, string> = {
   'official-review':
-    'Lớp 4 · Bé trai dễ thương cùng Cú Mèo đeo kính ôn Đề cương & Đề thi với thẻ hình sinh động và sao vàng lấp lánh',
+    'Lớp 4 · Bé trai dễ thương mặc áo gile xanh dương ngồi bên cửa sổ trời xanh cùng Cú Mèo đeo kính, cúp sao vàng và đồng hồ cát ôn Đề cương & Đề thi',
   'extended-practice':
-    'Lớp 4 · Bé gái dễ thương mở cuốn sách phép thuật cùng Rồng Con xanh lá với huy hiệu sao, vương miện và đồng hồ cát',
+    'Lớp 4 · Bé gái dễ thương mặc áo len tím sao trên ban công trời xanh mở cuốn sách phép thuật cùng Rồng Con xanh lá, khinh khí cầu, đồng hồ cát và vương miện',
   'adventure-map':
     'Lớp 4 · Bé trai và bé gái dễ thương cùng Cáo Nhỏ khám phá bàn bản đồ hành trình 20 Unit trên các hòn đảo bay rực rỡ',
   'interactive-lab':
-    'Lớp 4 · Bé gái dễ thương đeo tai nghe thu âm nói vào micro vàng cùng sóng âm cầu vồng, nốt nhạc và Robot tí hon',
+    'Lớp 4 · Bé gái dễ thương búi tóc hai bên đeo tai nghe xanh nói vào micro vàng cùng sóng âm cầu vồng, nốt nhạc và Robot mini vỗ tay trên ban công trời xanh',
+  'vocab-grammar':
+    'Lớp 4 · Bé trai dễ thương mặc áo len vàng ấm cùng Cáo Nhỏ khám phá thẻ từ vựng minh họa và sổ tay hình ảnh trên ban công đầy nắng xanh',
+  'skill-training':
+    'Lớp 4 · Bé gái dễ thương thắt bím đeo nơ xanh mặc áo len bạc hà ghép sao vàng vào bảng ghép hình cầu vồng cùng kính lúp và Robot mini trên ban công trời xanh',
   'mini-games':
     'Lớp 4 · Bé trai và bé gái vui vẻ tại quảng trường Kho 8 Trò Chơi cùng Thỏ Trắng ôm cà rốt, xe đua cầu vồng, Chuông Vàng và tên lửa',
   'boss-battle':
@@ -29,11 +35,15 @@ const PORTAL_ALT_VI_G5: Record<PortalIslandVariant, string> = {
   'official-review':
     'Lớp 5 · Bé trai chibi mặc áo gile xanh navy viền đỏ ngồi ôn bài trong phòng học ngập nắng cùng Cú Mèo đeo kính, chồng sách nhiều màu, đồng hồ cát xanh và cúp sao vàng',
   'extended-practice':
-    'Lớp 5 · Bé gái chibi mặc áo len tím oải hương cùng Rồng Con xanh lục mở cuốn sách xanh sapphire kỳ diệu với khinh khí cầu nhiều màu, la bàn và kỳ quan rực rỡ',
+    'Lớp 5 · Bé gái chibi mặc áo len tím oải hương thắt bím đeo nơ tím ngồi bên bàn học đầy nắng xanh cùng Rồng Con xanh lục mở cuốn sách kỳ diệu với khinh khí cầu và la bàn vàng',
   'adventure-map':
     'Lớp 5 · Hai bạn nhỏ chibi mặc trang phục thám hiểm cam san hô và xanh coban đứng trên đài ngắm cảnh tươi sáng cùng Cáo Nhỏ, bản đồ và thiên nhiên xanh mướt',
   'interactive-lab':
     'Lớp 5 · Bé gái chibi đeo tai nghe hồng dâu mặc áo len xanh da trời thu âm với micro bạc cùng nốt nhạc cầu vồng và Robot mini trắng xanh cổ vũ',
+  'vocab-grammar':
+    'Lớp 5 · Bé gái chibi mặc áo len kem ngồi bên cửa sổ đầy nắng xanh học thẻ từ vựng và sổ tay tiếng Anh cùng Cáo Nhỏ đáng yêu',
+  'skill-training':
+    'Lớp 5 · Bé trai chibi mặc áo len xanh ngọc vui vẻ ghép mảnh kỹ năng cùng kính lúp và Robot mini trắng xanh trong phòng học tràn ngập cây xanh',
   'mini-games':
     'Lớp 5 · Hai bạn nhỏ chibi mặc trang phục cam đào và áo khoác xanh dương đập tay vui vẻ tại lễ hội ven hồ đầy cờ hoa, đèn lồng sắc màu cùng Thỏ Trắng, Chuông Vàng và xe đua đỏ',
   'boss-battle':
@@ -45,6 +55,8 @@ const FALLBACK_GRADIENT_G4: Record<PortalIslandVariant, [string, string]> = {
   'extended-practice': ['#122246', '#2563EB'],
   'adventure-map': ['#0F254E', '#0284C7'],
   'interactive-lab': ['#162447', '#4F46E5'],
+  'vocab-grammar': ['#9A3412', '#F59E0B'],
+  'skill-training': ['#3730A3', '#0EA5E9'],
   'mini-games': ['#132957', '#0EA5E9'],
   'boss-battle': ['#1B1E4B', '#4338CA'],
 };
@@ -54,6 +66,8 @@ const FALLBACK_GRADIENT_G5: Record<PortalIslandVariant, [string, string]> = {
   'extended-practice': ['#0D4A43', '#14B8A6'],
   'adventure-map': ['#0B3B36', '#115E59'],
   'interactive-lab': ['#0E443E', '#0D9488'],
+  'vocab-grammar': ['#0F4C45', '#D97706'],
+  'skill-training': ['#0E443E', '#6D28D9'],
   'mini-games': ['#0D4A43', '#15803D'],
   'boss-battle': ['#0A332F', '#0F766E'],
 };
@@ -63,6 +77,8 @@ const IMAGE_CROP_CLASS_G4: Record<PortalIslandVariant, string> = {
   'extended-practice': 'object-[50%_22%]',
   'adventure-map': 'object-[50%_24%]',
   'interactive-lab': 'object-[50%_22%]',
+  'vocab-grammar': 'object-[50%_22%]',
+  'skill-training': 'object-[50%_22%]',
   'mini-games': 'object-[50%_22%]',
   'boss-battle': 'object-[50%_24%]',
 };
@@ -72,6 +88,8 @@ const IMAGE_CROP_CLASS_G5: Record<PortalIslandVariant, string> = {
   'extended-practice': 'object-[50%_28%]',
   'adventure-map': 'object-[50%_36%]',
   'interactive-lab': 'object-[50%_24%]',
+  'vocab-grammar': 'object-[50%_28%]',
+  'skill-training': 'object-[50%_28%]',
   'mini-games': 'object-[50%_36%]',
   'boss-battle': 'object-[50%_32%]',
 };

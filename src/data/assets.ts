@@ -59,18 +59,22 @@ import toolVocabGrammarImg from '../assets/images/tool_vocab_grammar_17967787114
 import toolMistakeNotebookImg from '../assets/images/tool_mistake_notebook_1796778714640.jpg';
 import toolLearningReportImg from '../assets/images/tool_learning_report_1796778715201.jpg';
 import toolEyeSettingsImg from '../assets/images/tool_eye_settings_1796778716586.jpg';
-import hqPortalOfficialReviewImg from '../assets/images/portal_official_review_cute_1797819891255.jpg';
-import hqPortalExtendedPracticeImg from '../assets/images/portal_extended_practice_cute_1797819932202.jpg';
+import hqPortalOfficialReviewImg from '../assets/images/g4_portal_review_natural_1798507394440.jpg';
+import hqPortalExtendedPracticeImg from '../assets/images/g4_portal_extended_candid_1798507057098.jpg';
 import hqPortalAdventureMapImg from '../assets/images/portal_unit_map_cute_1797819891035.jpg';
-import hqPortalInteractiveLabImg from '../assets/images/portal_phonics_studio_cute_1797819891342.jpg';
+import hqPortalInteractiveLabImg from '../assets/images/g4_portal_phonics_candid_1798507055170.jpg';
 import hqPortalMiniGamesImg from '../assets/images/portal_mini_games_cute_1797819936636.jpg';
 import hqPortalBossBattleImg from '../assets/images/portal_boss_battle_cute_1797819935608.jpg';
 import g5PortalUnitsImg from '../assets/images/g5_vivid_units_1798258726311.jpg';
 import g5PortalPhonicsImg from '../assets/images/g5_vivid_phonics_1798258729242.jpg';
 import g5PortalReviewImg from '../assets/images/g5_vivid_review_1798258730484.jpg';
-import g5PortalExtendedImg from '../assets/images/g5_vivid_extended_1798258733077.jpg';
+import g5PortalExtendedImg from '../assets/images/g5_portal_extended_practice_v2_1798506051305.jpg';
 import g5PortalGamesImg from '../assets/images/g5_vivid_games_1798258734402.jpg';
 import g5PortalBossImg from '../assets/images/g5_vivid_boss_1798258733574.jpg';
+import g5PortalVocabGrammarImg from '../assets/images/g5_portal_vocab_grammar_v2_1798505645973.jpg';
+import g5PortalSkillTrainingImg from '../assets/images/g5_portal_skill_training_v2_1798505647243.jpg';
+import g4PortalVocabGrammarImg from '../assets/images/g4_portal_vocab_candid_1798507057290.jpg';
+import g4PortalSkillTrainingImg from '../assets/images/g4_portal_skill_candid_1798507059862.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
 import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
 import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
@@ -103,6 +107,8 @@ export const PORTAL_ISLAND_IMAGES = {
   'extended-practice': hqPortalExtendedPracticeImg,
   'adventure-map': hqPortalAdventureMapImg,
   'interactive-lab': hqPortalInteractiveLabImg,
+  'vocab-grammar': g4PortalVocabGrammarImg,
+  'skill-training': g4PortalSkillTrainingImg,
   'mini-games': hqPortalMiniGamesImg,
   'boss-battle': hqPortalBossBattleImg,
 } as const;
@@ -112,6 +118,8 @@ export const G5_PORTAL_ISLAND_IMAGES = {
   'extended-practice': g5PortalExtendedImg,
   'adventure-map': g5PortalUnitsImg,
   'interactive-lab': g5PortalPhonicsImg,
+  'vocab-grammar': g5PortalVocabGrammarImg,
+  'skill-training': g5PortalSkillTrainingImg,
   'mini-games': g5PortalGamesImg,
   'boss-battle': g5PortalBossImg,
 } as const;
@@ -251,8 +259,8 @@ export const BOSS_PORTRAIT_FOCUS: Record<
 
 export const HUB_SECTION_IMAGES = {
   dailyQuest: hubDailyQuestImg,
-  'skill-training': toolSkillTrainingImg,
-  'vocab-grammar': toolVocabGrammarImg,
+  'skill-training': g4PortalSkillTrainingImg || toolSkillTrainingImg,
+  'vocab-grammar': g4PortalVocabGrammarImg || toolVocabGrammarImg,
   mistakes: toolMistakeNotebookImg,
   'avatar-pet': STUDIO_BACKDROPS.heroWarrior,
   reports: toolLearningReportImg,
