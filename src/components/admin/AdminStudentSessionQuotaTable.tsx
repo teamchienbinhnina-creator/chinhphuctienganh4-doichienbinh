@@ -116,7 +116,7 @@ export const AdminStudentSessionQuotaTable: React.FC = () => {
     }
 
     try {
-      const rows = await fetchQuotaSessionsForDate(dateKey, 80);
+      const rows = await fetchQuotaSessionsForDate(dateKey, 50);
       writeCachedQuotaSessions(dateKey, rows);
       setSessions(rows);
     } finally {
@@ -234,7 +234,7 @@ export const AdminStudentSessionQuotaTable: React.FC = () => {
           </div>
           <p className="text-xs font-medium text-slate-500">
             Theo dõi trực quan mức tiêu thụ Firestore của từng học sinh/thiết bị theo ngày chu kỳ
-            (gửi gom 1 lần/15 phút, hầu như không tốn hạn mức).
+            (gửi gom 1 lần/30 phút, hầu như không tốn hạn mức).
           </p>
         </div>
 
@@ -405,7 +405,7 @@ export const AdminStudentSessionQuotaTable: React.FC = () => {
               </div>
               <p className="text-[11.5px] font-medium text-slate-500 max-w-md mx-auto">
                 Khi học sinh đăng nhập học bài, trình duyệt sẽ tự động gửi bản tóm tắt Đọc/Ghi nhẹ
-                (mỗi 15 phút 1 lần) để hiển thị trực quan tại bảng này.
+                (mỗi 30 phút 1 lần) để hiển thị trực quan tại bảng này.
               </p>
             </div>
           ) : (

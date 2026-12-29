@@ -29,7 +29,6 @@ import {
   googleProvider,
   sanitizeFirestoreId,
   setCachedGmailAccessToken,
-  testFirestoreConnection,
 } from '../services/firebase';
 import {
   batchDeleteAdminQuestionsFromFirestore,
@@ -74,7 +73,6 @@ import {
   clearCachedAdminQuestions,
   clearCachedAdminRole,
   clearCachedAdminStudents,
-  clearCachedQuestionBundle,
   clearCachedSiteConfig,
   clearCachedStudentRecord,
   clearStudentProgressFreshness,
@@ -82,6 +80,7 @@ import {
   readCachedAdminRole,
   readCachedAdminStudents,
   readCachedQuestionBundleAsync,
+  readCachedQuestionBundleMetaAsync,
   readCachedSiteConfig,
   readCachedStudentRecord,
   readPublishedBundleHashes,
@@ -92,7 +91,11 @@ import {
   writeCachedSiteConfig,
   writeCachedStudentRecord,
 } from '../services/studentCacheService';
-import { setQuotaSessionActor, trackCacheHit } from '../services/quotaTrackerService';
+import {
+  isQuotaCircuitBreakerActive,
+  setQuotaSessionActor,
+  trackCacheHit,
+} from '../services/quotaTrackerService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 
 const BUNDLE_PUBLISH_DEBOUNCE_MS = 20_000;
@@ -286,7 +289,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDeviceBlocked(false);
           setSessionBlocked(false);
           lastSessionCheckAtRef.current = Date.now();
-          trackCacheHit('studentSession', `students/${cachedStudent.studentKey}`, 'LocalCache-5m');
+          trackCacheHit('studentSession', `students/${cachedStudent.studentKey}`, 'LocalCache-15m');
           return;
         }
       }
@@ -429,7 +432,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const cachedRole = readCachedAdminRole(nextUser.uid);
         if (cachedRole !== null) {
           dbAdminMatch = cachedRole;
-          trackCacheHit('authRole', `admins/${nextUser.uid}`, 'LocalCache-6h');
+          trackCacheHit('authRole', `admins/${nextUser.uid}`, 'LocalCache-12h');
         } else {
           dbAdminMatch = await checkIsAdminUser(nextUser.uid);
           writeCachedAdminRole(nextUser.uid, dbAdminMatch);
@@ -442,7 +445,6 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setDeviceBlocked(false);
         setSessionBlocked(false);
         setStudentLoadError(null);
-        void testFirestoreConnection();
       } else {
         await loadStudentAndVerifyDevice(emailLower);
       }
@@ -453,8 +455,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [loadStudentAndVerifyDevice]);
 
   // Free-Tier Optimization #2 (Zero-Listener for BOTH Admin & Students):
-  // - Single one-shot getDoc cached 15 minutes in sessionStorage (0 realtime units, 0 reads on reload).
-  // - Admin edits update local state & sessionStorage directly via saveSiteConfig().
+  // - Single one-shot getDoc cached 120 minutes in localStorage (0 realtime units, 0 reads on reload).
+  // - Admin edits update local state & localStorage directly via saveSiteConfig().
   useEffect(() => {
     if (!authReady) return;
 
@@ -464,7 +466,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       siteConfigRef.current = cached;
       setSiteConfig(cached);
       setConfigLoaded(true);
-      trackCacheHit('siteConfig', 'siteConfig/global', 'LocalCache-60m');
+      trackCacheHit('siteConfig', 'siteConfig/global', 'LocalCache-120m');
       return;
     }
 
@@ -568,7 +570,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const loadPublishedBundleShared = useCallback(
     async (
       expectedVersion: number,
-      expectedChunks: number
+      expectedChunks: number,
+      expectedChunkHashes?: string[]
     ): Promise<{ ok: boolean; items: AdminQuestionRecord[]; fromCache: boolean }> => {
       if (expectedChunks <= 0) return { ok: true, items: [], fromCache: true };
 
@@ -582,16 +585,25 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: true, items: cachedBundle, fromCache: true };
       }
 
+      // Read previous IndexedDB bundle (even from an older contentVersion) to reuse unchanged chunks!
+      const prevBundleMeta = await readCachedQuestionBundleMetaAsync();
+
       const key = `${expectedVersion}:${expectedChunks}`;
       if (bundleFetchInFlightRef.current?.key === key) {
         const res = await bundleFetchInFlightRef.current.promise;
         return { ...res, fromCache: false };
       }
 
-      const promise = fetchPublishedQuestionBundles(expectedChunks)
+      const promise = fetchPublishedQuestionBundles(expectedChunks, {
+        expectedChunkHashes,
+        cachedBundle: prevBundleMeta,
+      })
         .then((res) => {
           if (res.ok) {
-            writeCachedQuestionBundle(expectedVersion, expectedChunks, res.items);
+            writeCachedQuestionBundle(expectedVersion, expectedChunks, res.items, {
+              chunkItems: res.chunkItems,
+              chunkHashes: res.chunkHashes,
+            });
           }
           return res;
         })
@@ -641,7 +653,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (cfg.contentVersion > 0 && cfg.bundleChunkCount > 0) {
       try {
         const [bundleRes, hiddenDrafts] = await Promise.all([
-          loadPublishedBundleShared(cfg.contentVersion, cfg.bundleChunkCount),
+          loadPublishedBundleShared(
+            cfg.contentVersion,
+            cfg.bundleChunkCount,
+            cfg.bundleChunkHashes
+          ),
           fetchHiddenAdminQuestionsOnce(),
         ]);
         if (bundleRes.ok) {
@@ -681,17 +697,25 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         );
         try {
           const nextVersion = 1;
-          const { chunkCount } = await publishQuestionBundleToFirestore(visible, nextVersion, 0);
+          const { chunkCount, chunkHashes, chunkItems } = await publishQuestionBundleToFirestore(
+            visible,
+            nextVersion,
+            0
+          );
           const nextCfg: SiteConfigData = {
             ...siteConfigRef.current,
             contentVersion: nextVersion,
             bundleChunkCount: chunkCount,
+            bundleChunkHashes: chunkHashes,
           };
           await writeSiteConfig(nextCfg);
           siteConfigRef.current = nextCfg;
           setSiteConfig(nextCfg);
           writeCachedSiteConfig(nextCfg);
-          writeCachedQuestionBundle(nextVersion, chunkCount, visible);
+          writeCachedQuestionBundle(nextVersion, chunkCount, visible, {
+            chunkItems,
+            chunkHashes,
+          });
           lastPublishedVisibleHashRef.current = computeVisibleBundleHash(visible);
         } catch (err) {
           console.warn('Auto-publish initial bundle skipped:', err);
@@ -743,7 +767,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       let result: { ok: boolean; items: AdminQuestionRecord[] } = { ok: true, items: [] };
       if (expectedChunks > 0) {
-        const shared = await loadPublishedBundleShared(expectedVersion, expectedChunks);
+        const shared = await loadPublishedBundleShared(
+          expectedVersion,
+          expectedChunks,
+          siteConfigRef.current.bundleChunkHashes
+        );
         result = { ok: shared.ok, items: shared.items };
       } else if (expectedVersion === 0 && !isGuestMode) {
         // Legacy fallback before first bundle publish (authenticated members only; Guests only read publishedBundles)
@@ -799,7 +827,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (cached !== null) {
       setStudents(cached);
       studentsLoadedRef.current = true;
-      trackCacheHit('adminStudents', `students (${cached.length} tài khoản)`, 'LocalCache-30m');
+      trackCacheHit('adminStudents', `students (${cached.length} tài khoản)`, 'LocalCache-60m');
       return;
     }
     await refreshStudents();
@@ -897,7 +925,8 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     clearCachedGmailAccessToken();
     setGmailConnected(false);
-    clearCachedSiteConfig();
+    // Keep non-PII global siteConfig & IndexedDB question bundles cached across sign-out/sign-in
+    // so switching accounts on shared classroom computers costs 0 extra config/bundle reads.
     clearCachedAdminQuestions();
     clearCachedAdminStudents();
     clearCachedAdminRole();
@@ -940,10 +969,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const activeUser = auth.currentUser;
     if (isAdmin || !activeUser?.email || !activeUser.emailVerified) return;
     if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
+    if (isQuotaCircuitBreakerActive()) return;
 
     const now = Date.now();
-    // Free-Tier throttle: at most 1 lightweight point read per 10 minutes (aligned with 10-min lease renew)
-    if (now - lastSessionCheckAtRef.current < 600_000) return;
+    // Free-Tier throttle: at most 1 lightweight point read per 18 minutes (aligned with 18-min lease renew / 25-min lease TTL)
+    if (now - lastSessionCheckAtRef.current < 1_080_000) return;
     lastSessionCheckAtRef.current = now;
 
     try {
@@ -969,7 +999,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Free-Tier Single-Session Guard:
   // - Zero onSnapshot listeners!
-  // - Checks when returning to the tab (throttled >= 5m) and every 15 minutes ONLY while tab is visible.
+  // - Checks when returning to the tab (throttled >= 18m) and every 20 minutes ONLY while tab is visible.
   useEffect(() => {
     if (isAdmin || !user?.email || !user.emailVerified) return;
     if (accessGateState !== 'APPROVED' && !(accessGateState === 'OPEN' && currentStudent)) return;
@@ -984,7 +1014,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (document.visibilityState === 'visible') {
         void verifySessionOnActivity();
       }
-    }, 900_000); // 15 minutes (<= 4 reads/hour/active student -> supports 1,000+ daily students on Free Tier)
+    }, 1_200_000); // 20 minutes (<= 3 reads/hour/active student -> supports 1,500+ daily students on Free Tier)
 
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -1195,14 +1225,27 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         // Only bump siteConfig.contentVersion if chunks actually changed on Cloud!
         if (pubRes.writtenChunks > 0 || pubRes.deletedChunks > 0 || cfg.contentVersion === 0) {
-          writeCachedQuestionBundle(nextVersion, pubRes.chunkCount, visible);
+          writeCachedQuestionBundle(nextVersion, pubRes.chunkCount, visible, {
+            chunkItems: pubRes.chunkItems,
+            chunkHashes: pubRes.chunkHashes,
+          });
           await saveSiteConfig({
             contentVersion: nextVersion,
             bundleChunkCount: pubRes.chunkCount,
+            bundleChunkHashes: pubRes.chunkHashes,
           });
         } else {
           // Keep existing version warm in IndexedDB (never wipe cache!)
-          writeCachedQuestionBundle(cfg.contentVersion, pubRes.chunkCount, visible);
+          writeCachedQuestionBundle(cfg.contentVersion, pubRes.chunkCount, visible, {
+            chunkItems: pubRes.chunkItems,
+            chunkHashes: pubRes.chunkHashes,
+          });
+          if (
+            pubRes.chunkHashes.length > 0 &&
+            (!cfg.bundleChunkHashes || cfg.bundleChunkHashes.length !== pubRes.chunkCount)
+          ) {
+            await saveSiteConfig({ bundleChunkHashes: pubRes.chunkHashes });
+          }
         }
         pendingBundleCountRef.current = 0;
         setPendingBundleCount(0);
@@ -1313,9 +1356,10 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (pendingBundleCountRef.current > 0) {
       await flushPendingBundlePublishInternal(false);
     }
+    // Read existing per-chunk bundle metadata before refresh so unchanged chunks stay cached (0 Read Units)
+    const prevBundleMeta = await readCachedQuestionBundleMetaAsync();
     clearCachedSiteConfig();
     clearCachedAdminQuestions();
-    clearCachedQuestionBundle();
     clearCachedAdminStudents();
     setStudentsLoading(true);
     try {
@@ -1331,14 +1375,21 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let freshQuestions: AdminQuestionRecord[] = [];
       if (freshConfig.contentVersion > 0 && freshConfig.bundleChunkCount > 0) {
         const [bundleRes, hiddenDrafts] = await Promise.all([
-          fetchPublishedQuestionBundles(freshConfig.bundleChunkCount),
+          fetchPublishedQuestionBundles(freshConfig.bundleChunkCount, {
+            expectedChunkHashes: freshConfig.bundleChunkHashes,
+            cachedBundle: prevBundleMeta,
+          }),
           fetchHiddenAdminQuestionsOnce(),
         ]);
         if (bundleRes.ok) {
           writeCachedQuestionBundle(
             freshConfig.contentVersion,
             freshConfig.bundleChunkCount,
-            bundleRes.items
+            bundleRes.items,
+            {
+              chunkItems: bundleRes.chunkItems,
+              chunkHashes: bundleRes.chunkHashes,
+            }
           );
           const mergedMap = new Map<string, AdminQuestionRecord>();
           for (const item of bundleRes.items) mergedMap.set(item.id, item);

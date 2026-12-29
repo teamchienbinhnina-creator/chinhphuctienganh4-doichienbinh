@@ -332,12 +332,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     }
   };
 
-  // If student leaves mid-quiz after answering questions, flush pending progress soon
-  useEffect(() => {
-    return () => {
-      requestImmediateCloudSync();
-    };
-  }, [requestImmediateCloudSync]);
+  // Mid-quiz answers are saved instantaneously in local IndexedDB and batched to Firestore every 5 min / on pagehide.
 
   const handlePrev = () => {
     if (session.currentIndex > 0) {

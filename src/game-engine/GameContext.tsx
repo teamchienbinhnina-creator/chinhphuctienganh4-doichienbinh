@@ -27,7 +27,7 @@ import {
   markStudentProgressCloudFresh,
   readStudentProgressFreshness,
 } from '../services/studentCacheService';
-import { trackCacheHit } from '../services/quotaTrackerService';
+import { isQuotaCircuitBreakerActive, trackCacheHit } from '../services/quotaTrackerService';
 import { useAdmin } from './AdminContext';
 import { soundService } from '../services/soundService';
 import { getApprovedQuestionsByPart } from '../data/officialQuestions';
@@ -142,10 +142,11 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-const CLOUD_SYNC_BATCH_DELAY_MS = 180_000; // 3-min coalescing while answering questions (slashes Write Units ~3x; local IndexedDB still saves instantly in <5ms, and exits/sign-out flush immediately)
-const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 2_500; // 2.5s coalescing window for milestones, quiz completions, exits, and first cloud doc creation
-const CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS = 30_000; // Prevent burst writes when finishing quizzes/claiming badges back-to-back
-const CLOUD_SYNC_RETRY_DELAY_MS = 30_000; // 30s backoff when a write fails temporarily
+const CLOUD_SYNC_BATCH_DELAY_MS = 300_000; // 5-min coalescing while answering/playing (slashes Write Units ~5x; local IndexedDB still saves instantly in <5ms, and exits/sign-out flush immediately)
+const CLOUD_SYNC_IMMEDIATE_DELAY_MS = 4_000; // 4s coalescing window for quiz completions & first cloud doc creation
+const CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS = 90_000; // 90s minimum spacing between immediate flushes to prevent burst writes
+const VISIBILITY_FLUSH_MIN_GAP_MS = 120_000; // 2-min cooldown on tab-switch flushes (pagehide & signOut still always flush!)
+const CLOUD_SYNC_RETRY_DELAY_MS = 90_000; // 90s backoff when a transient write fails
 
 function getCloudSyncSignature(p: PlayerProgressData): string {
   const partValues = Object.values(p.partProgress || {});
@@ -271,6 +272,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const { email, uid, enabled } = cloudAuthRef.current;
     if (!enabled || !email || !uid) return false;
+    if (!force && isQuotaCircuitBreakerActive()) return false;
     if (!force && !dirtyForCloudRef.current) return true;
     if (syncInFlightRef.current) {
       // Queue another pass as soon as the current upload finishes so no update is ever dropped
@@ -291,7 +293,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let shouldScheduleFollowUp = false;
     let shouldScheduleRetry = false;
     try {
-      const res = await saveStudentCloudProgress(email, uid, snapshot);
+      const res = await saveStudentCloudProgress(email, uid, snapshot, {
+        knownExists: hasCloudDocRef.current,
+        force,
+      });
       if (res.ok) {
         hasCloudDocRef.current = true;
         lastCloudSignatureRef.current = sig;
@@ -312,8 +317,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dirtyForCloudRef.current = true;
       setLastSyncError(res.errorMessage || null);
       setCloudSyncState('offline');
-      // Only auto-retry transient errors (skip tight retry loop on permission-denied)
-      if (res.errorCode !== 'permission-denied' && res.errorCode !== 'unauthenticated') {
+      // Only auto-retry transient errors (never retry permission-denied, unauthenticated, or resource-exhausted)
+      if (
+        res.errorCode !== 'permission-denied' &&
+        res.errorCode !== 'unauthenticated' &&
+        res.errorCode !== 'resource-exhausted'
+      ) {
         shouldScheduleRetry = true;
       }
       return false;
@@ -321,13 +330,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       syncInFlightRef.current = false;
       if (pendingResyncRef.current || shouldScheduleFollowUp) {
         pendingResyncRef.current = false;
-        if (syncTimerRef.current === null && cloudAuthRef.current.enabled) {
+        if (syncTimerRef.current === null && cloudAuthRef.current.enabled && !isQuotaCircuitBreakerActive()) {
+          const followUpDelay = Math.max(CLOUD_SYNC_IMMEDIATE_DELAY_MS, CLOUD_SYNC_MIN_IMMEDIATE_GAP_MS);
           syncTimerRef.current = window.setTimeout(() => {
             syncTimerRef.current = null;
             void flushCloudProgress(false);
-          }, CLOUD_SYNC_IMMEDIATE_DELAY_MS);
+          }, followUpDelay);
         }
-      } else if (shouldScheduleRetry && syncTimerRef.current === null && cloudAuthRef.current.enabled) {
+      } else if (
+        shouldScheduleRetry &&
+        syncTimerRef.current === null &&
+        cloudAuthRef.current.enabled &&
+        !isQuotaCircuitBreakerActive()
+      ) {
         syncTimerRef.current = window.setTimeout(() => {
           syncTimerRef.current = null;
           void flushCloudProgress(false);
@@ -492,7 +507,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && dirtyForCloudRef.current) {
-        void flushCloudProgress(false);
+        // Guard against rapid tab-switching bursts while still syncing promptly after 2 min of activity
+        const sinceLastWrite = Date.now() - lastCloudWriteAtRef.current;
+        if (!hasCloudDocRef.current || sinceLastWrite >= VISIBILITY_FLUSH_MIN_GAP_MS) {
+          void flushCloudProgress(false);
+        }
       }
     };
     const handlePageHide = () => {
@@ -501,7 +520,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
     const handleOnline = () => {
-      if (dirtyForCloudRef.current) {
+      if (dirtyForCloudRef.current && !isQuotaCircuitBreakerActive()) {
         void flushCloudProgress(false);
       }
     };
@@ -765,7 +784,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           },
           awardedEventIds: nextEvents,
         };
-      }, 'immediate');
+      }, 'batched');
 
       soundService.playComplete();
       return { ok: true };
@@ -803,7 +822,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ? { ...dq, simulationsToday: dq.simulationsToday + 1 }
             : dq,
         };
-      }, 'immediate');
+      }, 'batched');
 
       pushXpToast(xp, label, gold, gems);
       return true;
@@ -1132,7 +1151,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             claimedIds: [...dq.claimedIds, questId],
           },
         };
-      }, 'immediate');
+      }, 'batched');
 
       soundService.playComplete();
       pushXpToast(xp, 'Hoàn thành Nhiệm Vụ Ngày!', gold, gems);
@@ -1171,7 +1190,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           claimedAchievementIds: [...curr.claimedAchievementIds, achievementId],
           awardedEventIds: [...curr.awardedEventIds, claimEventId],
         };
-      }, 'immediate');
+      }, 'batched');
 
       soundService.playComplete();
       pushXpToast(ach.xp, `Huy hiệu: ${ach.titleVi}`, ach.gold, ach.gems);

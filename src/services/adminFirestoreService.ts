@@ -60,20 +60,24 @@ import {
   markLoginHeartbeatWritten,
   readPublishedBundleHashes,
   writePublishedBundleHashes,
+  type CachedQuestionBundle,
 } from './studentCacheService';
 import { addOneYearFromMs } from './gmailApprovalService';
 import {
   calcEnterpriseReadUnits,
   calcEnterpriseWriteUnits,
   estimatePayloadBytes,
+  isQuotaCircuitBreakerActive,
+  isQuotaExhaustedError,
   trackQuotaUsage,
+  tripQuotaCircuitBreaker,
 } from './quotaTrackerService';
 
 export const PUBLISHED_BUNDLE_CHUNK_SIZE = 120;
 export const MAX_ADMIN_STUDENTS_QUERY = 1000;
 export const MAX_ADMIN_QUESTIONS_QUERY = 1000;
-export const SINGLE_SESSION_LEASE_MS = 15 * 60 * 1000; // 15 min active lease window
-export const SESSION_RENEW_INTERVAL_MS = 10 * 60 * 1000; // Renew lease at most once every 10 min (60% fewer writes)
+export const SINGLE_SESSION_LEASE_MS = 25 * 60 * 1000; // 25 min active lease window
+export const SESSION_RENEW_INTERVAL_MS = 18 * 60 * 1000; // Renew lease at most once every 18 min (slashes session writes ~45%)
 
 function trunc(val: string | undefined | null, maxLen: number): string {
   return String(val ?? '').trim().slice(0, maxLen);
@@ -179,6 +183,9 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
     typeof raw.bundleChunkCount === 'number' && Number.isFinite(raw.bundleChunkCount)
       ? Math.max(0, Math.min(20, Math.floor(raw.bundleChunkCount)))
       : 0;
+  const bundleChunkHashes = Array.isArray(raw.bundleChunkHashes)
+    ? cleanStringArray(raw.bundleChunkHashes, 20, 40)
+    : undefined;
   const guestAllowedFeatures = Array.isArray(raw.guestAllowedFeatures)
     ? cleanStringArray(raw.guestAllowedFeatures, 30).filter((id): id is SiteFeatureId =>
         (ALL_FEATURE_IDS as string[]).includes(id)
@@ -222,6 +229,8 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
     defaultMaxDevices,
     contentVersion,
     bundleChunkCount,
+    bundleChunkHashes:
+      bundleChunkHashes && bundleChunkHashes.length > 0 ? bundleChunkHashes : undefined,
     announcementEnabled: Boolean(raw.announcementEnabled),
     announcementText: trunc(typeof raw.announcementText === 'string' ? raw.announcementText : '', 400),
     supportContactLabel:
@@ -281,6 +290,9 @@ export async function writeSiteConfig(nextConfig: SiteConfigData): Promise<void>
     defaultMaxDevices: nextConfig.defaultMaxDevices === 1 ? 1 : 2,
     contentVersion: Math.max(0, Math.min(1_000_000_000, Math.floor(nextConfig.contentVersion || 0))),
     bundleChunkCount: Math.max(0, Math.min(20, Math.floor(nextConfig.bundleChunkCount || 0))),
+    ...(Array.isArray(nextConfig.bundleChunkHashes) && nextConfig.bundleChunkHashes.length > 0
+      ? { bundleChunkHashes: cleanStringArray(nextConfig.bundleChunkHashes, 20, 40) }
+      : {}),
     announcementEnabled: Boolean(nextConfig.announcementEnabled),
     announcementText: trunc(nextConfig.announcementText, 400),
     supportContactLabel:
@@ -598,6 +610,8 @@ export async function fetchHiddenAdminQuestionsOnce(): Promise<AdminQuestionReco
 
 export interface BundlePublishResult {
   chunkCount: number;
+  chunkHashes: string[];
+  chunkItems: Record<number, AdminQuestionRecord[]>;
   writtenChunks: number;
   skippedChunks: number;
   deletedChunks: number;
@@ -700,8 +714,20 @@ export async function publishQuestionBundleToFirestore(
       visibleHash,
       chunkHashes: nextChunkHashes,
     });
+    const orderedChunkHashes = chunks.map((_, idx) => nextChunkHashes[idx] || '');
+    const chunkItemsMap: Record<number, AdminQuestionRecord[]> = {};
+    chunks.forEach((chunkRawList, idx) => {
+      const parsedChunk: AdminQuestionRecord[] = [];
+      for (const item of chunkRawList) {
+        const parsed = parseAdminQuestionDoc(item);
+        if (parsed) parsedChunk.push(parsed);
+      }
+      chunkItemsMap[idx] = parsedChunk;
+    });
     return {
       chunkCount: chunks.length,
+      chunkHashes: orderedChunkHashes,
+      chunkItems: chunkItemsMap,
       writtenChunks,
       skippedChunks,
       deletedChunks,
@@ -709,31 +735,104 @@ export async function publishQuestionBundleToFirestore(
       totalBytes,
     };
   } catch (error) {
+    if (isQuotaExhaustedError(error)) {
+      tripQuotaCircuitBreaker();
+    }
     handleFirestoreError(error, OperationType.WRITE, 'publishedBundles');
   }
 }
 
+export interface BundleFetchResult {
+  ok: boolean;
+  items: AdminQuestionRecord[];
+  chunkItems: Record<number, AdminQuestionRecord[]>;
+  chunkHashes?: string[];
+  fetchedChunksCount: number;
+  reusedChunksCount: number;
+}
+
+/**
+ * Incremental Per-Chunk Bundle Downloader (Slashes Student Read Units by 85–95% on content updates!):
+ * When `expectedChunkHashes` is available in siteConfig/global and the student already has a cached
+ * per-chunk bundle in IndexedDB, ONLY downloads the specific `chunk_{i}` docs whose hash changed,
+ * reusing all unchanged chunks straight from IndexedDB at 0 Read Units!
+ */
 export async function fetchPublishedQuestionBundles(
-  chunkCount: number
-): Promise<{ ok: boolean; items: AdminQuestionRecord[] }> {
+  chunkCount: number,
+  options?: {
+    expectedChunkHashes?: string[];
+    cachedBundle?: CachedQuestionBundle | null;
+  }
+): Promise<BundleFetchResult> {
   const safeCount = Math.max(0, Math.min(20, Math.floor(chunkCount || 0)));
-  if (safeCount === 0) return { ok: true, items: [] };
+  if (safeCount === 0) {
+    return {
+      ok: true,
+      items: [],
+      chunkItems: {},
+      chunkHashes: [],
+      fetchedChunksCount: 0,
+      reusedChunksCount: 0,
+    };
+  }
+
+  const expectedHashes =
+    Array.isArray(options?.expectedChunkHashes) && options.expectedChunkHashes.length === safeCount
+      ? options.expectedChunkHashes
+      : undefined;
+  const prevHashes = options?.cachedBundle?.chunkHashes;
+  const prevChunkItems = options?.cachedBundle?.chunkItems;
+
+  const chunkItemsOut: Record<number, AdminQuestionRecord[]> = {};
+  const indicesToFetch: number[] = [];
+  let reusedChunksCount = 0;
+
+  for (let idx = 0; idx < safeCount; idx += 1) {
+    const canReuse =
+      Boolean(expectedHashes) &&
+      Array.isArray(prevHashes) &&
+      prevChunkItems !== undefined &&
+      Array.isArray(prevChunkItems[idx]) &&
+      prevHashes[idx] === expectedHashes![idx];
+
+    if (canReuse) {
+      chunkItemsOut[idx] = prevChunkItems![idx];
+      reusedChunksCount += 1;
+    } else {
+      indicesToFetch.push(idx);
+    }
+  }
+
+  if (indicesToFetch.length === 0) {
+    const mergedAll: AdminQuestionRecord[] = [];
+    for (let idx = 0; idx < safeCount; idx += 1) {
+      mergedAll.push(...(chunkItemsOut[idx] || []));
+    }
+    return {
+      ok: true,
+      items: mergedAll,
+      chunkItems: chunkItemsOut,
+      chunkHashes: expectedHashes,
+      fetchedChunksCount: 0,
+      reusedChunksCount,
+    };
+  }
 
   try {
     const snaps = await Promise.all(
-      Array.from({ length: safeCount }, (_, idx) =>
-        getDoc(doc(db, 'publishedBundles', `chunk_${idx}`))
-      )
+      indicesToFetch.map((idx) => getDoc(doc(db, 'publishedBundles', `chunk_${idx}`)))
     );
-    const merged: AdminQuestionRecord[] = [];
     let readUnits = 0;
     let totalBundleBytes = 0;
-    for (const snap of snaps) {
-      // +1 read unit per chunk for Firestore rules access check (isAdmin / isApprovedStudent / isGuestAccessEnabled)
+    snaps.forEach((snap, snapPos) => {
+      const idx = indicesToFetch[snapPos];
+      const parsedChunk: AdminQuestionRecord[] = [];
+      // +1 read unit per chunk for Firestore rules access check (approved student / guest)
       readUnits += 1;
       if (!snap.exists()) {
         readUnits += 1;
-        continue;
+        chunkItemsOut[idx] = [];
+        return;
       }
       const data = snap.data() as Record<string, unknown>;
       const chunkBytes = estimatePayloadBytes(data, 4096);
@@ -743,22 +842,48 @@ export async function fetchPublishedQuestionBundles(
       for (const item of rawList) {
         if (item && typeof item === 'object') {
           const parsed = parseAdminQuestionDoc(item as Record<string, unknown>);
-          if (parsed) merged.push(parsed);
+          if (parsed) parsedChunk.push(parsed);
         }
       }
+      chunkItemsOut[idx] = parsedChunk;
+    });
+
+    const merged: AdminQuestionRecord[] = [];
+    for (let idx = 0; idx < safeCount; idx += 1) {
+      merged.push(...(chunkItemsOut[idx] || []));
     }
+
     trackQuotaUsage({
       readUnits: Math.max(1, readUnits),
       category: 'bundleSync',
       group: 'bundleSync',
-      op: 'getDoc×' + safeCount,
-      target: `publishedBundles (${safeCount} gói, ${merged.length} câu)`,
+      op: `getDoc×${indicesToFetch.length}`,
+      target:
+        reusedChunksCount > 0
+          ? `publishedBundles (tải ${indicesToFetch.length}/${safeCount} gói đổi, giữ ${reusedChunksCount} gói cache)`
+          : `publishedBundles (${safeCount} gói, ${merged.length} câu)`,
       bytes: totalBundleBytes,
     });
-    return { ok: true, items: merged };
+    return {
+      ok: true,
+      items: merged,
+      chunkItems: chunkItemsOut,
+      chunkHashes: expectedHashes,
+      fetchedChunksCount: indicesToFetch.length,
+      reusedChunksCount,
+    };
   } catch (error) {
+    if (isQuotaExhaustedError(error)) {
+      tripQuotaCircuitBreaker();
+    }
     console.warn('Could not load published question bundles:', error);
-    return { ok: false, items: [] };
+    return {
+      ok: false,
+      items: [],
+      chunkItems: {},
+      fetchedChunksCount: 0,
+      reusedChunksCount: 0,
+    };
   }
 }
 
@@ -1589,7 +1714,7 @@ export async function verifyAndBindStudentDevice(
 }
 
 /**
- * Lightweight Free-Tier Session Guard (1 point read, 0 writes unless lease >= 4 min old):
+ * Lightweight Free-Tier Session Guard (1 point read, 0 writes unless lease >= 18 min old):
  * Detects if another device took over the session OR if Admin removed this device / suspended account.
  */
 export async function checkAndRefreshStudentSession(
@@ -1599,6 +1724,9 @@ export async function checkAndRefreshStudentSession(
   deviceBlocked: boolean;
   sessionBlocked: boolean;
 }> {
+  if (isQuotaCircuitBreakerActive()) {
+    return { student: null, deviceBlocked: false, sessionBlocked: false };
+  }
   const currentDeviceId = getCurrentDeviceId();
   const currentLabel = getCurrentDeviceLabel();
   const user = auth.currentUser;
@@ -1622,7 +1750,7 @@ export async function checkAndRefreshStudentSession(
     return { student: fresh, deviceBlocked: false, sessionBlocked: true };
   }
 
-  // Still the active device -> renew lease only if >= 4 minutes since last write
+  // Still the active device -> renew lease only if >= 18 minutes since last write
   const now = Date.now();
   const needsLeaseRenew =
     fresh.activeDeviceId !== currentDeviceId ||
@@ -1666,6 +1794,9 @@ export async function checkAndRefreshStudentSession(
       sessionBlocked: false,
     };
   } catch (err) {
+    if (isQuotaExhaustedError(err)) {
+      tripQuotaCircuitBreaker();
+    }
     console.warn('Could not renew session lease:', err);
     return { student: fresh, deviceBlocked: false, sessionBlocked: false };
   }

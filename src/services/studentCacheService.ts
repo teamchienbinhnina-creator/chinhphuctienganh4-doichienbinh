@@ -35,10 +35,12 @@ interface CachedSiteConfig {
   cachedAtMs: number;
 }
 
-interface CachedQuestionBundle {
+export interface CachedQuestionBundle {
   contentVersion: number;
   bundleChunkCount: number;
   questions: AdminQuestionRecord[];
+  chunkItems?: Record<number, AdminQuestionRecord[]>;
+  chunkHashes?: string[];
   cachedAtMs: number;
 }
 
@@ -77,14 +79,14 @@ let memoryAdminQuestionsCache: CachedAdminQuestions | null = null;
 let memoryAdminStudentsCache: CachedAdminStudents | null = null;
 let memoryQuotaHistoryCache: CachedQuotaHistory | null = null;
 
-export const SITE_CONFIG_TTL_MS = 60 * 60 * 1000; // 60 minutes persistent cache across tabs/PWA reopens
+export const SITE_CONFIG_TTL_MS = 120 * 60 * 1000; // 2 hours persistent cache across tabs/PWA reopens
 export const LOGIN_HEARTBEAT_INTERVAL_MS = 12 * 60 * 60 * 1000; // Write lastLoginAt at most once per 12h
 export const ADMIN_QUESTIONS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours IndexedDB cache (Admin edits keep it live; 0 reads on reload/new tab)
-export const ADMIN_STUDENTS_TTL_MS = 30 * 60 * 1000; // 30 minutes persistent cache
-export const ADMIN_QUOTA_HISTORY_TTL_MS = 3 * 60 * 1000; // 3 minutes quota monitor tab cache
-export const ADMIN_ROLE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours per-UID role cache (0 reads on reload)
-export const STUDENT_RECORD_TTL_MS = 5 * 60 * 1000; // 5 minutes same-device reload cache (still enforces 10m/15m single-session guard)
-export const STUDENT_PROGRESS_FRESH_TTL_MS = 20 * 60 * 1000; // 20 minutes same-device reload cache (2nd device always fetches fresh)
+export const ADMIN_STUDENTS_TTL_MS = 60 * 60 * 1000; // 60 minutes persistent cache (in-place updates keep it live)
+export const ADMIN_QUOTA_HISTORY_TTL_MS = 10 * 60 * 1000; // 10 minutes quota monitor tab cache (explicit Refresh bypasses)
+export const ADMIN_ROLE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours per-UID role cache (0 reads on reload)
+export const STUDENT_RECORD_TTL_MS = 15 * 60 * 1000; // 15 minutes same-device reload cache (aligned with 18m/25m single-session guard)
+export const STUDENT_PROGRESS_FRESH_TTL_MS = 45 * 60 * 1000; // 45 minutes same-device reload cache (2nd device always fetches fresh)
 
 // ==================== INDEXEDDB BLOB HELPERS ====================
 
@@ -206,6 +208,9 @@ function normalizeCachedSiteConfig(cfg: SiteConfigData): SiteConfigData {
       ? cfg.guestAllowedVocabUnitIds
       : [...DEFAULT_SITE_CONFIG.guestAllowedVocabUnitIds],
     unitHeyzineLinks: sanitizeUnitHeyzineLinks(cfg.unitHeyzineLinks),
+    bundleChunkHashes: Array.isArray(cfg.bundleChunkHashes)
+      ? cfg.bundleChunkHashes.filter((h): h is string => typeof h === 'string' && h.length > 0).slice(0, 20)
+      : undefined,
   };
 }
 
@@ -286,6 +291,29 @@ export function readCachedQuestionBundle(
   }
 }
 
+export async function readCachedQuestionBundleMetaAsync(): Promise<CachedQuestionBundle | null> {
+  if (memoryQuestionBundleCache && Array.isArray(memoryQuestionBundleCache.questions)) {
+    return memoryQuestionBundleCache;
+  }
+  const idbHit = await idbGet<CachedQuestionBundle>(IDB_KEY_QUESTION_BUNDLE);
+  if (idbHit && Array.isArray(idbHit.questions)) {
+    memoryQuestionBundleCache = idbHit;
+    return idbHit;
+  }
+  try {
+    const raw = window.localStorage.getItem(QUESTION_BUNDLE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedQuestionBundle;
+    if (parsed && Array.isArray(parsed.questions)) {
+      memoryQuestionBundleCache = parsed;
+      return parsed;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
 export async function readCachedQuestionBundleAsync(
   expectedVersion: number,
   expectedChunkCount: number
@@ -309,12 +337,18 @@ export async function readCachedQuestionBundleAsync(
 export function writeCachedQuestionBundle(
   contentVersion: number,
   bundleChunkCount: number,
-  questions: AdminQuestionRecord[]
+  questions: AdminQuestionRecord[],
+  chunkMeta?: {
+    chunkItems?: Record<number, AdminQuestionRecord[]>;
+    chunkHashes?: string[];
+  }
 ): void {
   const payload: CachedQuestionBundle = {
     contentVersion,
     bundleChunkCount,
     questions,
+    chunkItems: chunkMeta?.chunkItems,
+    chunkHashes: chunkMeta?.chunkHashes,
     cachedAtMs: Date.now(),
   };
   memoryQuestionBundleCache = payload;
@@ -324,7 +358,14 @@ export function writeCachedQuestionBundle(
 
   // Also mirror small payloads (<1.5MB) in localStorage for instant sync hit; remove stale big ones
   try {
-    const json = JSON.stringify(payload);
+    const compactMirror: CachedQuestionBundle = {
+      contentVersion,
+      bundleChunkCount,
+      questions,
+      chunkHashes: chunkMeta?.chunkHashes,
+      cachedAtMs: payload.cachedAtMs,
+    };
+    const json = JSON.stringify(compactMirror);
     if (json.length <= 1_500_000) {
       window.localStorage.setItem(QUESTION_BUNDLE_CACHE_KEY, json);
     } else {

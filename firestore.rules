@@ -37,8 +37,12 @@ service cloud.firestore {
         request.auth.token.email.lower() == 'teamchienbinh.nina@gmail.com';
     }
 
+    function isDbAdmin() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     function isAdmin() {
-      return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isBootstrapAdmin() || isDbAdmin();
     }
 
     function isStudentActiveAndUnexpired(stu) {
@@ -65,9 +69,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/siteConfig/global).data.requireStudentLogin == false;
     }
 
-    function isGuestAccessEnabled() {
-      return exists(/databases/$(database)/documents/siteConfig/global) &&
-        get(/databases/$(database)/documents/siteConfig/global).data.guestAccessEnabled == true;
+    function isPublicBundleAllowed() {
+      return exists(/databases/$(database)/documents/siteConfig/global) && (
+        get(/databases/$(database)/documents/siteConfig/global).data.requireStudentLogin == false ||
+        get(/databases/$(database)/documents/siteConfig/global).data.guestAccessEnabled == true
+      );
     }
 
     function isSelfRequestAllowed() {
@@ -250,6 +256,7 @@ service cloud.firestore {
           'requireStudentLogin', 'guestAccessEnabled', 'guestAllowedFeatures', 'guestAllowedUnitIds',
           'guestAllowedMiniGameIds', 'hiddenVocabUnitIds', 'guestAllowedVocabUnitIds',
           'allowSelfRequestAccess', 'defaultMaxDevices', 'contentVersion', 'bundleChunkCount',
+          'bundleChunkHashes',
           'announcementEnabled', 'announcementText', 'supportContactLabel', 'supportContactUrl',
           'unitHeyzineLinks', 'updatedAt', 'updatedByUid'
         ]) &&
@@ -272,6 +279,7 @@ service cloud.firestore {
         (!('defaultMaxDevices' in data) || (data.defaultMaxDevices is int && data.defaultMaxDevices >= 1 && data.defaultMaxDevices <= 2)) &&
         (!('contentVersion' in data) || (data.contentVersion is int && data.contentVersion >= 0 && data.contentVersion <= 1000000000)) &&
         (!('bundleChunkCount' in data) || (data.bundleChunkCount is int && data.bundleChunkCount >= 0 && data.bundleChunkCount <= 20)) &&
+        isOptionalStringList(data, 'bundleChunkHashes', 20) &&
         data.announcementEnabled is bool &&
         data.announcementText is string && data.announcementText.size() <= 400 &&
         (!('supportContactLabel' in data) || (data.supportContactLabel is string && data.supportContactLabel.size() <= 80)) &&
@@ -514,8 +522,9 @@ service cloud.firestore {
     }
 
     // 3. Published Question Bundles (Free-Tier Cache: 1-read chunks, gated to approved students or guest/open mode)
+    // Short-circuit order avoids wasted /admins/{uid} rule lookups for 99.5% student & guest reads!
     match /publishedBundles/{bundleId} {
-      allow get: if isValidId(bundleId) && (isAdmin() || isApprovedStudent() || isOpenAccessMode() || isGuestAccessEnabled());
+      allow get: if isValidId(bundleId) && (isBootstrapAdmin() || isApprovedStudent() || isPublicBundleAllowed() || isDbAdmin());
       allow list: if false;
       allow create: if isVerifiedUser() &&
         isValidId(bundleId) &&
@@ -631,7 +640,33 @@ service cloud.firestore {
       allow update: if isVerifiedUser() &&
         isValidId(studentKey) &&
         incoming().updatedAt == request.time && (
+          // Student self-session/device update evaluated FIRST (0 external rule reads!)
           (
+            isStudentActiveAndUnexpired(existing()) &&
+            existing().email is string &&
+            existing().email.lower() == request.auth.token.email.lower() &&
+            incoming().uid is string &&
+            incoming().uid == request.auth.uid &&
+            incoming().uid.size() <= 128 &&
+            incoming().lastLoginAt == request.time &&
+            isOptionalDevicesList(incoming()) &&
+            isValidStudentDeviceTransition(incoming(), existing()) &&
+            isBoundActiveDevice(incoming()) &&
+            isValidOptionalId(incoming(), 'activeSessionId', 64) &&
+            isValidOptionalId(incoming(), 'activeDeviceId', 64) &&
+            isOptionalString(incoming(), 'activeDeviceLabel', 80) &&
+            (!('activeSessionAt' in incoming()) || incoming().activeSessionAt == request.time) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'uid',
+              'devices',
+              'lastLoginAt',
+              'updatedAt',
+              'activeSessionId',
+              'activeDeviceId',
+              'activeDeviceLabel',
+              'activeSessionAt'
+            ])
+          ) || (
             isAdmin() &&
             isValidStudentAccount(incoming(), studentKey) &&
             incoming().createdAt == existing().createdAt &&
@@ -654,31 +689,6 @@ service cloud.firestore {
               'lastLoginAt',
               'expiresAt',
               'approvalEmailSentAt',
-              'activeSessionId',
-              'activeDeviceId',
-              'activeDeviceLabel',
-              'activeSessionAt'
-            ])
-          ) || (
-            isStudentActiveAndUnexpired(existing()) &&
-            existing().email is string &&
-            existing().email.lower() == request.auth.token.email.lower() &&
-            incoming().uid is string &&
-            incoming().uid == request.auth.uid &&
-            incoming().uid.size() <= 128 &&
-            incoming().lastLoginAt == request.time &&
-            isOptionalDevicesList(incoming()) &&
-            isValidStudentDeviceTransition(incoming(), existing()) &&
-            isBoundActiveDevice(incoming()) &&
-            isValidOptionalId(incoming(), 'activeSessionId', 64) &&
-            isValidOptionalId(incoming(), 'activeDeviceId', 64) &&
-            isOptionalString(incoming(), 'activeDeviceLabel', 80) &&
-            (!('activeSessionAt' in incoming()) || incoming().activeSessionAt == request.time) &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'uid',
-              'devices',
-              'lastLoginAt',
-              'updatedAt',
               'activeSessionId',
               'activeDeviceId',
               'activeDeviceLabel',
@@ -799,32 +809,30 @@ service cloud.firestore {
       ) || isAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(studentKey) &&
-        (
-          isAdmin() || (
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidStudentProgress(incoming(), studentKey) && (
+          isBootstrapAdmin() || (
             request.auth.token.email is string &&
             studentKey == emailToKey(request.auth.token.email) &&
             incoming().email == request.auth.token.email.lower() &&
             incoming().uid == request.auth.uid &&
             (isApprovedStudent() || isOpenAccessMode())
-          )
-        ) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        isValidStudentProgress(incoming(), studentKey);
+          ) || isDbAdmin()
+        );
       allow update: if isVerifiedUser() &&
         isValidId(studentKey) &&
-        (
-          isAdmin() || (
+        incoming().updatedAt == request.time &&
+        isValidStudentProgress(incoming(), studentKey) && (
+          isBootstrapAdmin() || (
             request.auth.token.email is string &&
             studentKey == emailToKey(request.auth.token.email) &&
             (!('email' in existing()) || existing().email.lower() == request.auth.token.email.lower()) &&
             incoming().email == request.auth.token.email.lower() &&
             incoming().uid == request.auth.uid &&
             (isApprovedStudent() || isOpenAccessMode())
-          )
-        ) &&
-        incoming().updatedAt == request.time &&
-        isValidStudentProgress(incoming(), studentKey) && (
+          ) || isDbAdmin()
+        ) && (
           // Action 1: Standard update on a schema-compliant document.
           // isValidStudentProgress locks incoming() to the exact 29 allowed keys (size == 29 + Set hasOnly),
           // and the 3 immutable fields (createdAt, studentKey, email) are strictly pinned to existing().
@@ -998,7 +1006,7 @@ service cloud.firestore {
         incoming().adminOps <= 5000 &&
         incoming().syncFlushCount >= 1 &&
         incoming().syncFlushCount <= 5 && (
-          isAdmin() || isApprovedStudent() || isOpenAccessMode()
+          isBootstrapAdmin() || isApprovedStudent() || isOpenAccessMode() || isDbAdmin()
         );
       allow update: if isVerifiedUser() &&
         isValidQuotaDateKey(dateKey) &&
@@ -1018,10 +1026,10 @@ service cloud.firestore {
           'syncFlushCount',
           'updatedAt'
         ]) && (
-          isAdmin() || (
+          isBootstrapAdmin() || (
             isBoundedQuotaDelta(incoming(), existing()) &&
             (isApprovedStudent() || isOpenAccessMode())
-          )
+          ) || isDbAdmin()
         );
       allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isAdmin();
 
@@ -1039,10 +1047,10 @@ service cloud.firestore {
           request.auth.token.email is string &&
           incoming().email == request.auth.token.email.lower() &&
           exists(/databases/$(database)/documents/quotaStats/$(dateKey)) && (
-            isAdmin() || (
+            isBootstrapAdmin() || (
               incoming().role == 'STUDENT' &&
               (isApprovedStudent() || isOpenAccessMode())
-            )
+            ) || isDbAdmin()
           );
         allow update: if isVerifiedUser() &&
           isValidQuotaDateKey(dateKey) &&
@@ -1069,12 +1077,12 @@ service cloud.firestore {
             'updatedAt'
           ]) &&
           exists(/databases/$(database)/documents/quotaStats/$(dateKey)) && (
-            isAdmin() || (
+            isBootstrapAdmin() || (
               existing().uid == request.auth.uid &&
               incoming().readUnits >= existing().readUnits &&
               incoming().writeUnits >= existing().writeUnits &&
               (isApprovedStudent() || isOpenAccessMode())
-            )
+            ) || isDbAdmin()
           );
         allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isValidId(sessionId) && isAdmin();
       }

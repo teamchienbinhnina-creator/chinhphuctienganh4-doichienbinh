@@ -117,6 +117,10 @@
           "type": "integer",
           "description": "Number of publishedBundles/chunk_{i} documents holding visible admin questions."
         },
+        "bundleChunkHashes": {
+          "type": "array",
+          "description": "Optional ordered list of per-chunk FNV-1a content hashes (max 20) enabling incremental per-chunk student cache updates."
+        },
         "announcementEnabled": {
           "type": "boolean"
         },

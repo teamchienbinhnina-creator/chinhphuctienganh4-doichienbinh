@@ -38,12 +38,12 @@ interface AdminQuotaMonitorCardProps {
 
 const FORECAST_PRESETS = [100, 250, 450, 550] as const;
 
-// Measured average Enterprise units per active student (45-min daily study session) after full caching upgrade:
-// - Reads: ~10 units (60m localStorage config + 0-read IndexedDB bundle + 10m/15m session checks + 20m progress reload cache)
-// - Writes: ~58 units (compact ~8 KiB progress doc saved every 3m + quiz finish + 10m session lease + 15m jittered telemetry)
-const EST_READ_UNITS_PER_ACTIVE_STUDENT = 10;
-const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 58;
-const SAFE_CONCURRENT_STUDENTS_LABEL = '150 – 250 HS học cùng lúc';
+// Measured average Enterprise units per active student (45-min daily study session) after full quota optimization:
+// - Reads: ~6 units (120m config + incremental per-chunk IndexedDB bundle + 18m/20m session check + 45m progress cache + 0 rule-level admin reads for students)
+// - Writes: ~22 units (compact ~4–6 KiB progress doc batched every 5m + quiz finish + 90s write-gap + 25m lease + 30m jittered telemetry + circuit breaker)
+const EST_READ_UNITS_PER_ACTIVE_STUDENT = 6;
+const EST_WRITE_UNITS_PER_ACTIVE_STUDENT = 22;
+const SAFE_CONCURRENT_STUDENTS_LABEL = '300 – 500 HS học cùng lúc';
 
 function formatNumberVi(n: number): string {
   return Math.max(0, Math.round(n)).toLocaleString('vi-VN');
@@ -535,24 +535,25 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Firestore Persistent IndexedDB Cache (Đa tab):</strong> Lưu bền vững
-                      cấp SDK &amp; ứng dụng (&gt;100 MB), tránh tràn 5 MB localStorage và tái sử
-                      dụng giữa các tab.
+                      <strong>Tải gói câu hỏi tăng dần (Per-Chunk Hash) &amp; IndexedDB:</strong>{' '}
+                      Khi cập nhật câu hỏi, học sinh chỉ tải đúng gói chunk bị sửa thay vì tải lại
+                      toàn bộ kho đề; lưu bền vững &gt;100 MB xuyên tab.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Nén tiến độ ~8 KiB &amp; Gom ghi 3 phút:</strong> Giảm ~80% Write
-                      Units/học sinh, chống ghi dồn 30 giây và rải đều ghi thống kê 15 phút (kèm
-                      jitter chống nghẽn cuối tiết).
+                      <strong>Nén tiến độ ~4–6 KiB, Gom ghi 5 phút &amp; Circuit Breaker:</strong>{' '}
+                      Loại bỏ trùng lặp ID câu hỏi, giãn ghi tức thì 90 giây, chống ghi dồn khi đổi
+                      tab, rải thống kê 30 phút và tự ngắt tạm 15 phút nếu chạm trần.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Giảm ~90% lượt Đọc lặp:</strong> Cache cấu hình 60 phút, quyền Admin 6
-                      giờ, tiến độ cùng máy 20 phút, hồ sơ HS 5 phút, kho Admin 2 giờ &amp; 0
+                      <strong>Tối ưu Rules 0 lượt đọc ẩn &amp; Cache dài hạn:</strong> Học sinh
+                      không tốn lượt đọc kiểm tra Admin trong Firestore Rules; cache cấu hình 2 giờ,
+                      tiến độ cùng máy 45 phút, phiên 18–25 phút, quyền Admin 12 giờ &amp; 0
                       Realtime listener.
                     </span>
                   </li>

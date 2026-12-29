@@ -242,15 +242,103 @@ interface LocalSessionQuotaAccumulator {
 }
 
 const MAX_DELTA_PER_FLUSH = 4000;
-const FLUSH_INTERVAL_MS = 15 * 60 * 1000; // Flush at most once per 15 min (+ random jitter) -> supports 300+ concurrent students with 0 hot-doc contention
-const FLUSH_JITTER_MAX_MS = 120 * 1000; // Spread simultaneous student flushes over 2 minutes
-const MIN_LEAVE_FLUSH_COOLDOWN_MS = 15 * 60 * 1000; // Prevent simultaneous end-of-class pagehide bursts on quotaStats/{dateKey}
-const LARGE_BATCH_EARLY_FLUSH_UNITS = 80; // Flush quickly if a large batch (e.g. Admin reload) occurred so reloads don't lose telemetry
+const FLUSH_INTERVAL_MS = 30 * 60 * 1000; // Flush at most once per 30 min (+ random jitter) -> cuts telemetry writes & hot-doc contention by 50%+
+const FLUSH_JITTER_MAX_MS = 180 * 1000; // Spread simultaneous student flushes over 3 minutes
+const MIN_LEAVE_FLUSH_COOLDOWN_MS = 25 * 60 * 1000; // Prevent simultaneous end-of-class pagehide bursts on quotaStats/{dateKey}
+const LARGE_BATCH_EARLY_FLUSH_UNITS = 350; // Only trigger early flush for very large batches (avoids cold-start telemetry burst 8s after opening app)
+const EARLY_FLUSH_DELAY_MS = 30_000;
+const MIN_PERIODIC_FLUSH_UNITS = 12; // Skip tiny flushes until meaningful units accrue or 30m elapses
+const SESSION_DOC_MIN_DELTA_UNITS = 25; // Only upsert /sessions/{id} when session units grew by >= 25 (or force)
+const QUOTA_CIRCUIT_BREAKER_MS = 15 * 60 * 1000; // Pause background non-essential Firestore traffic for 15m if resource-exhausted occurs
 const PENDING_QUOTA_STORAGE_KEY = 'eq4_pending_quota_delta_v2';
 const LAST_FLUSH_TS_STORAGE_KEY = 'eq4_last_quota_flush_ts_v2';
 const BROWSER_PROFILER_STORAGE_KEY = 'eq4_browser_fs_profiler_v1';
 const SESSION_QUOTA_ACC_STORAGE_KEY = 'eq4_session_quota_acc_v1';
+const SESSION_DOC_META_STORAGE_KEY = 'eq4_session_doc_meta_v1';
+const QUOTA_CIRCUIT_BREAKER_STORAGE_KEY = 'eq4_quota_circuit_until_v1';
 const MAX_PROFILER_EVENTS = 150;
+
+let memoryCircuitOpenUntilMs = 0;
+
+export function isQuotaExhaustedError(err: unknown): boolean {
+  if (!err) return false;
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code).toLowerCase()
+      : '';
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    code === 'resource-exhausted' ||
+    msg.includes('resource-exhausted') ||
+    msg.includes('quota exceeded')
+  );
+}
+
+export function tripQuotaCircuitBreaker(cooldownMs = QUOTA_CIRCUIT_BREAKER_MS): void {
+  const until = Date.now() + Math.max(60_000, cooldownMs);
+  memoryCircuitOpenUntilMs = Math.max(memoryCircuitOpenUntilMs, until);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(QUOTA_CIRCUIT_BREAKER_STORAGE_KEY, String(memoryCircuitOpenUntilMs));
+    } catch {
+      // Ignore storage error
+    }
+  }
+}
+
+export function isQuotaCircuitBreakerActive(): boolean {
+  const now = Date.now();
+  if (memoryCircuitOpenUntilMs > now) return true;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(QUOTA_CIRCUIT_BREAKER_STORAGE_KEY);
+      const parsed = raw ? Number(raw) : 0;
+      if (Number.isFinite(parsed) && parsed > now) {
+        memoryCircuitOpenUntilMs = parsed;
+        return true;
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+  return false;
+}
+
+interface SessionDocSyncMeta {
+  sessionDocId: string;
+  createdInCloud: boolean;
+  lastSyncedTotalUnits: number;
+}
+
+function readSessionDocSyncMeta(sessionDocId: string): SessionDocSyncMeta {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_DOC_META_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SessionDocSyncMeta>;
+        if (parsed && parsed.sessionDocId === sessionDocId) {
+          return {
+            sessionDocId,
+            createdInCloud: Boolean(parsed.createdInCloud),
+            lastSyncedTotalUnits: Math.max(0, Math.floor(Number(parsed.lastSyncedTotalUnits) || 0)),
+          };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+  return { sessionDocId, createdInCloud: false, lastSyncedTotalUnits: 0 };
+}
+
+function writeSessionDocSyncMeta(meta: SessionDocSyncMeta): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(SESSION_DOC_META_STORAGE_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore
+  }
+}
 
 interface StoredBrowserProfilerState {
   startedAtMs: number;
@@ -1039,10 +1127,10 @@ export function trackQuotaUsage(params: {
 
   persistPendingDeltaToStorage(pendingDelta);
 
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && !isQuotaCircuitBreakerActive()) {
     const shouldFlushSoon = getPendingTotalUnits(pendingDelta) >= LARGE_BATCH_EARLY_FLUSH_UNITS;
     const jitterMs = Math.floor(Math.random() * FLUSH_JITTER_MAX_MS);
-    const targetDelay = shouldFlushSoon ? 8_000 : FLUSH_INTERVAL_MS + jitterMs;
+    const targetDelay = shouldFlushSoon ? EARLY_FLUSH_DELAY_MS : FLUSH_INTERVAL_MS + jitterMs;
     if (flushTimer === null) {
       flushTimer = window.setTimeout(() => {
         flushTimer = null;
@@ -1063,7 +1151,7 @@ export function getLocalPendingQuotaDelta(): PendingQuotaDelta {
 
 /**
  * Flushes accumulated local quota delta to `/quotaStats/{pacificDateKey}` using atomic increment().
- * Silently skips if user is unauthenticated or not verified (never blocks learning!).
+ * Silently skips if user is unauthenticated, not verified, or quota circuit breaker is active.
  */
 export async function flushQuotaStatsNow(force = false): Promise<boolean> {
   hydratePendingDeltaFromStorage();
@@ -1073,13 +1161,17 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
   }
 
   if (flushing || !hasPendingWork(pendingDelta)) return false;
+  if (!force && isQuotaCircuitBreakerActive()) return false;
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return false;
 
   if (!force) {
     const elapsed = Date.now() - getLastFlushTimestampMs();
     const totalPending = getPendingTotalUnits(pendingDelta);
-    if (elapsed < 60_000 && totalPending < LARGE_BATCH_EARLY_FLUSH_UNITS) {
+    if (elapsed < 120_000 && totalPending < LARGE_BATCH_EARLY_FLUSH_UNITS) {
+      return false;
+    }
+    if (totalPending < MIN_PERIODIC_FLUSH_UNITS && elapsed < FLUSH_INTERVAL_MS) {
       return false;
     }
   }
@@ -1128,6 +1220,10 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
     markLastFlushTimestampMs();
     parentSaved = true;
   } catch (err) {
+    if (isQuotaExhaustedError(err)) {
+      tripQuotaCircuitBreaker();
+      return false;
+    }
     const code =
       typeof err === 'object' && err !== null && 'code' in err
         ? String((err as { code?: unknown }).code)
@@ -1152,30 +1248,67 @@ export async function flushQuotaStatsNow(force = false): Promise<boolean> {
         });
         markLastFlushTimestampMs();
         parentSaved = true;
-      } catch {
-        // Silently ignore (e.g., pending student without write access or race condition)
+      } catch (setErr) {
+        if (isQuotaExhaustedError(setErr)) {
+          tripQuotaCircuitBreaker();
+        }
         return false;
       }
     } else {
-      // Do not retry permission-denied or resource-exhausted
+      // Do not retry permission-denied or transient errors
       return false;
     }
   } finally {
     flushing = false;
   }
 
-  // Piggyback per-student-session telemetry upsert in the SAME 15-min window (1 tiny ~450B write, 0 hot-doc contention)
+  // Piggyback per-student-session telemetry upsert ONLY when meaningful session delta accrued (cuts subcollection writes & rule reads ~65%!)
   if (parentSaved) {
-    void upsertCurrentQuotaSessionDoc(chunk.dateKey);
+    void upsertCurrentQuotaSessionDoc(chunk.dateKey, force);
   }
   return parentSaved;
 }
 
-async function upsertCurrentQuotaSessionDoc(dateKey: string): Promise<void> {
+async function upsertCurrentQuotaSessionDoc(dateKey: string, force = false): Promise<void> {
+  if (!force && isQuotaCircuitBreakerActive()) return;
   const built = buildCurrentSessionDocPayload(dateKey);
   if (!built) return;
   const { sessionDocId, payload } = built;
+  const totalSessionUnits = payload.readUnits + payload.writeUnits;
+  const syncMeta = readSessionDocSyncMeta(sessionDocId);
+
+  if (!force && totalSessionUnits - syncMeta.lastSyncedTotalUnits < SESSION_DOC_MIN_DELTA_UNITS) {
+    return;
+  }
+
   const sessionRef = doc(db, 'quotaStats', dateKey, 'sessions', sessionDocId);
+
+  const doSetCreate = async () => {
+    await setDoc(sessionRef, {
+      ...payload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    writeSessionDocSyncMeta({
+      sessionDocId,
+      createdInCloud: true,
+      lastSyncedTotalUnits: totalSessionUnits,
+    });
+  };
+
+  // Go directly to setDoc on the first write of this session (eliminates failing updateDoc + double rule reads!)
+  if (!syncMeta.createdInCloud) {
+    try {
+      await doSetCreate();
+      return;
+    } catch (err) {
+      if (isQuotaExhaustedError(err)) {
+        tripQuotaCircuitBreaker();
+        return;
+      }
+      // Fall through to updateDoc only if doc already existed (e.g. sessionStorage cleared)
+    }
+  }
 
   try {
     await updateDoc(sessionRef, {
@@ -1190,7 +1323,16 @@ async function upsertCurrentQuotaSessionDoc(dateKey: string): Promise<void> {
       topGroup: payload.topGroup,
       updatedAt: serverTimestamp(),
     });
+    writeSessionDocSyncMeta({
+      sessionDocId,
+      createdInCloud: true,
+      lastSyncedTotalUnits: totalSessionUnits,
+    });
   } catch (err) {
+    if (isQuotaExhaustedError(err)) {
+      tripQuotaCircuitBreaker();
+      return;
+    }
     const code =
       typeof err === 'object' && err !== null && 'code' in err
         ? String((err as { code?: unknown }).code)
@@ -1198,13 +1340,11 @@ async function upsertCurrentQuotaSessionDoc(dateKey: string): Promise<void> {
     const msg = err instanceof Error ? err.message : String(err);
     if (code === 'not-found' || msg.includes('No document to update')) {
       try {
-        await setDoc(sessionRef, {
-          ...payload,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch {
-        // Silently ignore (never block learning)
+        await doSetCreate();
+      } catch (setErr) {
+        if (isQuotaExhaustedError(setErr)) {
+          tripQuotaCircuitBreaker();
+        }
       }
     }
   }

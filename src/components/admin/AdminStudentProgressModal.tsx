@@ -122,12 +122,12 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
   onSelectStudent,
   onClose,
 }) => {
-  const ADMIN_PROGRESS_CACHE_TTL_MS = 60_000;
-  const isFreshPositiveCache = (entry?: AdminStudentProgressResult): entry is AdminStudentProgressResult =>
-    Boolean(entry && entry.ok && entry.found && Date.now() - entry.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS);
+  const ADMIN_PROGRESS_CACHE_TTL_MS = 900_000;
+  const isFreshCache = (entry?: AdminStudentProgressResult): entry is AdminStudentProgressResult =>
+    Boolean(entry && entry.ok && Date.now() - entry.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS);
 
   const initialCached = cache.get(student.studentKey);
-  const initialHasFresh = isFreshPositiveCache(initialCached);
+  const initialHasFresh = isFreshCache(initialCached);
   const [result, setResult] = useState<AdminStudentProgressResult | null>(() =>
     initialHasFresh ? initialCached : null
   );
@@ -161,12 +161,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
     async (target: StudentAccount, forceRefresh: boolean) => {
       if (!forceRefresh) {
         const cached = cache.get(target.studentKey);
-        if (
-          cached &&
-          cached.ok &&
-          cached.found &&
-          Date.now() - cached.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS
-        ) {
+        if (cached && cached.ok && Date.now() - cached.fetchedAtMs < ADMIN_PROGRESS_CACHE_TTL_MS) {
           setResult(cached);
           setFromSessionCache(true);
           setLoading(false);
@@ -177,7 +172,7 @@ export const AdminStudentProgressModal: React.FC<AdminStudentProgressModalProps>
       setLoading(true);
       setFromSessionCache(false);
       const res = await fetchStudentProgressForAdmin(target.studentKey || target.email);
-      if (res.ok && res.found) {
+      if (res.ok) {
         cache.set(target.studentKey, res);
       } else {
         cache.delete(target.studentKey);

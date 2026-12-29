@@ -248,6 +248,7 @@ export interface SiteConfigData {
   defaultMaxDevices: 1 | 2;
   contentVersion: number;
   bundleChunkCount: number;
+  bundleChunkHashes?: string[];
   announcementEnabled: boolean;
   announcementText: string;
   supportContactLabel: string;
