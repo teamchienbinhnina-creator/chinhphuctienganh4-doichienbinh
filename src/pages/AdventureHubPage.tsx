@@ -85,7 +85,17 @@ interface PlayAndNotebookItem {
   meta: string;
   description: string;
   image: string;
+  imagePositionClass?: string;
   accentText: string;
+  hoverTitleClass: string;
+  hoverBorderClass: string;
+  badgeBgClass: string;
+  progressBarColor: string;
+  progressPercent?: number;
+  footerNote?: string;
+  ctaLabel: string;
+  needsAttention?: boolean;
+  isCleanState?: boolean;
   fallbackGradient: string;
   icon: React.ReactNode;
   route: AppRoute;
@@ -532,8 +542,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           ? G5_PORTAL_ISLAND_IMAGES['mini-games']
           : PORTAL_ISLAND_IMAGES['mini-games'],
         accentText: 'text-[#C2410C]',
+        hoverTitleClass: 'group-hover:text-[#C2410C]',
+        hoverBorderClass: 'hover:border-[#EA580C]/65',
+        badgeBgClass: 'bg-[#C2410C]/85',
+        progressBarColor: 'bg-gradient-to-r from-[#EA580C] to-[#F59E0B]',
+        progressPercent: Math.min(100, Math.round((wonMiniGamesCount / 8) * 100)),
+        ctaLabel: 'Chơi ngay',
         fallbackGradient: 'from-[#EA580C] to-[#F59E0B]',
-        icon: <Gamepad2 className="w-5 h-5 text-white" />,
+        icon: <Gamepad2 className="w-3.5 h-3.5 text-white" />,
         route: { page: 'mini-games' },
       },
       {
@@ -545,8 +561,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           ? G5_PORTAL_ISLAND_IMAGES['boss-battle']
           : PORTAL_ISLAND_IMAGES['boss-battle'],
         accentText: 'text-[#6D28D9]',
+        hoverTitleClass: 'group-hover:text-[#6D28D9]',
+        hoverBorderClass: 'hover:border-[#7C3AED]/65',
+        badgeBgClass: 'bg-[#5B21B6]/85',
+        progressBarColor: 'bg-gradient-to-r from-[#6D28D9] to-[#A78BFA]',
+        progressPercent: Math.min(100, Math.round((defeatedBossesCount / 6) * 100)),
+        ctaLabel: 'Đấu Boss',
         fallbackGradient: 'from-[#6D28D9] to-[#A78BFA]',
-        icon: <Swords className="w-5 h-5 text-white" />,
+        icon: <Swords className="w-3.5 h-3.5 text-white" />,
         route: { page: 'boss-battle' },
       },
       {
@@ -557,10 +579,26 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             ? `${unresolvedMistakesCount} câu cần ôn lại`
             : 'Đã sạch lỗi sai tồn đọng',
         description: 'Xem đầy đủ toàn bộ câu làm nhầm theo từng Unit để sửa dứt điểm.',
-        image: HUB_SECTION_IMAGES.mistakes,
-        accentText: 'text-[#BE123C]',
+        image: isGrade5 ? HUB_SECTION_IMAGES.mistakes : HUB_SECTION_IMAGES.mistakesG4,
+        imagePositionClass: isGrade5 ? 'object-[50%_62%]' : 'object-center',
+        accentText: unresolvedMistakesCount > 0 ? 'text-[#BE123C]' : 'text-[#0F766E]',
+        hoverTitleClass:
+          unresolvedMistakesCount > 0
+            ? 'group-hover:text-[#BE123C]'
+            : 'group-hover:text-[#0F766E]',
+        hoverBorderClass:
+          unresolvedMistakesCount > 0
+            ? 'hover:border-[#E11D48]/70'
+            : 'hover:border-[#0F766E]/65',
+        badgeBgClass: unresolvedMistakesCount > 0 ? 'bg-[#BE123C]/85' : 'bg-[#0F766E]/85',
+        progressBarColor: 'bg-gradient-to-r from-[#BE123C] to-[#FB7185]',
+        footerNote:
+          unresolvedMistakesCount > 0 ? 'Ưu tiên sửa dứt điểm' : 'Sẵn sàng rà soát',
+        ctaLabel: unresolvedMistakesCount > 0 ? 'Ôn ngay' : 'Xem sổ',
+        needsAttention: unresolvedMistakesCount > 0,
+        isCleanState: unresolvedMistakesCount === 0,
         fallbackGradient: 'from-[#BE123C] to-[#F59E0B]',
-        icon: <NotebookPen className="w-5 h-5 text-white" />,
+        icon: <NotebookPen className="w-3.5 h-3.5 text-white" />,
         route: { page: 'mistakes' },
       },
     ] as PlayAndNotebookItem[]
@@ -1261,13 +1299,20 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         </section>
       )}
 
-      {/* TIER 3: PLAY, BOSS ARENA & FULL MISTAKE NOTEBOOK */}
+      {/* TIER 3: PLAY, BOSS ARENA & FULL MISTAKE NOTEBOOK (Balanced Feature Spotlight — Subordinate to Tier 2) */}
       {playAndNotebookItems.length > 0 && (
-        <section aria-label="Góc vui học và sổ tay câu sai" className="space-y-2.5">
+        <section
+          aria-label="Góc vui học và sổ tay câu sai"
+          className={`rounded-2xl sm:rounded-3xl border p-3.5 sm:p-4 space-y-3 transition-colors ${
+            isGrade5
+              ? 'bg-gradient-to-b from-[#F5FAF8] to-white/95 border-[#D5E9E4]'
+              : 'bg-gradient-to-b from-[#F4F8FC] to-white/95 border-[#D6E4F3]'
+          }`}
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900 leading-tight">
               Vui Học, Thử Thách &amp; Sổ Tay Câu Sai{' '}
-              <span className={isGrade5 ? 'text-[#0F766E]' : 'text-[#0F4C97]'}>
+              <span className={isGrade5 ? 'text-[#0F695E]' : 'text-[#0F4C97]'}>
                 · Lớp {activeGrade}
               </span>
             </h2>
@@ -1276,73 +1321,144 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
             {playAndNotebookItems.map((item) => {
               const lockedForGuest = isFeatureLockedForGuest(item.id);
+              const showAttention = Boolean(item.needsAttention && !lockedForGuest);
+
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleOpenFeature(item.id, item.title, item.route)}
-                  className={`rounded-2xl bg-white border shadow-xs hover:shadow-sm p-3 flex items-center gap-3 text-left transition-all duration-200 cursor-pointer group focus:outline-none focus-visible:ring-2 min-h-[76px] ${
-                    isGrade5 ? 'focus-visible:ring-[#0F766E]' : 'focus-visible:ring-sky-500'
+                  className={`rounded-2xl border shadow-xs hover:shadow-md overflow-hidden flex flex-col text-left transition-all duration-200 cursor-pointer group focus:outline-none focus-visible:ring-2 ${
+                    isGrade5 ? 'focus-visible:ring-[#0F695E]' : 'focus-visible:ring-[#0F4C97]'
                   } ${
                     lockedForGuest
-                      ? 'border-slate-200/90 hover:border-amber-300'
-                      : isGrade5
-                        ? 'border-[#CBE5DF] hover:border-[#0F766E]/75'
-                        : 'border-slate-200/90 hover:border-sky-300'
+                      ? 'bg-white border-slate-200/90 hover:border-amber-400/80'
+                      : showAttention
+                        ? `bg-gradient-to-b from-white via-white to-rose-50/45 border-rose-200/90 ${item.hoverBorderClass}`
+                        : isGrade5
+                          ? `bg-white border-[#CBE5DF] ${item.hoverBorderClass}`
+                          : `bg-white border-[#CFE0F2] ${item.hoverBorderClass}`
                   }`}
                 >
-                  <div
-                    className={`relative w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${item.fallbackGradient} flex items-center justify-center`}
-                  >
-                    {!failedImages[`play-${item.id}`] ? (
-                      <img
-                        src={item.image}
-                        alt={`Minh họa ${item.title}`}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [`play-${item.id}`]: true }))
-                        }
-                        className={`w-full h-full object-cover select-none portal-art-alive transition-transform duration-500 ease-out group-hover:scale-110 ${
-                          lockedForGuest ? 'grayscale-[45%] opacity-75' : ''
-                        }`}
-                      />
-                    ) : (
-                      item.icon
-                    )}
-                    {lockedForGuest && (
-                      <div className="absolute inset-0 bg-[#124B76]/60 flex items-center justify-center">
-                        <Lock className="w-4 h-4 text-[#FDE68A]" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1 space-y-0.5">
+                  {/* Inset 16:9 Landscape Frame: 100% uncropped wide artwork, visually lighter than Tier 2 full-bleed cards */}
+                  <div className="p-2.5 pb-0 w-full">
                     <div
-                      className={`text-[11px] font-extrabold truncate tabular-nums ${
-                        lockedForGuest ? 'text-amber-700' : item.accentText
-                      }`}
+                      className={`relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-gradient-to-br ${item.fallbackGradient} flex items-center justify-center`}
                     >
-                      {lockedForGuest ? 'Dành cho Thành viên' : item.meta}
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug truncate">
-                        {item.title}
-                      </h3>
-                      {lockedForGuest ? (
-                        <Lock className="w-4 h-4 shrink-0 text-amber-600" />
+                      {!failedImages[`play-${item.id}`] ? (
+                        <img
+                          src={item.image}
+                          alt={`Minh họa ${item.title}`}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [`play-${item.id}`]: true }))
+                          }
+                          className={`w-full h-full object-cover ${item.imagePositionClass ?? 'object-center'} select-none portal-art-alive transition-transform duration-500 ease-out group-hover:scale-[1.05] ${
+                            lockedForGuest ? 'grayscale-[45%] opacity-75' : ''
+                          }`}
+                        />
                       ) : (
-                        <ArrowRight
-                          className={`w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform ${item.accentText}`}
+                        item.icon
+                      )}
+
+                      {/* Crisp Small Role Badge on Top-Left of Artwork */}
+                      <div
+                        className={`absolute top-2 left-2 w-7 h-7 rounded-lg border border-white/40 shadow-xs backdrop-blur-xs flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
+                          lockedForGuest ? 'bg-slate-800/80' : item.badgeBgClass
+                        }`}
+                      >
+                        {lockedForGuest ? (
+                          <Lock className="w-3.5 h-3.5 text-[#FDE68A]" />
+                        ) : (
+                          item.icon
+                        )}
+                      </div>
+
+                      {lockedForGuest && (
+                        <div
+                          className={`absolute inset-0 flex items-center justify-center ${
+                            isGrade5 ? 'bg-[#0E4A43]/40' : 'bg-[#0B336A]/40'
+                          }`}
                         />
                       )}
                     </div>
-                    <p className="text-xs font-medium text-slate-600 leading-snug line-clamp-1">
-                      {item.description}
-                    </p>
+                  </div>
+
+                  {/* Compact Content Body: Clear Status, Title, Full 2-Line Description & Progress/CTA Footer */}
+                  <div className="px-3 py-2.5 flex-1 min-w-0 flex flex-col justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <div
+                        className={`text-[11px] font-extrabold truncate tabular-nums inline-flex items-center gap-1.5 max-w-full ${
+                          lockedForGuest ? 'text-amber-700' : item.accentText
+                        }`}
+                      >
+                        {showAttention && (
+                          <span
+                            aria-hidden="true"
+                            className="w-1.5 h-1.5 rounded-full bg-[#E11D48] animate-pulse shrink-0"
+                          />
+                        )}
+                        {!lockedForGuest && item.isCleanState && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {lockedForGuest ? 'Dành cho Thành viên' : item.meta}
+                        </span>
+                      </div>
+
+                      <h3
+                        className={`font-display text-[15px] sm:text-base font-extrabold text-slate-900 leading-snug truncate transition-colors ${
+                          lockedForGuest ? '' : item.hoverTitleClass
+                        }`}
+                      >
+                        {item.title}
+                      </h3>
+
+                      <p className="text-xs font-medium text-slate-600 leading-snug line-clamp-2">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    {/* Balanced Footer: Mini Progress Bar or Pedagogical Status + Clear Contextual CTA */}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      {typeof item.progressPercent === 'number' ? (
+                        <div className="flex items-center gap-1.5 flex-1 min-w-0 max-w-[125px]">
+                          <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                lockedForGuest ? 'bg-slate-300' : item.progressBarColor
+                              }`}
+                              style={{ width: `${item.progressPercent}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-extrabold text-slate-600 tabular-nums shrink-0 leading-none">
+                            {item.progressPercent}%
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-slate-500 truncate min-w-0">
+                          {lockedForGuest ? 'Mở khi đăng nhập' : item.footerNote}
+                        </span>
+                      )}
+
+                      {lockedForGuest ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 whitespace-nowrap shrink-0">
+                          <Lock className="w-3 h-3 shrink-0" />
+                          <span>Khóa</span>
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-extrabold whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform ${item.accentText}`}
+                        >
+                          <span>{item.ctaLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               );

@@ -76,6 +76,7 @@ import g5PortalVocabGrammarImg from '../assets/images/g5_portal_vocab_natural_17
 import g5PortalSkillTrainingImg from '../assets/images/g5_portal_skill_natural_1798511861320.jpg';
 import g4PortalVocabGrammarImg from '../assets/images/g4_portal_vocab_candid_1798507057290.jpg';
 import g4PortalSkillTrainingImg from '../assets/images/g4_portal_skill_natural_1798511857705.jpg';
+import g4PortalMistakesImg from '../assets/images/g4_mistakes_notebook_1798536790278.jpg';
 import bossArenaWordMonsterImg from '../assets/images/boss_arena_word_monster_1796797244735.jpg';
 import bossArenaClockRobotImg from '../assets/images/boss_arena_clock_robot_1796797245173.jpg';
 import bossArenaSentenceDragonImg from '../assets/images/boss_arena_sentence_dragon_1796797246364.jpg';
@@ -263,6 +264,7 @@ export const HUB_SECTION_IMAGES = {
   'skill-training': g4PortalSkillTrainingImg || toolSkillTrainingImg,
   'vocab-grammar': g4PortalVocabGrammarImg || toolVocabGrammarImg,
   mistakes: toolMistakeNotebookImg,
+  mistakesG4: g4PortalMistakesImg,
   'avatar-pet': STUDIO_BACKDROPS.heroWarrior,
   reports: toolLearningReportImg,
   settings: toolEyeSettingsImg,
