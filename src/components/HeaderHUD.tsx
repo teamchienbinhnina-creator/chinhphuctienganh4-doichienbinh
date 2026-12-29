@@ -473,7 +473,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
         className={`no-print sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-200 ${
           isGrade5
             ? 'bg-gradient-to-r from-[#0C413B]/96 via-[#0E4A43]/96 to-[#12554D]/96 border-[#268579]/35 shadow-[0_4px_16px_rgba(14,74,67,0.14)]'
-            : 'bg-gradient-to-r from-[#173A73]/96 via-[#1B4B8A]/96 to-[#1E589E]/96 border-[#7CC2F5]/30 shadow-[0_4px_18px_rgba(23,55,110,0.16)]'
+            : 'bg-gradient-to-r from-[#092A58]/96 via-[#0C3873]/96 to-[#10468C]/96 border-[#60A5FA]/28 shadow-[0_4px_18px_rgba(9,42,88,0.18)]'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-5 xl:px-6 h-14 lg:h-[68px] flex items-center justify-between gap-2 xl:gap-4">
@@ -530,7 +530,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 className={`inline-flex items-center rounded-xl p-0.5 border shrink-0 ${
                   isGrade5
                     ? 'bg-[#08302B]/50 border-[#5EEAD4]/25'
-                    : 'bg-[#112B59]/48 border-[#BAE6FD]/24'
+                    : 'bg-[#061C3D]/50 border-[#93C5FD]/25'
                 }`}
               >
                 {availableGrades.map((g) => {
@@ -546,7 +546,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                         isSelected
                           ? g === 5
                             ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/65 shadow-xs'
-                            : 'bg-[#2161A6] text-white ring-1 ring-[#BAE6FD]/75 shadow-xs'
+                            : 'bg-[#1552A1] text-white ring-1 ring-[#93C5FD]/60 shadow-xs'
                           : 'text-white/85 hover:text-white hover:bg-white/12'
                       }`}
                     >
@@ -653,7 +653,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                               subActive
                                 ? isGrade5
                                   ? 'bg-[#EDF8F6] text-[#0F695E]'
-                                  : 'bg-[#EEF7FC] text-[#125B8D]'
+                                  : 'bg-[#EEF5FC] text-[#0F4C97]'
                                 : 'hover:bg-slate-50 text-slate-800'
                             }`}
                           >
@@ -748,7 +748,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                               subActive
                                 ? isGrade5
                                   ? 'bg-[#EDF8F6] text-[#0F695E]'
-                                  : 'bg-[#EEF7FC] text-[#125B8D]'
+                                  : 'bg-[#EEF5FC] text-[#0F4C97]'
                                 : 'hover:bg-slate-50 text-slate-800'
                             }`}
                           >
@@ -833,7 +833,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 className={`h-9 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   isGrade5
                     ? 'bg-[#0F766E] hover:bg-[#115E59] text-white border border-[#5EEAD4]/45'
-                    : 'bg-[#1967A0] hover:bg-[#14588A] text-white border border-sky-200/45'
+                    : 'bg-[#1552A1] hover:bg-[#11458A] text-white border border-[#93C5FD]/40'
                 }`}
                 title="Đăng nhập tài khoản Thành viên để mở toàn bộ chương trình"
               >
@@ -959,7 +959,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                             subActive
                               ? isGrade5
                                 ? 'bg-[#EDF8F6] text-[#0F695E]'
-                                : 'bg-[#EEF7FC] text-[#125B8D]'
+                                : 'bg-[#EEF5FC] text-[#0F4C97]'
                               : 'hover:bg-slate-50 text-slate-800'
                           }`}
                         >
@@ -1070,7 +1070,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isGrade5
                                 ? 'bg-[#0E4A43] text-[#FEF08A]'
-                                : 'bg-[#1B4A88] text-[#FDE68A]'
+                                : 'bg-[#0C3873] text-[#FDE68A]'
                             }`}
                           >
                             <ShieldCheck className="w-4 h-4" />
@@ -1202,7 +1202,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               className={`px-4 py-3.5 text-white shrink-0 space-y-3 ${
                 isGrade5
                   ? 'bg-gradient-to-r from-[#0C413B] to-[#12554D]'
-                  : 'bg-gradient-to-r from-[#173A73] to-[#1E589E]'
+                  : 'bg-gradient-to-r from-[#092A58] to-[#10468C]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1242,7 +1242,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   className={`grid grid-cols-2 gap-1.5 p-1 rounded-xl border ${
                     isGrade5
                       ? 'bg-[#08302B]/50 border-[#5EEAD4]/25'
-                      : 'bg-[#112B59]/48 border-[#BAE6FD]/24'
+                      : 'bg-[#061C3D]/50 border-[#93C5FD]/25'
                   }`}
                 >
                   {availableGrades.map((g) => {
@@ -1257,7 +1257,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                           selected
                             ? g === 5
                               ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/65'
-                              : 'bg-[#2161A6] text-white ring-1 ring-[#BAE6FD]/75'
+                              : 'bg-[#1552A1] text-white ring-1 ring-[#93C5FD]/60'
                             : 'text-white/85 hover:bg-white/12'
                         }`}
                       >
@@ -1278,14 +1278,14 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   onClick={() => handleSelectNav({ page: 'admin' })}
                   className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                     activePage === 'admin'
-                      ? 'bg-amber-400 border-amber-500 text-[#17376E]'
+                      ? 'bg-amber-400 border-amber-500 text-[#114B9E]'
                       : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isGrade5 ? 'bg-[#0E4A43] text-[#FEF08A]' : 'bg-[#1B4A88] text-[#FDE68A]'
+                        isGrade5 ? 'bg-[#0E4A43] text-[#FEF08A]' : 'bg-[#0C3873] text-[#FDE68A]'
                       }`}
                     >
                       <ShieldCheck className="w-5 h-5" />
@@ -1322,7 +1322,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                           active
                             ? isGrade5
                               ? 'bg-[#0E4A43] border-[#0E4A43] text-[#99F6E4]'
-                              : 'bg-[#1B4A88] border-[#1B4A88] text-[#FDE68A]'
+                              : 'bg-[#0C3873] border-[#0C3873] text-[#FDE68A]'
                             : lockedGuest
                             ? 'bg-amber-50/70 border-amber-200 text-slate-700 hover:bg-amber-100/70'
                             : 'bg-slate-50 border-slate-200/80 text-slate-800 hover:bg-slate-100'
@@ -1357,7 +1357,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                             active
                               ? isGrade5
                                 ? 'bg-[#0E4A43] border-[#0E4A43] text-[#99F6E4]'
-                                : 'bg-[#124B76] border-[#124B76] text-[#FDE68A]'
+                                : 'bg-[#0C3873] border-[#0C3873] text-[#FDE68A]'
                               : lockedGuest
                               ? 'bg-amber-50/70 border-amber-200 text-slate-700 hover:bg-amber-100/70'
                               : 'bg-slate-50 border-slate-200/80 text-slate-800 hover:bg-slate-100'
@@ -1407,7 +1407,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                             active
                               ? isGrade5
                                 ? 'bg-[#0E4A43] border-[#0E4A43] text-[#99F6E4]'
-                                : 'bg-[#124B76] border-[#124B76] text-[#FDE68A]'
+                                : 'bg-[#0C3873] border-[#0C3873] text-[#FDE68A]'
                               : lockedGuest
                               ? 'bg-amber-50/70 border-amber-200 text-slate-700 hover:bg-amber-100/70'
                               : 'bg-slate-50 border-slate-200/80 text-slate-800 hover:bg-slate-100'
@@ -1488,7 +1488,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                     >
                       <ShieldCheck
                         className={`w-4 h-4 shrink-0 ${
-                          isGrade5 ? 'text-[#0E4A43]' : 'text-[#124B76]'
+                          isGrade5 ? 'text-[#0E4A43]' : 'text-[#0F4C97]'
                         }`}
                       />
                       <span>Khu vực Quản trị (Dành cho Admin)</span>
@@ -1544,7 +1544,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   className={`w-full min-h-[44px] rounded-xl text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                     isGrade5
                       ? 'bg-[#0F695E] hover:bg-[#0C554C]'
-                      : 'bg-[#125B8D] hover:bg-[#0E4870]'
+                      : 'bg-[#0F4C97] hover:bg-[#0B3A75]'
                   }`}
                 >
                   <LogIn className="w-4 h-4" />

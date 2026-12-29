@@ -388,14 +388,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
   const secondaryHeroCta = heroCtaOptions[1];
 
   // ================= TIER 2: 6 CORE LEARNING & EXAM GATES (HARMONIZED 2-TONE EYE-COMFORT PALETTE) =================
-  const foundationAccentText = isGrade5 ? 'text-[#0F695E]' : 'text-[#125B8D]';
+  const foundationAccentText = isGrade5 ? 'text-[#0F695E]' : 'text-[#0F4C97]';
   const foundationProgressBar = isGrade5
     ? 'bg-gradient-to-r from-[#12766A] to-[#3CA99B]'
-    : 'bg-gradient-to-r from-[#176B9F] to-[#4CA3DB]';
-  const examAccentText = isGrade5 ? 'text-[#9A5A12]' : 'text-[#3A4F96]';
+    : 'bg-gradient-to-r from-[#0F4C97] to-[#3B82F6]';
+  const examAccentText = isGrade5 ? 'text-[#9A5A12]' : 'text-[#3B4D9B]';
   const examProgressBar = isGrade5
     ? 'bg-gradient-to-r from-[#B86E18] to-[#DEA045]'
-    : 'bg-gradient-to-r from-[#465CA9] to-[#768CD6]';
+    : 'bg-gradient-to-r from-[#3B4D9B] to-[#6D7FD1]';
 
   const coreGates: CoreLearningGate[] = (
     [
@@ -620,13 +620,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         className={`portal-card flex flex-row md:flex-col items-stretch cursor-pointer group focus:outline-none focus-visible:ring-2 ${
           isGrade5
             ? 'border-[#CBE5DF] focus-visible:ring-[#0F695E]'
-            : 'border-[#CFE2F3] focus-visible:ring-[#125B8D]'
+            : 'border-[#CDE0F2] focus-visible:ring-[#0F4C97]'
         } ${
           lockedForGuest
             ? 'hover:border-amber-400/80'
             : isGrade5
               ? 'hover:border-[#0F695E]'
-              : 'hover:border-[#1D6FA5]'
+              : 'hover:border-[#0F4C97]'
         }`}
       >
         {/* Classic Top Landscape Artwork on Tablet/Desktop (16:9 trim), Compact Side Thumbnail on Mobile */}
@@ -634,7 +634,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           className={`relative w-28 sm:w-32 md:w-full shrink-0 md:aspect-[16/9] overflow-hidden border-r md:border-r-0 md:border-b ${
             isGrade5
               ? 'bg-[#0E4A43] border-[#DFEFEA]'
-              : 'bg-[#124B76] border-[#E3EFF9]'
+              : 'bg-[#0B336A] border-[#E1EDF8]'
           }`}
         >
           <div
@@ -662,19 +662,19 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             )}
           </div>
 
-          {/* Soft Translucent Grade Marker (Harmonized with Sky/Botanical Daylight) */}
+          {/* Soft Translucent Grade Marker (Harmonized with Velvet Sapphire / Botanical Daylight) */}
           <div
             className={`hidden md:block absolute top-2 left-2 px-2 py-0.5 rounded-lg shadow-xs border text-[11px] font-display font-extrabold tracking-wide leading-tight backdrop-blur-xs ${
               isGrade5
                 ? 'bg-[#0E4A43]/84 border-[#5EEAD4]/40 text-[#FEF08A]'
-                : 'bg-[#1B4A88]/82 border-[#BAE6FD]/45 text-white'
+                : 'bg-[#0C3873]/86 border-[#93C5FD]/35 text-[#FDE68A]'
             }`}
           >
             Lớp {activeGrade}
           </div>
 
           {lockedForGuest ? (
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[#1B4A88]/90 shadow-xs border border-amber-300/80 text-[#FDE68A] inline-flex items-center gap-1 text-[11px] font-extrabold backdrop-blur-xs">
+            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-[#0C3873]/90 shadow-xs border border-amber-300/80 text-[#FDE68A] inline-flex items-center gap-1 text-[11px] font-extrabold backdrop-blur-xs">
               <Lock className="w-3 h-3 shrink-0" />
               <span className="hidden md:inline">Thành viên</span>
             </div>
@@ -683,7 +683,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
               className={`hidden md:flex absolute top-2 right-2 w-7 h-7 rounded-lg shadow-xs border items-center justify-center backdrop-blur-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
                 isGrade5
                   ? 'bg-[#0E4A43]/78 border-[#5EEAD4]/40'
-                  : 'bg-[#1B4A88]/76 border-[#BAE6FD]/45'
+                  : 'bg-[#0C3873]/82 border-[#93C5FD]/35'
               }`}
             >
               {card.cornerIcon}
@@ -702,7 +702,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
           <h3
             className={`font-display text-[15px] sm:text-[17px] font-extrabold text-slate-900 leading-tight transition-colors truncate ${
-              isGrade5 ? 'group-hover:text-[#0F766E]' : 'group-hover:text-[#0369A1]'
+              isGrade5 ? 'group-hover:text-[#0F766E]' : 'group-hover:text-[#0F4C97]'
             }`}
           >
             {card.title}
@@ -754,24 +754,24 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-3.5 animate-scene-enter">
-      {/* TIER 1: UNIFIED HERO COMMAND DECK (Eye-Comfort Daylight Palette + Luminous Rim + Docked Priority Bar) */}
+      {/* TIER 1: UNIFIED HERO COMMAND DECK (Velvet Sapphire / Botanical Emerald + Docked Priority Bar) */}
       <section
         aria-label="Bảng chỉ huy học tập"
         className={`relative rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch border transition-colors ${
           isGrade5
             ? 'bg-[#0E4A43] border-[#17685F]/75 ring-1 ring-[#CBE5DF] shadow-[0_12px_28px_rgba(15,23,42,0.12)]'
-            : 'bg-[#1B4A88] border-[#7CC2F5]/45 ring-1 ring-[#D7EAFC] shadow-[0_14px_32px_rgba(23,55,110,0.16),inset_0_1px_0_rgba(255,255,255,0.28)]'
+            : 'bg-[#0B336A] border-[#60A5FA]/30 ring-1 ring-[#D6E6F7] shadow-[0_14px_30px_rgba(9,43,90,0.18),inset_0_1px_0_rgba(255,255,255,0.16)]'
         }`}
       >
-        {/* Subtle Luminous Top Specular Rim for Grade 4 Azure-Sapphire Command Deck */}
+        {/* Subtle Moonlit Specular Rim for Grade 4 Velvet Sapphire Command Deck */}
         {!isGrade5 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-[#BAE6FD]/70 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-[#BFDBFE]/45 to-transparent"
           />
         )}
 
-        {/* Left 7 Cols: Soft Morning Daylight Artwork + Clean Kicker + Title + Balanced CTAs */}
+        {/* Left 7 Cols: Soft Daylight Artwork + Clean Kicker + Title + Balanced CTAs */}
         <div className="lg:col-span-7 order-1 relative px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-3 overflow-hidden">
           {!heroImgError && (
             <img
@@ -784,7 +784,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}
               className={`absolute inset-0 w-full h-full object-cover ${
-                isGrade5 ? 'object-[68%_56%] opacity-95' : 'object-[70%_52%] opacity-95'
+                isGrade5
+                  ? 'object-[68%_56%] opacity-95'
+                  : 'object-[70%_52%] opacity-95 brightness-[0.94] contrast-[1.03]'
               }`}
             />
           )}
@@ -792,16 +794,16 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             className={`absolute inset-0 bg-gradient-to-r ${
               isGrade5
                 ? 'from-[#0B3D37]/92 via-[#0E4A43]/72 via-[52%] to-[#12554D]/12'
-                : 'from-[#1B3B78]/90 via-[#1D5696]/62 via-[52%] to-[#2368AE]/8'
+                : 'from-[#072047]/95 via-[#0B3268]/82 via-[48%] to-[#0C3873]/12'
             }`}
           />
-          {/* Right-edge Soft Feather Blend into XP Command Panel (eliminates hard seam on both grades) */}
+          {/* Right-edge Soft Feather Blend into XP Command Panel */}
           <div
             aria-hidden="true"
-            className={`hidden lg:block pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l ${
+            className={`hidden lg:block pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l ${
               isGrade5
-                ? 'from-[#12554D] via-[#12554D]/55 to-transparent'
-                : 'from-[#1B4A88] via-[#1B4A88]/55 to-transparent'
+                ? 'w-24 from-[#12554D] via-[#12554D]/55 to-transparent'
+                : 'w-24 from-[#0C3873] via-[#0C3873]/60 to-transparent'
             }`}
           />
 
@@ -809,7 +811,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           <div className="relative z-10 w-full flex items-center">
             <div
               className={`text-xs sm:text-sm font-extrabold tracking-wide ${
-                isGrade5 ? 'text-[#A7F3D0]' : 'text-[#C7E7FF]'
+                isGrade5 ? 'text-[#A7F3D0]' : 'text-[#DBEAFE]'
               }`}
             >
               {gradeMeta.bookTitleVi} · 20 Unit
@@ -821,7 +823,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white leading-tight text-balance drop-shadow-xs">
               {gradeMeta.heroTitleVi}
             </h1>
-            <p className="text-xs sm:text-sm text-white/94 font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
+            <p className="text-xs sm:text-sm text-white/95 font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
               {isGrade5
                 ? 'Khung chuẩn 20 Unit Tiếng Anh 5 Global Success (HK1 & HK2): Từ vựng, Ngữ pháp, Ngữ âm trọng âm & bài tập tương tác.'
                 : 'Học từ vựng & 20 Unit SGK, thực hành tương tác, ôn 25 phần đề cương và luyện đề mở rộng có chấm điểm ngay.'}
@@ -839,8 +841,8 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     !effectiveGuestMode &&
                     unresolvedMistakesCount > 0 &&
                     effectiveIsFeatureVisible('mistakes')
-                      ? `min-h-[42px] px-4 py-2 rounded-xl bg-[#FDFEFF]/96 hover:bg-white shadow-xs font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                          isGrade5 ? 'text-[#0E4A43]' : 'text-[#17376E]'
+                      ? `min-h-[42px] px-4 py-2 rounded-xl bg-white hover:bg-[#F8FBFF] shadow-xs font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                          isGrade5 ? 'text-[#0E4A43]' : 'text-[#0B336A]'
                         }`
                       : 'btn-3d btn-3d-gold min-h-[44px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0'
                   }
@@ -856,8 +858,10 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     soundService.playClick();
                     safeNavigate(secondaryHeroCta.route);
                   }}
-                  className={`min-h-[42px] px-3.5 py-2 rounded-xl bg-white/14 hover:bg-white/22 border text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isGrade5 ? 'border-white/30' : 'border-[#BAE6FD]/35 hover:border-[#BAE6FD]/55'
+                  className={`min-h-[42px] px-3.5 py-2 rounded-xl border text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isGrade5
+                      ? 'bg-white/14 hover:bg-white/22 border-white/30'
+                      : 'bg-[#061C3D]/40 hover:bg-[#061C3D]/55 border-[#93C5FD]/30 hover:border-[#BFDBFE]/50'
                   }`}
                 >
                   {secondaryHeroCta.icon}
@@ -873,25 +877,29 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           className={`lg:col-span-5 order-3 lg:order-2 border-t lg:border-t-0 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-2.5 transition-colors ${
             isGrade5
               ? 'border-white/12 bg-[#12554D]'
-              : 'border-[#BAE6FD]/18 bg-gradient-to-br from-[#1B4A88] via-[#1A437E] to-[#17376E]'
+              : 'border-white/14 bg-gradient-to-br from-[#0F4488] via-[#0C3873] to-[#092B5A]'
           }`}
         >
           {/* Row 1: Level & XP Bar */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-              <span className={isGrade5 ? 'text-[#A7F3D0] truncate' : 'text-[#D6EEFF] truncate'}>
+              <span className={isGrade5 ? 'text-[#A7F3D0] truncate' : 'text-[#DBEAFE] truncate'}>
                 Cấp {lvl.level} · {lvl.titleVi}
               </span>
               <span className="tabular-nums shrink-0 text-[#FDE68A]">
                 {lvl.currentLevelXp}/{lvl.nextLevelXp} XP
               </span>
             </div>
-            <div className="h-2.5 rounded-full bg-white/16 overflow-hidden">
+            <div
+              className={`h-2.5 rounded-full overflow-hidden ${
+                isGrade5 ? 'bg-white/20' : 'bg-[#061C3D]/50'
+              }`}
+            >
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   isGrade5
                     ? 'bg-gradient-to-r from-[#34D399] via-[#6EE7B7] to-[#FDE68A]'
-                    : 'bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FDE68A]'
+                    : 'bg-gradient-to-r from-[#60A5FA] via-[#93C5FD] to-[#FDE68A]'
                 }`}
                 style={{ width: `${Math.max(4, lvl.progressPercent)}%` }}
               />
@@ -928,9 +936,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     page: 'official-review',
                   })
                 }
-                className="min-h-[44px] rounded-xl bg-white/[0.09] hover:bg-white/[0.16] border border-[#BAE6FD]/22 hover:border-[#BAE6FD]/45 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] rounded-xl bg-[#061C3D]/38 hover:bg-[#061C3D]/52 border border-[#93C5FD]/22 hover:border-[#93C5FD]/40 px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
-                <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="text-xs font-bold text-[#DBEAFE] inline-flex items-center gap-1 whitespace-nowrap">
                   {isFeatureLockedForGuest('official-review') && (
                     <Lock className="w-3 h-3 text-[#FDE68A] shrink-0" />
                   )}
@@ -950,10 +958,14 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
               className={`min-h-[44px] rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer border ${
                 isGrade5
                   ? 'bg-white/[0.09] hover:bg-white/[0.15] border-white/16'
-                  : 'bg-white/[0.09] hover:bg-white/[0.16] border-[#BAE6FD]/22 hover:border-[#BAE6FD]/45'
+                  : 'bg-[#061C3D]/38 hover:bg-[#061C3D]/52 border-[#93C5FD]/22 hover:border-[#93C5FD]/40'
               }`}
             >
-              <span className="text-xs font-bold text-white/85 inline-flex items-center gap-1 whitespace-nowrap">
+              <span
+                className={`text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap ${
+                  isGrade5 ? 'text-white/90' : 'text-[#DBEAFE]'
+                }`}
+              >
                 {isFeatureLockedForGuest('reports') && (
                   <Lock className="w-3 h-3 text-[#FDE68A] shrink-0" />
                 )}
@@ -963,7 +975,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                 className={`font-display text-sm sm:text-base font-extrabold tabular-nums whitespace-nowrap ${
                   !previewAsGuest && progress.dailyStreakDays > 0
                     ? 'text-[#FDE68A]'
-                    : 'text-[#99F6E4]'
+                    : isGrade5
+                      ? 'text-[#99F6E4]'
+                      : 'text-[#93C5FD]'
                 }`}
               >
                 {previewAsGuest ? 0 : progress.dailyStreakDays || 0} ngày
@@ -993,7 +1007,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                 ? 'bg-emerald-500/22 hover:bg-emerald-500/30 border-emerald-300/60'
                 : isGrade5
                   ? 'bg-white/[0.09] hover:bg-white/[0.15] border-white/16'
-                  : 'bg-white/[0.09] hover:bg-white/[0.16] border-[#BAE6FD]/22 hover:border-[#BAE6FD]/45'
+                  : 'bg-[#061C3D]/38 hover:bg-[#061C3D]/52 border-[#93C5FD]/22 hover:border-[#93C5FD]/40'
             }`}
           >
             <PetBadge
@@ -1009,7 +1023,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                     ? 'text-[#A7F3D0]'
                     : isGrade5
                       ? 'text-[#FCD34D]'
-                      : 'text-[#BAE6FD]'
+                      : 'text-[#FDE68A]'
                 }`}
               >
                 {readyDailyQuest
@@ -1028,11 +1042,11 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
               </span>
             ) : dailyBonusDrawerOpen ? (
               <ChevronUp
-                className={`w-4 h-4 shrink-0 ${isGrade5 ? 'text-[#5EEAD4]' : 'text-[#7DD3FC]'}`}
+                className={`w-4 h-4 shrink-0 ${isGrade5 ? 'text-[#5EEAD4]' : 'text-[#93C5FD]'}`}
               />
             ) : (
               <ChevronDown
-                className={`w-4 h-4 shrink-0 ${isGrade5 ? 'text-[#5EEAD4]' : 'text-[#7DD3FC]'}`}
+                className={`w-4 h-4 shrink-0 ${isGrade5 ? 'text-[#5EEAD4]' : 'text-[#93C5FD]'}`}
               />
             )}
           </button>
@@ -1173,7 +1187,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
             <div className="min-w-0 space-y-0.5">
               <h2 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-tight">
                 Chương Trình Học &amp; Ôn Thi{' '}
-                <span className={isGrade5 ? 'text-[#0F695E]' : 'text-[#125B8D]'}>
+                <span className={isGrade5 ? 'text-[#0F695E]' : 'text-[#0F4C97]'}>
                   Tiếng Anh Lớp {activeGrade}
                 </span>
               </h2>
@@ -1210,7 +1224,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                           active
                             ? g === 5
                               ? 'bg-[#0E4A43] text-white shadow-xs focus-visible:ring-[#0F695E]'
-                              : 'bg-[#1B4A88] text-white shadow-xs focus-visible:ring-[#2368AE]'
+                              : 'bg-[#0C3873] text-white shadow-xs focus-visible:ring-[#0F4C97]'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 focus-visible:ring-slate-400'
                         }`}
                       >
@@ -1253,7 +1267,7 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900 leading-tight">
               Vui Học, Thử Thách &amp; Sổ Tay Câu Sai{' '}
-              <span className={isGrade5 ? 'text-[#0F766E]' : 'text-[#0369A1]'}>
+              <span className={isGrade5 ? 'text-[#0F766E]' : 'text-[#0F4C97]'}>
                 · Lớp {activeGrade}
               </span>
             </h2>
