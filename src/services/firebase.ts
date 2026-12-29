@@ -3,12 +3,18 @@ import { GoogleAuthProvider, getAuth } from 'firebase/auth';
 import {
   CACHE_SIZE_UNLIMITED,
   doc,
+  getDoc,
+  getDocFromCache,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -17,15 +23,27 @@ export const BOOTSTRAP_ADMIN_EMAIL = 'teamchienbinh.nina@gmail.com';
 
 const app = initializeApp(firebaseConfig);
 
-export type FirestoreSdkCacheMode = 'persistent-multi-tab' | 'memory-fallback' | 'default';
+export type FirestoreSdkCacheMode =
+  | 'persistent-multi-tab'
+  | 'persistent-single-tab'
+  | 'memory-fallback'
+  | 'default';
 let activeFirestoreSdkCacheMode: FirestoreSdkCacheMode = 'default';
 
 export function getFirestoreSdkCacheMode(): FirestoreSdkCacheMode {
   return activeFirestoreSdkCacheMode;
 }
 
+export function isFirestoreIndexedDbEnabled(): boolean {
+  return (
+    activeFirestoreSdkCacheMode === 'persistent-multi-tab' ||
+    activeFirestoreSdkCacheMode === 'persistent-single-tab'
+  );
+}
+
 // Pass firestoreDatabaseId explicitly per Firebase Enterprise provisioning config,
-// enable persistent multi-tab IndexedDB cache (survives reloads & shares cache across browser tabs),
+// enable 3-tier IndexedDB local caching (multi-tab -> single-tab -> memory) so Safari/iOS WebView/iframe
+// devices still keep persistent IndexedDB caching even when WebLocks/BroadcastChannel are unavailable,
 // and enable auto-detect long-polling so students on restricted Wi-Fi/4G never hit "client is offline".
 function createFirestoreInstance(): Firestore {
   try {
@@ -44,24 +62,115 @@ function createFirestoreInstance(): Firestore {
     return instance;
   } catch {
     try {
-      const memInstance = initializeFirestore(
+      const singleTabInstance = initializeFirestore(
         app,
         {
           experimentalAutoDetectLongPolling: true,
-          localCache: memoryLocalCache(),
+          localCache: persistentLocalCache({
+            tabManager: persistentSingleTabManager({ forceOwnership: true }),
+            cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+          }),
         },
         firebaseConfig.firestoreDatabaseId
       );
-      activeFirestoreSdkCacheMode = 'memory-fallback';
-      return memInstance;
+      activeFirestoreSdkCacheMode = 'persistent-single-tab';
+      return singleTabInstance;
     } catch {
-      activeFirestoreSdkCacheMode = 'default';
-      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      try {
+        const memInstance = initializeFirestore(
+          app,
+          {
+            experimentalAutoDetectLongPolling: true,
+            localCache: memoryLocalCache(),
+          },
+          firebaseConfig.firestoreDatabaseId
+        );
+        activeFirestoreSdkCacheMode = 'memory-fallback';
+        return memInstance;
+      } catch {
+        activeFirestoreSdkCacheMode = 'default';
+        return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      }
     }
   }
 }
 
 export const db = createFirestoreInstance();
+
+export interface CacheFirstDocOptions<T extends DocumentData = DocumentData> {
+  /** Try Firestore SDK IndexedDB cache (getDocFromCache) before hitting the network (default: true). */
+  preferCache?: boolean;
+  /** Optional validator to accept a cached snapshot (e.g. matching contentVersion). */
+  isValidCached?: (snap: DocumentSnapshot<T>) => boolean;
+  /** Return stale IndexedDB snapshot if the server call fails (offline / quota exceeded) (default: true). */
+  fallbackToStaleCacheOnError?: boolean;
+  /** Skip server fetch entirely and return cached snapshot (if any) when true (e.g. quota circuit breaker). */
+  cacheOnly?: boolean;
+}
+
+export interface CacheFirstDocResult<T extends DocumentData = DocumentData> {
+  snap: DocumentSnapshot<T>;
+  fromCache: boolean;
+  staleFallback: boolean;
+}
+
+/**
+ * Cache-First Firestore Document Reader backed by SDK IndexedDB persistence (`getDocFromCache`):
+ * - Standard `getDoc()` in Firebase JS SDK v10+ always queries the server first when online,
+ *   burning billable Read Units even if an up-to-date copy already lives in IndexedDB!
+ * - `getDocCacheFirst()` checks IndexedDB first (`0 Read Units`, <5ms), validates freshness via
+ *   `isValidCached`, and only hits the server on miss/stale — while falling back to stale IndexedDB
+ *   on offline/quota errors so learners never lose access.
+ */
+export async function getDocCacheFirst<T extends DocumentData = DocumentData>(
+  ref: DocumentReference<T>,
+  options?: CacheFirstDocOptions<T>
+): Promise<CacheFirstDocResult<T>> {
+  const preferCache = options?.preferCache ?? true;
+  const fallbackToStale = options?.fallbackToStaleCacheOnError ?? true;
+  const cacheOnly = options?.cacheOnly ?? false;
+
+  let cachedSnap: DocumentSnapshot<T> | null = null;
+
+  if (preferCache || cacheOnly || fallbackToStale) {
+    try {
+      const snap = await getDocFromCache(ref);
+      cachedSnap = snap;
+      if (cacheOnly) {
+        return { snap, fromCache: true, staleFallback: false };
+      }
+      if (preferCache && snap.exists()) {
+        const valid = options?.isValidCached ? options.isValidCached(snap) : true;
+        if (valid) {
+          return { snap, fromCache: true, staleFallback: false };
+        }
+      }
+    } catch {
+      // Cache miss in IndexedDB (expected on first load) -> proceed to server
+      if (cacheOnly) {
+        throw new Error('Document not available in local IndexedDB cache.');
+      }
+    }
+  }
+
+  try {
+    const serverSnap = await getDoc(ref);
+    return {
+      snap: serverSnap,
+      fromCache: Boolean(serverSnap.metadata?.fromCache),
+      staleFallback: false,
+    };
+  } catch (err) {
+    if (fallbackToStale && cachedSnap && cachedSnap.exists()) {
+      return {
+        snap: cachedSnap,
+        fromCache: true,
+        staleFallback: true,
+      };
+    }
+    throw err;
+  }
+}
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

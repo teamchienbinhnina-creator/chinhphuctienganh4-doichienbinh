@@ -15,16 +15,29 @@ import type {
   QuestionType,
   SourceType,
 } from '../types/curriculum';
-import { auth, db, emailToStudentKey, OperationType, sanitizeFirestoreId } from './firebase';
+import {
+  auth,
+  db,
+  emailToStudentKey,
+  getDocCacheFirst,
+  OperationType,
+  sanitizeFirestoreId,
+} from './firebase';
 import {
   calcEnterpriseReadUnits,
   calcEnterpriseWriteUnits,
   estimatePayloadBytes,
   isQuotaCircuitBreakerActive,
   isQuotaExhaustedError,
+  trackCacheHit,
   trackQuotaUsage,
   tripQuotaCircuitBreaker,
 } from './quotaTrackerService';
+import {
+  clearStudentCloudSyncMeta,
+  readStudentCloudSyncMetaAsync,
+  writeStudentCloudSyncMeta,
+} from './studentCacheService';
 import {
   CURRENT_SCHEMA_VERSION,
   hasMeaningfulProgress,
@@ -34,6 +47,18 @@ import {
 const knownExistingProgressDocs = new Set<string>();
 const knownMissingProgressDocs = new Set<string>();
 const lastKnownDocBytes = new Map<string, number>();
+
+function computeCloudProgressFingerprint(fields: Record<string, unknown>): string {
+  // Exclude volatile timestamp fields so pure timestamp bumps never trigger redundant Firestore writes
+  const { updatedAt: _u, clientUpdatedAtMs: _c, ...stable } = fields;
+  const raw = JSON.stringify(stable);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `${raw.length}_${(hash >>> 0).toString(36)}`;
+}
 
 type PreSignOutFlushCallback = () => Promise<boolean>;
 let preSignOutFlushCallback: PreSignOutFlushCallback | null = null;
@@ -391,19 +416,26 @@ export async function fetchStudentCloudProgress(
   const studentKey = emailToStudentKey(normalized);
 
   try {
-    const snap = await getDoc(doc(db, 'studentProgress', studentKey));
+    const { snap, fromCache } = await getDocCacheFirst(doc(db, 'studentProgress', studentKey), {
+      preferCache: isQuotaCircuitBreakerActive(),
+      fallbackToStaleCacheOnError: true,
+    });
     if (!snap.exists()) {
       knownExistingProgressDocs.delete(studentKey);
       knownMissingProgressDocs.add(studentKey);
       lastKnownDocBytes.delete(studentKey);
-      trackQuotaUsage({
-        readUnits: 1,
-        category: 'studentProgress',
-        group: 'studentProgress',
-        op: 'getDoc',
-        target: `studentProgress/${studentKey} (empty)`,
-        bytes: 256,
-      });
+      if (fromCache) {
+        trackCacheHit('studentProgress', `studentProgress/${studentKey} (empty)`, 'Firestore-IDB');
+      } else {
+        trackQuotaUsage({
+          readUnits: 1,
+          category: 'studentProgress',
+          group: 'studentProgress',
+          op: 'getDoc',
+          target: `studentProgress/${studentKey} (empty)`,
+          bytes: 256,
+        });
+      }
       return { ok: true, data: null };
     }
     knownMissingProgressDocs.delete(studentKey);
@@ -411,15 +443,28 @@ export async function fetchStudentCloudProgress(
     const raw = snap.data() as Record<string, unknown>;
     const bytes = estimatePayloadBytes(raw, 2048);
     lastKnownDocBytes.set(studentKey, bytes);
-    trackQuotaUsage({
-      readUnits: calcEnterpriseReadUnits(bytes),
-      category: 'studentProgress',
-      group: 'studentProgress',
-      op: 'getDoc',
-      target: `studentProgress/${studentKey}`,
-      bytes,
-    });
+    if (fromCache) {
+      trackCacheHit('studentProgress', `studentProgress/${studentKey}`, 'Firestore-IDB');
+    } else {
+      trackQuotaUsage({
+        readUnits: calcEnterpriseReadUnits(bytes),
+        category: 'studentProgress',
+        group: 'studentProgress',
+        op: 'getDoc',
+        target: `studentProgress/${studentKey}`,
+        bytes,
+      });
+    }
     const parsed = parseCloudProgressDoc(raw);
+    const uidForHash =
+      (typeof raw.uid === 'string' && raw.uid) || auth.currentUser?.uid || 'student';
+    writeStudentCloudSyncMeta({
+      studentKey,
+      payloadHash: computeCloudProgressFingerprint(buildCloudProgressFields(parsed, uidForHash)),
+      knownExists: true,
+      lastBytes: bytes,
+      syncedAtMs: parsed.updatedAt || Date.now(),
+    });
     return {
       ok: true,
       data: parsed,
@@ -594,11 +639,38 @@ export async function saveStudentCloudProgress(
   }
 
   const studentKey = emailToStudentKey(normalized);
-  if (options?.knownExists === true && !knownMissingProgressDocs.has(studentKey)) {
+  const cachedSyncMeta = await readStudentCloudSyncMetaAsync(studentKey);
+  if (
+    (options?.knownExists === true || cachedSyncMeta?.knownExists === true) &&
+    !knownMissingProgressDocs.has(studentKey)
+  ) {
     knownExistingProgressDocs.add(studentKey);
+    if (cachedSyncMeta?.lastBytes && !lastKnownDocBytes.has(studentKey)) {
+      lastKnownDocBytes.set(studentKey, cachedSyncMeta.lastBytes);
+    }
   }
   const docRef = doc(db, 'studentProgress', studentKey);
   const mutableFields = buildCloudProgressFields(progress, effectiveUid);
+  const nextPayloadHash = computeCloudProgressFingerprint(mutableFields);
+
+  // Zero-NoOp Write Deduplication via IndexedDB fingerprint:
+  // If the exact serialized cloud payload already matches what was persisted to Firestore,
+  // skip the write completely (0 Write Units!) even across F5 reloads & pagehide flushes.
+  if (
+    !options?.force &&
+    cachedSyncMeta &&
+    cachedSyncMeta.knownExists &&
+    cachedSyncMeta.payloadHash === nextPayloadHash &&
+    knownExistingProgressDocs.has(studentKey)
+  ) {
+    trackCacheHit(
+      'studentProgress',
+      `studentProgress/${studentKey} (không đổi)`,
+      'IDB-WriteDedup'
+    );
+    return { ok: true, syncedAtMs: cachedSyncMeta.syncedAtMs || Date.now() };
+  }
+
   const newBytes = estimatePayloadBytes(mutableFields, 2048);
   const prevBytes = lastKnownDocBytes.get(studentKey) ?? newBytes;
   const billedWriteUnits = calcEnterpriseWriteUnits(Math.max(prevBytes, newBytes));
@@ -762,7 +834,15 @@ export async function saveStudentCloudProgress(
         });
       }
     }
-    return { ok: true, syncedAtMs: Date.now() };
+    const syncedAtMs = Date.now();
+    writeStudentCloudSyncMeta({
+      studentKey,
+      payloadHash: nextPayloadHash,
+      knownExists: true,
+      lastBytes: newBytes,
+      syncedAtMs,
+    });
+    return { ok: true, syncedAtMs };
   } catch (err) {
     if (isQuotaExhaustedError(err)) {
       tripQuotaCircuitBreaker();
@@ -772,6 +852,7 @@ export async function saveStudentCloudProgress(
     if (errorCode === 'permission-denied') {
       knownExistingProgressDocs.delete(studentKey);
       knownMissingProgressDocs.delete(studentKey);
+      clearStudentCloudSyncMeta(studentKey);
     }
     console.error(
       'Could not save student cloud progress:',

@@ -46,6 +46,7 @@ import {
   auth,
   db,
   emailToStudentKey,
+  getDocCacheFirst,
   handleFirestoreError,
   OperationType,
   sanitizeFirestoreId,
@@ -69,6 +70,7 @@ import {
   estimatePayloadBytes,
   isQuotaCircuitBreakerActive,
   isQuotaExhaustedError,
+  trackCacheHit,
   trackQuotaUsage,
   tripQuotaCircuitBreaker,
 } from './quotaTrackerService';
@@ -241,22 +243,34 @@ export function parseSiteConfigSnapshot(raw: Record<string, unknown> | undefined
   };
 }
 
-export async function fetchSiteConfigOnce(): Promise<SiteConfigData> {
+export async function fetchSiteConfigOnce(options?: {
+  forceServer?: boolean;
+}): Promise<SiteConfigData> {
   const path = 'siteConfig/global';
   try {
-    const snap = await getDoc(doc(db, 'siteConfig', 'global'));
-    const cfgBytes = snap.exists() ? estimatePayloadBytes(snap.data(), 1024) : 256;
-    trackQuotaUsage({
-      readUnits: snap.exists() ? calcEnterpriseReadUnits(cfgBytes) : 1,
-      category: 'studentAuth',
-      group: 'siteConfig',
-      op: 'getDoc',
-      target: 'siteConfig/global',
-      bytes: cfgBytes,
+    const { snap, fromCache } = await getDocCacheFirst(doc(db, 'siteConfig', 'global'), {
+      preferCache: !options?.forceServer && isQuotaCircuitBreakerActive(),
+      fallbackToStaleCacheOnError: true,
     });
+    const cfgBytes = snap.exists() ? estimatePayloadBytes(snap.data(), 1024) : 256;
+    if (fromCache) {
+      trackCacheHit('siteConfig', 'siteConfig/global', 'Firestore-IDB');
+    } else {
+      trackQuotaUsage({
+        readUnits: snap.exists() ? calcEnterpriseReadUnits(cfgBytes) : 1,
+        category: 'studentAuth',
+        group: 'siteConfig',
+        op: 'getDoc',
+        target: 'siteConfig/global',
+        bytes: cfgBytes,
+      });
+    }
     if (!snap.exists()) return DEFAULT_SITE_CONFIG;
     return parseSiteConfigSnapshot(snap.data() as Record<string, unknown>);
   } catch (error) {
+    if (isQuotaExhaustedError(error)) {
+      tripQuotaCircuitBreaker();
+    }
     console.warn('Could not load siteConfig once:', path, error);
     return DEFAULT_SITE_CONFIG;
   }
@@ -760,6 +774,7 @@ export interface BundleFetchResult {
 export async function fetchPublishedQuestionBundles(
   chunkCount: number,
   options?: {
+    expectedVersion?: number;
     expectedChunkHashes?: string[];
     cachedBundle?: CachedQuestionBundle | null;
   }
@@ -776,6 +791,10 @@ export async function fetchPublishedQuestionBundles(
     };
   }
 
+  const expectedVersion =
+    typeof options?.expectedVersion === 'number' && options.expectedVersion > 0
+      ? options.expectedVersion
+      : undefined;
   const expectedHashes =
     Array.isArray(options?.expectedChunkHashes) && options.expectedChunkHashes.length === safeCount
       ? options.expectedChunkHashes
@@ -819,25 +838,56 @@ export async function fetchPublishedQuestionBundles(
   }
 
   try {
-    const snaps = await Promise.all(
-      indicesToFetch.map((idx) => getDoc(doc(db, 'publishedBundles', `chunk_${idx}`)))
+    const results = await Promise.all(
+      indicesToFetch.map((idx) => {
+        const expectedChunkHash = expectedHashes?.[idx];
+        return getDocCacheFirst(doc(db, 'publishedBundles', `chunk_${idx}`), {
+          preferCache: Boolean(expectedVersion || expectedChunkHash || isQuotaCircuitBreakerActive()),
+          fallbackToStaleCacheOnError: true,
+          isValidCached: (snap) => {
+            if (!snap.exists()) return false;
+            const rawData = snap.data() as Record<string, unknown>;
+            if (expectedVersion && Number(rawData.contentVersion) === expectedVersion) {
+              return true;
+            }
+            if (expectedChunkHash && Array.isArray(rawData.questions)) {
+              try {
+                return fnv1aHash(JSON.stringify(rawData.questions)) === expectedChunkHash;
+              } catch {
+                return false;
+              }
+            }
+            return isQuotaCircuitBreakerActive();
+          },
+        });
+      })
     );
     let readUnits = 0;
     let totalBundleBytes = 0;
-    snaps.forEach((snap, snapPos) => {
+    let serverFetchedCount = 0;
+    let sdkCacheHitCount = 0;
+
+    results.forEach(({ snap, fromCache }, snapPos) => {
       const idx = indicesToFetch[snapPos];
       const parsedChunk: AdminQuestionRecord[] = [];
-      // +1 read unit per chunk for Firestore rules access check (approved student / guest)
-      readUnits += 1;
-      if (!snap.exists()) {
+      if (fromCache) {
+        sdkCacheHitCount += 1;
+      } else {
+        serverFetchedCount += 1;
+        // +1 read unit per server-fetched chunk for Firestore rules access check (approved student / guest)
         readUnits += 1;
+      }
+      if (!snap.exists()) {
+        if (!fromCache) readUnits += 1;
         chunkItemsOut[idx] = [];
         return;
       }
       const data = snap.data() as Record<string, unknown>;
       const chunkBytes = estimatePayloadBytes(data, 4096);
-      totalBundleBytes += chunkBytes;
-      readUnits += calcEnterpriseReadUnits(chunkBytes);
+      if (!fromCache) {
+        totalBundleBytes += chunkBytes;
+        readUnits += calcEnterpriseReadUnits(chunkBytes);
+      }
       const rawList = Array.isArray(data.questions) ? data.questions : [];
       for (const item of rawList) {
         if (item && typeof item === 'object') {
@@ -853,24 +903,34 @@ export async function fetchPublishedQuestionBundles(
       merged.push(...(chunkItemsOut[idx] || []));
     }
 
-    trackQuotaUsage({
-      readUnits: Math.max(1, readUnits),
-      category: 'bundleSync',
-      group: 'bundleSync',
-      op: `getDoc×${indicesToFetch.length}`,
-      target:
-        reusedChunksCount > 0
-          ? `publishedBundles (tải ${indicesToFetch.length}/${safeCount} gói đổi, giữ ${reusedChunksCount} gói cache)`
-          : `publishedBundles (${safeCount} gói, ${merged.length} câu)`,
-      bytes: totalBundleBytes,
-    });
+    if (sdkCacheHitCount > 0) {
+      trackCacheHit(
+        'bundleSync',
+        `publishedBundles (${sdkCacheHitCount}/${safeCount} gói từ Firestore SDK IDB)`,
+        'Firestore-IDB'
+      );
+    }
+
+    if (serverFetchedCount > 0) {
+      trackQuotaUsage({
+        readUnits: Math.max(1, readUnits),
+        category: 'bundleSync',
+        group: 'bundleSync',
+        op: `getDoc×${serverFetchedCount}`,
+        target:
+          reusedChunksCount + sdkCacheHitCount > 0
+            ? `publishedBundles (tải ${serverFetchedCount}/${safeCount} gói đổi, giữ ${reusedChunksCount + sdkCacheHitCount} gói cache)`
+            : `publishedBundles (${safeCount} gói, ${merged.length} câu)`,
+        bytes: totalBundleBytes,
+      });
+    }
     return {
       ok: true,
       items: merged,
       chunkItems: chunkItemsOut,
       chunkHashes: expectedHashes,
-      fetchedChunksCount: indicesToFetch.length,
-      reusedChunksCount,
+      fetchedChunksCount: serverFetchedCount,
+      reusedChunksCount: reusedChunksCount + sdkCacheHitCount,
     };
   } catch (error) {
     if (isQuotaExhaustedError(error)) {
@@ -1512,24 +1572,37 @@ export async function fetchAllStudentsForAdmin(): Promise<StudentAccount[]> {
  * Free-Tier Optimization #3:
  * Direct single-doc point read by deterministic studentKey (1 read, 0 index scans).
  */
-export async function fetchMyStudentRecord(email: string): Promise<StudentAccount | null> {
+export async function fetchMyStudentRecord(
+  email: string,
+  options?: { preferCache?: boolean }
+): Promise<StudentAccount | null> {
   const normalized = email.trim().toLowerCase();
   if (!normalized) return null;
   const studentKey = emailToStudentKey(normalized);
   const path = `students/${studentKey}`;
   try {
-    const snap = await getDoc(doc(db, 'students', studentKey));
-    trackQuotaUsage({
-      readUnits: 1,
-      category: 'studentSession',
-      group: 'studentSession',
-      op: 'getDoc',
-      target: `students/${studentKey}`,
-      bytes: snap.exists() ? estimatePayloadBytes(snap.data(), 1024) : 256,
+    const { snap, fromCache } = await getDocCacheFirst(doc(db, 'students', studentKey), {
+      preferCache: options?.preferCache ?? isQuotaCircuitBreakerActive(),
+      fallbackToStaleCacheOnError: true,
     });
+    if (fromCache) {
+      trackCacheHit('studentSession', `students/${studentKey}`, 'Firestore-IDB');
+    } else {
+      trackQuotaUsage({
+        readUnits: 1,
+        category: 'studentSession',
+        group: 'studentSession',
+        op: 'getDoc',
+        target: `students/${studentKey}`,
+        bytes: snap.exists() ? estimatePayloadBytes(snap.data(), 1024) : 256,
+      });
+    }
     if (!snap.exists()) return null;
     return parseStudentDoc(snap.data() as Record<string, unknown>);
   } catch (error) {
+    if (isQuotaExhaustedError(error)) {
+      tripQuotaCircuitBreaker();
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -2265,17 +2338,23 @@ export async function submitStudentAccessRequest(
 }
 
 export async function checkIsAdminUser(uid: string): Promise<boolean> {
-  const path = `admins/${uid}`;
   try {
-    const snap = await getDoc(doc(db, 'admins', uid));
-    trackQuotaUsage({
-      readUnits: 1,
-      category: 'studentAuth',
-      group: 'authRole',
-      op: 'getDoc',
-      target: `admins/${uid}`,
-      bytes: 512,
+    const { snap, fromCache } = await getDocCacheFirst(doc(db, 'admins', uid), {
+      preferCache: isQuotaCircuitBreakerActive(),
+      fallbackToStaleCacheOnError: true,
     });
+    if (fromCache) {
+      trackCacheHit('authRole', `admins/${uid}`, 'Firestore-IDB');
+    } else {
+      trackQuotaUsage({
+        readUnits: 1,
+        category: 'studentAuth',
+        group: 'authRole',
+        op: 'getDoc',
+        target: `admins/${uid}`,
+        bytes: 512,
+      });
+    }
     return snap.exists();
   } catch {
     return false;

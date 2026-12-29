@@ -82,7 +82,8 @@ import {
   readCachedQuestionBundleAsync,
   readCachedQuestionBundleMetaAsync,
   readCachedSiteConfig,
-  readCachedStudentRecord,
+  readCachedSiteConfigAsync,
+  readCachedStudentRecordAsync,
   readPublishedBundleHashes,
   writeCachedAdminQuestions,
   writeCachedAdminRole,
@@ -277,7 +278,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const currentDeviceId = getCurrentDeviceId();
       if (!options?.forceTakeover && !options?.bypassCache) {
-        const cachedStudent = readCachedStudentRecord(emailLower, currentDeviceId);
+        const cachedStudent = await readCachedStudentRecordAsync(emailLower, currentDeviceId);
         if (
           cachedStudent &&
           cachedStudent.status === 'ACTIVE' &&
@@ -289,7 +290,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setDeviceBlocked(false);
           setSessionBlocked(false);
           lastSessionCheckAtRef.current = Date.now();
-          trackCacheHit('studentSession', `students/${cachedStudent.studentKey}`, 'LocalCache-15m');
+          trackCacheHit('studentSession', `students/${cachedStudent.studentKey}`, 'IndexedDB-15m');
           return;
         }
       }
@@ -461,16 +462,24 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!authReady) return;
 
     let cancelled = false;
-    const cached = readCachedSiteConfig();
-    if (cached) {
-      siteConfigRef.current = cached;
-      setSiteConfig(cached);
+    const syncCached = readCachedSiteConfig();
+    if (syncCached) {
+      siteConfigRef.current = syncCached;
+      setSiteConfig(syncCached);
       setConfigLoaded(true);
       trackCacheHit('siteConfig', 'siteConfig/global', 'LocalCache-120m');
       return;
     }
 
     void (async () => {
+      const idbCached = await readCachedSiteConfigAsync();
+      if (!cancelled && idbCached) {
+        siteConfigRef.current = idbCached;
+        setSiteConfig(idbCached);
+        setConfigLoaded(true);
+        trackCacheHit('siteConfig', 'siteConfig/global', 'IndexedDB-120m');
+        return;
+      }
       const fresh = await fetchSiteConfigOnce();
       if (!cancelled) {
         siteConfigRef.current = fresh;
@@ -595,6 +604,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       const promise = fetchPublishedQuestionBundles(expectedChunks, {
+        expectedVersion,
         expectedChunkHashes,
         cachedBundle: prevBundleMeta,
       })
@@ -944,7 +954,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     clearCachedSiteConfig();
     clearCachedStudentRecord();
     clearCachedAdminRole();
-    const freshCfg = await fetchSiteConfigOnce();
+    const freshCfg = await fetchSiteConfigOnce({ forceServer: true });
     setSiteConfig(freshCfg);
     writeCachedSiteConfig(freshCfg);
     setConfigLoaded(true);
@@ -1364,7 +1374,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setStudentsLoading(true);
     try {
       const [freshConfig, freshStudents] = await Promise.all([
-        fetchSiteConfigOnce(),
+        fetchSiteConfigOnce({ forceServer: true }),
         fetchAllStudentsForAdmin(),
       ]);
       siteConfigRef.current = freshConfig;
@@ -1376,6 +1386,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (freshConfig.contentVersion > 0 && freshConfig.bundleChunkCount > 0) {
         const [bundleRes, hiddenDrafts] = await Promise.all([
           fetchPublishedQuestionBundles(freshConfig.bundleChunkCount, {
+            expectedVersion: freshConfig.contentVersion,
             expectedChunkHashes: freshConfig.bundleChunkHashes,
             cachedBundle: prevBundleMeta,
           }),

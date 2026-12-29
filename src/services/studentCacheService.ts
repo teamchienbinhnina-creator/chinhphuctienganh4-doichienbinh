@@ -29,6 +29,10 @@ const IDB_CACHE_DB_NAME = 'eq_cloud_cache_v1';
 const IDB_CACHE_STORE_NAME = 'blobs';
 const IDB_KEY_QUESTION_BUNDLE = 'question_bundle_v1';
 const IDB_KEY_ADMIN_QUESTIONS = 'admin_questions_v1';
+const IDB_KEY_SITE_CONFIG = 'site_config_v1';
+const IDB_KEY_STUDENT_RECORD = 'student_record_v1';
+const IDB_KEY_PROGRESS_FRESH = 'student_progress_fresh_v1';
+const IDB_KEY_CLOUD_SYNC_META_PREFIX = 'cloud_sync_meta_v1:';
 
 interface CachedSiteConfig {
   config: SiteConfigData;
@@ -239,6 +243,7 @@ export function writeCachedSiteConfig(config: SiteConfigData): void {
     cachedAtMs: Date.now(),
   };
   memorySiteConfigCache = payload;
+  void idbSet(IDB_KEY_SITE_CONFIG, payload);
   try {
     window.localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -250,8 +255,25 @@ export function writeCachedSiteConfig(config: SiteConfigData): void {
   }
 }
 
+export async function readCachedSiteConfigAsync(
+  maxAgeMs = SITE_CONFIG_TTL_MS
+): Promise<SiteConfigData | null> {
+  const syncHit = readCachedSiteConfig(maxAgeMs);
+  if (syncHit !== null) return syncHit;
+
+  const idbHit = await idbGet<CachedSiteConfig>(IDB_KEY_SITE_CONFIG);
+  if (idbHit && typeof idbHit.cachedAtMs === 'number' && idbHit.config) {
+    if (Date.now() - idbHit.cachedAtMs <= maxAgeMs) {
+      memorySiteConfigCache = idbHit;
+      return normalizeCachedSiteConfig(idbHit.config);
+    }
+  }
+  return null;
+}
+
 export function clearCachedSiteConfig(): void {
   memorySiteConfigCache = null;
+  void idbDelete(IDB_KEY_SITE_CONFIG);
   try {
     window.localStorage.removeItem(SITE_CONFIG_STORAGE_KEY);
     window.sessionStorage.removeItem(SITE_CONFIG_STORAGE_KEY);
@@ -718,7 +740,7 @@ export function clearCachedAdminRole(): void {
   }
 }
 
-// ==================== STUDENT RECORD (5-MIN SAME-DEVICE RELOAD CACHE) ====================
+// ==================== STUDENT RECORD (15-MIN SAME-DEVICE RELOAD CACHE, LOCALSTORAGE + INDEXEDDB) ====================
 
 interface CachedStudentRecord {
   email: string;
@@ -727,6 +749,8 @@ interface CachedStudentRecord {
   cachedAtMs: number;
 }
 
+let memoryStudentRecordCache: CachedStudentRecord | null = null;
+
 export function readCachedStudentRecord(
   email: string,
   deviceId: string,
@@ -734,6 +758,14 @@ export function readCachedStudentRecord(
 ): StudentAccount | null {
   const norm = email.trim().toLowerCase();
   if (!norm || !deviceId) return null;
+  if (
+    memoryStudentRecordCache &&
+    memoryStudentRecordCache.email === norm &&
+    memoryStudentRecordCache.deviceId === deviceId &&
+    Date.now() - memoryStudentRecordCache.cachedAtMs <= maxAgeMs
+  ) {
+    return memoryStudentRecordCache.student;
+  }
   try {
     const raw = window.localStorage.getItem(STUDENT_RECORD_CACHE_KEY);
     if (!raw) return null;
@@ -748,10 +780,36 @@ export function readCachedStudentRecord(
       return null;
     }
     if (Date.now() - parsed.cachedAtMs > maxAgeMs) return null;
+    memoryStudentRecordCache = parsed;
     return parsed.student;
   } catch {
     return null;
   }
+}
+
+export async function readCachedStudentRecordAsync(
+  email: string,
+  deviceId: string,
+  maxAgeMs = STUDENT_RECORD_TTL_MS
+): Promise<StudentAccount | null> {
+  const syncHit = readCachedStudentRecord(email, deviceId, maxAgeMs);
+  if (syncHit !== null) return syncHit;
+
+  const norm = email.trim().toLowerCase();
+  if (!norm || !deviceId) return null;
+  const idbHit = await idbGet<CachedStudentRecord>(IDB_KEY_STUDENT_RECORD);
+  if (
+    idbHit &&
+    idbHit.email === norm &&
+    idbHit.deviceId === deviceId &&
+    idbHit.student &&
+    typeof idbHit.cachedAtMs === 'number' &&
+    Date.now() - idbHit.cachedAtMs <= maxAgeMs
+  ) {
+    memoryStudentRecordCache = idbHit;
+    return idbHit.student;
+  }
+  return null;
 }
 
 export function writeCachedStudentRecord(
@@ -761,13 +819,15 @@ export function writeCachedStudentRecord(
 ): void {
   const norm = email.trim().toLowerCase();
   if (!norm || !deviceId) return;
+  const payload: CachedStudentRecord = {
+    email: norm,
+    deviceId,
+    student,
+    cachedAtMs: Date.now(),
+  };
+  memoryStudentRecordCache = payload;
+  void idbSet(IDB_KEY_STUDENT_RECORD, payload);
   try {
-    const payload: CachedStudentRecord = {
-      email: norm,
-      deviceId,
-      student,
-      cachedAtMs: Date.now(),
-    };
     window.localStorage.setItem(STUDENT_RECORD_CACHE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore
@@ -775,6 +835,8 @@ export function writeCachedStudentRecord(
 }
 
 export function clearCachedStudentRecord(): void {
+  memoryStudentRecordCache = null;
+  void idbDelete(IDB_KEY_STUDENT_RECORD);
   try {
     window.localStorage.removeItem(STUDENT_RECORD_CACHE_KEY);
   } catch {
@@ -782,7 +844,7 @@ export function clearCachedStudentRecord(): void {
   }
 }
 
-// ==================== STUDENT PROGRESS CLOUD FRESHNESS (20-MIN SAME-DEVICE CACHE) ====================
+// ==================== STUDENT PROGRESS CLOUD FRESHNESS (45-MIN SAME-DEVICE CACHE, LOCALSTORAGE + INDEXEDDB) ====================
 
 interface CachedProgressFreshness {
   email: string;
@@ -790,33 +852,67 @@ interface CachedProgressFreshness {
   hasCloudDoc: boolean;
 }
 
+let memoryProgressFreshCache: CachedProgressFreshness | null = null;
+
 export function readStudentProgressFreshness(
   email: string,
   maxAgeMs = STUDENT_PROGRESS_FRESH_TTL_MS
 ): CachedProgressFreshness | null {
   const norm = email.trim().toLowerCase();
   if (!norm) return null;
+  if (
+    memoryProgressFreshCache &&
+    memoryProgressFreshCache.email === norm &&
+    Date.now() - memoryProgressFreshCache.syncedAtMs <= maxAgeMs
+  ) {
+    return memoryProgressFreshCache;
+  }
   try {
     const raw = window.localStorage.getItem(STUDENT_PROGRESS_FRESH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedProgressFreshness;
     if (!parsed || parsed.email !== norm || typeof parsed.syncedAtMs !== 'number') return null;
     if (Date.now() - parsed.syncedAtMs > maxAgeMs) return null;
+    memoryProgressFreshCache = parsed;
     return parsed;
   } catch {
     return null;
   }
 }
 
+export async function readStudentProgressFreshnessAsync(
+  email: string,
+  maxAgeMs = STUDENT_PROGRESS_FRESH_TTL_MS
+): Promise<CachedProgressFreshness | null> {
+  const syncHit = readStudentProgressFreshness(email, maxAgeMs);
+  if (syncHit !== null) return syncHit;
+
+  const norm = email.trim().toLowerCase();
+  if (!norm) return null;
+  const idbHit = await idbGet<CachedProgressFreshness>(IDB_KEY_PROGRESS_FRESH);
+  if (
+    idbHit &&
+    idbHit.email === norm &&
+    typeof idbHit.syncedAtMs === 'number' &&
+    Date.now() - idbHit.syncedAtMs <= maxAgeMs
+  ) {
+    memoryProgressFreshCache = idbHit;
+    return idbHit;
+  }
+  return null;
+}
+
 export function markStudentProgressCloudFresh(email: string, hasCloudDoc: boolean): void {
   const norm = email.trim().toLowerCase();
   if (!norm) return;
+  const payload: CachedProgressFreshness = {
+    email: norm,
+    syncedAtMs: Date.now(),
+    hasCloudDoc,
+  };
+  memoryProgressFreshCache = payload;
+  void idbSet(IDB_KEY_PROGRESS_FRESH, payload);
   try {
-    const payload: CachedProgressFreshness = {
-      email: norm,
-      syncedAtMs: Date.now(),
-      hasCloudDoc,
-    };
     window.localStorage.setItem(STUDENT_PROGRESS_FRESH_KEY, JSON.stringify(payload));
   } catch {
     // Ignore
@@ -824,9 +920,52 @@ export function markStudentProgressCloudFresh(email: string, hasCloudDoc: boolea
 }
 
 export function clearStudentProgressFreshness(): void {
+  memoryProgressFreshCache = null;
+  void idbDelete(IDB_KEY_PROGRESS_FRESH);
   try {
     window.localStorage.removeItem(STUDENT_PROGRESS_FRESH_KEY);
   } catch {
     // Ignore
   }
+}
+
+// ==================== PERSISTENT CLOUD SYNC FINGERPRINT (INDEXEDDB WRITE-DEDUP & ZERO PRE-WRITE READ) ====================
+
+export interface StudentCloudSyncMeta {
+  studentKey: string;
+  payloadHash: string;
+  knownExists: boolean;
+  lastBytes: number;
+  syncedAtMs: number;
+}
+
+const memoryCloudSyncMeta = new Map<string, StudentCloudSyncMeta>();
+
+export async function readStudentCloudSyncMetaAsync(
+  studentKey: string
+): Promise<StudentCloudSyncMeta | null> {
+  if (!studentKey) return null;
+  const mem = memoryCloudSyncMeta.get(studentKey);
+  if (mem) return mem;
+
+  const idbHit = await idbGet<StudentCloudSyncMeta>(
+    `${IDB_KEY_CLOUD_SYNC_META_PREFIX}${studentKey}`
+  );
+  if (idbHit && idbHit.studentKey === studentKey && typeof idbHit.payloadHash === 'string') {
+    memoryCloudSyncMeta.set(studentKey, idbHit);
+    return idbHit;
+  }
+  return null;
+}
+
+export function writeStudentCloudSyncMeta(meta: StudentCloudSyncMeta): void {
+  if (!meta.studentKey) return;
+  memoryCloudSyncMeta.set(meta.studentKey, meta);
+  void idbSet(`${IDB_KEY_CLOUD_SYNC_META_PREFIX}${meta.studentKey}`, meta);
+}
+
+export function clearStudentCloudSyncMeta(studentKey: string): void {
+  if (!studentKey) return;
+  memoryCloudSyncMeta.delete(studentKey);
+  void idbDelete(`${IDB_KEY_CLOUD_SYNC_META_PREFIX}${studentKey}`);
 }

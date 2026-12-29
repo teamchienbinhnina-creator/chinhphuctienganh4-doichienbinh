@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import firebaseConfig from '../../../firebase-applet-config.json';
+import { getFirestoreSdkCacheMode } from '../../services/firebase';
 import {
   fetchDailyQuotaHistory,
   FIRESTORE_FREE_TIER_LIMITS,
@@ -104,6 +105,13 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
 
   const resetInfo = useMemo(() => getNextQuotaResetInfo(), [lastRefreshedAtMs]);
   const localPending = useMemo(() => getLocalPendingQuotaDelta(), [lastRefreshedAtMs, history]);
+  const sdkCacheMode = getFirestoreSdkCacheMode();
+  const sdkCacheLabel =
+    sdkCacheMode === 'persistent-multi-tab'
+      ? 'IndexedDB Đa tab'
+      : sdkCacheMode === 'persistent-single-tab'
+        ? 'IndexedDB Đơn tab'
+        : 'Bộ nhớ tạm RAM';
 
   const firebaseConsoleUsageUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/usage`;
   const firebaseUpgradeUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
@@ -527,34 +535,38 @@ export const AdminQuotaMonitorCard: React.FC<AdminQuotaMonitorCardProps> = ({
               </div>
 
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
-                  <Zap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  <span>Các cơ chế Caching &amp; Tối ưu hạn mức đang bật</span>
+                <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-emerald-900">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <span>Chiến lược IndexedDB &amp; Tối ưu hạn mức</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-200 text-[10px] font-extrabold text-emerald-800 whitespace-nowrap">
+                    SDK: {sdkCacheLabel}
+                  </span>
                 </div>
                 <ul className="space-y-1.5 text-[11.5px] font-medium text-emerald-950/90">
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tải gói câu hỏi tăng dần (Per-Chunk Hash) &amp; IndexedDB:</strong>{' '}
-                      Khi cập nhật câu hỏi, học sinh chỉ tải đúng gói chunk bị sửa thay vì tải lại
-                      toàn bộ kho đề; lưu bền vững &gt;100 MB xuyên tab.
+                      <strong>Firestore SDK IndexedDB 3 tầng &amp; Cache-First (getDocFromCache):</strong>{' '}
+                      Tự động dự phòng Đa tab → Đơn tab (Safari/iOS) → RAM; ưu tiên đọc gói câu hỏi
+                      &amp; cấu hình từ IndexedDB (0 Read Units) trước khi gọi mạng.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Nén tiến độ ~4–6 KiB, Gom ghi 5 phút &amp; Circuit Breaker:</strong>{' '}
-                      Loại bỏ trùng lặp ID câu hỏi, giãn ghi tức thì 90 giây, chống ghi dồn khi đổi
-                      tab, rải thống kê 30 phút và tự ngắt tạm 15 phút nếu chạm trần.
+                      <strong>Chống ghi trùng lặp qua Mã băm IndexedDB &amp; Gom ghi 5 phút:</strong>{' '}
+                      Lưu dấu vân tay tiến độ &amp; trạng thái tồn tại trong IndexedDB để bỏ qua
+                      lượt ghi không đổi (0 Write Units) và không phải đọc trước khi cập nhật.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                     <span>
-                      <strong>Tối ưu Rules 0 lượt đọc ẩn &amp; Cache dài hạn:</strong> Học sinh
-                      không tốn lượt đọc kiểm tra Admin trong Firestore Rules; cache cấu hình 2 giờ,
-                      tiến độ cùng máy 45 phút, phiên 18–25 phút, quyền Admin 12 giờ &amp; 0
-                      Realtime listener.
+                      <strong>Tải gói tăng dần (Per-Chunk Hash) &amp; Đồng bộ IndexedDB 2 lớp:</strong>{' '}
+                      Cấu hình (2 giờ), hồ sơ HS (15 phút), tiến độ (45 phút) và kho đề đều lưu song
+                      song tại IndexedDB, miễn nhiễm tràn 5 MB localStorage &amp; 0 Realtime listener.
                     </span>
                   </li>
                 </ul>

@@ -157,12 +157,15 @@ export function saveSettings(settings: AppSettings): void {
   }
 }
 
+let cachedProgressDbPromise: Promise<IDBDatabase | null> | null = null;
+
 function openDatabase(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !('indexedDB' in window)) {
-      resolve(null);
-      return;
-    }
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  if (cachedProgressDbPromise) return cachedProgressDbPromise;
+
+  cachedProgressDbPromise = new Promise((resolve) => {
     try {
       const request = window.indexedDB.open(IDB_NAME, IDB_VERSION);
       request.onupgradeneeded = () => {
@@ -171,12 +174,24 @@ function openDatabase(): Promise<IDBDatabase | null> {
           db.createObjectStore(STORE_NAME);
         }
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(null);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onclose = () => {
+          cachedProgressDbPromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        cachedProgressDbPromise = null;
+        resolve(null);
+      };
+      request.onblocked = () => resolve(null);
     } catch {
+      cachedProgressDbPromise = null;
       resolve(null);
     }
   });
+  return cachedProgressDbPromise;
 }
 
 async function readIdbRecord(db: IDBDatabase, key: string): Promise<unknown> {
@@ -426,25 +441,34 @@ export async function saveProgressToStorage(
     updatedAt: typeof data.updatedAt === 'number' && data.updatedAt > 0 ? data.updatedAt : Date.now(),
   };
 
-  try {
-    localStorage.setItem(scopedFallbackKey, JSON.stringify(payload));
-  } catch {
-    // Ignore localStorage fallback failure
-  }
-
   const db = await openDatabase();
+  let savedToIdb = false;
   if (db) {
-    await new Promise<void>((resolve) => {
+    savedToIdb = await new Promise<boolean>((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
         store.put(payload, scopedIdbKey);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
       } catch {
-        resolve();
+        resolve(false);
       }
     });
+  }
+
+  // Keep localStorage clean (<512 KiB) once IndexedDB succeeded so large histories never
+  // trigger 5MB localStorage QuotaExceededError and evict Firestore metadata caches.
+  try {
+    const serialized = JSON.stringify(payload);
+    if (!savedToIdb || serialized.length <= 512_000) {
+      localStorage.setItem(scopedFallbackKey, serialized);
+    } else {
+      localStorage.removeItem(scopedFallbackKey);
+    }
+  } catch {
+    // Ignore localStorage fallback failure when IndexedDB already persisted losslessly
   }
 }
 

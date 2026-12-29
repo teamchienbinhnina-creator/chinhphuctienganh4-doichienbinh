@@ -25,7 +25,7 @@ import {
 import { emailToStudentKey } from '../services/firebase';
 import {
   markStudentProgressCloudFresh,
-  readStudentProgressFreshness,
+  readStudentProgressFreshnessAsync,
 } from '../services/studentCacheService';
 import { isQuotaCircuitBreakerActive, trackCacheHit } from '../services/quotaTrackerService';
 import { useAdmin } from './AdminContext';
@@ -421,16 +421,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // Free-Tier Same-Device Reload Cache: if this exact device synced this account within 20 min,
-      // skip redundant Cloud getDoc on F5 reload (0 Read Units!). A 2nd device has no local freshness token
-      // and always fetches fresh Cloud progress immediately.
-      const localFresh = readStudentProgressFreshness(signedInEmail);
+      // Free-Tier Same-Device Reload Cache (IndexedDB + localStorage): if this exact device synced
+      // this account within 45 min, skip redundant Cloud getDoc on F5 reload (0 Read Units!).
+      // A 2nd device has no local freshness token and always fetches fresh Cloud progress immediately.
+      const localFresh = await readStudentProgressFreshnessAsync(signedInEmail);
+      if (!active) return;
       if (localFresh) {
         hasCloudDocRef.current = localFresh.hasCloudDoc;
         lastCloudSignatureRef.current = getCloudSyncSignature(localData);
         setLastCloudSyncedAtMs(localFresh.syncedAtMs);
         setCloudSyncState(localFresh.hasCloudDoc ? 'synced' : 'idle');
-        trackCacheHit('studentProgress', `studentProgress/${activeProfileKey}`, 'LocalCache-20m');
+        trackCacheHit('studentProgress', `studentProgress/${activeProfileKey}`, 'IndexedDB-45m');
         setIsReady(true);
         return;
       }
