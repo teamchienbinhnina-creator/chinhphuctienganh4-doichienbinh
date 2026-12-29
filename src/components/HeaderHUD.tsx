@@ -473,7 +473,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
         className={`no-print sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-200 ${
           isGrade5
             ? 'bg-gradient-to-r from-[#0C413B]/96 via-[#0E4A43]/96 to-[#12554D]/96 border-[#268579]/35 shadow-[0_4px_16px_rgba(14,74,67,0.14)]'
-            : 'bg-gradient-to-r from-[#10436B]/96 via-[#124B76]/96 to-[#165584]/96 border-[#2A78AE]/35 shadow-[0_4px_16px_rgba(18,75,118,0.14)]'
+            : 'bg-gradient-to-r from-[#173A73]/96 via-[#1B4B8A]/96 to-[#1E589E]/96 border-[#7CC2F5]/30 shadow-[0_4px_18px_rgba(23,55,110,0.16)]'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-5 xl:px-6 h-14 lg:h-[68px] flex items-center justify-between gap-2 xl:gap-4">
@@ -530,7 +530,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 className={`inline-flex items-center rounded-xl p-0.5 border shrink-0 ${
                   isGrade5
                     ? 'bg-[#08302B]/50 border-[#5EEAD4]/25'
-                    : 'bg-[#0B2D48]/45 border-white/22'
+                    : 'bg-[#112B59]/48 border-[#BAE6FD]/24'
                 }`}
               >
                 {availableGrades.map((g) => {
@@ -546,7 +546,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                         isSelected
                           ? g === 5
                             ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/65 shadow-xs'
-                            : 'bg-[#1967A0] text-white ring-1 ring-sky-200/75 shadow-xs'
+                            : 'bg-[#2161A6] text-white ring-1 ring-[#BAE6FD]/75 shadow-xs'
                           : 'text-white/85 hover:text-white hover:bg-white/12'
                       }`}
                     >
@@ -1070,7 +1070,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isGrade5
                                 ? 'bg-[#0E4A43] text-[#FEF08A]'
-                                : 'bg-[#124B76] text-[#FDE68A]'
+                                : 'bg-[#1B4A88] text-[#FDE68A]'
                             }`}
                           >
                             <ShieldCheck className="w-4 h-4" />
@@ -1202,7 +1202,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               className={`px-4 py-3.5 text-white shrink-0 space-y-3 ${
                 isGrade5
                   ? 'bg-gradient-to-r from-[#0C413B] to-[#12554D]'
-                  : 'bg-gradient-to-r from-[#10436B] to-[#165584]'
+                  : 'bg-gradient-to-r from-[#173A73] to-[#1E589E]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -1242,7 +1242,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   className={`grid grid-cols-2 gap-1.5 p-1 rounded-xl border ${
                     isGrade5
                       ? 'bg-[#08302B]/50 border-[#5EEAD4]/25'
-                      : 'bg-[#0B2D48]/45 border-white/22'
+                      : 'bg-[#112B59]/48 border-[#BAE6FD]/24'
                   }`}
                 >
                   {availableGrades.map((g) => {
@@ -1257,7 +1257,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                           selected
                             ? g === 5
                               ? 'bg-[#0F766E] text-white ring-1 ring-[#5EEAD4]/65'
-                              : 'bg-[#1967A0] text-white ring-1 ring-sky-200/75'
+                              : 'bg-[#2161A6] text-white ring-1 ring-[#BAE6FD]/75'
                             : 'text-white/85 hover:bg-white/12'
                         }`}
                       >
@@ -1278,14 +1278,14 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   onClick={() => handleSelectNav({ page: 'admin' })}
                   className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                     activePage === 'admin'
-                      ? 'bg-amber-400 border-amber-500 text-[#0E3A5E]'
+                      ? 'bg-amber-400 border-amber-500 text-[#17376E]'
                       : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isGrade5 ? 'bg-[#0E4A43] text-[#FEF08A]' : 'bg-[#124B76] text-[#FDE68A]'
+                        isGrade5 ? 'bg-[#0E4A43] text-[#FEF08A]' : 'bg-[#1B4A88] text-[#FDE68A]'
                       }`}
                     >
                       <ShieldCheck className="w-5 h-5" />
@@ -1322,7 +1322,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                           active
                             ? isGrade5
                               ? 'bg-[#0E4A43] border-[#0E4A43] text-[#99F6E4]'
-                              : 'bg-[#124B76] border-[#124B76] text-[#FDE68A]'
+                              : 'bg-[#1B4A88] border-[#1B4A88] text-[#FDE68A]'
                             : lockedGuest
                             ? 'bg-amber-50/70 border-amber-200 text-slate-700 hover:bg-amber-100/70'
                             : 'bg-slate-50 border-slate-200/80 text-slate-800 hover:bg-slate-100'
