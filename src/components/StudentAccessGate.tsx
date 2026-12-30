@@ -342,6 +342,8 @@ export const StudentAccessGate: React.FC<StudentAccessGateProps> = ({
               src={loginHeroArt}
               alt="Vương Quốc Tri Thức — Tiếng Anh Lớp 4 & 5 Global Success"
               referrerPolicy="no-referrer"
+              decoding="async"
+              fetchPriority="high"
               onError={() => setHeroImgFailed(true)}
               className="absolute inset-0 w-full h-full object-cover object-center scale-[1.03]"
             />

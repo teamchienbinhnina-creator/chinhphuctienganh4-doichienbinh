@@ -197,7 +197,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
                 soundService.playClick();
                 onSelectStep(activeStep);
               }}
-              className={`min-h-[42px] px-4 py-2 rounded-xl font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap flex-1 sm:flex-none ${
+              className={`min-h-[44px] px-4 py-2 rounded-xl font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap flex-1 sm:flex-none ${
                 isLockedStep
                   ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
                   : isPriorityStep
@@ -220,7 +220,7 @@ export const TodayStudyRoadmapCard: React.FC<TodayStudyRoadmapCardProps> = ({
               setStepsExpanded((prev) => !prev);
             }}
             aria-expanded={stepsExpanded}
-            className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
           >
             <span>Lộ trình ({plan.completedStepsCount}/3)</span>
             {stepsExpanded ? (

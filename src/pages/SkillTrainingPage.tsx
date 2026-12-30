@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
+  ArrowUpDown,
+  Award,
   BookOpen,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
   Clock,
   Edit3,
   GitCompareArrows,
@@ -12,26 +16,48 @@ import {
   Image as ImageIcon,
   Languages,
   Layers,
+  Lightbulb,
   ListChecks,
   Lock,
   Play,
   Puzzle,
   RotateCcw,
   Sparkles,
+  Target,
+  Timer,
+  TrendingUp,
   Type,
+  X,
 } from 'lucide-react';
-import type { AppRoute, QuestionType } from '../types/curriculum';
+import type { AppRoute, QuestionAttempt, QuestionItem } from '../types/curriculum';
 import { getLiveReviewOfficialQuestions } from '../data/officialQuestions';
 import {
   getLiveExtendedQuestionsForGrade,
   getLiveOfficialQuestionsForGrade,
   getUnitsForGrade,
 } from '../data/gradeRegistry';
-import { getUnitDisplayLabel, getUnitShortLabel } from '../data/workbookBank';
+import { getUnitDisplayLabel } from '../data/workbookBank';
+import {
+  computeCategoryMastery,
+  computeTimedMinutes,
+  isUnitInSemester,
+  SKILL_CATEGORIES,
+  SKILL_GROUP_TABS,
+  type DifficultyFilter,
+  type MasteryTier,
+  type SemesterFilter,
+  type SkillCategoryDef,
+  type SkillCategoryStats,
+  type SkillGroupId,
+  type SkillIconKey,
+  type SkillPracticeMode,
+  type SkillSortMode,
+} from '../data/skillTrainingCatalog';
 import { ALL_G4_UNIT_IDS, ALL_G5_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
+import { getGradeSrsSummary } from '../services/spacedRepetitionService';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
 import { soundService } from '../services/soundService';
 
@@ -39,240 +65,151 @@ interface SkillTrainingPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type SkillGroupId = 'all' | 'vocab' | 'grammar' | 'reading-listening' | 'visual-time' | 'mistakes';
+type SourceBankFilter = 'ALL' | 'OFFICIAL' | 'EXTENDED';
 type SessionLimit = 10 | 15 | 'all';
 
-interface SkillCategory {
-  id: string;
-  group: Exclude<SkillGroupId, 'all' | 'mistakes'>;
-  titleVi: string;
-  officialPartsVi?: string;
-  descriptionVi: string;
-  types: QuestionType[];
-  icon: React.ReactNode;
-  accent: string;
-  includeReview?: boolean;
-  extendedOnly?: boolean;
-  allowShuffle: boolean;
+function renderSkillIcon(iconKey: SkillIconKey, className = 'w-5 h-5 text-white'): React.ReactNode {
+  switch (iconKey) {
+    case 'headphones':
+      return <Headphones className={className} />;
+    case 'check-square':
+      return <CheckSquare className={className} />;
+    case 'list-checks':
+      return <ListChecks className={className} />;
+    case 'puzzle':
+      return <Puzzle className={className} />;
+    case 'clock':
+      return <Clock className={className} />;
+    case 'type':
+      return <Type className={className} />;
+    case 'languages':
+      return <Languages className={className} />;
+    case 'book-open':
+      return <BookOpen className={className} />;
+    case 'image':
+      return <ImageIcon className={className} />;
+    case 'sparkles':
+      return <Sparkles className={className} />;
+    case 'git-compare':
+      return <GitCompareArrows className={className} />;
+    case 'layers':
+      return <Layers className={className} />;
+    case 'edit':
+      return <Edit3 className={className} />;
+    case 'grid':
+      return <Grid2x2Check className={className} />;
+    case 'be-verb':
+      return <Layers className={className} />;
+    default:
+      return <Sparkles className={className} />;
+  }
 }
 
-const SKILL_GROUP_TABS: Array<{ id: Exclude<SkillGroupId, 'mistakes'>; label: string }> = [
-  { id: 'all', label: 'Tất cả dạng' },
-  { id: 'vocab', label: 'Từ vựng & Chính tả' },
-  { id: 'grammar', label: 'Ngữ pháp & Câu' },
-  { id: 'reading-listening', label: 'Đọc & Nghe' },
-  { id: 'visual-time', label: 'Đồng hồ & Tranh' },
-];
-
-const SKILL_CATEGORIES: SkillCategory[] = [
-  {
-    id: 'listening-skills',
-    group: 'reading-listening',
-    titleVi: 'Luyện Nghe & Chép chính tả',
-    descriptionVi: 'Nghe giọng đọc chuẩn (1x / 0.78x) để chọn đáp án hoặc điền cụm từ nghe được.',
-    types: ['ListeningChoice', 'ListeningDictation'],
-    icon: <Headphones className="w-5 h-5 text-white" />,
-    accent: 'from-[#9333EA] to-[#6B21A8]',
-    extendedOnly: true,
-    allowShuffle: true,
-  },
-  {
-    id: 'multiple-choice',
-    group: 'grammar',
-    titleVi: 'Trắc nghiệm & Từ khác loại',
-    officialPartsVi: 'Phần 7, 9, 25',
-    descriptionVi: 'Chọn đáp án đúng theo ngữ cảnh và tìm từ khác nhóm chủ đề.',
-    types: ['MultipleChoice', 'MultipleAcceptedChoice'],
-    icon: <CheckSquare className="w-5 h-5 text-white" />,
-    accent: 'from-[#0EA5E9] to-[#0369A1]',
-    allowShuffle: true,
-  },
-  {
-    id: 'word-reorder',
-    group: 'grammar',
-    titleVi: 'Sắp xếp từ thành câu',
-    officialPartsVi: 'Phần 2, 13, 14',
-    descriptionVi: 'Ghép các thẻ từ thành câu hỏi và câu trả lời đúng trật tự ngữ pháp.',
-    types: ['WordReorder'],
-    icon: <ListChecks className="w-5 h-5 text-white" />,
-    accent: 'from-[#7C3AED] to-[#5B21B6]',
-    allowShuffle: true,
-  },
-  {
-    id: 'letter-reorder',
-    group: 'vocab',
-    titleVi: 'Ghép chữ cái thành từ',
-    officialPartsVi: 'Phần 1, 19',
-    descriptionVi: 'Kéo thả hoặc nhấn chọn các chữ cái để viết đúng chính tả từ vựng.',
-    types: ['LetterReorder'],
-    icon: <Puzzle className="w-5 h-5 text-white" />,
-    accent: 'from-[#FB923C] to-[#EA580C]',
-    allowShuffle: true,
-  },
-  {
-    id: 'clock-skills',
-    group: 'visual-time',
-    titleVi: 'Đọc giờ & Kéo kim đồng hồ',
-    officialPartsVi: 'Phần 4, 5',
-    descriptionVi: 'Xem đồng hồ viết giờ bằng tiếng Anh và kéo xoay kim giờ, kim phút.',
-    types: ['ClockReading', 'ClockSetting'],
-    icon: <Clock className="w-5 h-5 text-white" />,
-    accent: 'from-[#38BDF8] to-[#0284C7]',
-    allowShuffle: true,
-  },
-  {
-    id: 'fill-missing',
-    group: 'vocab',
-    titleVi: 'Điền chữ cái & Điền was/were',
-    officialPartsVi: 'Phần 6, 8, 23',
-    descriptionVi: 'Điền chữ cái còn thiếu trong từ và chọn was / were theo ngữ cảnh.',
-    types: ['FillMissingLetters', 'FillBlank'],
-    icon: <Type className="w-5 h-5 text-white" />,
-    accent: 'from-[#22C55E] to-[#15803D]',
-    allowShuffle: true,
-  },
-  {
-    id: 'translation',
-    group: 'grammar',
-    titleVi: 'Dịch câu sang Tiếng Anh',
-    officialPartsVi: 'Phần 3',
-    descriptionVi: 'Tập viết câu tiếng Anh tự nhiên, chấp nhận cả dạng viết tắt chuẩn.',
-    types: ['Translation'],
-    icon: <Languages className="w-5 h-5 text-white" />,
-    accent: 'from-[#EC4899] to-[#BE185D]',
-    allowShuffle: true,
-  },
-  {
-    id: 'reading-all',
-    group: 'reading-listening',
-    titleVi: 'Đọc hiểu & Điền đoạn văn',
-    officialPartsVi: 'Phần 11, 16, 17',
-    descriptionVi: 'Đọc đoạn văn ngắn để trả lời câu hỏi, điền chỗ trống và chọn Đúng/Sai.',
-    types: ['ReadingComprehension', 'ReadingTrueFalse', 'MultipleBlanks'],
-    icon: <BookOpen className="w-5 h-5 text-white" />,
-    accent: 'from-[#14B8A6] to-[#0F766E]',
-    allowShuffle: false,
-  },
-  {
-    id: 'image-tasks',
-    group: 'visual-time',
-    titleVi: 'Xem tranh điền từ & Đúng/Sai',
-    officialPartsVi: 'Phần 10, 24',
-    descriptionVi: 'Quan sát tranh minh họa để hoàn thành câu hoặc chọn Đúng (✓) / Sai (×).',
-    types: ['ImageCompletion', 'TrueFalse'],
-    icon: <ImageIcon className="w-5 h-5 text-white" />,
-    accent: 'from-[#06B6D4] to-[#0E7490]',
-    allowShuffle: true,
-  },
-  {
-    id: 'wordbank-form',
-    group: 'vocab',
-    titleVi: 'Điền từ cho sẵn & Chia danh từ',
-    officialPartsVi: 'Phần 18, 21',
-    descriptionVi: 'Chọn từ trong khung điền vào câu và chia danh từ số ít / số nhiều.',
-    types: ['WordBankCompletion', 'WordForm'],
-    icon: <Sparkles className="w-5 h-5 text-white" />,
-    accent: 'from-[#8B5CF6] to-[#6D28D9]',
-    allowShuffle: false,
-  },
-  {
-    id: 'matching',
-    group: 'grammar',
-    titleVi: 'Đọc và nối cặp câu / hình ảnh',
-    officialPartsVi: 'Phần 12 · Mở rộng',
-    descriptionVi: 'Nối câu hỏi với câu trả lời hoặc từ vựng với hình ảnh tương ứng, chấm điểm từng cặp.',
-    types: ['Matching'],
-    icon: <GitCompareArrows className="w-5 h-5 text-white" />,
-    accent: 'from-[#F59E0B] to-[#D97706]',
-    allowShuffle: false,
-  },
-  {
-    id: 'column-sort-highlight',
-    group: 'vocab',
-    titleVi: 'Phân loại âm/từ & Nhận diện từ',
-    descriptionVi: 'Kéo thả phân loại từ theo nhóm phát âm, trọng âm, chủ điểm và chạm chọn từ trong câu.',
-    types: ['ColumnSort', 'WordHighlight'],
-    icon: <Layers className="w-5 h-5 text-white" />,
-    accent: 'from-[#0D9488] to-[#0F766E]',
-    extendedOnly: true,
-    allowShuffle: true,
-  },
-  {
-    id: 'error-correction',
-    group: 'grammar',
-    titleVi: 'Tìm và sửa lỗi sai',
-    officialPartsVi: 'Phần 20',
-    descriptionVi: 'Chạm vào từ sai trong câu rồi gõ từ đúng hoặc bỏ từ thừa.',
-    types: ['ErrorCorrection'],
-    icon: <Edit3 className="w-5 h-5 text-white" />,
-    accent: 'from-[#F43F5E] to-[#BE123C]',
-    allowShuffle: true,
-  },
-  {
-    id: 'image-numbering-review',
-    group: 'visual-time',
-    titleVi: 'Ghép số vào 16 tranh',
-    officialPartsVi: 'Phần 22 · Tự đối chiếu',
-    descriptionVi: 'Đánh số thứ tự 1–16 vào 16 bức tranh từ vựng quen thuộc.',
-    types: ['ImageNumbering'],
-    icon: <Grid2x2Check className="w-5 h-5 text-white" />,
-    accent: 'from-[#F97316] to-[#C2410C]',
-    includeReview: true,
-    allowShuffle: false,
-  },
-  {
-    id: 'part15-self-review',
-    group: 'grammar',
-    titleVi: 'Điền is / isn’t / are / aren’t',
-    officialPartsVi: 'Phần 15 · Tự đối chiếu',
-    descriptionVi: 'Luyện chia động từ to be số ít và số nhiều theo tranh minh họa.',
-    types: ['MultipleBlanks'],
-    icon: <Layers className="w-5 h-5 text-white" />,
-    accent: 'from-[#64748B] to-[#334155]',
-    includeReview: true,
-    allowShuffle: false,
-  },
-];
+function getTierVisual(tier: MasteryTier): {
+  textClass: string;
+  barClass: string;
+  dotClass: string;
+} {
+  switch (tier) {
+    case 'master':
+      return {
+        textClass: 'text-emerald-700',
+        barClass: 'bg-emerald-500',
+        dotClass: 'bg-emerald-500',
+      };
+    case 'proficient':
+      return {
+        textClass: 'text-[#0F766E]',
+        barClass: 'bg-teal-500',
+        dotClass: 'bg-teal-500',
+      };
+    case 'growing':
+      return {
+        textClass: 'text-[#0284C7]',
+        barClass: 'bg-[#0284C7]',
+        dotClass: 'bg-[#0284C7]',
+      };
+    case 'weak':
+      return {
+        textClass: 'text-rose-700',
+        barClass: 'bg-rose-500',
+        dotClass: 'bg-rose-500',
+      };
+    default:
+      return {
+        textClass: 'text-slate-500',
+        barClass: 'bg-slate-300',
+        dotClass: 'bg-slate-300',
+      };
+  }
+}
 
 export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate }) => {
   const { progress } = useGame();
   const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
   const { activeGrade } = useGrade();
+
+  const isGrade5 = activeGrade === 5;
   const canUseOfficialBank = isFeatureVisible('official-review');
   const canUseExtendedBank = isFeatureVisible('extended-practice');
+  const canUseBothBanks = canUseOfficialBank && canUseExtendedBank;
   const canUseMistakes = isFeatureVisible('mistakes');
+
   const visibleUnits = useMemo(
     () => getUnitsForGrade(activeGrade).filter((u) => isUnitVisible(u.id)),
-    [activeGrade, isUnitVisible]
+    [activeGrade, isUnitVisible],
   );
-  const gradeUnitIds = activeGrade === 5 ? ALL_G5_UNIT_IDS : ALL_G4_UNIT_IDS;
-  const visibleExtendedUnitIds = useMemo(
+  const gradeUnitIds = isGrade5 ? ALL_G5_UNIT_IDS : ALL_G4_UNIT_IDS;
+  const visibleAllUnitIds = useMemo(
     () => gradeUnitIds.filter((id) => isUnitVisible(id)),
-    [gradeUnitIds, isUnitVisible]
+    [gradeUnitIds, isUnitVisible],
   );
 
-  const [sourceBank, setSourceBank] = useState<'OFFICIAL' | 'EXTENDED'>(() =>
-    !canUseOfficialBank && canUseExtendedBank ? 'EXTENDED' : 'OFFICIAL'
-  );
+  const [sourceBank, setSourceBank] = useState<SourceBankFilter>(() => {
+    if (canUseBothBanks) return 'ALL';
+    if (canUseOfficialBank) return 'OFFICIAL';
+    return 'EXTENDED';
+  });
+  const [semesterFilter, setSemesterFilter] = useState<SemesterFilter>('all');
   const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('all');
   const [groupFilter, setGroupFilter] = useState<SkillGroupId>('all');
   const [sessionLimit, setSessionLimit] = useState<SessionLimit>(10);
+  const [practiceMode, setPracticeMode] = useState<SkillPracticeMode>('practice');
+  const [sortMode, setSortMode] = useState<SkillSortMode>('default');
+  const [activeTipCategory, setActiveTipCategory] = useState<SkillCategoryDef | null>(null);
   const [lockedBankPromptTitle, setLockedBankPromptTitle] = useState<string | null>(null);
 
+  // Sync sourceBank when feature permissions change
   useEffect(() => {
-    if (sourceBank === 'OFFICIAL' && !canUseOfficialBank && canUseExtendedBank) {
+    if (sourceBank === 'ALL' && !canUseBothBanks) {
+      setSourceBank(canUseOfficialBank ? 'OFFICIAL' : 'EXTENDED');
+    } else if (sourceBank === 'OFFICIAL' && !canUseOfficialBank && canUseExtendedBank) {
       setSourceBank('EXTENDED');
     } else if (sourceBank === 'EXTENDED' && !canUseExtendedBank && canUseOfficialBank) {
       setSourceBank('OFFICIAL');
-      if (!visibleUnits.some((u) => u.id === unitFilter)) setUnitFilter('all');
     }
-  }, [sourceBank, canUseOfficialBank, canUseExtendedBank, unitFilter, visibleUnits]);
+  }, [sourceBank, canUseBothBanks, canUseOfficialBank, canUseExtendedBank]);
 
+  // Reset unit filter if grade, semester, or admin visibility makes current unit invalid
   useEffect(() => {
-    if (unitFilter !== 'all' && !isUnitVisible(unitFilter)) {
+    if (unitFilter === 'all') return;
+    const existsInGrade = visibleAllUnitIds.includes(unitFilter);
+    const fitsSemester = isUnitInSemester(unitFilter, semesterFilter);
+    if (!existsInGrade || !fitsSemester || !isUnitVisible(unitFilter)) {
       setUnitFilter('all');
     }
-  }, [unitFilter, isUnitVisible]);
+  }, [unitFilter, semesterFilter, visibleAllUnitIds, isUnitVisible]);
+
+  // Close strategy tip modal on Escape key
+  useEffect(() => {
+    if (!activeTipCategory) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveTipCategory(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTipCategory]);
 
   const liveApprovedOfficial = useMemo(() => {
     void overlayVersion;
@@ -281,163 +218,274 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
 
   const liveReviewOfficial = useMemo(() => {
     void overlayVersion;
-    return activeGrade === 5
+    return isGrade5
       ? []
       : getLiveReviewOfficialQuestions().filter((q) => isUnitVisible(q.unitId));
-  }, [overlayVersion, activeGrade, isUnitVisible]);
+  }, [overlayVersion, isGrade5, isUnitVisible]);
 
   const liveApprovedExtended = useMemo(() => {
     void overlayVersion;
     return getLiveExtendedQuestionsForGrade(activeGrade).filter((q) => isUnitVisible(q.unitId));
   }, [overlayVersion, activeGrade, isUnitVisible]);
 
-  // Personal mastery & unresolved mistake lookups
-  const correctIdSet = useMemo(() => {
-    const set = new Set<string>();
-    progress.attemptsHistory.forEach((a) => {
-      if (a.isCorrect) set.add(a.questionId);
-    });
-    return set;
+  // Deduplicated combined bank for ALL mode (Official + Extended)
+  const liveCombinedApproved = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: QuestionItem[] = [];
+    for (const q of liveApprovedOfficial) {
+      if (!seen.has(q.id)) {
+        seen.add(q.id);
+        combined.push(q);
+      }
+    }
+    for (const q of liveApprovedExtended) {
+      if (!seen.has(q.id)) {
+        seen.add(q.id);
+        combined.push(q);
+      }
+    }
+    return combined;
+  }, [liveApprovedOfficial, liveApprovedExtended]);
+
+  // Personal mastery, accuracy, unresolved mistakes & SRS due lookups (0 extra Firestore calls)
+  const { correctIdSet, attemptsByQuestionId } = useMemo(() => {
+    const correctSet = new Set<string>();
+    const attemptMap = new Map<string, QuestionAttempt[]>();
+    for (const attempt of progress.attemptsHistory) {
+      if (attempt.isCorrect) correctSet.add(attempt.questionId);
+      const list = attemptMap.get(attempt.questionId);
+      if (list) list.push(attempt);
+      else attemptMap.set(attempt.questionId, [attempt]);
+    }
+    return { correctIdSet: correctSet, attemptsByQuestionId: attemptMap };
   }, [progress.attemptsHistory]);
 
   const unresolvedMistakeSet = useMemo(() => {
     const set = new Set<string>();
-    Object.values(progress.mistakes).forEach((m) => {
+    for (const m of Object.values(progress.mistakes)) {
       if (!m.resolved) set.add(m.questionId);
-    });
+    }
     return set;
   }, [progress.mistakes]);
 
-  const visibleCategories = useMemo(
-    () =>
-      sourceBank === 'OFFICIAL'
-        ? SKILL_CATEGORIES.filter((c) => !c.extendedOnly || activeGrade === 5)
-        : SKILL_CATEGORIES.filter(
-            (c) => !c.includeReview && (activeGrade === 5 || c.id !== 'image-tasks')
-          ),
-    [sourceBank, activeGrade]
-  );
+  const dueSrsIdSet = useMemo(() => {
+    const summary = getGradeSrsSummary(progress.mistakes, activeGrade, isUnitVisible);
+    return new Set(summary.dueNow.map((e) => e.record.questionId));
+  }, [progress.mistakes, activeGrade, isUnitVisible]);
+
+  // Filter helper by semester + unit + difficulty
+  const matchesFilters = useMemo(() => {
+    return (q: QuestionItem, ignoreUnit = false): boolean => {
+      if (!isUnitInSemester(q.unitId, semesterFilter)) return false;
+      if (!ignoreUnit && unitFilter !== 'all' && q.unitId !== unitFilter) return false;
+      if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
+      return true;
+    };
+  }, [semesterFilter, unitFilter, difficultyFilter]);
+
+  const activePrimaryPool = useMemo(() => {
+    if (sourceBank === 'ALL') return liveCombinedApproved;
+    if (sourceBank === 'EXTENDED') return liveApprovedExtended;
+    return liveApprovedOfficial;
+  }, [sourceBank, liveCombinedApproved, liveApprovedExtended, liveApprovedOfficial]);
+
+  const visibleCategories = useMemo(() => {
+    if (sourceBank === 'ALL') {
+      return SKILL_CATEGORIES.filter((c) => !c.includeReview || (!isGrade5 && canUseOfficialBank));
+    }
+    if (sourceBank === 'OFFICIAL') {
+      return SKILL_CATEGORIES.filter((c) => !c.extendedOnly || isGrade5);
+    }
+    return SKILL_CATEGORIES.filter(
+      (c) => !c.includeReview && (isGrade5 || c.id !== 'image-tasks'),
+    );
+  }, [sourceBank, isGrade5, canUseOfficialBank]);
 
   const categoryStats = useMemo(() => {
-    const map: Record<
-      string,
-      { ids: string[]; correctCount: number; mistakeIds: string[] }
-    > = {};
-    visibleCategories.forEach((cat) => {
-      const pool =
-        sourceBank === 'EXTENDED'
-          ? liveApprovedExtended
-          : cat.includeReview
-            ? liveReviewOfficial
-            : liveApprovedOfficial;
+    const map: Record<string, SkillCategoryStats> = {};
+    for (const cat of visibleCategories) {
+      const pool = cat.includeReview ? liveReviewOfficial : activePrimaryPool;
       const ids = pool
-        .filter(
-          (q) =>
-            cat.types.includes(q.questionType) &&
-            (unitFilter === 'all' || q.unitId === unitFilter)
-        )
+        .filter((q) => cat.types.includes(q.questionType) && matchesFilters(q))
         .map((q) => q.id);
 
-      let correctCount = 0;
-      const mistakeIds: string[] = [];
-      ids.forEach((id) => {
-        if (correctIdSet.has(id)) correctCount += 1;
-        if (unresolvedMistakeSet.has(id)) mistakeIds.push(id);
-      });
-      map[cat.id] = { ids, correctCount, mistakeIds };
-    });
+      map[cat.id] = computeCategoryMastery(
+        ids,
+        attemptsByQuestionId,
+        correctIdSet,
+        unresolvedMistakeSet,
+        dueSrsIdSet,
+      );
+    }
     return map;
   }, [
-    unitFilter,
-    sourceBank,
     visibleCategories,
+    liveReviewOfficial,
+    activePrimaryPool,
+    matchesFilters,
+    attemptsByQuestionId,
     correctIdSet,
     unresolvedMistakeSet,
-    liveApprovedExtended,
-    liveApprovedOfficial,
-    liveReviewOfficial,
+    dueSrsIdSet,
   ]);
 
-  const unitCounts = useMemo(() => {
+  // Unit counts within current source + semester + difficulty (for clean 1-line Unit dropdown)
+  const { unitDropdownOptions, totalFilteredBySemesterAndDifficulty } = useMemo(() => {
     const pool =
       sourceBank === 'EXTENDED'
         ? liveApprovedExtended
-        : [...liveApprovedOfficial, ...liveReviewOfficial];
-    const map: Record<string, number> = { all: pool.length };
-    pool.forEach((q) => {
-      map[q.unitId] = (map[q.unitId] || 0) + 1;
-    });
-    return map;
-  }, [sourceBank, liveApprovedExtended, liveApprovedOfficial, liveReviewOfficial]);
+        : sourceBank === 'OFFICIAL'
+          ? [...liveApprovedOfficial, ...liveReviewOfficial]
+          : [...liveCombinedApproved, ...liveReviewOfficial];
+
+    const counts: Record<string, number> = {};
+    let total = 0;
+    for (const q of pool) {
+      if (!matchesFilters(q, true)) continue;
+      counts[q.unitId] = (counts[q.unitId] || 0) + 1;
+      total += 1;
+    }
+
+    const unitMetaMap = new Map(visibleUnits.map((u) => [u.id, u]));
+    const candidateIds =
+      sourceBank === 'OFFICIAL'
+        ? visibleUnits.map((u) => u.id)
+        : visibleAllUnitIds;
+
+    const options = candidateIds
+      .filter((uid) => isUnitInSemester(uid, semesterFilter))
+      .map((uid) => {
+        const meta = unitMetaMap.get(uid);
+        const label = meta
+          ? `Unit ${meta.number}: ${meta.title}`
+          : getUnitDisplayLabel(uid);
+        return {
+          id: uid,
+          label,
+          count: counts[uid] || 0,
+        };
+      });
+
+    return {
+      unitDropdownOptions: options,
+      totalFilteredBySemesterAndDifficulty: total,
+    };
+  }, [
+    sourceBank,
+    liveApprovedExtended,
+    liveApprovedOfficial,
+    liveReviewOfficial,
+    liveCombinedApproved,
+    matchesFilters,
+    visibleUnits,
+    visibleAllUnitIds,
+    semesterFilter,
+  ]);
 
   const categoriesWithMistakesCount = useMemo(
     () =>
       visibleCategories.filter(
-        (c) => (categoryStats[c.id]?.mistakeIds.length || 0) > 0
+        (c) => (categoryStats[c.id]?.mistakeIds.length || 0) > 0,
       ).length,
-    [visibleCategories, categoryStats]
+    [visibleCategories, categoryStats],
   );
 
   const filteredByGroup = useMemo(() => {
-    return visibleCategories.filter((cat) => {
+    const list = visibleCategories.filter((cat) => {
       const stats = categoryStats[cat.id];
-      if (!stats || stats.ids.length === 0) return false;
+      if (!stats || stats.totalCount === 0) return false;
       if (groupFilter === 'all') return true;
       if (groupFilter === 'mistakes') return stats.mistakeIds.length > 0;
       return cat.group === groupFilter;
     });
-  }, [visibleCategories, categoryStats, groupFilter]);
+
+    if (sortMode === 'weakest') {
+      return [...list].sort(
+        (a, b) =>
+          (categoryStats[b.id]?.priorityScore ?? 0) -
+          (categoryStats[a.id]?.priorityScore ?? 0),
+      );
+    }
+    if (sortMode === 'mistakes') {
+      return [...list].sort(
+        (a, b) =>
+          (categoryStats[b.id]?.mistakeIds.length ?? 0) -
+            (categoryStats[a.id]?.mistakeIds.length ?? 0) ||
+          (categoryStats[b.id]?.priorityScore ?? 0) -
+            (categoryStats[a.id]?.priorityScore ?? 0),
+      );
+    }
+    return list;
+  }, [visibleCategories, categoryStats, groupFilter, sortMode]);
 
   const primaryCategories = useMemo(
     () => filteredByGroup.filter((c) => !c.includeReview),
-    [filteredByGroup]
+    [filteredByGroup],
   );
 
   const selfReviewCategories = useMemo(
     () => filteredByGroup.filter((c) => c.includeReview),
-    [filteredByGroup]
+    [filteredByGroup],
   );
 
-  const emptyUnitCategories = useMemo(() => {
-    if (groupFilter !== 'all') return [];
-    return visibleCategories.filter((cat) => (categoryStats[cat.id]?.ids.length || 0) === 0);
-  }, [visibleCategories, categoryStats, groupFilter]);
+  // Smart #1 Weakest / Priority Recommendation across active primary categories
+  const recommendedTarget = useMemo(() => {
+    const candidates = visibleCategories
+      .filter((cat) => !cat.includeReview && (categoryStats[cat.id]?.totalCount || 0) > 0)
+      .map((cat) => ({ cat, stats: categoryStats[cat.id] }));
 
-  const selectedUnitMeta = useMemo(
-    () => visibleUnits.find((u) => u.id === unitFilter),
-    [visibleUnits, unitFilter]
-  );
+    if (candidates.length === 0) return null;
 
-  const combinedUnitQuestionIds = useMemo(() => {
-    if (unitFilter === 'all') return [];
+    const sorted = [...candidates].sort((a, b) => {
+      const diff = b.stats.priorityScore - a.stats.priorityScore;
+      if (Math.abs(diff) > 0.5) return diff;
+      return b.stats.totalCount - a.stats.totalCount;
+    });
+
+    const top = sorted[0];
+    const isRealWeakSpot =
+      top.stats.mistakeIds.length > 0 ||
+      top.stats.dueSrsIds.length > 0 ||
+      (top.stats.accuracyPct !== null && top.stats.accuracyPct < 85);
+
+    return {
+      ...top,
+      isRealWeakSpot,
+    };
+  }, [visibleCategories, categoryStats]);
+
+  const combinedFilteredQuestionIds = useMemo(() => {
     const seen = new Set<string>();
     const ids: string[] = [];
-    primaryCategories.forEach((cat) => {
-      (categoryStats[cat.id]?.ids || []).forEach((id) => {
+    for (const cat of primaryCategories) {
+      for (const id of categoryStats[cat.id]?.ids || []) {
         if (!seen.has(id)) {
           seen.add(id);
           ids.push(id);
         }
-      });
-    });
+      }
+    }
     return ids;
-  }, [primaryCategories, categoryStats, unitFilter]);
+  }, [primaryCategories, categoryStats]);
 
-  // Select smart subset when sessionLimit < ids.length (prioritize unresolved mistakes & unanswered first)
+  // Select smart subset prioritizing overdue SRS, unresolved mistakes, then unanswered questions
   const pickQuestionIds = (ids: string[], allowShuffle: boolean): string[] => {
     if (sessionLimit === 'all' || ids.length <= sessionLimit) return ids;
     if (!allowShuffle) {
-      // Preserve passage / grouped order for reading & matching tasks
       return ids.slice(0, sessionLimit);
     }
+    const dueSrs: string[] = [];
     const mistakes: string[] = [];
     const unanswered: string[] = [];
     const mastered: string[] = [];
-    ids.forEach((id) => {
-      if (unresolvedMistakeSet.has(id)) mistakes.push(id);
+
+    for (const id of ids) {
+      if (dueSrsIdSet.has(id)) dueSrs.push(id);
+      else if (unresolvedMistakeSet.has(id)) mistakes.push(id);
       else if (!correctIdSet.has(id)) unanswered.push(id);
       else mastered.push(id);
-    });
+    }
+
     const shuffleArr = (arr: string[]) => {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -446,41 +494,129 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
       }
       return copy;
     };
-    return [...shuffleArr(mistakes), ...shuffleArr(unanswered), ...shuffleArr(mastered)].slice(
-      0,
-      sessionLimit
-    );
+
+    return [
+      ...shuffleArr(dueSrs),
+      ...shuffleArr(mistakes),
+      ...shuffleArr(unanswered),
+      ...shuffleArr(mastered),
+    ].slice(0, sessionLimit);
   };
 
-  const launchCategory = (cat: SkillCategory, customIds?: string[], isMistakeDrill = false) => {
+  const describeActiveScope = (): string => {
+    const parts: string[] = [];
+    if (sourceBank === 'ALL') parts.push('Tất cả nguồn');
+    else if (sourceBank === 'OFFICIAL') parts.push(isGrade5 ? 'Ôn tập Lớp 5' : 'Đề cương HK1');
+    else parts.push(`Mở rộng SGK Lớp ${activeGrade}`);
+
+    if (unitFilter !== 'all') {
+      const meta = visibleUnits.find((u) => u.id === unitFilter);
+      parts.push(meta ? `Unit ${meta.number}` : getUnitDisplayLabel(unitFilter));
+    } else if (semesterFilter === 'hk1') {
+      parts.push('HK1 (U1–10)');
+    } else if (semesterFilter === 'hk2') {
+      parts.push('HK2 (U11–20)');
+    }
+
+    if (difficultyFilter !== 'all') {
+      parts.push(`Mức ${difficultyFilter}`);
+    }
+    return parts.join(' · ');
+  };
+
+  const launchCategory = (
+    cat: SkillCategoryDef,
+    options?: {
+      customIds?: string[];
+      isMistakeDrill?: boolean;
+      forceTimed?: boolean;
+    },
+  ) => {
     const stats = categoryStats[cat.id];
-    const baseIds = customIds || stats?.ids || [];
+    const baseIds = options?.customIds || stats?.ids || [];
     if (baseIds.length === 0) return;
 
+    const isMistakeDrill = Boolean(options?.isMistakeDrill);
+    const isTimed = !isMistakeDrill && (options?.forceTimed ?? practiceMode === 'timed');
     const chosenIds = isMistakeDrill ? baseIds : pickQuestionIds(baseIds, cat.allowShuffle);
+    const timeLimitMinutes = isTimed
+      ? computeTimedMinutes(chosenIds.length, cat.recommendedMinutesPer10)
+      : undefined;
+
     soundService.playClick();
     onNavigate({
       page: 'practice',
-      sessionKey: `skill-${sourceBank.toLowerCase()}-${cat.id}-${unitFilter}-${isMistakeDrill ? 'mistakes' : sessionLimit}`,
-      title: isMistakeDrill ? `Sửa câu sai: ${cat.titleVi}` : `Luyện dạng: ${cat.titleVi}`,
+      sessionKey: `skill-${sourceBank.toLowerCase()}-${cat.id}-${semesterFilter}-${unitFilter}-d${difficultyFilter}-${isMistakeDrill ? 'mistakes' : isTimed ? 'timed' : sessionLimit}`,
+      title: isMistakeDrill
+        ? `Sửa câu sai: ${cat.titleVi}`
+        : isTimed
+          ? `Thử thách bấm giờ: ${cat.titleVi}`
+          : `Luyện dạng: ${cat.titleVi}`,
       subtitle: isMistakeDrill
-        ? 'Làm đúng lại các câu sai để nhận +5 XP mỗi câu!'
-        : sourceBank === 'OFFICIAL'
-          ? activeGrade === 5
-            ? `${cat.titleVi} · Chuẩn SGK Tiếng Anh 5 Global Success`
-            : `${cat.officialPartsVi || 'Đề cương HK1'} · Nguồn Đề cương chính thức`
-          : `${cat.titleVi} · Nguồn Mở rộng SGK Lớp ${activeGrade}`,
-      sourceMode: isMistakeDrill ? 'MISTAKES' : sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
+        ? 'Làm đúng lại các câu sai để nhận +5 XP mỗi câu và ghi nhớ lâu!'
+        : isTimed
+          ? `Giới hạn ${timeLimitMinutes} phút · ${describeActiveScope()}`
+          : `${cat.titleVi} · ${describeActiveScope()}`,
+      sourceMode: isMistakeDrill ? 'MISTAKES' : sourceBank === 'EXTENDED' ? 'EXTENDED' : 'SKILL',
       questionIds: chosenIds,
       forceRestart: true,
       shuffleQuestions: isMistakeDrill ? true : cat.allowShuffle,
+      examMode: isTimed,
+      timeLimitMinutes,
       returnTo: 'skill-training',
     });
   };
 
+  const launchCombinedMix = () => {
+    if (combinedFilteredQuestionIds.length === 0) return;
+    const chosen = pickQuestionIds(combinedFilteredQuestionIds, true);
+    const isTimed = practiceMode === 'timed';
+    const timeLimitMinutes = isTimed ? computeTimedMinutes(chosen.length, 8) : undefined;
+    soundService.playClick();
+    onNavigate({
+      page: 'practice',
+      sessionKey: `skill-mix-${sourceBank.toLowerCase()}-${semesterFilter}-${unitFilter}-d${difficultyFilter}-${isTimed ? 'timed' : sessionLimit}`,
+      title: isTimed
+        ? `Thử thách tổng hợp (${chosen.length} câu)`
+        : `Luyện tổng hợp (${chosen.length} câu)`,
+      subtitle: isTimed
+        ? `Giới hạn ${timeLimitMinutes} phút · ${describeActiveScope()}`
+        : `Trộn các dạng bài phù hợp · ${describeActiveScope()}`,
+      sourceMode: sourceBank === 'EXTENDED' ? 'EXTENDED' : 'SKILL',
+      questionIds: chosen,
+      forceRestart: true,
+      shuffleQuestions: true,
+      examMode: isTimed,
+      timeLimitMinutes,
+      returnTo: 'skill-training',
+    });
+  };
+
+  const activeAccentBg =
+    sourceBank === 'EXTENDED'
+      ? 'bg-[#7C3AED]'
+      : isGrade5
+        ? 'bg-[#0F766E]'
+        : 'bg-[#0284C7]';
+
+  const activeBtnClass =
+    practiceMode === 'timed'
+      ? 'btn-3d-orange'
+      : sourceBank === 'EXTENDED'
+        ? 'btn-3d-purple'
+        : isGrade5
+          ? 'btn-3d-green'
+          : 'btn-3d-sky';
+
+  const hasActiveFilters =
+    semesterFilter !== 'all' ||
+    unitFilter !== 'all' ||
+    difficultyFilter !== 'all' ||
+    groupFilter !== 'all';
+
   return (
     <div className="max-w-7xl mx-auto space-y-4">
-      {/* Compact Header + Source Switcher */}
+      {/* Header + Unified Source Switcher (ALL / OFFICIAL / EXTENDED) */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <button
@@ -489,21 +625,41 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className={`text-sm font-bold hover:underline inline-flex items-center gap-1 cursor-pointer ${
+              isGrade5 ? 'text-[#0F766E]' : 'text-[#0284C7]'
+            }`}
           >
             <ArrowLeft className="w-4 h-4" />
             Quay lại Trang chủ
           </button>
           <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
-            Luyện theo dạng bài
+            Luyện theo dạng bài · Lớp {activeGrade}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-            Chọn nguồn câu hỏi, nhóm kỹ năng và số câu mỗi lượt để rèn chắc từng dạng bài thi.
+            Gộp nguồn câu hỏi, lọc nhanh theo học kỳ, Unit và độ khó — kèm mẹo làm bài và chế độ bấm giờ thử thách.
           </p>
         </div>
 
-        {/* Source Switcher (strictly respects Official / Extended permissions) */}
-        <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
+        {/* Source Bank Switcher */}
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-white rounded-2xl border-2 border-slate-200">
+          {canUseBothBanks && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSourceBank('ALL');
+              }}
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                sourceBank === 'ALL'
+                  ? isGrade5
+                    ? 'bg-[#0F766E] text-white'
+                    : 'bg-[#0F1E3F] text-white'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              Tất cả ({liveCombinedApproved.length})
+            </button>
+          )}
           {(canUseOfficialBank || isGuestMode) && (
             <button
               type="button"
@@ -511,24 +667,25 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                 soundService.playClick();
                 if (!canUseOfficialBank) {
                   setLockedBankPromptTitle(
-                    activeGrade === 5 ? 'Ôn Thi & Đề Kiểm Tra Lớp 5' : 'Ôn Đề Cương HK1 (25 Phần)'
+                    isGrade5 ? 'Ôn Thi & Đề Kiểm Tra Lớp 5' : 'Ôn Đề Cương HK1 (25 Phần)',
                   );
                   return;
                 }
                 setSourceBank('OFFICIAL');
                 if (unitFilter === 'review') setUnitFilter('all');
-                if (groupFilter === 'mistakes') setGroupFilter('all');
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 tabular-nums ${
                 sourceBank === 'OFFICIAL' && canUseOfficialBank
-                  ? 'bg-[#0284C7] text-white'
+                  ? isGrade5
+                    ? 'bg-[#0F766E] text-white'
+                    : 'bg-[#0284C7] text-white'
                   : !canUseOfficialBank
                     ? 'text-slate-500 bg-slate-50 hover:bg-sky-50'
                     : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
               {!canUseOfficialBank && <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-              {activeGrade === 5 ? 'Ôn tập Lớp 5' : 'Đề cương'} ({liveApprovedOfficial.length})
+              {isGrade5 ? 'Ôn tập Lớp 5' : 'Đề cương'} ({liveApprovedOfficial.length})
             </button>
           )}
           {(canUseExtendedBank || isGuestMode) && (
@@ -541,9 +698,8 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
                   return;
                 }
                 setSourceBank('EXTENDED');
-                if (groupFilter === 'mistakes') setGroupFilter('all');
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+              className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1.5 tabular-nums ${
                 sourceBank === 'EXTENDED' && canUseExtendedBank
                   ? 'bg-[#7C3AED] text-white'
                   : !canUseExtendedBank
@@ -568,10 +724,10 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
           </h2>
           <p className="text-sm font-semibold text-slate-600 max-w-lg mx-auto">
             {isGuestMode
-              ? activeGrade === 5
+              ? isGrade5
                 ? 'Cả nguồn Ôn tập Lớp 5 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
                 : 'Cả nguồn Đề cương HK1 và Mở rộng SGK đang dành riêng cho Thành viên. Em có thể đăng ký thành viên hoặc quay lại Trang chủ học các khu vực đang mở nhé!'
-              : activeGrade === 5
+              : isGrade5
                 ? 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Ôn tập Lớp 5 và Mở rộng SGK.'
                 : 'Admin Đội Chiến binh hiện đang tạm ẩn các nguồn câu hỏi Đề cương và Mở rộng SGK.'}
           </p>
@@ -602,385 +758,791 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
         </div>
       ) : (
         <>
+          {/* Smart Priority / Weakest Skill Recommendation Banner */}
+          {recommendedTarget && (
+            <section
+              aria-label="Đề xuất dạng bài ưu tiên"
+              className={`rounded-2xl border-2 p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 transition-colors ${
+                recommendedTarget.isRealWeakSpot
+                  ? 'bg-gradient-to-r from-rose-50/90 via-amber-50/60 to-white border-rose-200/90'
+                  : isGrade5
+                    ? 'bg-gradient-to-r from-teal-50/90 via-emerald-50/50 to-white border-[#B9E2DA]'
+                    : 'bg-gradient-to-r from-sky-50/95 via-indigo-50/45 to-white border-sky-200/90'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div
+                  className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${recommendedTarget.cat.accent} flex items-center justify-center shadow-sm shrink-0 mt-0.5`}
+                >
+                  {renderSkillIcon(recommendedTarget.cat.iconKey)}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold">
+                    <span
+                      className={`inline-flex items-center gap-1 ${
+                        recommendedTarget.isRealWeakSpot
+                          ? 'text-rose-700'
+                          : isGrade5
+                            ? 'text-[#0F766E]'
+                            : 'text-[#0284C7]'
+                      }`}
+                    >
+                      {recommendedTarget.isRealWeakSpot ? (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <Target className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      {recommendedTarget.isRealWeakSpot
+                        ? 'Đề xuất khắc phục dạng yếu nhất'
+                        : 'Đề xuất luyện khởi động ngay'}
+                    </span>
+                    <span className="text-slate-300" aria-hidden="true">
+                      •
+                    </span>
+                    <span className="text-slate-700 tabular-nums">
+                      {recommendedTarget.stats.accuracyPct !== null
+                        ? `Độ chính xác ${recommendedTarget.stats.accuracyPct}%`
+                        : 'Chưa có lượt luyện'}
+                      {recommendedTarget.stats.mistakeIds.length > 0
+                        ? ` · ${recommendedTarget.stats.mistakeIds.length} câu sai chờ ôn`
+                        : ` · Mức: ${recommendedTarget.stats.tierLabelVi}`}
+                    </span>
+                  </div>
 
-      {/* Unified Compact Control Bar: Row 1 = Skill Group + Session Limit; Row 2 = Unit Filter */}
-      <div className="bg-white p-3 rounded-2xl border-2 border-slate-200 space-y-2.5">
-        {/* Row 1: Skill Group Tabs + Question Count per Turn */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-          <div className="flex flex-wrap items-center gap-1">
-            {SKILL_GROUP_TABS.map((tab) => {
-              const active = groupFilter === tab.id;
-              return (
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                    {recommendedTarget.cat.titleVi}
+                  </h2>
+
+                  <p className="text-xs font-semibold text-slate-600 leading-snug line-clamp-2">
+                    <strong className="text-slate-800">Mẹo nhanh:</strong>{' '}
+                    {recommendedTarget.cat.tipsVi[0]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
                 <button
-                  key={tab.id}
                   type="button"
                   onClick={() => {
-                    soundService.playClick();
-                    setGroupFilter(tab.id);
+                    const useMistakes =
+                      canUseMistakes && recommendedTarget.stats.mistakeIds.length >= 3;
+                    launchCategory(recommendedTarget.cat, {
+                      customIds: useMistakes ? recommendedTarget.stats.mistakeIds : undefined,
+                      isMistakeDrill: useMistakes,
+                      forceTimed: false,
+                    });
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                    active
-                      ? sourceBank === 'EXTENDED'
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'bg-[#0284C7] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                  className={`btn-3d px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex-1 sm:flex-none ${
+                    recommendedTarget.isRealWeakSpot
+                      ? 'btn-3d-orange'
+                      : isGrade5
+                        ? 'btn-3d-green'
+                        : 'btn-3d-sky'
                   }`}
                 >
-                  {tab.label}
+                  <Play className="w-3.5 h-3.5" />
+                  {recommendedTarget.isRealWeakSpot ? 'Luyện sửa yếu ngay' : 'Luyện ngay'}
                 </button>
-              );
-            })}
-            {categoriesWithMistakesCount > 0 && canUseMistakes && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setGroupFilter('mistakes');
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
-                  groupFilter === 'mistakes'
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                }`}
-              >
-                Có câu sai ({categoriesWithMistakesCount})
-              </button>
-            )}
-          </div>
-
-          {/* Session Length Selector */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-xs font-bold text-slate-500 whitespace-nowrap">Số câu / lượt:</span>
-            <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100">
-              {(
-                [
-                  { value: 10, label: '10 câu' },
-                  { value: 15, label: '15 câu' },
-                  { value: 'all', label: 'Tất cả' },
-                ] as const
-              ).map((opt) => (
                 <button
-                  key={String(opt.value)}
+                  type="button"
+                  onClick={() =>
+                    launchCategory(recommendedTarget.cat, {
+                      forceTimed: true,
+                    })
+                  }
+                  className="min-h-[38px] px-3 py-2 rounded-xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-amber-800 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors tabular-nums"
+                  title="Làm bài thử thách bấm giờ cho dạng này"
+                >
+                  <Timer className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Bấm giờ ·{' '}
+                    {computeTimedMinutes(
+                      sessionLimit === 'all'
+                        ? recommendedTarget.stats.totalCount
+                        : Math.min(recommendedTarget.stats.totalCount, sessionLimit),
+                      recommendedTarget.cat.recommendedMinutesPer10,
+                    )}
+                    p
+                  </span>
+                </button>
+                <button
                   type="button"
                   onClick={() => {
                     soundService.playClick();
-                    setSessionLimit(opt.value);
+                    setActiveTipCategory(recommendedTarget.cat);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                    sessionLimit === opt.value
+                  className="min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>Mẹo</span>
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Compact Multi-Facet Filter Deck (Zero 20-button mobile bloat!) */}
+          <div className="bg-white p-3 sm:p-3.5 rounded-2xl border-2 border-slate-200 space-y-2.5">
+            {/* Row 1: Skill Group Tabs + Practice Mode Toggle (Normal vs Timed Challenge) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div className="flex flex-wrap items-center gap-1">
+                {SKILL_GROUP_TABS.map((tab) => {
+                  const active = groupFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setGroupFilter(tab.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                        active
+                          ? `${activeAccentBg} text-white`
+                          : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+                {categoriesWithMistakesCount > 0 && canUseMistakes && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setGroupFilter('mistakes');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                      groupFilter === 'mistakes'
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    }`}
+                  >
+                    Có câu sai ({categoriesWithMistakesCount})
+                  </button>
+                )}
+              </div>
+
+              {/* Practice Mode Switcher: Normal vs Timed Challenge */}
+              <div className="flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setPracticeMode('practice');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                    practiceMode === 'practice'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {opt.label}
+                  <Play className="w-3 h-3" />
+                  Luyện thường
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setPracticeMode('timed');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors inline-flex items-center gap-1 ${
+                    practiceMode === 'timed'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-amber-700'
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5" />
+                  Thử thách bấm giờ
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: Semester (HK1/HK2) + Compact 1-Line Unit Dropdown + Difficulty */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center pb-2.5 border-b border-slate-100">
+              {/* Semester Picker */}
+              <div className="md:col-span-4 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">
+                  Học kỳ:
+                </span>
+                <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 flex-1">
+                  {(
+                    [
+                      { value: 'all', label: 'Cả năm' },
+                      { value: 'hk1', label: 'HK1 (U1–10)' },
+                      { value: 'hk2', label: 'HK2 (U11–20)' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setSemesterFilter(opt.value);
+                      }}
+                      className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                        semesterFilter === opt.value
+                          ? `${activeAccentBg} text-white shadow-xs`
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Compact 1-Line Unit Dropdown (Mobile & Tablet friendly!) */}
+              <div className="md:col-span-4 flex items-center gap-1.5">
+                <label
+                  htmlFor="skill-unit-select"
+                  className="text-xs font-bold text-slate-500 whitespace-nowrap shrink-0"
+                >
+                  Bài học:
+                </label>
+                <div className="relative flex-1 min-w-0">
+                  <select
+                    id="skill-unit-select"
+                    value={unitFilter}
+                    onChange={(e) => {
+                      soundService.playClick();
+                      setUnitFilter(e.target.value);
+                    }}
+                    className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:border-[#0284C7] focus:outline-none pl-3 pr-8 py-1.5 text-xs font-extrabold text-slate-800 cursor-pointer truncate tabular-nums"
+                  >
+                    <option value="all">
+                      {semesterFilter === 'hk1'
+                        ? `Tất cả Unit HK1 (${totalFilteredBySemesterAndDifficulty} câu)`
+                        : semesterFilter === 'hk2'
+                          ? `Tất cả Unit HK2 (${totalFilteredBySemesterAndDifficulty} câu)`
+                          : `Tất cả Unit Lớp ${activeGrade} (${totalFilteredBySemesterAndDifficulty} câu)`}
+                    </option>
+                    {unitDropdownOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label} ({opt.count} câu)
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              {/* Difficulty Filter */}
+              <div className="md:col-span-4 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">
+                  Độ khó:
+                </span>
+                <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 flex-1">
+                  {(
+                    [
+                      { value: 'all', label: 'Tất cả' },
+                      { value: 1, label: 'Dễ' },
+                      { value: 2, label: 'Vừa' },
+                      { value: 3, label: 'Khó' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setDifficultyFilter(opt.value);
+                      }}
+                      className={`flex-1 px-2 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                        difficultyFilter === opt.value
+                          ? 'bg-amber-400 text-amber-950 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Row 3: Session Length + Sort + Quick Combined Mix Launch */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Session Length */}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500 whitespace-nowrap">
+                    Số câu / lượt:
+                  </span>
+                  <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100">
+                    {(
+                      [
+                        { value: 10, label: '10 câu' },
+                        { value: 15, label: '15 câu' },
+                        { value: 'all', label: 'Tất cả' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setSessionLimit(opt.value);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                          sessionLimit === opt.value
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sort Mode */}
+                <div className="flex items-center gap-1.5">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <select
+                    aria-label="Sắp xếp dạng bài"
+                    value={sortMode}
+                    onChange={(e) => {
+                      soundService.playClick();
+                      setSortMode(e.target.value as SkillSortMode);
+                    }}
+                    className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-white px-2.5 py-1 text-xs font-extrabold text-slate-700 cursor-pointer focus:outline-none focus:border-[#0284C7]"
+                  >
+                    <option value="default">Sắp xếp: Mặc định</option>
+                    <option value="weakest">Ưu tiên dạng yếu nhất</option>
+                    <option value="mistakes">Nhiều câu sai nhất</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+                <span className="tabular-nums">
+                  <strong className="text-slate-900">
+                    {primaryCategories.length + selfReviewCategories.length}
+                  </strong>{' '}
+                  dạng ·{' '}
+                  <strong className="text-slate-900">{combinedFilteredQuestionIds.length}</strong> câu
+                </span>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSemesterFilter('all');
+                      setUnitFilter('all');
+                      setDifficultyFilter('all');
+                      setGroupFilter('all');
+                    }}
+                    className="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+
+                {combinedFilteredQuestionIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={launchCombinedMix}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold text-white cursor-pointer whitespace-nowrap transition-opacity hover:opacity-95 inline-flex items-center gap-1.5 tabular-nums ${
+                      practiceMode === 'timed' ? 'bg-amber-500' : activeAccentBg
+                    }`}
+                  >
+                    {practiceMode === 'timed' ? (
+                      <Timer className="w-3.5 h-3.5" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    {practiceMode === 'timed'
+                      ? `Thi tổng hợp (${Math.min(combinedFilteredQuestionIds.length, sessionLimit === 'all' ? combinedFilteredQuestionIds.length : sessionLimit)} câu)`
+                      : `Luyện tổng hợp (${Math.min(combinedFilteredQuestionIds.length, sessionLimit === 'all' ? combinedFilteredQuestionIds.length : sessionLimit)} câu)`}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Row 2: Compact Unit Filter + Quick Unit Launch */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                setUnitFilter('all');
-              }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
-                unitFilter === 'all'
-                  ? sourceBank === 'EXTENDED'
-                    ? 'bg-[#7C3AED] text-white'
-                    : 'bg-[#0284C7] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-              }`}
-            >
-              Tất cả Unit
-            </button>
-            {sourceBank === 'OFFICIAL'
-              ? visibleUnits.map((u) => {
-                  const count = unitCounts[u.id] || 0;
-                  const active = unitFilter === u.id;
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      title={`Unit ${u.number}: ${u.title} (${count} câu)`}
-                      onClick={() => {
-                        soundService.playClick();
-                        setUnitFilter(u.id);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
-                        active
-                          ? 'bg-[#0284C7] text-white'
-                          : count === 0
-                            ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
-                            : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                      }`}
-                    >
-                      U{u.number}
-                    </button>
-                  );
-                })
-              : visibleExtendedUnitIds.map((uid) => {
-                  const count = unitCounts[uid] || 0;
-                  const active = unitFilter === uid;
-                  const shortText = uid.startsWith('unit-')
-                    ? `U${uid.replace('unit-', '')}`
-                    : getUnitShortLabel(uid);
-                  return (
-                    <button
-                      key={uid}
-                      type="button"
-                      title={`${getUnitDisplayLabel(uid)} (${count} câu)`}
-                      onClick={() => {
-                        soundService.playClick();
-                        setUnitFilter(uid);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
-                        active
-                          ? 'bg-[#7C3AED] text-white'
-                          : count === 0
-                            ? 'bg-slate-50 text-slate-500 hover:bg-slate-100'
-                            : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                      }`}
-                    >
-                      {shortText}
-                    </button>
-                  );
-                })}
-          </div>
-
-          <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
-            <span className="tabular-nums">
-              {selectedUnitMeta
-                ? `Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title} · `
-                : unitFilter !== 'all'
-                  ? `${getUnitDisplayLabel(unitFilter)} · `
-                  : ''}
-              <strong className="text-slate-900">
-                {primaryCategories.length + selfReviewCategories.length}
-              </strong>{' '}
-              dạng bài
-            </span>
-            {combinedUnitQuestionIds.length > 0 && (
+          {/* Timed Mode Context Strip */}
+          {practiceMode === 'timed' && (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-900">
+              <div className="inline-flex items-center gap-2">
+                <Timer className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  Đang bật <strong>Chế độ Thử thách bấm giờ</strong>: đồng hồ đếm ngược như thi thật, nộp bài mới xem đáp án và nhận bảng phân tích kỹ năng yếu.
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  const chosen = pickQuestionIds(combinedUnitQuestionIds, true);
                   soundService.playClick();
-                  onNavigate({
-                    page: 'practice',
-                    sessionKey: `skill-unit-all-${sourceBank.toLowerCase()}-${unitFilter}-${sessionLimit}`,
-                    title: selectedUnitMeta
-                      ? `Luyện tổng hợp Unit ${selectedUnitMeta.number}: ${selectedUnitMeta.title}`
-                      : `Luyện tổng hợp ${getUnitDisplayLabel(unitFilter)}`,
-                    subtitle:
-                      sourceBank === 'OFFICIAL'
-                        ? 'Tổng hợp các dạng bài trong Đề cương chính thức'
-                        : `Tổng hợp các dạng bài trong Mở rộng & Bài tập Global Success ${activeGrade}`,
-                    sourceMode: sourceBank === 'OFFICIAL' ? 'SKILL' : 'EXTENDED',
-                    questionIds: chosen,
-                    forceRestart: true,
-                    shuffleQuestions: true,
-                    returnTo: 'skill-training',
-                  });
+                  setPracticeMode('practice');
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold text-white cursor-pointer whitespace-nowrap transition-opacity hover:opacity-95 tabular-nums ${
-                  sourceBank === 'EXTENDED' ? 'bg-[#7C3AED]' : 'bg-[#0284C7]'
-                }`}
+                className="text-amber-800 hover:underline font-extrabold cursor-pointer whitespace-nowrap"
               >
-                Luyện nhanh ({Math.min(combinedUnitQuestionIds.length, sessionLimit === 'all' ? combinedUnitQuestionIds.length : sessionLimit)} câu)
+                Về Luyện thường
               </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Empty filter state */}
-      {primaryCategories.length === 0 && selfReviewCategories.length === 0 ? (
-        <div className="quest-card p-8 text-center space-y-2.5">
-          <div className="text-base font-extrabold text-slate-800">
-            Chưa có dạng bài nào khớp bộ lọc hiện tại
-          </div>
-          <p className="text-xs sm:text-sm font-medium text-slate-500">
-            Thử chuyển về “Tất cả dạng” hoặc “Tất cả Unit” để xem đầy đủ các dạng bài luyện tập.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setGroupFilter('all');
-              setUnitFilter('all');
-            }}
-            className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm"
-          >
-            Xem tất cả dạng bài
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* Primary Auto-Graded Skill Cards Grid */}
-          {primaryCategories.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-              {primaryCategories.map((cat) => {
-                const stats = categoryStats[cat.id];
-                const ids = stats?.ids || [];
-                const correctCount = stats?.correctCount || 0;
-                const mistakeIds = stats?.mistakeIds || [];
-                const pct = ids.length > 0 ? Math.round((correctCount / ids.length) * 100) : 0;
-                const launchCount =
-                  sessionLimit === 'all' ? ids.length : Math.min(ids.length, sessionLimit);
-
-                return (
-                  <div
-                    key={cat.id}
-                    className="quest-card p-4 flex flex-col justify-between gap-3"
-                  >
-                    <div className="space-y-2">
-                      {/* Icon + Real Progress (no repeated total count!) */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div
-                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
-                        >
-                          {cat.icon}
-                        </div>
-                        <div className="text-right min-w-0">
-                          {correctCount > 0 ? (
-                            <div
-                              className={`text-xs font-extrabold tabular-nums inline-flex items-center gap-1 ${
-                                pct === 100 ? 'text-emerald-600' : 'text-[#0284C7]'
-                              }`}
-                            >
-                              {pct === 100 && <CheckCircle2 className="w-3.5 h-3.5" />}
-                              Đã đúng {correctCount}/{ids.length}
-                            </div>
-                          ) : (
-                            <div className="text-xs font-bold text-slate-600">Chưa luyện</div>
-                          )}
-                          {sourceBank === 'OFFICIAL' && cat.officialPartsVi && (
-                            <div className="text-xs font-bold text-slate-600 truncate">
-                              {cat.officialPartsVi}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <h2 className="text-base font-display font-extrabold text-slate-900 leading-snug">
-                        {cat.titleVi}
-                      </h2>
-                      <p className="text-xs font-medium text-slate-600 leading-relaxed line-clamp-2">
-                        {cat.descriptionVi}
-                      </p>
-
-                      {/* Slim Mastery Progress Bar */}
-                      <div className="pt-0.5 space-y-1">
-                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              pct === 100
-                                ? 'bg-emerald-500'
-                                : sourceBank === 'EXTENDED'
-                                  ? 'bg-[#7C3AED]'
-                                  : 'bg-[#0284C7]'
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        {mistakeIds.length > 0 && canUseMistakes && (
-                          <button
-                            type="button"
-                            onClick={() => launchCategory(cat, mistakeIds, true)}
-                            className="text-xs font-extrabold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer tabular-nums"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            Ôn lại {mistakeIds.length} câu sai ở dạng này
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => launchCategory(cat)}
-                      className={`btn-3d w-full py-2 text-xs sm:text-sm tabular-nums ${
-                        sourceBank === 'EXTENDED' ? 'btn-3d-purple' : 'btn-3d-sky'
-                      }`}
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                      {launchCount < ids.length
-                        ? `Luyện ${launchCount}/${ids.length} câu`
-                        : `Luyện ngay (${ids.length} câu)`}
-                    </button>
-                  </div>
-                );
-              })}
             </div>
           )}
 
-          {/* Dedicated 2-Column Strip for Self-Review Official Parts (Zero Orphan Cards!) */}
-          {selfReviewCategories.length > 0 && (
-            <div className="space-y-2 pt-1">
-              <div className="text-xs font-extrabold text-amber-800">
-                Dạng tự đối chiếu · Đề cương HK1 (luyện tập tự kiểm tra, không trừ điểm)
+          {/* Empty Filter State */}
+          {primaryCategories.length === 0 && selfReviewCategories.length === 0 ? (
+            <div className="quest-card p-8 text-center space-y-2.5">
+              <div className="text-base font-extrabold text-slate-800">
+                Chưa có dạng bài nào khớp bộ lọc hiện tại
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {selfReviewCategories.map((cat) => {
-                  const ids = categoryStats[cat.id]?.ids || [];
-                  return (
-                    <div
-                      key={cat.id}
-                      className="rounded-2xl bg-amber-50/60 border border-amber-200/90 p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
-                        >
-                          {cat.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold text-amber-800">
-                            {cat.officialPartsVi}
+              <p className="text-xs sm:text-sm font-medium text-slate-500">
+                Thử chuyển độ khó về “Tất cả”, mở lại cả năm hoặc chọn nguồn “Tất cả” để xem đầy đủ câu hỏi.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setGroupFilter('all');
+                  setSemesterFilter('all');
+                  setUnitFilter('all');
+                  setDifficultyFilter('all');
+                }}
+                className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm"
+              >
+                Xem tất cả dạng bài
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Primary Auto-Graded Skill Cards Grid */}
+              {primaryCategories.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                  {primaryCategories.map((cat) => {
+                    const stats = categoryStats[cat.id];
+                    const ids = stats?.ids || [];
+                    const mistakeIds = stats?.mistakeIds || [];
+                    const dueSrsIds = stats?.dueSrsIds || [];
+                    const launchCount =
+                      sessionLimit === 'all' ? ids.length : Math.min(ids.length, sessionLimit);
+                    const timedMinutes = computeTimedMinutes(
+                      launchCount,
+                      cat.recommendedMinutesPer10,
+                    );
+                    const tierVisual = getTierVisual(stats.tier);
+                    const isWeakCard = stats.tier === 'weak';
+
+                    return (
+                      <div
+                        key={cat.id}
+                        className={`quest-card p-4 flex flex-col justify-between gap-3 ${
+                          isWeakCard ? 'border-rose-200/90' : ''
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          {/* Icon + Mastery Tier Status */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div
+                              className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
+                            >
+                              {renderSkillIcon(cat.iconKey)}
+                            </div>
+
+                            <div className="text-right min-w-0 space-y-0.5">
+                              <div
+                                className={`text-xs font-extrabold inline-flex items-center justify-end gap-1 ${tierVisual.textClass}`}
+                              >
+                                {stats.tier === 'master' ? (
+                                  <Award className="w-3.5 h-3.5 shrink-0" />
+                                ) : stats.tier === 'proficient' ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                ) : stats.tier === 'weak' ? (
+                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                ) : stats.tier === 'growing' ? (
+                                  <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                                ) : null}
+                                <span>{stats.tierLabelVi}</span>
+                              </div>
+
+                              {!isGrade5 && sourceBank === 'OFFICIAL' && cat.officialPartsVi && (
+                                <div className="text-[11px] font-bold text-slate-500 truncate">
+                                  {cat.officialPartsVi}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <h3 className="text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">
+
+                          <h2 className="text-base font-display font-extrabold text-slate-900 leading-snug">
                             {cat.titleVi}
-                          </h3>
-                          <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                          </h2>
+                          <p className="text-xs font-medium text-slate-600 leading-relaxed line-clamp-2">
                             {cat.descriptionVi}
                           </p>
+
+                          {/* Detailed Mastery Metrics: Accuracy + Coverage + Mistakes */}
+                          <div className="pt-1 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold tabular-nums">
+                              <span
+                                className={
+                                  stats.accuracyPct === null
+                                    ? 'text-slate-500'
+                                    : stats.accuracyPct >= 80
+                                      ? 'text-emerald-700 font-extrabold'
+                                      : stats.accuracyPct >= 65
+                                        ? 'text-[#0284C7] font-extrabold'
+                                        : 'text-rose-700 font-extrabold'
+                                }
+                              >
+                                {stats.accuracyPct !== null
+                                  ? `Chính xác ${stats.accuracyPct}%`
+                                  : 'Chưa có lượt làm'}
+                              </span>
+                              <span className="text-slate-600">
+                                Đúng {stats.uniqueCorrectCount}/{stats.totalCount} câu
+                              </span>
+                            </div>
+
+                            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${tierVisual.barClass}`}
+                                style={{ width: `${stats.coveragePct}%` }}
+                              />
+                            </div>
+
+                            {mistakeIds.length > 0 && canUseMistakes && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  launchCategory(cat, {
+                                    customIds: mistakeIds,
+                                    isMistakeDrill: true,
+                                  })
+                                }
+                                className="text-xs font-extrabold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer tabular-nums"
+                              >
+                                <RotateCcw className="w-3 h-3 shrink-0" />
+                                <span>
+                                  Ôn {mistakeIds.length} câu sai
+                                  {dueSrsIds.length > 0 ? ` · ${dueSrsIds.length} đến hạn` : ''}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card Footer: Primary Launch + Strategy Tip Trigger */}
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => launchCategory(cat)}
+                            className={`btn-3d flex-1 py-2 text-xs sm:text-sm tabular-nums ${activeBtnClass}`}
+                          >
+                            {practiceMode === 'timed' ? (
+                              <>
+                                <Timer className="w-3.5 h-3.5" />
+                                <span>
+                                  Thi {launchCount} câu · {timedMinutes}p
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Play className="w-3.5 h-3.5" />
+                                <span>
+                                  {launchCount < ids.length
+                                    ? `Luyện ${launchCount}/${ids.length} câu`
+                                    : `Luyện ngay (${ids.length} câu)`}
+                                </span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              setActiveTipCategory(cat);
+                            }}
+                            title={`Xem mẹo làm bài: ${cat.titleVi}`}
+                            aria-label={`Xem mẹo làm bài cho dạng ${cat.titleVi}`}
+                            className="min-h-[38px] px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-700 hover:text-amber-900 text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer shrink-0 transition-colors"
+                          >
+                            <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span>Mẹo</span>
+                          </button>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              )}
 
-                      <button
-                        type="button"
-                        onClick={() => launchCategory(cat)}
-                        className="btn-3d btn-3d-orange px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        {cat.id === 'image-numbering-review'
-                          ? 'Mở 16 tranh'
-                          : `Luyện (${ids.length} câu)`}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+              {/* Dedicated 2-Column Strip for Self-Review Official Parts (Grade 4 HK1) */}
+              {selfReviewCategories.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="text-xs font-extrabold text-amber-800">
+                    Dạng tự đối chiếu · Đề cương HK1 (luyện tập tự kiểm tra, không trừ điểm)
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {selfReviewCategories.map((cat) => {
+                      const ids = categoryStats[cat.id]?.ids || [];
+                      return (
+                        <div
+                          key={cat.id}
+                          className="rounded-2xl bg-amber-50/60 border border-amber-200/90 p-3.5 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-10 h-10 rounded-xl bg-gradient-to-br ${cat.accent} flex items-center justify-center shadow-sm shrink-0`}
+                            >
+                              {renderSkillIcon(cat.iconKey)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-amber-800">
+                                {cat.officialPartsVi}
+                              </div>
+                              <h3 className="text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">
+                                {cat.titleVi}
+                              </h3>
+                              <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                                {cat.descriptionVi}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundService.playClick();
+                                setActiveTipCategory(cat);
+                              }}
+                              aria-label={`Xem mẹo làm bài cho dạng ${cat.titleVi}`}
+                              className="min-h-[36px] px-2.5 py-2 rounded-xl border border-amber-200 bg-white hover:bg-amber-100/70 text-amber-900 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            >
+                              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                              <span>Mẹo</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => launchCategory(cat, { forceTimed: false })}
+                              className="btn-3d btn-3d-orange px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                              {cat.id === 'image-numbering-review'
+                                ? 'Mở 16 tranh'
+                                : `Luyện (${ids.length} câu)`}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
 
-      {/* Compact single-line summary for 0-question categories when filtering by Unit */}
-      {emptyUnitCategories.length > 0 && (
-        <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-500">
-          Chưa có câu ở Unit đã chọn ({emptyUnitCategories.length} dạng):{' '}
-          <span className="text-slate-600">
-            {emptyUnitCategories.map((c) => c.titleVi).join(' · ')}
-          </span>
+      {/* Primary-School Strategy Tips Modal */}
+      {activeTipCategory && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="skill-tip-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveTipCategory(null);
+          }}
+        >
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-10 h-10 rounded-xl bg-gradient-to-br ${activeTipCategory.accent} flex items-center justify-center shadow-sm shrink-0`}
+                >
+                  {renderSkillIcon(activeTipCategory.iconKey)}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold text-amber-300 inline-flex items-center gap-1">
+                    <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                    Mẹo làm bài chuẩn tiểu học · Lớp {activeGrade}
+                  </div>
+                  <h3
+                    id="skill-tip-modal-title"
+                    className="font-display text-base sm:text-lg font-extrabold leading-tight truncate"
+                  >
+                    {activeTipCategory.titleVi}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTipCategory(null)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                aria-label="Đóng mẹo làm bài"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body: 3 Bite-Sized Rules + Quick Example */}
+            <div className="p-5 space-y-4">
+              <ol className="space-y-2.5">
+                {activeTipCategory.tipsVi.map((tip, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 text-sm font-semibold text-slate-700 leading-relaxed"
+                  >
+                    <span className="w-6 h-6 rounded-lg bg-sky-100 text-[#0284C7] font-display font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-950 leading-relaxed">
+                {activeTipCategory.exampleCueVi}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTipCategory(null)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold cursor-pointer"
+                >
+                  Đóng
+                </button>
+                {(categoryStats[activeTipCategory.id]?.totalCount || 0) > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = activeTipCategory;
+                        setActiveTipCategory(null);
+                        launchCategory(target, { forceTimed: false });
+                      }}
+                      className="btn-3d btn-3d-sky px-3.5 py-2 text-xs sm:text-sm"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      Luyện thường ngay
+                    </button>
+                    {!activeTipCategory.includeReview && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = activeTipCategory;
+                          setActiveTipCategory(null);
+                          launchCategory(target, { forceTimed: true });
+                        }}
+                        className="btn-3d btn-3d-orange px-3.5 py-2 text-xs sm:text-sm"
+                      >
+                        <Timer className="w-3.5 h-3.5" />
+                        Thử thách bấm giờ
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-      )}
-        </>
       )}
 
       {lockedBankPromptTitle && (

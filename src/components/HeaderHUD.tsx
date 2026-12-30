@@ -505,6 +505,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 <img
                   src="/pwa-192x192.png"
                   alt="Logo Đội Chiến Binh Tiếng Anh"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover drop-shadow-[0_3px_8px_rgba(251,191,36,0.3)]"
                 />
               </span>
@@ -1210,6 +1212,9 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                   <img
                     src="/pwa-192x192.png"
                     alt="Logo Tiếng Anh"
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
                     className="w-10 h-10 rounded-xl object-cover border border-white/20 shrink-0"
                   />
                   <div className="min-w-0">

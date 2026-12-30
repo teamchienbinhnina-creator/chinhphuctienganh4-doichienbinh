@@ -16,6 +16,7 @@ import {
 import { getAnyQuestionById } from '../data/questionLookup';
 import { getLevelInfo } from '../game-engine/GameContext';
 import { questionOverlayStore } from './questionOverlayStore';
+import { getGradeSrsSummary } from './spacedRepetitionService';
 
 export type RoadmapStepStatus = 'priority' | 'ready' | 'done' | 'locked';
 
@@ -48,6 +49,9 @@ export interface DailyStudyPlan {
   steps: DailyRoadmapStep[];
   completedStepsCount: number;
   unresolvedMistakesCount: number;
+  srsDueCount: number;
+  srsOverdueCount: number;
+  srsRetentionCount: number;
   answeredToday: number;
   correctToday: number;
   todayAccuracy: number | null;
@@ -156,21 +160,22 @@ export function buildDailyStudyPlan({
       isUnitVisible(q.unitId)
   );
 
-  // 1. Gather unresolved mistakes in activeGrade
-  const unresolvedRecords = previewAsGuest
-    ? []
-    : Object.values(progress.mistakes || {})
-        .filter((m) => {
-          if (m.resolved) return false;
-          if (getUnitGrade(m.unitId) !== activeGrade) return false;
-          if (!isUnitVisible(m.unitId)) return false;
-          if (questionOverlayStore.isHidden(m.questionId)) return false;
-          return Boolean(getAnyQuestionById(m.questionId));
-        })
-        .sort((a, b) => {
-          if (b.mistakeCount !== a.mistakeCount) return b.mistakeCount - a.mistakeCount;
-          return (b.lastPracticedAt || 0) - (a.lastPracticedAt || 0);
-        });
+  // 1. Evaluate Spaced-Repetition (SRS) mistake queue in activeGrade (0 extra Firestore reads)
+  const srsSummary = previewAsGuest
+    ? {
+        dueNow: [],
+        unresolvedDue: [],
+        retentionDue: [],
+        overdueCount: 0,
+        dueTodayCount: 0,
+        upcomingCount: 0,
+        masteredCount: 0,
+        nextUpcomingLabelVi: null,
+      }
+    : getGradeSrsSummary(progress.mistakes, activeGrade, isUnitVisible);
+
+  const unresolvedRecords = srsSummary.unresolvedDue.map((e) => e.record);
+  const retentionDueRecords = srsSummary.retentionDue.map((e) => e.record);
 
   const unresolvedByUnit = new Map<string, typeof unresolvedRecords>();
   for (const rec of unresolvedRecords) {
@@ -246,7 +251,7 @@ export function buildDailyStudyPlan({
   let step1: DailyRoadmapStep;
 
   if (unresolvedRecords.length > 0) {
-    // Prioritize mistakes from the weakest unit first, then fill up to 6 bite-sized questions
+    // Prioritize SRS-overdue/repeated mistakes from weakest unit first, then fill up to 6 questions
     const topUnitId = weakPoints[0]?.unitId || unresolvedRecords[0].unitId;
     const topUnit = unitMap.get(topUnitId);
     const sameUnitIds = unresolvedRecords
@@ -255,26 +260,58 @@ export function buildDailyStudyPlan({
     const otherIds = unresolvedRecords
       .filter((r) => r.unitId !== topUnitId)
       .map((r) => r.questionId);
-    const batchIds = [...sameUnitIds, ...otherIds].slice(0, 6);
+    const retentionFillIds = retentionDueRecords.map((r) => r.questionId);
+    const batchIds = Array.from(new Set([...sameUnitIds, ...otherIds, ...retentionFillIds])).slice(
+      0,
+      6
+    );
 
     const estMinutes = Math.max(2, Math.ceil(batchIds.length * 0.6));
     const focusLabel = topUnit ? `Unit ${topUnit.number}: ${topUnit.title}` : `Lớp ${activeGrade}`;
+    const overdueHint =
+      srsSummary.overdueCount > 0 ? ` · ${srsSummary.overdueCount} câu quá hạn` : '';
 
     step1 = {
       stepNumber: 1,
       id: 'mistakes',
-      title: `Gỡ ${batchIds.length} câu hay sai`,
-      detail: `Ưu tiên ${focusLabel}`,
-      metaText: `~${estMinutes} phút · +5 XP/câu`,
+      title: `Ôn ${batchIds.length} câu sai đến hạn`,
+      detail: `Chu kỳ SRS · Ưu tiên ${focusLabel}`,
+      metaText: `~${estMinutes} phút${overdueHint} · +5 XP/câu`,
       status: mistakesLocked ? 'locked' : 'priority',
-      statusLabel: mistakesLocked ? 'Thành viên' : 'Ưu tiên',
+      statusLabel: mistakesLocked ? 'Thành viên' : 'Đến hạn ôn',
       ctaLabel: mistakesLocked ? 'Mở khóa' : 'Ôn ngay câu sai',
       featureId: 'mistakes',
       route: {
         page: 'practice',
         sessionKey: `daily-mistakes-g${activeGrade}-${todayKey}`,
-        title: `Bước 1 · Gỡ câu sai (${topUnit ? `Unit ${topUnit.number}` : `Lớp ${activeGrade}`})`,
-        subtitle: 'Làm đúng lại câu sai để chuyển sang Đã khắc phục (+5 XP/câu)',
+        title: `Bước 1 · Ôn câu sai theo chu kỳ (${topUnit ? `Unit ${topUnit.number}` : `Lớp ${activeGrade}`})`,
+        subtitle: 'Sửa đúng để xóa lỗi sai & chuyển sang chu kỳ ôn nhắc 3–7 ngày (+5 XP/câu)',
+        sourceMode: 'MISTAKES',
+        questionIds: batchIds,
+        forceRestart: true,
+        returnTo: 'hub',
+      },
+      highlighted: false,
+    };
+  } else if (retentionDueRecords.length > 0) {
+    // Spaced-repetition retention check for previously fixed mistakes (1d / 3d / 7d / 14d cycle)
+    const batchIds = retentionDueRecords.slice(0, 6).map((r) => r.questionId);
+    const estMinutes = Math.max(2, Math.ceil(batchIds.length * 0.5));
+    step1 = {
+      stepNumber: 1,
+      id: 'mistakes',
+      title: `Ôn nhắc ${batchIds.length} câu cũ (SRS)`,
+      detail: 'Kiểm tra lại câu từng sai theo chu kỳ 1–3–7 ngày để nhớ bền lâu',
+      metaText: `~${estMinutes} phút · Nhắc trí nhớ`,
+      status: mistakesLocked ? 'locked' : 'priority',
+      statusLabel: mistakesLocked ? 'Thành viên' : 'Nhắc định kỳ',
+      ctaLabel: mistakesLocked ? 'Mở khóa' : 'Ôn nhắc ngay',
+      featureId: 'mistakes',
+      route: {
+        page: 'practice',
+        sessionKey: `daily-srs-retention-g${activeGrade}-${todayKey}`,
+        title: `Bước 1 · Ôn nhắc trí nhớ (Chu kỳ SRS · Lớp ${activeGrade})`,
+        subtitle: 'Trả lời đúng để kéo dài chu kỳ ghi nhớ lên 7–14 ngày!',
         sourceMode: 'MISTAKES',
         questionIds: batchIds,
         forceRestart: true,
@@ -289,9 +326,11 @@ export function buildDailyStudyPlan({
       title: 'Sổ tay câu sai đã gọn',
       detail:
         mistakesFixedToday > 0
-          ? `Đã khắc phục ${mistakesFixedToday} câu sai hôm nay — tiếp tục phát huy!`
-          : 'Chưa có lỗi sai tồn đọng, sẵn sàng học bài mới ở Bước 2.',
-      metaText: '0 câu sai · Hoàn thành',
+          ? `Đã khắc phục ${mistakesFixedToday} câu hôm nay${srsSummary.nextUpcomingLabelVi ? ` · ${srsSummary.nextUpcomingLabelVi}` : ''}`
+          : srsSummary.nextUpcomingLabelVi
+            ? `Chưa có câu đến hạn · Lịch tới: ${srsSummary.nextUpcomingLabelVi}`
+            : 'Chưa có lỗi sai tồn đọng, sẵn sàng học bài mới ở Bước 2.',
+      metaText: '0 câu đến hạn · Hoàn thành',
       status: mistakesLocked ? 'locked' : 'done',
       statusLabel: mistakesLocked ? 'Thành viên' : 'Đã xong',
       ctaLabel: mistakesLocked ? 'Mở khóa' : 'Xem sổ tay',
@@ -503,7 +542,9 @@ export function buildDailyStudyPlan({
   if (completedStepsCount === 3) {
     todayHeadlineVi = 'Xuất sắc! Em đã hoàn thành đủ 3/3 bước học hôm nay!';
   } else if (unresolvedRecords.length > 0) {
-    todayHeadlineVi = `Ưu tiên sửa ${Math.min(6, unresolvedRecords.length)} câu sai ở Bước 1 trước khi học bài mới`;
+    todayHeadlineVi = `Ưu tiên sửa ${Math.min(6, unresolvedRecords.length)} câu sai đến hạn ở Bước 1 trước khi học bài mới`;
+  } else if (retentionDueRecords.length > 0) {
+    todayHeadlineVi = `Có ${retentionDueRecords.length} câu cũ đến chu kỳ ôn nhắc (SRS) ở Bước 1 để không bị quên`;
   } else if (activeSession) {
     todayHeadlineVi = 'Tiếp tục bài đang làm dở ở Bước 2 để hoàn thành mục tiêu hôm nay';
   } else if (completedStepsCount > 0) {
@@ -515,6 +556,9 @@ export function buildDailyStudyPlan({
     steps,
     completedStepsCount,
     unresolvedMistakesCount: unresolvedRecords.length,
+    srsDueCount: srsSummary.dueTodayCount,
+    srsOverdueCount: srsSummary.overdueCount,
+    srsRetentionCount: retentionDueRecords.length,
     answeredToday,
     correctToday,
     todayAccuracy,
@@ -543,7 +587,7 @@ export function buildTodayParentZaloReport({
     '--------------------',
     `- Lộ trình hôm nay: ${plan.completedStepsCount}/3 bước`,
     `- Số câu đã làm hôm nay: ${plan.answeredToday} câu${accuracyText}`,
-    `- Đã sửa câu sai hôm nay: ${plan.mistakesFixedToday} câu (Còn ${plan.unresolvedMistakesCount} câu cần ôn lại)`,
+    `- Ôn câu sai theo chu kỳ: Đã sửa ${plan.mistakesFixedToday} câu hôm nay (Đến hạn ôn: ${plan.srsDueCount} câu)`,
     `- Chuỗi chăm học: ${progress.dailyStreakDays || 0} ngày · Cấp ${lvl.level} (${progress.xp} XP)`,
   ];
 

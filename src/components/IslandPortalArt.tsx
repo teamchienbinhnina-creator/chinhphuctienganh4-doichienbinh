@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { G5_PORTAL_ISLAND_IMAGES, PORTAL_ISLAND_IMAGES } from '../data/assets';
 import type { GradeLevel } from '../types/curriculum';
+import { SmartLazyImage } from './SmartLazyImage';
 
 export type PortalIslandVariant =
   | 'official-review'
@@ -134,13 +135,14 @@ export const IslandPortalArt: React.FC<IslandPortalArtProps> = ({
   if (!imgError && src) {
     return (
       <div className="relative w-full h-full overflow-hidden">
-        <img
+        <SmartLazyImage
           src={src}
           alt={alt}
-          referrerPolicy="no-referrer"
-          loading="lazy"
+          priority="low"
+          rootMargin="220px 0px"
+          placeholderTone="dark"
           onError={() => setImgError(true)}
-          style={{ animationDelay: animDelay }}
+          imgStyle={{ animationDelay: animDelay }}
           className={`w-full h-full object-cover select-none portal-art-alive ${cropClass} ${className}`}
         />
         {/* Subtle ambient 4-point storybook light sparkles (soft warm sunlight glints, non-distracting) */}

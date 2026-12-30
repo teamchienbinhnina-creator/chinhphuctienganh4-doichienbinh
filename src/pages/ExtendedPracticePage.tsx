@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -15,13 +16,15 @@ import {
   Layers,
   Lock,
   Play,
+  Printer,
   RotateCcw,
   Shuffle,
   Sparkles,
   Target,
+  Timer,
   Zap,
 } from 'lucide-react';
-import type { AppRoute, DifficultyLevel } from '../types/curriculum';
+import type { AppRoute, DifficultyLevel, QuestionItem } from '../types/curriculum';
 import {
   EXTENDED_BANK_STATUS,
   getSimilarExtendedQuestions,
@@ -43,10 +46,12 @@ import {
   type WorkbookSemester,
 } from '../data/workbookBank';
 import { getLiveExtendedQuestionsForGrade } from '../data/gradeRegistry';
+import { isUnitInSemester, type SemesterFilter } from '../data/skillTrainingCatalog';
 import { ALL_G4_UNIT_IDS, ALL_G5_UNIT_IDS } from '../types/admin';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
+import { PrintableWorksheetModal } from '../components/PrintableWorksheetModal';
 import { soundService } from '../services/soundService';
 
 interface ExtendedPracticePageProps {
@@ -76,7 +81,15 @@ type MasteryFilterId =
   | 'learning'
   | 'mastered';
 
-type SessionSizeOption = 10 | 20 | 30 | 'all';
+type SessionSizeOption = 10 | 15 | 20 | 30 | 'all';
+
+type CustomPresetId =
+  | 'test-15m'
+  | 'mid-hk1'
+  | 'final-hk1'
+  | 'mid-hk2'
+  | 'final-hk2'
+  | 'advanced-l3';
 
 // Mutually exclusive, 100%-coverage unified skill & question-type categories (eliminates cross-filter 0-result traps)
 const UNIFIED_SKILL_OPTIONS: Array<{ id: UnifiedSkillId; label: string; skills: string[] }> = [
@@ -118,10 +131,13 @@ const MASTERY_OPTIONS: Array<{ id: MasteryFilterId; label: string }> = [
 
 const SESSION_SIZE_OPTIONS: Array<{ value: SessionSizeOption; label: string }> = [
   { value: 10, label: '10 câu' },
+  { value: 15, label: '15 câu' },
   { value: 20, label: '20 câu' },
   { value: 30, label: '30 câu' },
   { value: 'all', label: 'Tất cả' },
 ];
+
+const TIMED_DURATION_OPTIONS = [10, 15, 20, 30] as const;
 
 export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   initialUnitId,
@@ -153,6 +169,7 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   });
 
   const [sessionSize, setSessionSize] = useState<SessionSizeOption>(10);
+  const [quickSemesterFilter, setQuickSemesterFilter] = useState<SemesterFilter>('all');
   const [quickMasteryTier, setQuickMasteryTier] = useState<'not-mastered' | 'learning' | 'mastered'>(
     'not-mastered'
   );
@@ -174,15 +191,24 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
   const [selectedWorkbookPart, setSelectedWorkbookPart] = useState<'all' | WorkbookPartKey>('all');
   const unitDetailRef = useRef<HTMLDivElement | null>(null);
 
-  // Tab 3 (Custom builder) filter state
-  const [unitFilter, setUnitFilter] = useState<string>(initialUnitId || 'all');
+  // Tab 3 (Custom builder) multi-unit + preset + timed exam + printable worksheet state
+  const [selectedCustomUnitIds, setSelectedCustomUnitIds] = useState<string[]>(() =>
+    initialUnitId ? [initialUnitId] : []
+  );
+  const [customUnitViewSemester, setCustomUnitViewSemester] = useState<SemesterFilter>('all');
+  const [activePresetId, setActivePresetId] = useState<CustomPresetId | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | DifficultyLevel>(
     initialDifficulty || 'all'
   );
   const [skillFilter, setSkillFilter] = useState<UnifiedSkillId>('all');
   const [masteryFilter, setMasteryFilter] = useState<MasteryFilterId>('all');
   const [shuffleEnabled, setShuffleEnabled] = useState(true);
+  const [customExamMode, setCustomExamMode] = useState(false);
+  const [customTimeMinutes, setCustomTimeMinutes] = useState<number>(15);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(() => Boolean(initialDifficulty));
+  const [worksheetPreviewQuestions, setWorksheetPreviewQuestions] = useState<QuestionItem[] | null>(
+    null
+  );
 
   useEffect(() => {
     const isCurrentValid = gradeUnitIds.includes(selectedUnitId);
@@ -191,10 +217,9 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       setSelectedWorkbookPart('all');
       setSemesterTab('hk1');
     }
-    if (unitFilter !== 'all' && !gradeUnitIds.includes(unitFilter)) {
-      setUnitFilter('all');
-    }
-  }, [activeGrade, gradeUnitIds, selectedUnitId, unitFilter]);
+    setSelectedCustomUnitIds((prev) => prev.filter((id) => gradeUnitIds.includes(id)));
+    setActivePresetId(null);
+  }, [activeGrade, gradeUnitIds, selectedUnitId]);
 
   // Per-question attempt & mastery statistics (EXTENDED_PRACTICE only)
   const masteryStats = useMemo(() => {
@@ -258,12 +283,17 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       100
   );
 
-  // Filtered pool for Tab 3 (Custom builder)
+  // Filtered pool for Tab 3 (Custom builder — supports multi-unit selection)
+  const selectedCustomUnitSet = useMemo(
+    () => new Set(selectedCustomUnitIds),
+    [selectedCustomUnitIds]
+  );
+
   const filteredQuestions = useMemo(() => {
     const skillDef = UNIFIED_SKILL_OPTIONS.find((s) => s.id === skillFilter);
 
     return liveExtendedQuestions.filter((q) => {
-      if (unitFilter !== 'all' && q.unitId !== unitFilter) return false;
+      if (selectedCustomUnitSet.size > 0 && !selectedCustomUnitSet.has(q.unitId)) return false;
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
       if (skillDef && skillDef.skills.length > 0) {
         const normSkill = (q.skillId || '').replace(/^g5-/i, '');
@@ -345,7 +375,14 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
 
       return true;
     });
-  }, [unitFilter, difficultyFilter, skillFilter, masteryFilter, masteryStats, liveExtendedQuestions]);
+  }, [
+    selectedCustomUnitSet,
+    difficultyFilter,
+    skillFilter,
+    masteryFilter,
+    masteryStats,
+    liveExtendedQuestions,
+  ]);
 
   const plannedCount =
     sessionSize === 'all'
@@ -353,10 +390,157 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       : Math.min(sessionSize, filteredQuestions.length);
 
   const hasActiveCustomFilter =
-    unitFilter !== 'all' ||
+    selectedCustomUnitIds.length > 0 ||
     difficultyFilter !== 'all' ||
     skillFilter !== 'all' ||
     masteryFilter !== 'all';
+
+  // Quick 1-Tap Exam Presets for Tab 3 (15-min, Mid-HK1, Final-HK1, Mid-HK2, Final-HK2, Level 3)
+  const customExamPresets = useMemo(() => {
+    const prefix = activeGrade === 5 ? 'g5-' : '';
+    const visibleSet = new Set(visibleAllUnitIds);
+    const keepVisible = (ids: string[]) => ids.filter((id) => visibleSet.has(id));
+
+    const rangeUnits = (start: number, end: number, extras: string[] = []) => {
+      const list: string[] = [];
+      for (let i = start; i <= end; i += 1) list.push(`${prefix}unit-${i}`);
+      return keepVisible([...list, ...extras]);
+    };
+
+    const hk1MidIds = rangeUnits(1, 5, [`${prefix}review-1`]);
+    const hk1FinalIds = rangeUnits(1, 10, [
+      `${prefix}starter`,
+      `${prefix}review-1`,
+      `${prefix}review-2`,
+      ...(activeGrade === 4 ? ['review'] : []),
+    ]);
+    const hk2MidIds = rangeUnits(11, 15, [`${prefix}review-3`]);
+    const hk2FinalIds = rangeUnits(11, 20, [`${prefix}review-3`, `${prefix}review-4`]);
+
+    // 15-minute quick test picks 3 visible units around the currently selected unit (or U1–U3)
+    const unitPoolOnly = visibleAllUnitIds.filter((id) => /unit-\d+$/.test(id));
+    const pivotIdx = Math.max(0, unitPoolOnly.indexOf(selectedUnitId));
+    const test15Ids =
+      unitPoolOnly.length > 0
+        ? unitPoolOnly.slice(Math.max(0, pivotIdx - 1), Math.min(unitPoolOnly.length, pivotIdx + 2))
+        : visibleAllUnitIds.slice(0, 3);
+
+    const presets: Array<{
+      id: CustomPresetId;
+      title: string;
+      meta: string;
+      unitIds: string[];
+      difficulty: 'all' | DifficultyLevel;
+      size: SessionSizeOption;
+      minutes: number;
+      semesterView: SemesterFilter;
+    }> = [
+      {
+        id: 'test-15m',
+        title: 'Kiểm tra 15 phút',
+        meta: '15 câu · 15 phút · 3 Unit gần nhất',
+        unitIds: test15Ids,
+        difficulty: 'all',
+        size: 15,
+        minutes: 15,
+        semesterView: 'all',
+      },
+      {
+        id: 'mid-hk1',
+        title: 'Ôn Giữa HK1',
+        meta: 'Unit 1–5 · 20 câu · 20 phút',
+        unitIds: hk1MidIds,
+        difficulty: 'all',
+        size: 20,
+        minutes: 20,
+        semesterView: 'hk1',
+      },
+      {
+        id: 'final-hk1',
+        title: 'Ôn Cuối HK1',
+        meta: 'Unit 1–10 · 30 câu · 30 phút',
+        unitIds: hk1FinalIds,
+        difficulty: 'all',
+        size: 30,
+        minutes: 30,
+        semesterView: 'hk1',
+      },
+      {
+        id: 'mid-hk2',
+        title: 'Ôn Giữa HK2',
+        meta: 'Unit 11–15 · 20 câu · 20 phút',
+        unitIds: hk2MidIds,
+        difficulty: 'all',
+        size: 20,
+        minutes: 20,
+        semesterView: 'hk2',
+      },
+      {
+        id: 'final-hk2',
+        title: 'Ôn Cuối HK2',
+        meta: 'Unit 11–20 · 30 câu · 30 phút',
+        unitIds: hk2FinalIds,
+        difficulty: 'all',
+        size: 30,
+        minutes: 30,
+        semesterView: 'hk2',
+      },
+      {
+        id: 'advanced-l3',
+        title: 'Bồi dưỡng Mức 3',
+        meta: 'Câu nâng cao · 15 câu · 15 phút',
+        unitIds: [],
+        difficulty: 3,
+        size: 15,
+        minutes: 15,
+        semesterView: 'all',
+      },
+    ];
+
+    return presets.filter((p) => {
+      if (p.id === 'advanced-l3') {
+        return liveExtendedQuestions.some((q) => q.difficulty === 3);
+      }
+      return p.unitIds.length > 0;
+    });
+  }, [activeGrade, visibleAllUnitIds, selectedUnitId, liveExtendedQuestions]);
+
+  const applyCustomPreset = (preset: (typeof customExamPresets)[number]) => {
+    soundService.playClick();
+    setActivePresetId(preset.id);
+    setSelectedCustomUnitIds(preset.unitIds);
+    setCustomUnitViewSemester(preset.semesterView);
+    setDifficultyFilter(preset.difficulty);
+    setSkillFilter('all');
+    setMasteryFilter('all');
+    setSessionSize(preset.size);
+    setCustomExamMode(true);
+    setCustomTimeMinutes(preset.minutes);
+    if (preset.difficulty !== 'all') {
+      setShowAdvancedFilters(true);
+    }
+  };
+
+  const toggleCustomUnit = (uid: string) => {
+    soundService.playClick();
+    setActivePresetId(null);
+    setSelectedCustomUnitIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+    );
+  };
+
+  const selectSemesterUnits = (sem: 'hk1' | 'hk2') => {
+    soundService.playClick();
+    setActivePresetId(null);
+    setCustomUnitViewSemester(sem);
+    const ids = visibleAllUnitIds.filter((uid) => isUnitInSemester(uid, sem));
+    setSelectedCustomUnitIds(ids);
+  };
+
+  const displayedCustomUnitIds = useMemo(
+    () => visibleAllUnitIds.filter((uid) => isUnitInSemester(uid, customUnitViewSemester)),
+    [visibleAllUnitIds, customUnitViewSemester]
+  );
 
   // Adaptive non-forcing recommendation based on unresolved mistakes (strictly scoped to active grade & visible units)
   const adaptiveRecommendation = useMemo(() => {
@@ -556,6 +740,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       limit: SessionSizeOption;
       shuffle: boolean;
       forceRestart?: boolean;
+      examMode?: boolean;
+      timeLimitMinutes?: number;
     }
   ) => {
     const picked = selectExtendedSessionQuestions(pool, options.limit, options.shuffle);
@@ -565,36 +751,169 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
       page: 'practice',
       sessionKey: options.sessionKey,
       title: options.title,
-      subtitle: `${options.subtitle} · ${picked.length} câu`,
+      subtitle: options.examMode
+        ? `${options.subtitle} · ${picked.length} câu · ${options.timeLimitMinutes || 15} phút`
+        : `${options.subtitle} · ${picked.length} câu`,
       sourceMode: 'EXTENDED',
       questionIds: picked.map((q) => q.id),
       forceRestart: options.forceRestart ?? true,
       shuffleQuestions: false,
+      examMode: options.examMode,
+      timeLimitMinutes: options.timeLimitMinutes,
       returnTo: 'extended-practice',
     });
   };
 
+  const activeUnitLabel = useMemo(() => {
+    if (selectedCustomUnitIds.length === 0) return 'Tất cả Unit & Review';
+
+    const formatSelectedUnitRanges = (ids: string[]): string => {
+      const unitNums: number[] = [];
+      const otherLabels: string[] = [];
+
+      ids.forEach((id) => {
+        const m = id.match(/^(?:g5-)?unit-(\d+)$/i);
+        if (m) {
+          unitNums.push(Number(m[1]));
+        } else {
+          otherLabels.push(getUnitShortLabel(id));
+        }
+      });
+
+      unitNums.sort((a, b) => a - b);
+      const rangeParts: string[] = [];
+      let i = 0;
+      while (i < unitNums.length) {
+        const start = unitNums[i];
+        let end = start;
+        while (i + 1 < unitNums.length && unitNums[i + 1] === end + 1) {
+          i++;
+          end = unitNums[i];
+        }
+        if (end >= start + 2) {
+          rangeParts.push(`Unit ${start} đến Unit ${end}`);
+        } else if (end === start + 1) {
+          rangeParts.push(`Unit ${start}, Unit ${end}`);
+        } else {
+          rangeParts.push(`Unit ${start}`);
+        }
+        i++;
+      }
+
+      return [...rangeParts, ...otherLabels].join(', ');
+    };
+
+    const allHk1 = visibleAllUnitIds.filter((id) => isUnitInSemester(id, 'hk1'));
+    const allHk2 = visibleAllUnitIds.filter((id) => isUnitInSemester(id, 'hk2'));
+    if (
+      selectedCustomUnitIds.length === allHk1.length &&
+      allHk1.every((id) => selectedCustomUnitSet.has(id))
+    ) {
+      return 'Toàn bộ Học kỳ 1 (Unit 1 đến Unit 10)';
+    }
+    if (
+      selectedCustomUnitIds.length === allHk2.length &&
+      allHk2.every((id) => selectedCustomUnitSet.has(id))
+    ) {
+      return 'Toàn bộ Học kỳ 2 (Unit 11 đến Unit 20)';
+    }
+
+    const rangeSummary = formatSelectedUnitRanges(selectedCustomUnitIds);
+    if (selectedCustomUnitIds.length <= 3) {
+      return rangeSummary;
+    }
+    return `${selectedCustomUnitIds.length} Unit (${rangeSummary})`;
+  }, [selectedCustomUnitIds, selectedCustomUnitSet, visibleAllUnitIds]);
+
+  const activeSkillLabel =
+    UNIFIED_SKILL_OPTIONS.find((s) => s.id === skillFilter)?.label || 'Tất cả kỹ năng';
+  const activeDiffLabel =
+    DIFFICULTY_OPTIONS.find((d) => d.id === difficultyFilter)?.label || 'Tất cả';
+  const activeMasteryLabel =
+    MASTERY_OPTIONS.find((m) => m.id === masteryFilter)?.label || 'Tất cả';
+
   const startFilteredSession = () => {
     if (filteredQuestions.length === 0) return;
+    const presetMeta = activePresetId
+      ? customExamPresets.find((p) => p.id === activePresetId)
+      : undefined;
+    const titlePrefix = customExamMode ? 'Thi thử' : 'Luyện mở rộng';
     launchPool(filteredQuestions, {
-      sessionKey: `ext-filter-${unitFilter}-${difficultyFilter}-${skillFilter}-${masteryFilter}-${sessionSize}-${Date.now()}`,
-      title:
-        unitFilter === 'all'
-          ? `Luyện mở rộng Tiếng Anh ${activeGrade} Global Success`
-          : `Luyện mở rộng: ${getUnitDisplayLabel(unitFilter)}`,
+      sessionKey: `ext-filter-${selectedCustomUnitIds.slice(0, 3).join('_') || 'all'}-${difficultyFilter}-${skillFilter}-${masteryFilter}-${sessionSize}-${customExamMode ? 'exam' : 'prac'}-${Date.now()}`,
+      title: presetMeta
+        ? `${presetMeta.title} · Tiếng Anh Lớp ${activeGrade}`
+        : selectedCustomUnitIds.length === 1
+          ? `${titlePrefix}: ${getUnitDisplayLabel(selectedCustomUnitIds[0])}`
+          : `${titlePrefix}: ${activeUnitLabel}`,
       subtitle: `Ngân hàng SGK & Bài tập Global Success ${activeGrade}`,
       limit: sessionSize,
       shuffle: shuffleEnabled,
       forceRestart: true,
+      examMode: customExamMode,
+      timeLimitMinutes: customExamMode ? customTimeMinutes : undefined,
     });
   };
 
-  const quickMasteryPool =
-    quickMasteryTier === 'not-mastered'
-      ? masteryStats.notMasteredQuestions
-      : quickMasteryTier === 'learning'
-        ? masteryStats.learningQuestions
-        : masteryStats.masteredStrongQuestions;
+  const openWorksheetPreview = () => {
+    if (filteredQuestions.length === 0) return;
+    soundService.playClick();
+    const picked = selectExtendedSessionQuestions(
+      filteredQuestions,
+      sessionSize,
+      shuffleEnabled
+    );
+    setWorksheetPreviewQuestions(picked);
+  };
+
+  // Tab 1 (Quick Practice) pools strictly scoped to selected semester (Cả năm / HK1 / HK2)
+  const quickScopeQuestions = useMemo(
+    () => liveExtendedQuestions.filter((q) => isUnitInSemester(q.unitId, quickSemesterFilter)),
+    [liveExtendedQuestions, quickSemesterFilter]
+  );
+  const quickUnseenQuestions = useMemo(
+    () =>
+      masteryStats.unseenQuestions.filter((q) =>
+        isUnitInSemester(q.unitId, quickSemesterFilter)
+      ),
+    [masteryStats.unseenQuestions, quickSemesterFilter]
+  );
+  const quickMistakeQuestions = useMemo(
+    () =>
+      masteryStats.mistakeQuestions.filter((q) =>
+        isUnitInSemester(q.unitId, quickSemesterFilter)
+      ),
+    [masteryStats.mistakeQuestions, quickSemesterFilter]
+  );
+  const quickListeningQuestions = useMemo(
+    () =>
+      masteryStats.listeningQuestions.filter((q) =>
+        isUnitInSemester(q.unitId, quickSemesterFilter)
+      ),
+    [masteryStats.listeningQuestions, quickSemesterFilter]
+  );
+
+  const quickMasteryPool = useMemo(() => {
+    const base =
+      quickMasteryTier === 'not-mastered'
+        ? masteryStats.notMasteredQuestions
+        : quickMasteryTier === 'learning'
+          ? masteryStats.learningQuestions
+          : masteryStats.masteredStrongQuestions;
+    return base.filter((q) => isUnitInSemester(q.unitId, quickSemesterFilter));
+  }, [
+    quickMasteryTier,
+    masteryStats.notMasteredQuestions,
+    masteryStats.learningQuestions,
+    masteryStats.masteredStrongQuestions,
+    quickSemesterFilter,
+  ]);
+
+  const quickSemesterLabel =
+    quickSemesterFilter === 'hk1'
+      ? 'HK1 (Unit 1–10)'
+      : quickSemesterFilter === 'hk2'
+        ? 'HK2 (Unit 11–20)'
+        : 'Cả năm (Unit 1–20)';
 
   const quickSizeLabel = sessionSize === 'all' ? 20 : sessionSize;
 
@@ -605,15 +924,8 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
     selectedUnitUnseenOrWeak.length >= 10
       ? selectedUnitUnseenOrWeak
       : selectedUnitActiveQuestions;
-
-  const activeUnitLabel =
-    unitFilter === 'all' ? 'Tất cả Unit & Review' : getUnitShortLabel(unitFilter);
-  const activeSkillLabel =
-    UNIFIED_SKILL_OPTIONS.find((s) => s.id === skillFilter)?.label || 'Tất cả kỹ năng';
-  const activeDiffLabel =
-    DIFFICULTY_OPTIONS.find((d) => d.id === difficultyFilter)?.label || 'Tất cả';
-  const activeMasteryLabel =
-    MASTERY_OPTIONS.find((m) => m.id === masteryFilter)?.label || 'Tất cả';
+  const selectedUnitTimedCount = Math.min(15, selectedUnitActiveQuestions.length);
+  const selectedUnitTimedMinutes = Math.max(6, Math.min(15, selectedUnitTimedCount));
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
@@ -808,202 +1120,247 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
         )}
       </section>
 
-      {/* TAB 1: QUICK PRACTICE MODES (4 Compact Cards in 1 Horizontal Row) */}
+      {/* TAB 1: QUICK PRACTICE MODES + HK1/HK2 SEMESTER FILTER */}
       {activeTab === 'quick' && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Mode 1: Unseen */}
-          <div className="quest-card p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-extrabold text-[#0284C7]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Layers className="w-4 h-4" />
-                  Câu chưa làm
-                </span>
-                <span className="tabular-nums">{masteryStats.unseenQuestions.length} câu</span>
-              </div>
-              <h2 className="font-display font-extrabold text-lg text-slate-900">
-                Khám phá câu hỏi mới
-              </h2>
-              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
-                Ưu tiên các câu em chưa từng thử qua Starter, Unit 1–20 &amp; Review 1–4.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={masteryStats.unseenQuestions.length === 0}
-              onClick={() =>
-                launchPool(masteryStats.unseenQuestions, {
-                  sessionKey: `ext-unseen-${quickSizeLabel}-${Date.now()}`,
-                  title: 'Luyện câu chưa làm (Mở rộng SGK)',
-                  subtitle: 'Ưu tiên câu hỏi mới chưa thử',
-                  limit: sessionSize,
-                  shuffle: true,
-                })
-              }
-              className="btn-3d btn-3d-sky w-full py-2.5 text-sm whitespace-nowrap"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              {masteryStats.unseenQuestions.length > 0
-                ? `Luyện ${Math.min(
-                    sessionSize === 'all' ? masteryStats.unseenQuestions.length : sessionSize,
-                    masteryStats.unseenQuestions.length
-                  )} câu mới`
-                : 'Đã thử toàn bộ'}
-            </button>
-          </div>
-
-          {/* Mode 2: Mistakes */}
-          <div className="quest-card p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-extrabold text-rose-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4" />
-                  Sửa câu sai
-                </span>
-                <span className="tabular-nums">{masteryStats.mistakeQuestions.length} câu</span>
-              </div>
-              <h2 className="font-display font-extrabold text-lg text-slate-900">
-                Ôn dứt điểm lỗi sai
-              </h2>
-              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
-                Làm lại ngay các câu từng nhầm trong ngân hàng Mở rộng SGK.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={masteryStats.mistakeQuestions.length === 0}
-              onClick={() =>
-                launchPool(masteryStats.mistakeQuestions, {
-                  sessionKey: `ext-mistakes-${Date.now()}`,
-                  title: 'Luyện câu sai (Mở rộng SGK)',
-                  subtitle: 'Ôn tập các câu cần sửa lỗi',
-                  limit: sessionSize,
-                  shuffle: true,
-                })
-              }
-              className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              {masteryStats.mistakeQuestions.length > 0
-                ? `Ôn ${Math.min(
-                    sessionSize === 'all' ? masteryStats.mistakeQuestions.length : sessionSize,
-                    masteryStats.mistakeQuestions.length
-                  )} câu sai`
-                : 'Chưa có câu sai'}
-            </button>
-          </div>
-
-          {/* Mode 3: By Mastery Tier */}
-          <div className="quest-card p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-extrabold text-emerald-700">
-                <span className="inline-flex items-center gap-1.5">
-                  <Award className="w-4 h-4" />
-                  Độ thành thạo
-                </span>
-                <span className="tabular-nums">{quickMasteryPool.length} câu</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
+        <div className="space-y-4">
+          {/* Compact Semester Scope Bar so HK1 & HK2 never mix unintentionally */}
+          <div className="rounded-2xl bg-white border border-slate-200/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold text-slate-600 whitespace-nowrap">
+                Phạm vi luyện nhanh:
+              </span>
+              <div className="flex items-center gap-1 p-0.5 rounded-xl bg-slate-100">
                 {(
                   [
-                    { id: 'not-mastered', label: '0 đúng' },
-                    { id: 'learning', label: '1 đúng' },
-                    { id: 'mastered', label: '≥2 đúng' },
+                    { id: 'all', label: 'Cả năm' },
+                    { id: 'hk1', label: 'HK1 (U1–10)' },
+                    { id: 'hk2', label: 'HK2 (U11–20)' },
                   ] as const
-                ).map((tier) => (
+                ).map((sem) => (
                   <button
-                    key={tier.id}
+                    key={sem.id}
                     type="button"
                     onClick={() => {
                       soundService.playClick();
-                      setQuickMasteryTier(tier.id);
+                      setQuickSemesterFilter(sem.id);
                     }}
-                    className={`px-2 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap ${
-                      quickMasteryTier === tier.id
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                      quickSemesterFilter === sem.id
+                        ? sem.id === 'hk2'
+                          ? 'bg-[#7C3AED] text-white shadow-xs'
+                          : 'bg-[#0284C7] text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-white'
                     }`}
                   >
-                    {tier.label}
+                    {sem.label}
                   </button>
                 ))}
               </div>
-              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
-                {quickMasteryTier === 'not-mastered'
-                  ? 'Câu chưa đúng lần nào hoặc đang cần sửa.'
-                  : quickMasteryTier === 'learning'
-                    ? 'Làm đúng thêm 1 lần để đạt mức thành thạo.'
-                    : 'Ôn giữ phong độ các câu đã nắm vững.'}
-              </p>
             </div>
-            <button
-              type="button"
-              disabled={quickMasteryPool.length === 0}
-              onClick={() =>
-                launchPool(quickMasteryPool, {
-                  sessionKey: `ext-mastery-${quickMasteryTier}-${Date.now()}`,
-                  title:
-                    quickMasteryTier === 'not-mastered'
-                      ? 'Luyện câu chưa thành thạo (0 lần đúng)'
-                      : quickMasteryTier === 'learning'
-                        ? 'Củng cố câu mới đúng 1 lần'
-                        : 'Giữ phong độ câu đã thành thạo (≥2 lần)',
-                  subtitle: 'Luyện theo mức độ thành thạo',
-                  limit: sessionSize,
-                  shuffle: true,
-                })
-              }
-              className="btn-3d btn-3d-green w-full py-2.5 text-sm whitespace-nowrap"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              {quickMasteryPool.length > 0
-                ? `Luyện ${Math.min(
-                    sessionSize === 'all' ? quickMasteryPool.length : sessionSize,
-                    quickMasteryPool.length
-                  )} câu mức này`
-                : 'Chưa có câu mức này'}
-            </button>
+
+            <div className="text-xs font-bold text-slate-500 tabular-nums">
+              Đang lọc <strong className="text-slate-800">{quickScopeQuestions.length}</strong> câu thuộc{' '}
+              <strong className="text-slate-800">{quickSemesterLabel}</strong>
+            </div>
           </div>
 
-          {/* Mode 4: Listening */}
-          <div className="quest-card p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-extrabold text-[#7C3AED]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Headphones className="w-4 h-4" />
-                  Luyện Nghe
-                </span>
-                <span className="tabular-nums">{masteryStats.listeningQuestions.length} câu</span>
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Mode 1: Unseen */}
+            <div className="quest-card p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold text-[#0284C7]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Layers className="w-4 h-4" />
+                    Câu chưa làm
+                  </span>
+                  <span className="tabular-nums">{quickUnseenQuestions.length} câu</span>
+                </div>
+                <h2 className="font-display font-extrabold text-lg text-slate-900">
+                  Khám phá câu hỏi mới
+                </h2>
+                <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                  Ưu tiên các câu em chưa từng thử trong phạm vi {quickSemesterLabel}.
+                </p>
               </div>
-              <h2 className="font-display font-extrabold text-lg text-slate-900">
-                Nghe hiểu & Chính tả
-              </h2>
-              <p className="text-sm font-semibold text-slate-600 leading-relaxed">
-                Nghe giọng chuẩn (tốc độ thường & chậm), chọn đáp án hoặc điền từ.
-              </p>
+              <button
+                type="button"
+                disabled={quickUnseenQuestions.length === 0}
+                onClick={() =>
+                  launchPool(quickUnseenQuestions, {
+                    sessionKey: `ext-unseen-${quickSemesterFilter}-${quickSizeLabel}-${Date.now()}`,
+                    title: `Luyện câu chưa làm (${quickSemesterLabel})`,
+                    subtitle: 'Ưu tiên câu hỏi mới chưa thử',
+                    limit: sessionSize,
+                    shuffle: true,
+                  })
+                }
+                className="btn-3d btn-3d-sky w-full py-2.5 text-sm whitespace-nowrap"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                {quickUnseenQuestions.length > 0
+                  ? `Luyện ${Math.min(
+                      sessionSize === 'all' ? quickUnseenQuestions.length : sessionSize,
+                      quickUnseenQuestions.length
+                    )} câu mới`
+                  : 'Đã thử toàn bộ'}
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={masteryStats.listeningQuestions.length === 0}
-              onClick={() =>
-                launchPool(masteryStats.listeningQuestions, {
-                  sessionKey: `ext-listening-${Date.now()}`,
-                  title: 'Luyện Nghe Tiếng Anh (Unit 1–20)',
-                  subtitle: 'Nghe hiểu & Nghe chép chính tả (HK1 & HK2)',
-                  limit: sessionSize,
-                  shuffle: true,
-                })
-              }
-              className="btn-3d btn-3d-purple w-full py-2.5 text-sm whitespace-nowrap"
-            >
-              <Headphones className="w-4 h-4" />
-              Luyện nghe ({Math.min(
-                sessionSize === 'all' ? masteryStats.listeningQuestions.length : sessionSize,
-                masteryStats.listeningQuestions.length
-              )} câu)
-            </button>
-          </div>
-        </section>
+
+            {/* Mode 2: Mistakes */}
+            <div className="quest-card p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold text-rose-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4" />
+                    Sửa câu sai
+                  </span>
+                  <span className="tabular-nums">{quickMistakeQuestions.length} câu</span>
+                </div>
+                <h2 className="font-display font-extrabold text-lg text-slate-900">
+                  Ôn dứt điểm lỗi sai
+                </h2>
+                <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                  Làm lại ngay các câu từng nhầm thuộc {quickSemesterLabel}.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={quickMistakeQuestions.length === 0}
+                onClick={() =>
+                  launchPool(quickMistakeQuestions, {
+                    sessionKey: `ext-mistakes-${quickSemesterFilter}-${Date.now()}`,
+                    title: `Luyện câu sai (${quickSemesterLabel})`,
+                    subtitle: 'Ôn tập các câu cần sửa lỗi',
+                    limit: sessionSize,
+                    shuffle: true,
+                  })
+                }
+                className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                {quickMistakeQuestions.length > 0
+                  ? `Ôn ${Math.min(
+                      sessionSize === 'all' ? quickMistakeQuestions.length : sessionSize,
+                      quickMistakeQuestions.length
+                    )} câu sai`
+                  : 'Chưa có câu sai'}
+              </button>
+            </div>
+
+            {/* Mode 3: By Mastery Tier */}
+            <div className="quest-card p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-extrabold text-emerald-700">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Award className="w-4 h-4" />
+                    Độ thành thạo
+                  </span>
+                  <span className="tabular-nums">{quickMasteryPool.length} câu</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'not-mastered', label: '0 đúng' },
+                      { id: 'learning', label: '1 đúng' },
+                      { id: 'mastered', label: '≥2 đúng' },
+                    ] as const
+                  ).map((tier) => (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setQuickMasteryTier(tier.id);
+                      }}
+                      className={`px-2 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+                        quickMasteryTier === tier.id
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {tier.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                  {quickMasteryTier === 'not-mastered'
+                    ? 'Câu chưa đúng lần nào hoặc đang cần sửa.'
+                    : quickMasteryTier === 'learning'
+                      ? 'Làm đúng thêm 1 lần để đạt mức thành thạo.'
+                      : 'Ôn giữ phong độ các câu đã nắm vững.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={quickMasteryPool.length === 0}
+                onClick={() =>
+                  launchPool(quickMasteryPool, {
+                    sessionKey: `ext-mastery-${quickSemesterFilter}-${quickMasteryTier}-${Date.now()}`,
+                    title:
+                      quickMasteryTier === 'not-mastered'
+                        ? `Luyện câu chưa thành thạo (${quickSemesterLabel})`
+                        : quickMasteryTier === 'learning'
+                          ? `Củng cố câu mới đúng 1 lần (${quickSemesterLabel})`
+                          : `Giữ phong độ câu thành thạo (${quickSemesterLabel})`,
+                    subtitle: 'Luyện theo mức độ thành thạo',
+                    limit: sessionSize,
+                    shuffle: true,
+                  })
+                }
+                className="btn-3d btn-3d-green w-full py-2.5 text-sm whitespace-nowrap"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                {quickMasteryPool.length > 0
+                  ? `Luyện ${Math.min(
+                      sessionSize === 'all' ? quickMasteryPool.length : sessionSize,
+                      quickMasteryPool.length
+                    )} câu mức này`
+                  : 'Chưa có câu mức này'}
+              </button>
+            </div>
+
+            {/* Mode 4: Listening */}
+            <div className="quest-card p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold text-[#7C3AED]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Headphones className="w-4 h-4" />
+                    Luyện Nghe
+                  </span>
+                  <span className="tabular-nums">{quickListeningQuestions.length} câu</span>
+                </div>
+                <h2 className="font-display font-extrabold text-lg text-slate-900">
+                  Nghe hiểu &amp; Chính tả
+                </h2>
+                <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                  Nghe giọng chuẩn (tốc độ thường &amp; chậm) trong phạm vi {quickSemesterLabel}.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={quickListeningQuestions.length === 0}
+                onClick={() =>
+                  launchPool(quickListeningQuestions, {
+                    sessionKey: `ext-listening-${quickSemesterFilter}-${Date.now()}`,
+                    title: `Luyện Nghe Tiếng Anh (${quickSemesterLabel})`,
+                    subtitle: 'Nghe hiểu & Nghe chép chính tả',
+                    limit: sessionSize,
+                    shuffle: true,
+                  })
+                }
+                className="btn-3d btn-3d-purple w-full py-2.5 text-sm whitespace-nowrap"
+              >
+                <Headphones className="w-4 h-4" />
+                {quickListeningQuestions.length > 0
+                  ? `Luyện nghe (${Math.min(
+                      sessionSize === 'all' ? quickListeningQuestions.length : sessionSize,
+                      quickListeningQuestions.length
+                    )} câu)`
+                  : 'Chưa có câu nghe'}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
 
       {/* TAB 2: COMPACT 2-COLUMN UNIT & REVIEW MASTER–DETAIL BOARD (HK1 & HK2 + Workbook Part Filters) */}
@@ -1245,26 +1602,51 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              <button
-                type="button"
-                disabled={selectedUnitActiveQuestions.length === 0}
-                onClick={() =>
-                  launchPool(selectedUnitQuick10, {
-                    sessionKey: `ext-unit-10-${selectedUnit.id}-${effectiveSelectedPart}-${Date.now()}`,
-                    title:
-                      effectiveSelectedPart === 'all'
-                        ? `Luyện nhanh 10 câu – ${selectedUnit.label}`
-                        : `${selectedUnit.label} · ${WORKBOOK_PART_LABELS[effectiveSelectedPart].labelVi}`,
-                    subtitle: `${selectedUnit.title} · Ưu tiên câu chưa đúng`,
-                    limit: 10,
-                    shuffle: true,
-                  })
-                }
-                className="btn-3d btn-3d-sky w-full py-3 text-base whitespace-nowrap"
-              >
-                <Zap className="w-5 h-5" />
-                Luyện nhanh {Math.min(10, selectedUnitActiveQuestions.length)} câu (ưu tiên câu mới)
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={selectedUnitActiveQuestions.length === 0}
+                  onClick={() =>
+                    launchPool(selectedUnitQuick10, {
+                      sessionKey: `ext-unit-10-${selectedUnit.id}-${effectiveSelectedPart}-${Date.now()}`,
+                      title:
+                        effectiveSelectedPart === 'all'
+                          ? `Luyện nhanh 10 câu – ${selectedUnit.label}`
+                          : `${selectedUnit.label} · ${WORKBOOK_PART_LABELS[effectiveSelectedPart].labelVi}`,
+                      subtitle: `${selectedUnit.title} · Ưu tiên câu chưa đúng`,
+                      limit: 10,
+                      shuffle: true,
+                    })
+                  }
+                  className="btn-3d btn-3d-sky w-full py-2.5 text-sm whitespace-nowrap"
+                >
+                  <Zap className="w-4 h-4" />
+                  Luyện nhanh {Math.min(10, selectedUnitActiveQuestions.length)} câu
+                </button>
+
+                <button
+                  type="button"
+                  disabled={selectedUnitActiveQuestions.length === 0}
+                  onClick={() =>
+                    launchPool(selectedUnitActiveQuestions, {
+                      sessionKey: `ext-unit-timed-${selectedUnit.id}-${effectiveSelectedPart}-${Date.now()}`,
+                      title:
+                        effectiveSelectedPart === 'all'
+                          ? `Kiểm tra ${selectedUnitTimedMinutes} phút – ${selectedUnit.label}`
+                          : `Kiểm tra ${selectedUnit.label} · ${WORKBOOK_PART_LABELS[effectiveSelectedPart].labelVi}`,
+                      subtitle: `${selectedUnit.title} · Chế độ bấm giờ thi thật`,
+                      limit: 15,
+                      shuffle: true,
+                      examMode: true,
+                      timeLimitMinutes: selectedUnitTimedMinutes,
+                    })
+                  }
+                  className="btn-3d btn-3d-orange w-full py-2.5 text-sm whitespace-nowrap tabular-nums"
+                >
+                  <Timer className="w-4 h-4" />
+                  Kiểm tra {selectedUnitTimedMinutes} phút ({selectedUnitTimedCount} câu)
+                </button>
+              </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
@@ -1330,250 +1712,491 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
         </section>
       )}
 
-      {/* TAB 3: CLEAN 2-COLUMN CUSTOM EXAM BUILDER (No Overlapping Skill/Type Filters) */}
+      {/* TAB 3: UPGRADED CUSTOM EXAM BUILDER (1-Tap Presets + Multi-Unit + Timed Exam + A4 Print) */}
       {activeTab === 'custom' && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left 8 Cols: 4 Non-Overlapping Filter Groups */}
-          <div className="lg:col-span-8 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-5 space-y-5">
-            {/* 1. Unit */}
-            <div className="space-y-2">
-              <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                1. Chọn Unit / Ôn tập
+        <div className="space-y-4">
+          {/* 1-Tap Exam Presets Bar (15-min, Mid-HK1, Final-HK1, Mid-HK2, Final-HK2, Level 3) */}
+          {customExamPresets.length > 0 && (
+            <section className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs sm:text-sm font-extrabold text-slate-800 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#7C3AED]" />
+                  Gói đề mẫu 1 chạm (tự cấu hình phạm vi, số câu &amp; thời gian bấm giờ)
+                </div>
+                {activePresetId && (
+                  <span className="text-xs font-extrabold text-[#7C3AED]">
+                    Đã áp dụng gói mẫu · Có thể tinh chỉnh thêm bên dưới
+                  </span>
+                )}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundService.playClick();
-                    setUnitFilter('all');
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                    unitFilter === 'all'
-                      ? 'bg-[#0284C7] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
-                  }`}
-                >
-                  Tất cả
-                </button>
-                {visibleAllUnitIds.map((uid) => {
-                  const isRev = uid.startsWith('review');
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                {customExamPresets.map((preset) => {
+                  const active = activePresetId === preset.id;
                   return (
                     <button
-                      key={uid}
+                      key={preset.id}
                       type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setUnitFilter(uid);
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                        unitFilter === uid
-                          ? isRev
-                            ? 'bg-[#7C3AED] text-white'
-                            : 'bg-[#0284C7] text-white'
-                          : isRev
-                            ? 'bg-purple-50 text-purple-800 hover:bg-purple-100'
-                            : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      onClick={() => applyCustomPreset(preset)}
+                      className={`rounded-2xl border p-2.5 text-left transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#0F1E3F] border-[#0F1E3F] text-white shadow-sm'
+                          : 'bg-slate-50/80 border-slate-200 text-slate-800 hover:border-sky-300 hover:bg-sky-50/40'
                       }`}
                     >
-                      {getUnitShortLabel(uid)}
+                      <div
+                        className={`text-xs font-extrabold leading-snug truncate ${
+                          active ? 'text-[#FCD34D]' : 'text-slate-900'
+                        }`}
+                      >
+                        {preset.title}
+                      </div>
+                      <div
+                        className={`text-[11px] font-semibold mt-0.5 leading-tight line-clamp-2 ${
+                          active ? 'text-slate-200' : 'text-slate-500'
+                        }`}
+                      >
+                        {preset.meta}
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </section>
+          )}
 
-            {/* 2. Unified Skill / Question Type (merged — eliminates 0-result cross-filter bug) */}
-            <div className="space-y-2 pt-3 border-t border-slate-100">
-              <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                2. Chọn kỹ năng / dạng bài
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {UNIFIED_SKILL_OPTIONS.map((sk) => (
-                  <button
-                    key={sk.id}
-                    type="button"
-                    onClick={() => {
-                      soundService.playClick();
-                      setSkillFilter(sk.id);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-                      skillFilter === sk.id
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
-                    }`}
-                  >
-                    {sk.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 3 & 4. Advanced Filters (Difficulty + Mastery) collapsed by default for Grade 4 clarity */}
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setShowAdvancedFilters((prev) => !prev);
-                }}
-                aria-expanded={showAdvancedFilters}
-                className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 text-left transition-colors cursor-pointer"
-              >
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="text-xs sm:text-sm font-extrabold text-slate-700">
-                    Bộ lọc nâng cao (Độ khó &amp; Trạng thái câu hỏi)
-                  </span>
-                  {(difficultyFilter !== 'all' || masteryFilter !== 'all') && (
-                    <span className="px-2 py-0.5 rounded-lg bg-purple-100 text-[#6D28D9] text-xs font-extrabold">
-                      {[difficultyFilter !== 'all' ? activeDiffLabel : null, masteryFilter !== 'all' ? activeMasteryLabel : null]
-                        .filter(Boolean)
-                        .join(' · ')}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left 8 Cols: Multi-Unit Selector + Unified Skills + Advanced Filters */}
+            <div className="lg:col-span-8 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-5 space-y-5">
+              {/* 1. Multi-Unit Selector with HK1/HK2 Quick Selection */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs sm:text-sm font-extrabold text-slate-700">
+                    1. Chọn một hoặc nhiều Unit / Ôn tập{' '}
+                    <span className="text-[#0284C7] font-bold">
+                      (
+                      {selectedCustomUnitIds.length === 0
+                        ? 'Đang chọn: Tất cả'
+                        : `Đã chọn ${selectedCustomUnitIds.length} chặng`}
+                      )
                     </span>
-                  )}
-                </div>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
-                    showAdvancedFilters ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {showAdvancedFilters && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                  <div className="space-y-2">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                      3. Độ khó
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {DIFFICULTY_OPTIONS.map((opt) => (
-                        <button
-                          key={String(opt.id)}
-                          type="button"
-                          onClick={() => {
-                            soundService.playClick();
-                            setDifficultyFilter(opt.id);
-                          }}
-                          className={`px-3 py-2 rounded-xl text-left border transition-colors cursor-pointer ${
-                            difficultyFilter === opt.id
-                              ? 'bg-purple-50 border-[#7C3AED] text-[#5B21B6]'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                          }`}
-                        >
-                          <div className="text-xs sm:text-sm font-extrabold truncate">{opt.label}</div>
-                          <div className="text-xs font-semibold opacity-85 truncate">{opt.sub}</div>
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-600">
-                      4. Trạng thái câu hỏi
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {MASTERY_OPTIONS.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            soundService.playClick();
-                            setMasteryFilter(m.id);
-                          }}
-                          className={`px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
-                            masteryFilter === m.id
-                              ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
+                  {/* Quick Scope Helpers */}
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setActivePresetId(null);
+                        setSelectedCustomUnitIds([]);
+                        setCustomUnitViewSemester('all');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${
+                        selectedCustomUnitIds.length === 0
+                          ? 'bg-[#0284C7] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      Tất cả
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSemesterUnits('hk1')}
+                      className="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-50 text-[#0284C7] hover:bg-sky-100 cursor-pointer transition-colors"
+                    >
+                      Chọn HK1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectSemesterUnits('hk2')}
+                      className="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-purple-50 text-[#7C3AED] hover:bg-purple-100 cursor-pointer transition-colors"
+                    >
+                      Chọn HK2
+                    </button>
+                    {selectedCustomUnitIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setActivePresetId(null);
+                          setSelectedCustomUnitIds([]);
+                        }}
+                        className="px-2 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Bỏ chọn
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Right 4 Cols: Sticky Live Summary & Launch Card */}
-          <div className="lg:col-span-4 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <span className="font-display text-lg font-extrabold text-slate-900">
-                Đề em vừa chọn
-              </span>
-              {hasActiveCustomFilter && (
+                {/* Compact Semester View Filter for Unit Grid (keeps mobile uncluttered) */}
+                <div className="flex items-center gap-1 text-xs">
+                  <span className="font-bold text-slate-500 mr-1">Hiển thị:</span>
+                  {(
+                    [
+                      { id: 'all', label: 'Tất cả' },
+                      { id: 'hk1', label: 'HK1 (U1–10)' },
+                      { id: 'hk2', label: 'HK2 (U11–20)' },
+                    ] as const
+                  ).map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setCustomUnitViewSemester(v.id);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg font-extrabold cursor-pointer transition-colors ${
+                        customUnitViewSemester === v.id
+                          ? 'bg-slate-800 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {displayedCustomUnitIds.map((uid) => {
+                    const isRev = uid.includes('review');
+                    const isSelected = selectedCustomUnitSet.has(uid);
+                    return (
+                      <button
+                        key={uid}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleCustomUnit(uid)}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1 transition-colors ${
+                          isSelected
+                            ? isRev
+                              ? 'bg-[#7C3AED] text-white shadow-xs'
+                              : 'bg-[#0284C7] text-white shadow-xs'
+                            : isRev
+                              ? 'bg-purple-50 text-purple-800 hover:bg-purple-100'
+                              : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />}
+                        <span>{getUnitShortLabel(uid)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Unified Skill / Question Type */}
+              <div className="space-y-2 pt-3 border-t border-slate-100">
+                <div className="text-xs sm:text-sm font-extrabold text-slate-600">
+                  2. Chọn kỹ năng / dạng bài
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {UNIFIED_SKILL_OPTIONS.map((sk) => (
+                    <button
+                      key={sk.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setActivePresetId(null);
+                        setSkillFilter(sk.id);
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+                        skillFilter === sk.id
+                          ? 'bg-[#7C3AED] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-purple-50'
+                      }`}
+                    >
+                      {sk.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 3 & 4. Advanced Filters (Difficulty + Mastery) */}
+              <div className="pt-3 border-t border-slate-100 space-y-3">
                 <button
                   type="button"
                   onClick={() => {
                     soundService.playClick();
-                    setUnitFilter('all');
-                    setDifficultyFilter('all');
-                    setSkillFilter('all');
-                    setMasteryFilter('all');
+                    setShowAdvancedFilters((prev) => !prev);
                   }}
-                  className="text-xs font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  aria-expanded={showAdvancedFilters}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 text-left transition-colors cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Đặt lại
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-700">
+                      Bộ lọc nâng cao (Độ khó &amp; Trạng thái câu hỏi)
+                    </span>
+                    {(difficultyFilter !== 'all' || masteryFilter !== 'all') && (
+                      <span className="px-2 py-0.5 rounded-lg bg-purple-100 text-[#6D28D9] text-xs font-extrabold">
+                        {[
+                          difficultyFilter !== 'all' ? activeDiffLabel : null,
+                          masteryFilter !== 'all' ? activeMasteryLabel : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                      showAdvancedFilters ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
-              )}
+
+                {showAdvancedFilters && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <div className="space-y-2">
+                      <div className="text-xs sm:text-sm font-extrabold text-slate-600">
+                        3. Độ khó
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {DIFFICULTY_OPTIONS.map((opt) => (
+                          <button
+                            key={String(opt.id)}
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              setActivePresetId(null);
+                              setDifficultyFilter(opt.id);
+                            }}
+                            className={`px-3 py-2 rounded-xl text-left border transition-colors cursor-pointer ${
+                              difficultyFilter === opt.id
+                                ? 'bg-purple-50 border-[#7C3AED] text-[#5B21B6]'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                            }`}
+                          >
+                            <div className="text-xs sm:text-sm font-extrabold truncate">
+                              {opt.label}
+                            </div>
+                            <div className="text-xs font-semibold opacity-85 truncate">
+                              {opt.sub}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="text-xs sm:text-sm font-extrabold text-slate-600">
+                        4. Trạng thái câu hỏi
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {MASTERY_OPTIONS.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              soundService.playClick();
+                              setActivePresetId(null);
+                              setMasteryFilter(m.id);
+                            }}
+                            className={`px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                              masteryFilter === m.id
+                                ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="rounded-2xl bg-sky-50/70 border border-sky-200/80 p-4 text-center space-y-1">
-              <div className="text-xs font-bold text-slate-600">Số câu phù hợp trong kho</div>
-              <div className="font-display text-3xl font-extrabold text-[#0284C7] tabular-nums">
-                {filteredQuestions.length} câu
+            {/* Right 4 Cols: Sticky Live Summary + Timed Exam Mode + A4 Print Action */}
+            <div className="lg:col-span-4 lg:sticky lg:top-[88px] rounded-3xl bg-white border-2 border-sky-200 shadow-sm p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <span className="font-display text-lg font-extrabold text-slate-900">
+                  Đề em vừa chọn
+                </span>
+                {hasActiveCustomFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSelectedCustomUnitIds([]);
+                      setActivePresetId(null);
+                      setDifficultyFilter('all');
+                      setSkillFilter('all');
+                      setMasteryFilter('all');
+                    }}
+                    className="text-xs font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Đặt lại
+                  </button>
+                )}
               </div>
-              <div className="text-xs font-bold text-slate-600 tabular-nums">
-                {filteredQuestions.length > 0
-                  ? `Sẽ luyện ${plannedCount} câu trong lượt này`
-                  : 'Hãy đổi bớt điều kiện lọc bên trái'}
+
+              <div className="rounded-2xl bg-sky-50/70 border border-sky-200/80 p-3.5 text-center space-y-1">
+                <div className="text-xs font-bold text-slate-600">Số câu phù hợp trong kho</div>
+                <div className="font-display text-3xl font-extrabold text-[#0284C7] tabular-nums">
+                  {filteredQuestions.length} câu
+                </div>
+                <div className="text-xs font-bold text-slate-600 tabular-nums">
+                  {filteredQuestions.length > 0
+                    ? `Sẽ lấy ${plannedCount} câu trong lượt này`
+                    : 'Hãy đổi bớt điều kiện lọc bên trái'}
+                </div>
+              </div>
+
+              {/* Mode Switcher: Practice vs Timed Exam */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setCustomExamMode(false);
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors inline-flex items-center justify-center gap-1 ${
+                      !customExamMode
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Play className="w-3 h-3" />
+                    Luyện tập
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setCustomExamMode(true);
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-colors inline-flex items-center justify-center gap-1 ${
+                      customExamMode
+                        ? 'bg-amber-500 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-amber-700'
+                    }`}
+                  >
+                    <Timer className="w-3.5 h-3.5" />
+                    Thi bấm giờ
+                  </button>
+                </div>
+
+                {customExamMode && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2">
+                    <span className="text-xs font-extrabold text-amber-900 whitespace-nowrap">
+                      Thời gian:
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {TIMED_DURATION_OPTIONS.map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setCustomTimeMinutes(mins);
+                          }}
+                          className={`px-2 py-1 rounded-lg text-xs font-extrabold cursor-pointer tabular-nums transition-colors ${
+                            customTimeMinutes === mins
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-white text-amber-900 hover:bg-amber-100'
+                          }`}
+                        >
+                          {mins}p
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5 text-xs sm:text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-500">Phạm vi:</span>
+                  <span className="font-extrabold text-slate-800 truncate">{activeUnitLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-500">Kỹ năng:</span>
+                  <span className="font-extrabold text-slate-800 truncate">{activeSkillLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-500">Độ khó:</span>
+                  <span className="font-extrabold text-slate-800 truncate">{activeDiffLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-500">Trạng thái:</span>
+                  <span className="font-extrabold text-slate-800 truncate">
+                    {activeMasteryLabel}
+                  </span>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs sm:text-sm font-bold text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={shuffleEnabled}
+                  onChange={(e) => setShuffleEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-[#7C3AED]"
+                />
+                <Shuffle className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                <span>Trộn thứ tự câu (giữ liền bài đọc)</span>
+              </label>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={filteredQuestions.length === 0}
+                  onClick={startFilteredSession}
+                  className={`btn-3d w-full py-3 text-sm sm:text-base whitespace-nowrap ${
+                    customExamMode ? 'btn-3d-orange' : 'btn-3d-green'
+                  }`}
+                >
+                  {customExamMode ? (
+                    <Timer className="w-5 h-5" />
+                  ) : (
+                    <Play className="w-5 h-5 fill-current" />
+                  )}
+                  {filteredQuestions.length > 0
+                    ? customExamMode
+                      ? `Thi bấm giờ (${plannedCount} câu · ${customTimeMinutes}p)`
+                      : `Bắt đầu luyện (${plannedCount} câu)`
+                    : 'Không có câu phù hợp'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={filteredQuestions.length === 0}
+                  onClick={openWorksheetPreview}
+                  className="w-full py-2.5 px-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-white hover:border-[#0284C7] disabled:opacity-45 text-slate-800 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                >
+                  <Printer className="w-4 h-4 text-[#0284C7] shrink-0" />
+                  Xem trước &amp; In phiếu A4 (kèm đáp án)
+                </button>
               </div>
             </div>
+          </section>
+        </div>
+      )}
 
-            <div className="space-y-1.5 text-xs sm:text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-500">Phạm vi:</span>
-                <span className="font-extrabold text-slate-800 truncate">{activeUnitLabel}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-500">Kỹ năng:</span>
-                <span className="font-extrabold text-slate-800 truncate">{activeSkillLabel}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-500">Độ khó:</span>
-                <span className="font-extrabold text-slate-800 truncate">{activeDiffLabel}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-500">Trạng thái:</span>
-                <span className="font-extrabold text-slate-800 truncate">{activeMasteryLabel}</span>
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs sm:text-sm font-bold text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={shuffleEnabled}
-                onChange={(e) => setShuffleEnabled(e.target.checked)}
-                className="w-4 h-4 accent-[#7C3AED]"
-              />
-              <Shuffle className="w-4 h-4 text-[#7C3AED] shrink-0" />
-              <span>Trộn thứ tự câu (giữ liền bài đọc)</span>
-            </label>
-
-            <button
-              type="button"
-              disabled={filteredQuestions.length === 0}
-              onClick={startFilteredSession}
-              className="btn-3d btn-3d-green w-full py-3 text-base whitespace-nowrap"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              {filteredQuestions.length > 0
-                ? `Bắt đầu luyện (${plannedCount} câu)`
-                : 'Không có câu phù hợp'}
-            </button>
-          </div>
-        </section>
+      {/* Printable A4 Worksheet Preview Modal */}
+      {worksheetPreviewQuestions && (
+        <PrintableWorksheetModal
+          open={Boolean(worksheetPreviewQuestions)}
+          onClose={() => setWorksheetPreviewQuestions(null)}
+          title={
+            activePresetId
+              ? `${customExamPresets.find((p) => p.id === activePresetId)?.title || 'Phiếu ôn tập'} – Tiếng Anh Lớp ${activeGrade}`
+              : `Phiếu bài tập mở rộng – ${activeUnitLabel}`
+          }
+          scopeSummary={`${activeUnitLabel} · ${activeSkillLabel}${difficultyFilter !== 'all' ? ` · ${activeDiffLabel}` : ''}`}
+          grade={activeGrade}
+          questions={worksheetPreviewQuestions}
+          canReshuffle={filteredQuestions.length > worksheetPreviewQuestions.length}
+          onReshuffle={() => {
+            const nextBatch = selectExtendedSessionQuestions(filteredQuestions, sessionSize, true);
+            setWorksheetPreviewQuestions(nextBatch);
+          }}
+          timeLimitMinutes={customExamMode ? customTimeMinutes : undefined}
+        />
       )}
     </div>
   );

@@ -15,9 +15,10 @@ import {
   RotateCcw,
   Shuffle,
   Star,
+  Timer,
   Volume2,
 } from 'lucide-react';
-import type { AppRoute, PartMeta, QuestionType } from '../types/curriculum';
+import type { AppRoute, PartMeta, QuestionItem, QuestionType } from '../types/curriculum';
 import { OFFICIAL_PARTS } from '../data/parts';
 import {
   getApprovedQuestionsByPart,
@@ -48,6 +49,41 @@ import {
   getUnitsForGrade,
 } from '../data/gradeRegistry';
 import { soundService } from '../services/soundService';
+import { getSkillDomainForQuestion } from '../services/spacedRepetitionService';
+import { shuffleArray } from '../question-engine/grading';
+
+function buildBalancedExamQuestionIds(pool: QuestionItem[], targetCount: number): string[] {
+  if (pool.length <= targetCount) {
+    return shuffleArray(pool).map((q) => q.id);
+  }
+  const bySkill = new Map<string, QuestionItem[]>();
+  for (const q of shuffleArray(pool)) {
+    const skill = getSkillDomainForQuestion(q);
+    const list = bySkill.get(skill) || [];
+    list.push(q);
+    bySkill.set(skill, list);
+  }
+
+  const picked: string[] = [];
+  const pickedSet = new Set<string>();
+  const skillBuckets = Array.from(bySkill.values());
+  let round = 0;
+  while (picked.length < targetCount) {
+    let addedInRound = false;
+    for (const bucket of skillBuckets) {
+      if (picked.length >= targetCount) break;
+      const item = bucket[round];
+      if (item && !pickedSet.has(item.id)) {
+        picked.push(item.id);
+        pickedSet.add(item.id);
+        addedInRound = true;
+      }
+    }
+    if (!addedInRound) break;
+    round += 1;
+  }
+  return picked;
+}
 
 interface OfficialReviewPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -670,7 +706,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
   const startMockExam = (
     exam: MockExamMeta,
-    mode: 'start' | 'continue' | 'restart' | 'mistakes'
+    mode: 'start' | 'continue' | 'restart' | 'mistakes' | 'timed-exam'
   ) => {
     const questions = getMockExamQuestions(exam.code).filter((q) => isUnitVisible(q.unitId));
     const prog = progress.partProgress[exam.code];
@@ -680,6 +716,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     if (mode === 'mistakes') {
       questionIds = (prog?.wrongIds || []).filter((id) => questions.some((q) => q.id === id));
       sessionKey = `mock-exam-${exam.code}-mistakes`;
+    } else if (mode === 'timed-exam') {
+      sessionKey = `mock-exam-${exam.code}-timed`;
     }
     if (questionIds.length === 0) return;
 
@@ -690,13 +728,15 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     onNavigate({
       page: 'practice',
       sessionKey,
-      title: displayTitle,
+      title: mode === 'timed-exam' ? `Thi thử: ${displayTitle}` : displayTitle,
       subtitle: `${exam.schoolName} · ${exam.durationMinutes} phút · ${questionIds.length} câu (${scoreNote})`,
       sourceMode: mode === 'mistakes' ? 'MISTAKES' : 'PART',
       partNumber: exam.code,
       questionIds,
-      forceRestart: mode === 'restart' || mode === 'mistakes',
+      forceRestart: mode === 'restart' || mode === 'mistakes' || mode === 'timed-exam',
       shuffleQuestions: false,
+      examMode: mode === 'timed-exam',
+      timeLimitMinutes: mode === 'timed-exam' ? exam.durationMinutes : undefined,
       returnTo: 'official-review',
     });
   };
@@ -924,7 +964,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       subtitle: string,
       questionIds: string[],
       key: string,
-      sourceMode: 'PART' | 'UNIT' | 'SKILL' | 'EXTENDED' | 'MISTAKES' = 'EXTENDED'
+      sourceMode: 'PART' | 'UNIT' | 'SKILL' | 'EXTENDED' | 'MISTAKES' = 'EXTENDED',
+      timedMinutes?: number
     ) => {
       if (questionIds.length === 0) return;
       soundService.playClick();
@@ -937,9 +978,71 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
         partNumber: 0,
         questionIds,
         forceRestart: true,
+        examMode: Boolean(timedMinutes),
+        timeLimitMinutes: timedMinutes,
         returnTo: 'official-review',
       });
     };
+
+    const g5MidHk1Pool = grade5Questions.filter((q) =>
+      ['g5-starter', 'g5-unit-1', 'g5-unit-2', 'g5-unit-3', 'g5-unit-4', 'g5-unit-5', 'g5-review-1'].includes(q.unitId)
+    );
+    const g5MidHk2Pool = grade5Questions.filter((q) =>
+      ['g5-unit-11', 'g5-unit-12', 'g5-unit-13', 'g5-unit-14', 'g5-unit-15', 'g5-review-3'].includes(q.unitId)
+    );
+
+    const g5TimedExamPresets = [
+      {
+        id: 'g5-timed-mid-hk1',
+        phaseLabel: 'Giữa HK1 · Unit 1–5',
+        title: 'Thi thử Giữa Học kỳ I',
+        count: Math.min(20, g5MidHk1Pool.length),
+        minutes: 25,
+        pool: g5MidHk1Pool,
+        accentClass: 'text-[#0284C7]',
+        btnClass: 'btn-3d-sky',
+      },
+      {
+        id: 'g5-timed-final-hk1',
+        phaseLabel: 'Cuối HK1 · Unit 1–10',
+        title: 'Thi thử Cuối Học kỳ I',
+        count: Math.min(25, g5Hk1Questions.length),
+        minutes: 35,
+        pool: g5Hk1Questions,
+        accentClass: 'text-[#0284C7]',
+        btnClass: 'btn-3d-sky',
+      },
+      {
+        id: 'g5-timed-mid-hk2',
+        phaseLabel: 'Giữa HK2 · Unit 11–15',
+        title: 'Thi thử Giữa Học kỳ II',
+        count: Math.min(20, g5MidHk2Pool.length),
+        minutes: 25,
+        pool: g5MidHk2Pool,
+        accentClass: 'text-[#0D9488]',
+        btnClass: 'btn-3d-emerald',
+      },
+      {
+        id: 'g5-timed-final-hk2',
+        phaseLabel: 'Cuối HK2 · Unit 11–20',
+        title: 'Thi thử Cuối Học kỳ II',
+        count: Math.min(25, g5Hk2Questions.length),
+        minutes: 35,
+        pool: g5Hk2Questions,
+        accentClass: 'text-[#0D9488]',
+        btnClass: 'btn-3d-emerald',
+      },
+      {
+        id: 'g5-timed-full-year',
+        phaseLabel: 'Tổng hợp · 20 Unit',
+        title: 'Thi thử Tổng hợp Lớp 5',
+        count: Math.min(25, grade5Questions.length),
+        minutes: 35,
+        pool: grade5Questions,
+        accentClass: 'text-[#7C3AED]',
+        btnClass: 'btn-3d-purple',
+      },
+    ].filter((preset) => preset.pool.length > 0);
 
     return (
       <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
@@ -1015,9 +1118,64 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           </div>
 
           <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Trọn bộ <strong>Tiếng Anh 5 Global Success (Tập 1 &amp; Tập 2)</strong>: Starter, 20 Unit đầy đủ Ngữ âm – Từ vựng – Ngữ pháp – Nghe – Đọc – Viết và 4 bộ đề Review giữa/cuối học kỳ.
+            Trọn bộ <strong>Tiếng Anh 5 Global Success (Tập 1 &amp; Tập 2)</strong>: Phòng thi thử bấm giờ chấm thang 10 + phân tích kỹ năng yếu, 4 bộ đề Review và 20 Unit đầy đủ.
           </p>
         </section>
+
+        {/* TIMED MOCK EXAM ROOM FOR GRADE 5 */}
+        {g5TimedExamPresets.length > 0 && (
+          <section className="quest-card p-4 sm:p-5 space-y-3 border-[#BFE4DC] bg-gradient-to-b from-[#F2FAF8] to-white">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Timer className="w-5 h-5 text-[#0F766E] shrink-0" />
+                <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                  Phòng Thi Thử Bấm Giờ Lớp 5
+                </h2>
+              </div>
+              <span className="text-xs font-bold text-slate-600">
+                Đếm ngược thời gian · Nộp bài chấm thang 10 · Chỉ rõ kỹ năng yếu
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {g5TimedExamPresets.map((preset) => (
+                <div
+                  key={preset.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-3.5 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className={`text-xs font-extrabold ${preset.accentClass}`}>
+                      {preset.phaseLabel}
+                    </div>
+                    <div className="text-sm sm:text-base font-display font-extrabold text-slate-900 leading-snug">
+                      {preset.title}
+                    </div>
+                    <div className="text-xs font-bold text-slate-500 tabular-nums">
+                      {preset.count} câu cân bằng kỹ năng · {preset.minutes} phút
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchGrade5Set(
+                        `${preset.title} (Lớp 5)`,
+                        `${preset.phaseLabel} · ${preset.count} câu · ${preset.minutes} phút (Thang 10đ)`,
+                        buildBalancedExamQuestionIds(preset.pool, preset.count),
+                        `${preset.id}-${Date.now()}`,
+                        'EXTENDED',
+                        preset.minutes
+                      )
+                    }
+                    className={`btn-3d ${preset.btnClass} min-h-[44px] w-full py-2 px-3 text-xs sm:text-sm justify-center whitespace-nowrap cursor-pointer`}
+                  >
+                    <Timer className="w-4 h-4 shrink-0" />
+                    <span>Vào thi ({preset.minutes}p)</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* HK1 & HK2 Comprehensive Sets */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1693,6 +1851,15 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
                 {/* PRIMARY ACTION BUTTONS (ABOVE THE FOLD) */}
                 <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => startMockExam(exam, 'timed-exam')}
+                    className="btn-3d btn-3d-emerald min-h-[48px] w-full py-2.5 px-4 text-sm sm:text-base whitespace-nowrap"
+                  >
+                    <Timer className="w-4 h-4 shrink-0" />
+                    <span>Thi thử bấm giờ ({exam.durationMinutes} phút · Chấm thang 10)</span>
+                  </button>
+
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -1702,23 +1869,23 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                           activeSession ? 'continue' : isCompleted ? 'restart' : 'start'
                         )
                       }
-                      className={`btn-3d flex-1 py-2.5 text-sm sm:text-base whitespace-nowrap ${
+                      className={`btn-3d min-h-[44px] flex-1 py-2 text-xs sm:text-sm whitespace-nowrap ${
                         activeSession ? 'btn-3d-green' : phase.ctaBtnClass
                       }`}
                     >
                       <Play className="w-4 h-4 fill-current" />
                       {activeSession
-                        ? `Tiếp tục ${exam.title}`
+                        ? `Tiếp tục luyện ${exam.title}`
                         : isCompleted
-                          ? `Làm lại ${exam.title}`
-                          : `Bắt đầu làm ${exam.title}`}
+                          ? `Luyện từng câu lại`
+                          : `Luyện từng câu (xem giải ngay)`}
                     </button>
 
                     {activeSession && (
                       <button
                         type="button"
                         onClick={() => startMockExam(exam, 'restart')}
-                        className="btn-3d btn-3d-surface px-3.5 py-2.5 text-xs sm:text-sm whitespace-nowrap"
+                        className="btn-3d btn-3d-surface min-h-[44px] px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap"
                         title="Làm lại từ câu đầu"
                       >
                         <RotateCcw className="w-4 h-4" />

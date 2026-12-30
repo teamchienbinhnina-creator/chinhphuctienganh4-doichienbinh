@@ -24,6 +24,7 @@ import {
 } from '../data/gamificationCatalog';
 import { getLevelInfo, useGame } from '../game-engine/GameContext';
 import { AvatarBadge, CosmeticItemArtwork, PetBadge } from '../components/AvatarPetArt';
+import { SmartLazyImage } from '../components/SmartLazyImage';
 import { soundService } from '../services/soundService';
 
 interface AvatarPetPageProps {
@@ -277,12 +278,14 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
         {/* Left 7 Cols: Live 3D Avatar + Companion Pet over Sunlit Floating Island */}
         <div className="lg:col-span-7 relative p-6 sm:p-8 flex flex-col justify-between gap-6 min-h-[320px]">
           {!stageBgError && (
-            <img
+            <SmartLazyImage
               src={STUDIO_BACKDROPS.floatingIsland}
               alt="Đảo bay ánh nắng của Xưởng Nhân Vật"
-              referrerPolicy="no-referrer"
+              priority="high"
+              placeholderTone="dark"
+              wrapperClassName="absolute inset-0 w-full h-full"
               onError={() => setStageBgError(true)}
-              className="absolute inset-0 w-full h-full object-cover opacity-55"
+              className="w-full h-full object-cover opacity-55"
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B1733]/92 via-[#0E1E40]/76 to-[#0F1E3F]/95" />
@@ -546,10 +549,12 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                   {/* Full-Bleed 3D Portrait Banner */}
                   <div className="relative h-60 w-full bg-[#0F1E3F] overflow-hidden flex items-center justify-center">
                     {av.image ? (
-                      <img
+                      <SmartLazyImage
                         src={av.image}
                         alt={av.nameVi}
-                        referrerPolicy="no-referrer"
+                        priority="low"
+                        rootMargin="220px 0px"
+                        placeholderTone="dark"
                         className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
@@ -660,10 +665,12 @@ export const AvatarPetPage: React.FC<AvatarPetPageProps> = ({ onNavigate }) => {
                     {/* Full-bleed 3D Pet Portrait */}
                     <div className="relative h-56 w-full bg-[#0F1E3F] overflow-hidden">
                       {pet.image ? (
-                        <img
+                        <SmartLazyImage
                           src={pet.image}
                           alt={pet.nameVi}
-                          referrerPolicy="no-referrer"
+                          priority="low"
+                          rootMargin="220px 0px"
+                          placeholderTone="dark"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (

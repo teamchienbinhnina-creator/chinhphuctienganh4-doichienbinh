@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import type { AppRoute, SimulationId, UnitMeta } from '../types/curriculum';
 import { sanitizeHeyzineUrl } from '../types/admin';
+import { SmartLazyImage } from '../components/SmartLazyImage';
 import {
   getGradeMeta,
   getLiveExtendedQuestionsForGrade,
@@ -117,11 +118,12 @@ const UnitTopicImage: React.FC<UnitTopicImageProps> = ({
 
   if (!failed && src) {
     return (
-      <img
+      <SmartLazyImage
         src={src}
         alt={`Hình minh họa Unit ${unit.number}: ${unit.title}`}
-        referrerPolicy="no-referrer"
-        loading={eager ? 'eager' : 'lazy'}
+        priority={eager ? 'high' : 'low'}
+        rootMargin="240px 0px"
+        placeholderTone="light"
         onError={() => setFailed(true)}
         className={`w-full h-full object-cover object-center select-none ${className}`}
       />

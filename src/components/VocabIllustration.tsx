@@ -1,5 +1,6 @@
 import React from 'react';
 import { G5_SCENE_IMAGES } from '../data/assets';
+import { SmartLazyImage } from './SmartLazyImage';
 
 interface VocabIllustrationProps {
   word: string;
@@ -1385,11 +1386,12 @@ export const VocabIllustration: React.FC<VocabIllustrationProps> = ({
         isCustomSvg ? 'bg-white p-1' : 'bg-sky-50'
       } border border-slate-200/80 shadow-xs shrink-0`}
     >
-      <img
+      <SmartLazyImage
         src={src}
         alt={word}
-        loading="lazy"
-        referrerPolicy="no-referrer"
+        priority="low"
+        rootMargin="240px 0px"
+        placeholderTone="light"
         className={`w-full h-full ${isCustomSvg ? 'object-contain' : 'object-cover'}`}
       />
     </div>

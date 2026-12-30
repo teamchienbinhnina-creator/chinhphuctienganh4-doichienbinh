@@ -59,6 +59,9 @@ export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
             <img
               src="/pwa-192x192.png"
               alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
               className="w-10 h-10 rounded-xl border border-white/20 shrink-0"
             />
             <div className="min-w-0">
@@ -363,6 +366,9 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
             <img
               src="/pwa-192x192.png"
               alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-2xl border border-slate-200 shadow-xs shrink-0"
             />
             <div>
@@ -407,6 +413,9 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
             <img
               src="/pwa-192x192.png"
               alt="Biểu tượng Đội Chiến Binh English"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
               className="w-10 h-10 rounded-xl border border-slate-200 shadow-xs shrink-0"
             />
             <div className="min-w-0">
@@ -475,6 +484,9 @@ export const PWAInstallSection: React.FC<PWAInstallSectionProps> = ({ variant })
             <img
               src="/pwa-192x192.png"
               alt="Biểu tượng Chinh Phục Tiếng Anh – Đội Chiến Binh trên Desktop"
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-xl shadow-sm"
             />
             <span className="text-[11px] font-extrabold text-slate-800 text-center leading-tight">

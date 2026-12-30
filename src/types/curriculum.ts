@@ -428,6 +428,10 @@ export interface ActivePracticeSession {
   >;
   startedAt: number;
   updatedAt: number;
+  examMode?: boolean;
+  timeLimitMinutes?: number;
+  examDeadlineAt?: number;
+  flaggedIds?: string[];
 }
 
 export interface DailyQuestState {
@@ -527,6 +531,8 @@ export type AppRoute =
       questionIds: string[];
       forceRestart?: boolean;
       shuffleQuestions?: boolean;
+      examMode?: boolean;
+      timeLimitMinutes?: number;
       returnTo:
         | 'official-review'
         | 'extended-practice'

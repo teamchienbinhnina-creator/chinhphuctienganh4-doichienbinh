@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
 import { resolveVocabIllustrationSrc } from '../components/VocabIllustration';
+import { SmartLazyImage, type LazyImagePriority } from '../components/SmartLazyImage';
 
 interface QuestionIllustrationProps {
   imageId: string;
@@ -8,6 +9,8 @@ interface QuestionIllustrationProps {
   alt?: string;
   /** Cho phép bấm phóng to toàn màn hình */
   zoomable?: boolean;
+  /** Ưu tiên tải ảnh ('low' cho lưới nhiều ảnh, 'auto' mặc định cho ảnh câu hỏi hiện tại) */
+  priority?: LazyImagePriority;
 }
 
 const BUILTIN_PNG_PREFIXES = ['flag-', 'scene-', 'p22-', 'wb-'];
@@ -47,18 +50,21 @@ export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
   className = '',
   alt = 'Question illustration',
   zoomable = false,
+  priority = 'auto',
 }) => {
   const [zoomOpen, setZoomOpen] = useState(false);
   const src = resolveIllustrationSrc(imageId);
 
+  const fallbackBox = (
+    <div
+      className={`rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-400 text-xs font-bold p-4 w-full h-full ${className}`}
+    >
+      {alt}
+    </div>
+  );
+
   if (!src) {
-    return (
-      <div
-        className={`rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-400 text-xs font-bold p-4 ${className}`}
-      >
-        {alt}
-      </div>
-    );
+    return fallbackBox;
   }
 
   const isWideScene =
@@ -87,12 +93,18 @@ export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
         }
         title={zoomable ? 'Bấm để phóng to hình minh họa' : undefined}
       >
-        <img
+        <SmartLazyImage
           src={src}
           alt={alt}
-          referrerPolicy="no-referrer"
-          loading="eager"
-          decoding="async"
+          priority={priority}
+          fill={!isWideScene}
+          placeholderTone="light"
+          wrapperClassName="rounded-xl"
+          fallback={
+            <div className="w-full h-full min-h-[96px] flex items-center justify-center bg-slate-50 text-slate-400 text-xs font-bold p-3 rounded-xl">
+              {alt}
+            </div>
+          }
           className={
             isWideScene
               ? 'w-full h-auto max-h-[420px] object-contain rounded-xl select-none block'
@@ -130,6 +142,7 @@ export const QuestionIllustration: React.FC<QuestionIllustrationProps> = ({
               src={src}
               alt={alt}
               referrerPolicy="no-referrer"
+              decoding="async"
               className="max-w-full max-h-[82vh] object-contain rounded-xl block"
             />
           </div>

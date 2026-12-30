@@ -33,6 +33,7 @@ import {
 import { getAllPhonicsBankQuestions } from '../data/phonicsStudioData';
 import { OFFICIAL_PARTS } from '../data/parts';
 import { MOCK_EXAMS } from '../data/mockExams';
+import { SmartLazyImage } from '../components/SmartLazyImage';
 import {
   getGradeMeta,
   getLiveExtendedQuestionsForGrade,
@@ -682,12 +683,13 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
           >
             {card.portalVariant ? (
               <IslandPortalArt variant={card.portalVariant} grade={activeGrade} />
-            ) : hasCustomImage ? (
-              <img
+            ) : hasCustomImage && card.imageUrl ? (
+              <SmartLazyImage
                 src={card.imageUrl}
                 alt={`Minh họa ${card.title}`}
-                referrerPolicy="no-referrer"
-                loading="lazy"
+                priority="low"
+                rootMargin="220px 0px"
+                placeholderTone="dark"
                 onError={() => setFailedImages((prev) => ({ ...prev, [card.id]: true }))}
                 className="w-full h-full object-cover select-none portal-art-alive"
               />
@@ -812,16 +814,18 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         {/* Left 7 Cols: Soft Daylight Artwork + Clean Kicker + Title + Balanced CTAs */}
         <div className="lg:col-span-7 order-1 relative px-5 py-4 sm:px-6 sm:py-5 flex flex-col justify-between gap-3 overflow-hidden">
           {!heroImgError && (
-            <img
+            <SmartLazyImage
               src={isGrade5 ? G5_HERO_BANNER_IMAGE : GENERATED_IMAGES.heroFloatingIslands}
               alt={
                 isGrade5
                   ? 'Vườn Kính Tri Thức & Thư viện Sáng Tiếng Anh Lớp 5 Global Success'
                   : `Hành trình Tiếng Anh ${activeGrade} Global Success`
               }
-              referrerPolicy="no-referrer"
+              priority="high"
+              placeholderTone="dark"
+              wrapperClassName="absolute inset-0 w-full h-full"
               onError={() => setHeroImgError(true)}
-              className={`absolute inset-0 w-full h-full object-cover ${
+              className={`w-full h-full object-cover ${
                 isGrade5
                   ? 'object-[68%_56%] opacity-95'
                   : 'object-[70%_52%] opacity-95 brightness-[0.94] contrast-[1.03]'
@@ -1349,11 +1353,12 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                       className={`relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-gradient-to-br ${item.fallbackGradient} flex items-center justify-center`}
                     >
                       {!failedImages[`play-${item.id}`] ? (
-                        <img
+                        <SmartLazyImage
                           src={item.image}
                           alt={`Minh họa ${item.title}`}
-                          referrerPolicy="no-referrer"
-                          loading="lazy"
+                          priority="low"
+                          rootMargin="220px 0px"
+                          placeholderTone="dark"
                           onError={() =>
                             setFailedImages((prev) => ({ ...prev, [`play-${item.id}`]: true }))
                           }
@@ -1396,12 +1401,6 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
                           lockedForGuest ? 'text-amber-700' : item.accentText
                         }`}
                       >
-                        {showAttention && (
-                          <span
-                            aria-hidden="true"
-                            className="w-1.5 h-1.5 rounded-full bg-[#E11D48] animate-pulse shrink-0"
-                          />
-                        )}
                         {!lockedForGuest && item.isCleanState && (
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                         )}

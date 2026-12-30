@@ -1,6 +1,7 @@
 import React from 'react';
 import type { BossId, MiniGameId } from '../types/curriculum';
 import { BOSS_ARENA_IMAGES, BOSS_PORTRAIT_FOCUS, MINI_GAME_IMAGES } from '../data/assets';
+import { SmartLazyImage } from '../components/SmartLazyImage';
 
 export type BossVisualState = 'idle' | 'hit' | 'attack' | 'defeated';
 
@@ -154,14 +155,15 @@ export const BossSprite: React.FC<BossSpriteProps> = ({
       className={`relative inline-flex items-center justify-center rounded-2xl overflow-hidden border-[3px] bg-slate-900 shadow-md shrink-0 select-none transition-transform duration-200 ${animClass} ${className}`}
     >
       {!imgFailed && src ? (
-        <img
+        <SmartLazyImage
           src={src}
           alt={BOSS_ALT_VI[bossId]}
-          referrerPolicy="no-referrer"
-          loading="lazy"
+          priority="low"
+          rootMargin="220px 0px"
+          placeholderTone="dark"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover select-none"
-          style={{
+          imgStyle={{
             objectPosition: focus.objectPosition,
             transform: `scale(${focus.scale})`,
             transformOrigin: focus.objectPosition,
@@ -243,14 +245,15 @@ export const BossArenaArt: React.FC<BossArenaArtProps> = ({ bossId, className = 
   }
 
   return (
-    <img
+    <SmartLazyImage
       src={src}
       alt={ARENA_ALT_VI[bossId]}
-      referrerPolicy="no-referrer"
-      loading="lazy"
+      priority="low"
+      rootMargin="220px 0px"
+      placeholderTone="dark"
       onError={() => setImgFailed(true)}
       className={`w-full h-full object-cover select-none ${className}`}
-      style={{ objectPosition: focus.arenaObjectPosition }}
+      imgStyle={{ objectPosition: focus.arenaObjectPosition }}
     />
   );
 };
@@ -497,11 +500,12 @@ export const MiniGameIconArt: React.FC<MiniGameIconArtProps> = ({
 
   const content =
     !imgFailed && src ? (
-      <img
+      <SmartLazyImage
         src={src}
         alt={MINI_GAME_ALT_VI[gameId]}
-        referrerPolicy="no-referrer"
-        loading="lazy"
+        priority="low"
+        rootMargin="220px 0px"
+        placeholderTone="dark"
         onError={() => setImgFailed(true)}
         className={`w-full h-full object-cover object-center select-none ${className}`}
       />

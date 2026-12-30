@@ -44,6 +44,10 @@ import { AdventureHubPage } from './pages/AdventureHubPage';
 import { OfflineIndicator } from './components/PWAInstallUI';
 import { getAnyQuestionById } from './data/questionLookup';
 import { soundService } from './services/soundService';
+import {
+  parseListeningQrParamsFromUrl,
+  WorksheetListeningPlayerPage,
+} from './pages/WorksheetListeningPlayerPage';
 
 const SIM_REQUIRED_UNIT_MAP: Partial<Record<string, string>> = {
   'time-workshop': 'unit-2',
@@ -203,6 +207,32 @@ const AppShell: React.FC = () => {
       document.title = `Chinh Phục Tiếng Anh – Đội Chiến Binh | Lớp ${activeGrade}`;
     }
   }, [activeGrade]);
+
+  // Gently prefetch the 3 most-visited student pages when browser is idle (faster mobile/4G navigation, 0 Firestore reads)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !authReady) return;
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+
+    const prefetch = () => {
+      void import('./pages/OfficialReviewPage');
+      void import('./pages/MistakeNotebookPage');
+      void import('./question-engine/PracticeRunner');
+    };
+
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
+    if (typeof ric === 'function') {
+      const id = ric(prefetch, { timeout: 3500 });
+      return () => {
+        const cic = (window as unknown as { cancelIdleCallback?: (handle: number) => void })
+          .cancelIdleCallback;
+        if (typeof cic === 'function') cic(id);
+      };
+    }
+    const t = window.setTimeout(prefetch, 2200);
+    return () => window.clearTimeout(t);
+  }, [authReady]);
 
   const studentExpiryNotice = useMemo(() => {
     if (isAdmin || !currentStudent || currentStudent.status !== 'ACTIVE') return null;
@@ -696,7 +726,7 @@ const AppShell: React.FC = () => {
             {route.page === 'admin' && <AdminPage onNavigate={navigate} />}
             {route.page === 'practice' && (
               <PracticeRunner
-                key={`${route.sessionKey}-${route.forceRestart ? 'fresh' : 'resume'}`}
+                key={`${route.sessionKey}-${route.forceRestart ? 'fresh' : 'resume'}-${route.examMode ? 'exam' : 'practice'}`}
                 sessionKey={route.sessionKey}
                 title={route.title}
                 subtitle={route.subtitle}
@@ -705,6 +735,8 @@ const AppShell: React.FC = () => {
                 questionIds={route.questionIds}
                 forceRestart={route.forceRestart}
                 shuffleQuestions={route.shuffleQuestions}
+                examMode={route.examMode}
+                timeLimitMinutes={route.timeLimitMinutes}
                 onExit={() => {
                   const target = route.returnTo;
                   if (isRouteControllableFeature(target) && !isFeatureVisible(target)) {
@@ -750,7 +782,7 @@ const AppShell: React.FC = () => {
       {showMobileBottomDock && (
         <nav
           aria-label="Thanh điều hướng nhanh di động"
-          className={`no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t shadow-[0_-4px_18px_rgba(15,23,42,0.08)] ${
+          className={`no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] ${
             isGrade5 ? 'border-[#CBE5DF]' : 'border-slate-200'
           }`}
         >
@@ -823,6 +855,36 @@ const AppShell: React.FC = () => {
 };
 
 export default function App() {
+  const [listeningQrParams, setListeningQrParams] = useState(() => parseListeningQrParamsFromUrl());
+
+  useEffect(() => {
+    const syncListeningParams = () => {
+      setListeningQrParams(parseListeningQrParamsFromUrl());
+    };
+    window.addEventListener('popstate', syncListeningParams);
+    window.addEventListener('hashchange', syncListeningParams);
+    return () => {
+      window.removeEventListener('popstate', syncListeningParams);
+      window.removeEventListener('hashchange', syncListeningParams);
+    };
+  }, []);
+
+  if (listeningQrParams) {
+    return (
+      <ErrorBoundary>
+        <WorksheetListeningPlayerPage
+          params={listeningQrParams}
+          onExitToApp={() => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', window.location.pathname || '/');
+            }
+            setListeningQrParams(null);
+          }}
+        />
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <AdminProvider>

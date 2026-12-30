@@ -103,6 +103,25 @@
     outline: 3px solid #1D4ED8;
     outline-offset: 2px;
   }
+
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(2, 132, 199, 0.12);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tactile 3D cartoon game buttons with high contrast (WCAG AA+) and zero neon glare */
@@ -476,6 +495,39 @@
   }
 }
 
+@keyframes lazyImgShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.lazy-img-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: lazyImgShimmer 1.35s ease-in-out infinite;
+}
+
+.lazy-img-shimmer-dark {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: lazyImgShimmer 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lazy-img-shimmer,
+  .lazy-img-shimmer-dark {
+    animation: none !important;
+  }
+}
+
 .reduced-motion .animate-float-slow,
 .reduced-motion .animate-float-cloud,
 .reduced-motion .animate-xp-pop,
@@ -490,7 +542,9 @@
 .reduced-motion .animate-balloon-bob,
 .reduced-motion .animate-rocket-boost,
 .reduced-motion .portal-art-alive,
-.reduced-motion .portal-sparkle {
+.reduced-motion .portal-sparkle,
+.reduced-motion .lazy-img-shimmer,
+.reduced-motion .lazy-img-shimmer-dark {
   animation: none !important;
 }
 
@@ -520,6 +574,54 @@
   footer,
   .no-print {
     display: none !important;
+  }
+
+  #printable-worksheet-sheet header {
+    display: block !important;
+  }
+
+  body.worksheet-print-active * {
+    visibility: hidden;
+  }
+
+  body.worksheet-print-active #printable-worksheet-backdrop,
+  body.worksheet-print-active #printable-worksheet-backdrop .worksheet-modal-shell,
+  body.worksheet-print-active #printable-worksheet-backdrop article,
+  body.worksheet-print-active #printable-worksheet-backdrop article * {
+    visibility: visible !important;
+  }
+
+  body.worksheet-print-active #printable-worksheet-backdrop {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body.worksheet-print-active .worksheet-modal-shell {
+    max-height: none !important;
+    max-width: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body.worksheet-print-active #printable-worksheet-backdrop .overflow-y-auto {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.worksheet-print-active #printable-worksheet-backdrop article {
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    max-width: none !important;
+    break-after: page;
   }
 
   main {

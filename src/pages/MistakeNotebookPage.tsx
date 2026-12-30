@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarClock,
   CheckCircle2,
   Lock,
   Play,
@@ -17,6 +18,7 @@ import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
+import { evaluateMistakeSRS, getGradeSrsSummary } from '../services/spacedRepetitionService';
 import { renderFormattedText } from '../question-engine/QuestionRenderer';
 
 interface MistakeNotebookPageProps {
@@ -28,7 +30,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
   const { overlayVersion, isUnitVisible, isFeatureVisible, isGuestMode } = useAdmin();
   const { activeGrade } = useGrade();
   const gradeUnits = useMemo(() => getUnitsForGrade(activeGrade), [activeGrade]);
-  const [statusFilter, setStatusFilter] = useState<'unresolved' | 'resolved' | 'all'>('unresolved');
+  const [statusFilter, setStatusFilter] = useState<'due' | 'unresolved' | 'resolved' | 'all'>('due');
   const [unitFilter, setUnitFilter] = useState<string>('all');
 
   const visibleUnits = useMemo(
@@ -38,6 +40,11 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
   const canOpenExtended = isFeatureVisible('extended-practice');
   const canOpenOfficial = isFeatureVisible('official-review');
 
+  const srsSummary = useMemo(() => {
+    void overlayVersion;
+    return getGradeSrsSummary(progress.mistakes, activeGrade, isUnitVisible);
+  }, [progress.mistakes, activeGrade, isUnitVisible, overlayVersion]);
+
   const allMistakes = useMemo(() => {
     void overlayVersion;
     return Object.values(progress.mistakes)
@@ -46,16 +53,23 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
         const q = getAnyQuestionById(m.questionId);
         return Boolean(q && isUnitVisible(q.unitId));
       })
-      .sort((a, b) => b.lastPracticedAt - a.lastPracticedAt);
+      .map((m) => evaluateMistakeSRS(m))
+      .sort((a, b) => {
+        if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+        return b.record.lastPracticedAt - a.record.lastPracticedAt;
+      });
   }, [progress.mistakes, overlayVersion, isUnitVisible, activeGrade]);
 
+  const dueMistakes = useMemo(() => allMistakes.filter((e) => e.isDueNow), [allMistakes]);
+  const dueIds = useMemo(() => dueMistakes.map((e) => e.record.questionId), [dueMistakes]);
+
   const unresolvedMistakes = useMemo(
-    () => allMistakes.filter((m) => !m.resolved),
+    () => allMistakes.filter((e) => !e.record.resolved),
     [allMistakes]
   );
 
   const unresolvedIds = useMemo(
-    () => unresolvedMistakes.map((m) => m.questionId),
+    () => unresolvedMistakes.map((e) => e.record.questionId),
     [unresolvedMistakes]
   );
 
@@ -63,12 +77,13 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
   const resolvedPercent =
     allMistakes.length > 0 ? Math.round((resolvedCount / allMistakes.length) * 100) : 100;
 
-  // Identify the unit with the most unresolved mistakes
+  // Identify the unit with the most due/unresolved mistakes
   const focusUnit = useMemo(() => {
-    if (unresolvedMistakes.length === 0) return null;
+    const source = unresolvedMistakes.length > 0 ? unresolvedMistakes : dueMistakes;
+    if (source.length === 0) return null;
     const counts: Record<string, number> = {};
-    unresolvedMistakes.forEach((m) => {
-      counts[m.unitId] = (counts[m.unitId] || 0) + 1;
+    source.forEach((e) => {
+      counts[e.record.unitId] = (counts[e.record.unitId] || 0) + 1;
     });
     const topEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
     if (!topEntry) return null;
@@ -79,25 +94,26 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
       count,
       label: unitMeta ? `Unit ${unitMeta.number}: ${unitMeta.title}` : 'Review & Tổng hợp',
     };
-  }, [unresolvedMistakes, gradeUnits]);
+  }, [unresolvedMistakes, dueMistakes, gradeUnits]);
 
   const filtered = useMemo(() => {
-    return allMistakes.filter((m) => {
-      if (statusFilter === 'unresolved' && m.resolved) return false;
-      if (statusFilter === 'resolved' && !m.resolved) return false;
-      if (unitFilter !== 'all' && m.unitId !== unitFilter) return false;
+    return allMistakes.filter((e) => {
+      if (statusFilter === 'due' && !e.isDueNow) return false;
+      if (statusFilter === 'unresolved' && e.record.resolved) return false;
+      if (statusFilter === 'resolved' && !e.record.resolved) return false;
+      if (unitFilter !== 'all' && e.record.unitId !== unitFilter) return false;
       return true;
     });
   }, [allMistakes, statusFilter, unitFilter]);
 
-  const filteredIds = useMemo(() => filtered.map((m) => m.questionId), [filtered]);
+  const filteredIds = useMemo(() => filtered.map((e) => e.record.questionId), [filtered]);
   const selectedUnitMeta = useMemo(
     () => gradeUnits.find((u) => u.id === unitFilter),
     [gradeUnits, unitFilter]
   );
 
   const hasReviewMistakes = useMemo(
-    () => allMistakes.some((m) => m.unitId === 'review'),
+    () => allMistakes.some((e) => e.record.unitId === 'review'),
     [allMistakes]
   );
 
@@ -117,18 +133,24 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
   };
 
   const primaryIds =
-    unitFilter !== 'all' && filteredIds.length > 0 ? filteredIds : unresolvedIds;
+    unitFilter !== 'all' && filteredIds.length > 0
+      ? filteredIds
+      : dueIds.length > 0
+        ? dueIds.slice(0, 12)
+        : unresolvedIds;
   const primaryLabel =
     unitFilter !== 'all' && filteredIds.length > 0
       ? selectedUnitMeta
         ? `Unit ${selectedUnitMeta.number}`
         : 'Review & Tổng hợp'
-      : 'Tất cả câu cần ôn';
+      : dueIds.length > 0
+        ? 'Ôn câu đến hạn hôm nay (SRS)'
+        : 'Tất cả câu cần ôn';
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
       {/* Compact Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1">
           <button
             type="button"
@@ -136,16 +158,16 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
               soundService.playClick();
               onNavigate({ page: 'hub' });
             }}
-            className="text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[36px] text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Quay lại Trang chủ
           </button>
           <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900">
-            Sổ Tay Câu Sai
+            Sổ Tay Câu Sai &amp; Lịch Ôn Chu Kỳ
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-            Tự động lưu các câu làm sai kèm đáp án và lời giải để em ôn tập trung đúng chỗ hổng.
+            Tự động xếp lịch ôn lại theo chu kỳ 1 · 3 · 7 · 14 ngày giúp học sinh nhớ sâu và không lặp lại lỗi cũ.
           </p>
         </div>
 
@@ -153,12 +175,14 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
           <button
             type="button"
             onClick={() => launchMistakePractice(primaryIds, primaryLabel)}
-            className="btn-3d btn-3d-orange px-5 py-2.5 text-sm whitespace-nowrap"
+            className="btn-3d btn-3d-orange min-h-[46px] px-5 py-2.5 text-sm whitespace-nowrap w-full sm:w-auto"
           >
             <RotateCcw className="w-4 h-4" />
             {unitFilter !== 'all' && filteredIds.length > 0
-              ? `Luyện lại ${filteredIds.length} câu đang lọc`
-              : `Luyện lại ${unresolvedIds.length} câu cần ôn`}
+              ? `Ôn ${filteredIds.length} câu đang lọc`
+              : dueIds.length > 0
+                ? `Ôn ngay ${Math.min(12, dueIds.length)} câu đến hạn`
+                : `Luyện lại ${unresolvedIds.length} câu cần ôn`}
           </button>
         )}
       </div>
@@ -166,9 +190,14 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
       {/* Compact 3-Metric Summary Strip */}
       <div className="bg-white rounded-2xl border-2 border-slate-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x sm:divide-slate-200">
         <div className="sm:pr-4 flex items-center justify-between sm:block">
-          <div className="text-xs font-bold text-slate-500">Cần ôn lại</div>
-          <div className="text-lg sm:text-xl font-display font-extrabold text-rose-600 tabular-nums">
-            {unresolvedIds.length} câu
+          <div className="text-xs font-bold text-slate-500">Đến hạn ôn hôm nay (SRS)</div>
+          <div className="text-lg sm:text-xl font-display font-extrabold text-[#EA580C] tabular-nums">
+            {dueIds.length} câu
+            {srsSummary.retentionDue.length > 0 && (
+              <span className="text-xs font-bold text-slate-500 ml-1.5">
+                ({srsSummary.retentionDue.length} nhắc lại)
+              </span>
+            )}
           </div>
         </div>
         <div className="sm:px-4 flex items-center justify-between sm:block">
@@ -185,7 +214,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
               type="button"
               onClick={() => {
                 soundService.playClick();
-                setStatusFilter('unresolved');
+                setStatusFilter(unresolvedMistakes.length > 0 ? 'unresolved' : 'due');
                 setUnitFilter(focusUnit.unitId);
               }}
               className="text-sm sm:text-base font-extrabold text-[#0284C7] hover:underline truncate max-w-full text-left cursor-pointer"
@@ -195,18 +224,21 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             </button>
           ) : (
             <div className="text-sm sm:text-base font-extrabold text-emerald-600">
-              Rất tốt · Chưa có câu cần ôn
+              {srsSummary.nextUpcomingLabelVi
+                ? `Ổn định · ${srsSummary.nextUpcomingLabelVi}`
+                : 'Rất tốt · Chưa có câu đến hạn'}
             </div>
           )}
         </div>
       </div>
 
-      {/* Compact Filter Toolbar */}
-      <div className="bg-white p-2.5 rounded-2xl border-2 border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap gap-1">
+      {/* Mobile-Scrollable Filter Toolbar */}
+      <div className="bg-white p-2.5 rounded-2xl border-2 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
           {(
             [
-              { id: 'unresolved', label: `Cần ôn lại (${unresolvedIds.length})` },
+              { id: 'due', label: `Đến hạn hôm nay (${dueIds.length})` },
+              { id: 'unresolved', label: `Chưa sửa (${unresolvedIds.length})` },
               { id: 'resolved', label: `Đã khắc phục (${resolvedCount})` },
               { id: 'all', label: `Tất cả (${allMistakes.length})` },
             ] as const
@@ -218,9 +250,11 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                 soundService.playClick();
                 setStatusFilter(t.id);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors tabular-nums ${
                 statusFilter === t.id
-                  ? 'bg-[#0284C7] text-white'
+                  ? t.id === 'due'
+                    ? 'bg-[#EA580C] text-white'
+                    : 'bg-[#0284C7] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-sky-50'
               }`}
             >
@@ -236,7 +270,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
               soundService.playClick();
               setUnitFilter(e.target.value);
             }}
-            className="px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 bg-white cursor-pointer"
+            className="min-h-[40px] flex-1 sm:flex-none px-3 py-1.5 rounded-xl border-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 bg-white cursor-pointer"
             aria-label="Lọc theo Unit"
           >
             <option value="all">Tất cả Unit</option>
@@ -250,7 +284,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
             )}
           </select>
 
-          {filteredIds.length > 0 && statusFilter !== 'unresolved' && unitFilter === 'all' && (
+          {filteredIds.length > 0 && statusFilter !== 'due' && statusFilter !== 'unresolved' && unitFilter === 'all' && (
             <button
               type="button"
               onClick={() =>
@@ -259,7 +293,7 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                   statusFilter === 'resolved' ? 'Ôn lại câu đã khắc phục' : 'Tất cả câu trong sổ'
                 )
               }
-              className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-[#0284C7] hover:bg-sky-100 cursor-pointer whitespace-nowrap"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-[#0284C7] hover:bg-sky-100 cursor-pointer whitespace-nowrap"
             >
               Luyện {filteredIds.length} câu đang xem
             </button>
@@ -326,7 +360,8 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-          {filtered.map((m) => {
+          {filtered.map((srs) => {
+            const m = srs.record;
             const q = getAnyQuestionById(m.questionId);
             if (!q) return null;
             const unit = gradeUnits.find((u) => u.id === m.unitId);
@@ -340,8 +375,8 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                 className="quest-card p-4 flex flex-col justify-between gap-2.5"
               >
                 <div className="space-y-2.5">
-                  {/* Quiet Metadata + Explicit Status */}
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                  {/* Quiet Metadata + Explicit SRS Status */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold">
                     <div className="text-slate-500 truncate">
                       <span>
                         {q.sourceType === 'OFFICIAL_OUTLINE'
@@ -357,15 +392,23 @@ export const MistakeNotebookPage: React.FC<MistakeNotebookPageProps> = ({ onNavi
                     </div>
                     <span
                       className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap ${
-                        m.resolved ? 'text-emerald-600' : 'text-rose-600'
+                        srs.isDueNow
+                          ? srs.isRetentionCheck
+                            ? 'text-[#B45309]'
+                            : 'text-rose-600'
+                          : 'text-emerald-600'
                       }`}
                     >
-                      {m.resolved ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      {srs.isDueNow ? (
+                        srs.isRetentionCheck ? (
+                          <CalendarClock className="w-3.5 h-3.5" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5" />
+                        )
                       ) : (
-                        <AlertCircle className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                       )}
-                      {m.resolved ? 'Đã khắc phục' : 'Cần ôn lại'}
+                      {srs.dueLabelVi}
                     </span>
                   </div>
 

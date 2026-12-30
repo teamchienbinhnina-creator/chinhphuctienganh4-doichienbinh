@@ -6,6 +6,7 @@ import { GAME_SKILL_OPTIONS, type GameFilterConfig, type GameSkillFilter } from 
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import { soundService } from '../services/soundService';
+import { SmartLazyImage } from '../components/SmartLazyImage';
 
 interface GameSetupPanelProps {
   titleVi: string;
@@ -97,11 +98,13 @@ export const GameSetupPanel: React.FC<GameSetupPanelProps> = ({
       >
         {bannerImageSrc && (
           <>
-            <img
+            <SmartLazyImage
               src={bannerImageSrc}
               alt={bannerAlt || titleVi}
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-center select-none"
+              priority="auto"
+              placeholderTone="dark"
+              wrapperClassName="absolute inset-0 w-full h-full"
+              className="w-full h-full object-cover object-center select-none"
             />
             <div
               className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/72 to-slate-950/60"

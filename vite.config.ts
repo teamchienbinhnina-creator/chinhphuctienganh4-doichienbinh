@@ -60,7 +60,7 @@ export default defineConfig(() => {
           // Precache lightweight app shell assets; leave large lesson images/audio to on-demand runtime cache
           // so initial student page load stays fast on 4G/Wi-Fi.
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/src/assets/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/assets/illustrations/**', '**/src/assets/**'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
@@ -98,12 +98,30 @@ export default defineConfig(() => {
             },
             {
               urlPattern: ({request, url}) =>
+                request.destination === 'image' &&
+                url.origin === self.location.origin &&
+                (url.pathname.startsWith('/assets/illustrations/') ||
+                  url.pathname.startsWith('/src/assets/images/')),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'lesson-game-illustrations-cache',
+                expiration: {
+                  maxEntries: 260,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: ({request, url}) =>
                 request.destination === 'image' && url.origin === self.location.origin,
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'local-images-cache',
                 expiration: {
-                  maxEntries: 80,
+                  maxEntries: 120,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
@@ -165,6 +183,24 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
               return 'vendor-motion';
+            }
+            if (id.includes('node_modules/docx') || id.includes('node_modules/jszip')) {
+              return 'vendor-export';
+            }
+            if (id.includes('/src/data/grade5Questions') || id.includes('/src/data/grade5/')) {
+              return 'data-grade5-questions';
+            }
+            if (id.includes('/src/data/grade5Units')) {
+              return 'data-grade5-units';
+            }
+            if (id.includes('/src/data/mockExams')) {
+              return 'data-mock-exams';
+            }
+            if (id.includes('/src/data/officialQuestions')) {
+              return 'data-official-questions';
+            }
+            if (id.includes('/src/data/phonics')) {
+              return 'data-phonics';
             }
             if (id.includes('/src/data/workbookBank/')) {
               if (id.includes('intensiveHk1')) return 'data-wb-intensive-hk1';

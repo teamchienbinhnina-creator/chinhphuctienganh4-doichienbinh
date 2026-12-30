@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { AvatarId, AvatarLoadout, PetId, PetMood } from '../types/curriculum';
 import { AVATAR_CATALOG, EQUIPMENT_ITEM_IMAGES, PET_CATALOG } from '../data/assets';
 import { DEFAULT_AVATAR_LOADOUT, isNoneInventoryItem } from '../data/gamificationCatalog';
+import { SmartLazyImage } from './SmartLazyImage';
 
 const OUTFIT_THEMES: Record<
   string,
@@ -403,10 +404,11 @@ export const AvatarBadge: React.FC<{
         className={`w-full h-full ${radiusClass} border-[3px] overflow-hidden bg-[#13264F] flex items-center justify-center relative`}
       >
         {hasImage && item.image ? (
-          <img
+          <SmartLazyImage
             src={item.image}
             alt={item.nameVi}
-            referrerPolicy="no-referrer"
+            priority={size <= 48 ? 'auto' : 'low'}
+            placeholderTone="dark"
             onError={() => setImgError(true)}
             className="w-full h-full object-cover object-top"
           />
@@ -525,10 +527,11 @@ export const PetBadge: React.FC<{
           className={`w-full h-full ${radiusClass} border-[3px] overflow-hidden bg-[#13264F] relative flex items-center justify-center`}
         >
           {hasImage && pet.image ? (
-            <img
+            <SmartLazyImage
               src={pet.image}
               alt={pet.nameVi}
-              referrerPolicy="no-referrer"
+              priority="low"
+              placeholderTone="dark"
               onError={() => setImgError(true)}
               className="w-full h-full object-cover"
             />
@@ -651,10 +654,12 @@ export const CosmeticItemArtwork: React.FC<{
   if (showGeneratedImg && generatedSrc) {
     return (
       <div style={containerStyle} className={containerClasses}>
-        <img
+        <SmartLazyImage
           src={generatedSrc}
           alt={label || itemId}
-          referrerPolicy="no-referrer"
+          priority="low"
+          rootMargin="220px 0px"
+          placeholderTone="dark"
           onError={() => setImgError(true)}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
