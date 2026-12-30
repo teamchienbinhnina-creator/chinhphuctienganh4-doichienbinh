@@ -13,6 +13,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { GradeLevel, QuestionItem } from '../types/curriculum';
 import { soundService } from '../services/soundService';
@@ -44,6 +46,7 @@ interface PrintableWorksheetModalProps {
   canReshuffle?: boolean;
   onReshuffle?: () => void;
   timeLimitMinutes?: number;
+  fixedExamCode?: string;
 }
 
 export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = ({
@@ -56,6 +59,7 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
   canReshuffle = false,
   onReshuffle,
   timeLimitMinutes,
+  fixedExamCode,
 }) => {
   const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
   const [includeExplanations, setIncludeExplanations] = useState(false);
@@ -78,13 +82,15 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
   const [isPaginating, setIsPaginating] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
+  const [zoomMultiplier, setZoomMultiplier] = useState(1);
   const [statusMessage, setStatusMessage] = useState<{
     tone: 'success' | 'info' | 'error';
     text: string;
   } | null>(null);
 
   const deskViewportRef = useRef<HTMLDivElement | null>(null);
-  const examCode = `${grade}0${examSeed}`;
+  const pageRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const examCode = fixedExamCode ? fixedExamCode : `${grade}0${examSeed}`;
 
   const isHostPrivatePreview = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -112,9 +118,16 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
     const sections = organizeWorksheetSections(effectiveQuestions);
     const listeningSec = sections.find((s) => s.id === 'listening');
     return listeningSec
-      ? listeningSec.entries.filter((e) => Boolean(e.question.audioScript?.trim()))
+      ? listeningSec.entries.filter((e) =>
+          Boolean(e.question.audioAsset?.trim() || e.question.audioScript?.trim())
+        )
       : [];
   }, [effectiveQuestions, excludeListening, listeningCount]);
+
+  const activeTtsListeningEntries = useMemo(
+    () => activeListeningEntries.filter((e) => Boolean(e.question.audioScript?.trim())),
+    [activeListeningEntries]
+  );
 
   const exportOptions = useMemo<WorksheetExportOptions>(
     () => ({
@@ -246,18 +259,18 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
       setIsReadingListening(false);
       return;
     }
-    if (activeListeningEntries.length === 0) return;
+    if (activeTtsListeningEntries.length === 0) return;
 
     window.speechSynthesis.cancel();
     setIsReadingListening(true);
 
-    activeListeningEntries.forEach((entry, idx) => {
+    activeTtsListeningEntries.forEach((entry, idx) => {
       const utter = new SpeechSynthesisUtterance(
         `Question ${entry.displayNumber}. ${entry.question.audioScript}`
       );
       utter.lang = 'en-US';
       utter.rate = 0.88;
-      if (idx === activeListeningEntries.length - 1) {
+      if (idx === activeTtsListeningEntries.length - 1) {
         utter.onend = () => setIsReadingListening(false);
         utter.onerror = () => setIsReadingListening(false);
       }
@@ -440,8 +453,8 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
         </div>
 
         {/* Clean Configuration Strip */}
-        <div className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-slate-700 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold text-slate-700 shrink-0">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <button
               type="button"
               onClick={() => setIncludeStudentHeader((v) => !v)}
@@ -452,7 +465,7 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
               ) : (
                 <Square className="w-4 h-4 text-slate-400" />
               )}
-              Khung Họ tên – Điểm
+              Họ tên – Điểm
             </button>
 
             <button
@@ -465,7 +478,7 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
               ) : (
                 <Square className="w-4 h-4 text-slate-400" />
               )}
-              Kèm Phiếu Đáp án
+              Kèm Đáp án
             </button>
 
             {includeAnswerKey && (
@@ -479,7 +492,7 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
                 ) : (
                   <Square className="w-4 h-4 text-slate-400" />
                 )}
-                Kèm giải thích tiếng Việt
+                Giải thích tiếng Việt
               </button>
             )}
 
@@ -488,61 +501,124 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
                 type="button"
                 onClick={() => setExcludeListening((v) => !v)}
                 className="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-950 whitespace-nowrap"
-                title="Bỏ các câu Nghe khi in phiếu giấy tự làm không có giáo viên đọc"
+                title="Bỏ các câu Nghe khi in phiếu giấy tự làm không cần âm thanh"
               >
                 {excludeListening ? (
                   <CheckSquare className="w-4 h-4 text-amber-600" />
                 ) : (
                   <Square className="w-4 h-4 text-slate-400" />
                 )}
-                Bỏ {listeningCount} câu Nghe (chỉ in Đọc – Viết)
+                Bỏ {listeningCount} câu Nghe
               </button>
             )}
+          </div>
 
-            {activeListeningEntries.length > 0 && (
-              <>
+          {activeListeningEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    setIsReadingListening(false);
+                  }
+                  setShowListeningRoomPreview(true);
+                }}
+                className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                title="Mở Phòng Nghe trực tuyến của phiếu bài tập này"
+              >
+                <Headphones className="w-3.5 h-3.5" />
+                Mở Phòng Nghe ({activeListeningEntries.length} câu)
+              </button>
+
+              {activeTtsListeningEntries.length > 0 && (
                 <button
                   type="button"
                   onClick={handleToggleReadListening}
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                     isReadingListening
                       ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
-                      : 'bg-violet-50 border-violet-200 text-violet-700 hover:bg-violet-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title="Phát giọng đọc mẫu các câu Nghe trên máy trong lúc học sinh làm phiếu giấy"
+                  title="Phát giọng đọc nhanh các câu Nghe trực tiếp trên máy"
                 >
                   {isReadingListening ? (
                     <>
                       <VolumeX className="w-3.5 h-3.5" />
-                      Dừng đọc bài Nghe
+                      Dừng đọc
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-3.5 h-3.5" />
-                      Đọc mẫu bài Nghe
+                      Đọc nhanh
                     </>
                   )}
                 </button>
+              )}
+            </div>
+          )}
+        </div>
 
+        {/* Compact A4 Page Jump & Zoom Bar */}
+        {measuredPages.length > 0 && (
+          <div className="no-print bg-slate-100/95 border-b border-slate-200/90 px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <span className="text-[11px] font-extrabold text-slate-500 mr-1 whitespace-nowrap">
+                Nhảy trang:
+              </span>
+              {measuredPages.map((p) => (
                 <button
+                  key={`jump-${p.pageNumber}`}
                   type="button"
                   onClick={() => {
-                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                      window.speechSynthesis.cancel();
-                      setIsReadingListening(false);
-                    }
-                    setShowListeningRoomPreview(true);
+                    pageRefs.current[p.pageNumber]?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'start',
+                    });
                   }}
-                  className="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#0369A1] text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-                  title="Xem trước giao diện Phòng Nghe của học sinh khi quét mã QR"
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                    p.isAnswerPage
+                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:border-sky-300 hover:text-[#0369A1]'
+                  }`}
                 >
-                  <Headphones className="w-3.5 h-3.5" />
-                  Mở thử Phòng Nghe
+                  {p.isAnswerPage ? `Đáp án (Tr.${p.pageNumber})` : `Tr.${p.pageNumber}`}
                 </button>
-              </>
-            )}
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setZoomMultiplier((z) => Math.max(0.75, Number((z - 0.1).toFixed(2))))}
+                disabled={zoomMultiplier <= 0.75}
+                className="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:border-sky-300 disabled:opacity-40 text-slate-700 flex items-center justify-center cursor-pointer"
+                title="Thu nhỏ trang xem trước"
+                aria-label="Thu nhỏ trang xem trước"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomMultiplier(1)}
+                className="px-2 h-7 rounded-lg bg-white border border-slate-200 hover:border-sky-300 text-[11px] font-extrabold text-slate-700 tabular-nums cursor-pointer"
+                title="Đặt lại tỉ lệ vừa khung"
+              >
+                {Math.round(zoomMultiplier * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomMultiplier((z) => Math.min(1.25, Number((z + 0.1).toFixed(2))))}
+                disabled={zoomMultiplier >= 1.25}
+                className="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:border-sky-300 disabled:opacity-40 text-slate-700 flex items-center justify-center cursor-pointer"
+                title="Phóng to trang xem trước"
+                aria-label="Phóng to trang xem trước"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Public Domain Bar for Listening QR when previewing inside login-gated AI Studio preview */}
         {activeListeningEntries.length > 0 && isHostPrivatePreview && (
@@ -656,11 +732,18 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
             </div>
           ) : (
             measuredPages.map((page) => {
-              const scaledWidth = Math.round(A4_PAGE_WIDTH_PX * previewScale);
-              const scaledHeight = Math.round(A4_PAGE_HEIGHT_PX * previewScale);
+              const effectiveScale = previewScale * zoomMultiplier;
+              const scaledWidth = Math.round(A4_PAGE_WIDTH_PX * effectiveScale);
+              const scaledHeight = Math.round(A4_PAGE_HEIGHT_PX * effectiveScale);
 
               return (
-                <div key={`a4-page-${page.pageNumber}`} className="flex flex-col items-center gap-2">
+                <div
+                  key={`a4-page-${page.pageNumber}`}
+                  ref={(el) => {
+                    pageRefs.current[page.pageNumber] = el;
+                  }}
+                  className="flex flex-col items-center gap-2 scroll-mt-4"
+                >
                   {/* Quiet Page Indicator Label above each sheet (hidden when printing) */}
                   <div className="no-print text-xs font-bold text-slate-600 tabular-nums">
                     Trang {page.pageNumber} / {page.totalPages} ·{' '}
@@ -675,7 +758,7 @@ export const PrintableWorksheetModal: React.FC<PrintableWorksheetModalProps> = (
                     <article
                       className="ws-root ws-page-sheet rounded-[3px] border border-slate-300 shadow-[0_14px_34px_rgba(15,23,42,0.16)]"
                       style={{
-                        transform: previewScale !== 1 ? `scale(${previewScale})` : undefined,
+                        transform: effectiveScale !== 1 ? `scale(${effectiveScale})` : undefined,
                         transformOrigin: 'top left',
                       }}
                     >

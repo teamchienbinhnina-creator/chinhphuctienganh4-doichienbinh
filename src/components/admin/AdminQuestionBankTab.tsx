@@ -174,11 +174,13 @@ function createEmptyQuestion(defaultUnitId = 'unit-1'): QuestionItem {
 
 interface AdminQuestionBankTabProps {
   initialUnitFilter?: string;
+  initialSearchQuery?: string;
   openImportSignal?: number;
 }
 
 export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
   initialUnitFilter,
+  initialSearchQuery,
   openImportSignal,
 }) => {
   const {
@@ -197,7 +199,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
     importQuestionsBatch,
   } = useAdmin();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearchQuery || '');
   const [gradeFilter, setGradeFilter] = useState<'all' | GradeLevel>('all');
   const [unitFilter, setUnitFilter] = useState(initialUnitFilter || 'all');
   const [originFilter, setOriginFilter] = useState<
@@ -216,6 +218,19 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
       setPage(1);
     }
   }, [initialUnitFilter]);
+
+  useEffect(() => {
+    if (initialSearchQuery !== undefined) {
+      setSearch(initialSearchQuery);
+      setOriginFilter('all');
+      setTypeFilter('all');
+      setGradeFilter('all');
+      if (initialSearchQuery) {
+        setUnitFilter('all');
+      }
+      setPage(1);
+    }
+  }, [initialSearchQuery]);
 
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -738,8 +753,8 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
 
       if (prepared.questionType === 'TrueFalse') {
         prepared.options = [
-          { id: 'true', label: 'T', text: 'True (Đúng)' },
-          { id: 'false', label: 'F', text: 'False (Sai)' },
+          { id: 'true', label: 'T', text: 'True' },
+          { id: 'false', label: 'F', text: 'False' },
         ];
         if (!prepared.correctOptionIds || prepared.correctOptionIds.length === 0) {
           prepared.correctOptionIds = ['true'];
@@ -2112,7 +2127,7 @@ export const AdminQuestionBankTab: React.FC<AdminQuestionBankTabProps> = ({
                       }
                       className="w-4 h-4 accent-emerald-600"
                     />
-                    {val === 'true' ? 'True (Đúng)' : 'False (Sai)'}
+                    {val === 'true' ? 'True' : 'False'}
                   </label>
                 ))}
               </div>

@@ -91,8 +91,8 @@ export const ADV_HK1_U5_U6_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /j/ hoặc /n/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /j/ và âm /n/.',
     columns: [
-      { id: 'j', title: 'Âm /j/', subtitle: 'yes, young, your...' },
-      { id: 'n', title: 'Âm /n/', subtitle: 'not, name, now...' },
+      { id: 'j', title: 'Âm /j/' },
+      { id: 'n', title: 'Âm /n/' },
     ],
     items: [
       { text: 'yes', correctColumnId: 'j', ipa: '/jes/' },
@@ -419,7 +419,7 @@ export const ADV_HK1_U5_U6_QUESTIONS: QuestionItem[] = [
 
   // PART 4. READING
   ...[
-    { num: 1, opts: ['x (không điền)', 'an', 'a', 'the'], ans: 3, exp: 'Chơi nhạc cụ dùng "play the piano".' },
+    { num: 1, opts: ['x (no word)', 'an', 'a', 'the'], ans: 3, exp: 'Chơi nhạc cụ dùng "play the piano".' },
     { num: 2, opts: ['at', 'on', 'in', 'every'], ans: 1, exp: 'Trước các thứ trong tuần số nhiều (Mondays) dùng giới từ "on".' },
     { num: 3, opts: ['and', 'so', 'but', 'or'], ans: 2, exp: 'Hai ý trái ngược: biết bơi ↔ không biết trượt pa-tin → dùng "but".' },
     { num: 4, opts: ['drives', 'goes', 'does', 'plays'], ans: 1, exp: 'Cụm từ đúng: go swimming (đi bơi); chủ ngữ "She" → goes.' },
@@ -594,8 +594,8 @@ export const ADV_HK1_U5_U6_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ số nhiều sau vào đúng cột phát âm đuôi /z/ hoặc /ɪz/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo cách phát âm đuôi số nhiều /z/ và /ɪz/.',
     columns: [
-      { id: 'z', title: 'Đuôi /z/', subtitle: 'zoos, gardens, buildings...' },
-      { id: 'iz', title: 'Đuôi /ɪz/', subtitle: 'oranges, classes, villages...' },
+      { id: 'z', title: 'Đuôi /z/' },
+      { id: 'iz', title: 'Đuôi /ɪz/' },
     ],
     items: [
       { text: 'zoos', correctColumnId: 'z', ipa: '/zuːz/' },

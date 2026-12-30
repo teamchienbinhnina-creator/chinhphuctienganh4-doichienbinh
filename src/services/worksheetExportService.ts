@@ -1984,18 +1984,31 @@ function renderQuestionOnlyHtml(
 
   if (q.options && q.options.length > 0) {
     if (hasOptionImages) {
+      const TIME_CUE_CLOCK: Record<string, string> = {
+        morning: '07:00',
+        noon: '12:00',
+        afternoon: '15:30',
+        evening: '20:00',
+      };
       const picOptsHtml = q.options
         .map((opt, idx) => {
           const optImg = resolvePrintableImageUrl(opt.imageAsset, absoluteOrigin);
+          const timeText = opt.timeOfDayCue ? TIME_CUE_CLOCK[opt.timeOfDayCue] : '';
           return `
             <div class="ws-opt-pic-card">
-              <div class="ws-opt-pic-top">
+              <div class="ws-opt-pic-top" style="justify-content:space-between;">
                 <span class="ws-opt-bubble">${String.fromCharCode(65 + idx)}</span>
-                ${opt.text ? `<span style="font-size:14px;font-weight:700;">${renderRichHtml(opt.text)}</span>` : ''}
+                ${
+                  timeText
+                    ? `<span style="font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid #CBD5E1;background:#F8FAFC;color:#334155;">${timeText}</span>`
+                    : !optImg && opt.text
+                      ? `<span style="font-size:14px;font-weight:700;">${renderRichHtml(opt.text)}</span>`
+                      : ''
+                }
               </div>
               ${
                 optImg
-                  ? `<img class="ws-opt-pic-img" src="${escapeHtml(optImg)}" alt="Phương án ${String.fromCharCode(
+                  ? `<img class="ws-opt-pic-img" src="${escapeHtml(optImg)}" alt="Option ${String.fromCharCode(
                       65 + idx
                     )}" onerror="this.style.display='none'" />`
                   : ''

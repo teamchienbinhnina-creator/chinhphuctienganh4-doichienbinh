@@ -13,8 +13,8 @@ type WbPart = 'phonetics' | 'vocabulary' | 'grammar' | 'reading' | 'writing' | '
 const DOC_HK2 = 'Tiếng Anh 5 Global Success – Tập 2 (HK2)';
 
 const TF_OPTIONS = [
-  { id: 'true', label: 'T', text: 'True (Đúng)' },
-  { id: 'false', label: 'F', text: 'False (Sai)' },
+  { id: 'true', label: 'T', text: 'True' },
+  { id: 'false', label: 'F', text: 'False' },
 ];
 
 function mkBase(
@@ -134,7 +134,7 @@ function picTF(
     skillId: 'g5-picture-tf',
     questionType: 'TrueFalse',
     rawSource: questionText,
-    instruction: 'Quan sát tranh minh họa và chọn True (Đúng) hoặc False (Sai).',
+    instruction: 'Quan sát tranh minh họa và chọn True hoặc False.',
     questionText,
     imageAssets: [imageAsset],
     options: TF_OPTIONS,
@@ -166,7 +166,7 @@ function readTF(
     skillId: 'g5-reading',
     questionType: 'ReadingTrueFalse',
     rawSource: statement,
-    instruction: 'Đọc đoạn văn bên trên và chọn True (Đúng) hoặc False (Sai).',
+    instruction: 'Đọc đoạn văn bên trên và chọn True hoặc False.',
     questionText: statement,
     passageId,
     options: TF_OPTIONS,
@@ -536,10 +536,10 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     'Nối động từ nguyên mẫu (V1) với dạng Quá khứ bất quy tắc (V2) tương ứng (Unit 11).',
     'Ghép cặp động từ bất quy tắc Unit 11:',
     [
-      { id: 'p1', leftId: 'l1', leftText: 'swim (bơi)', leftImageAsset: 'wb-swim', rightId: 'r1', rightText: 'swam' },
-      { id: 'p2', leftId: 'l2', leftText: 'take (chụp/đi thuyền)', leftImageAsset: 'wb-camera', rightId: 'r2', rightText: 'took' },
-      { id: 'p3', leftId: 'l3', leftText: 'buy (mua quà lưu niệm)', leftImageAsset: 'wb-gift', rightId: 'r3', rightText: 'bought' },
-      { id: 'p4', leftId: 'l4', leftText: 'eat (ăn hải sản)', leftImageAsset: 'wb-u11-fish', rightId: 'r4', rightText: 'ate' },
+      { id: 'p1', leftId: 'l1', leftText: 'swim', leftImageAsset: 'wb-swim', rightId: 'r1', rightText: 'swam' },
+      { id: 'p2', leftId: 'l2', leftText: 'take', leftImageAsset: 'wb-camera', rightId: 'r2', rightText: 'took' },
+      { id: 'p3', leftId: 'l3', leftText: 'buy', leftImageAsset: 'wb-gift', rightId: 'r3', rightText: 'bought' },
+      { id: 'p4', leftId: 'l4', leftText: 'eat', leftImageAsset: 'wb-u11-fish', rightId: 'r4', rightText: 'ate' },
     ],
     'Bộ 4 động từ bất quy tắc trọng tâm Unit 11: swim → swam, take → took, buy → bought, eat → ate.',
     'Irregular Past Simple verbs',
@@ -875,7 +875,7 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     21,
     513,
     7,
-    'Hoàn thành tên món ăn vặt yêu thích ở bữa tiệc (bỏng ngô):',
+    'Look at the picture and complete the word:',
     'p_pc_rn',
     ['o', 'o'],
     'popcorn',
@@ -1133,10 +1133,10 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     'Nối vấn đề sức khỏe với lời khuyên bác sĩ phù hợp nhất (Unit 15).',
     'Ghép triệu chứng – lời khuyên (should):',
     [
-      { id: 'p1', leftId: 'l1', leftText: 'toothache (đau răng)', leftImageAsset: 'wb-dentist', rightId: 'r1', rightText: 'go to the dentist & brush your teeth regularly' },
-      { id: 'p2', leftId: 'l2', leftText: 'sore throat (đau họng)', leftImageAsset: 'wb-water', rightId: 'r2', rightText: 'drink warm water & rinse with salt water' },
-      { id: 'p3', leftId: 'l3', leftText: 'headache (đau đầu)', leftImageAsset: 'wb-gotobed', rightId: 'r3', rightText: 'have a rest and take some medicine' },
-      { id: 'p4', leftId: 'l4', leftText: 'stomach ache (đau bụng)', leftImageAsset: 'wb-pharmacy', rightId: 'r4', rightText: 'go to the doctor as soon as possible' },
+      { id: 'p1', leftId: 'l1', leftText: 'toothache', leftImageAsset: 'wb-dentist', rightId: 'r1', rightText: 'go to the dentist & brush your teeth regularly' },
+      { id: 'p2', leftId: 'l2', leftText: 'sore throat', leftImageAsset: 'wb-water', rightId: 'r2', rightText: 'drink warm water & rinse with salt water' },
+      { id: 'p3', leftId: 'l3', leftText: 'headache', leftImageAsset: 'wb-gotobed', rightId: 'r3', rightText: 'have a rest and take some medicine' },
+      { id: 'p4', leftId: 'l4', leftText: 'stomach ache', leftImageAsset: 'wb-pharmacy', rightId: 'r4', rightText: 'go to the doctor as soon as possible' },
     ],
     'Đối chiếu chính xác 4 triệu chứng và 4 lời khuyên sức khỏe trọng tâm Unit 15.',
     'Health problems & advice (should)',
@@ -1226,10 +1226,10 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     'Xếp thực phẩm vào đúng 4 nhóm dinh dưỡng:',
     {
       columns: [
-        { id: 'grains', title: 'Ngũ cốc (Grains)', accentColor: 'amber' },
-        { id: 'veg', title: 'Rau & Quả (Veg & Fruit)', accentColor: 'emerald' },
-        { id: 'protein', title: 'Thịt & Cá (Meat & Fish)', accentColor: 'rose' },
-        { id: 'dairy', title: 'Sữa (Dairy)', accentColor: 'sky' },
+        { id: 'grains', title: 'Grains', accentColor: 'amber' },
+        { id: 'veg', title: 'Veg & Fruit', accentColor: 'emerald' },
+        { id: 'protein', title: 'Meat & Fish', accentColor: 'rose' },
+        { id: 'dairy', title: 'Dairy', accentColor: 'sky' },
       ],
       items: [
         { id: 'i1', text: 'bread', correctColumnId: 'grains' },
@@ -1340,7 +1340,7 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     2,
     'Chọn ngữ điệu đúng cho câu hỏi Wh-question (Unit 16 — Falling Intonation).',
     'Câu hỏi "How\'s the weather in Ha Noi in winter?" đọc với ngữ điệu cuối câu như thế nào?',
-    ['Đi xuống ở cuối câu (Falling intonation ↘)', 'Đi lên ở cuối câu (Rising intonation ↗)', 'Đọc bằng phẳng không lên xuống', 'Nhấn mạnh chữ "in"'],
+    ['Falling intonation (↘)', 'Rising intonation (↗)', 'Flat intonation (→)', 'Stress the word "in"'],
     0,
     'Câu hỏi bắt đầu bằng từ để hỏi Wh-/How (How’s the weather...?) luôn kết thúc bằng ngữ điệu ĐI XUỐNG (Falling intonation ↘).',
     'Falling intonation in Wh-questions',
@@ -1391,10 +1391,10 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     'Nối 4 mùa trong năm với thời tiết và trang phục phù hợp nhất (Unit 16).',
     'Ghép mùa – thời tiết & trang phục:',
     [
-      { id: 'p1', leftId: 'l1', leftText: 'spring (mùa xuân)', leftImageAsset: 'wb-garden', rightId: 'r1', rightText: 'warm & humid — wear a blouse' },
-      { id: 'p2', leftId: 'l2', leftText: 'summer (mùa hè)', leftImageAsset: 'wb-summer', rightId: 'r2', rightText: 'hot & sunny — wear shorts and a T-shirt' },
-      { id: 'p3', leftId: 'l3', leftText: 'autumn (mùa thu)', leftImageAsset: 'wb-windy', rightId: 'r3', rightText: 'cool & windy — wear jeans or trousers' },
-      { id: 'p4', leftId: 'l4', leftText: 'winter (mùa đông)', leftImageAsset: '/assets/adv-hk2/u16-snowy.svg', rightId: 'r4', rightText: 'cold — wear a jumper, coat and scarf' },
+      { id: 'p1', leftId: 'l1', leftText: 'spring', leftImageAsset: 'wb-garden', rightId: 'r1', rightText: 'warm & humid — wear a blouse' },
+      { id: 'p2', leftId: 'l2', leftText: 'summer', leftImageAsset: 'wb-summer', rightId: 'r2', rightText: 'hot & sunny — wear shorts and a T-shirt' },
+      { id: 'p3', leftId: 'l3', leftText: 'autumn', leftImageAsset: 'wb-windy', rightId: 'r3', rightText: 'cool & windy — wear jeans or trousers' },
+      { id: 'p4', leftId: 'l4', leftText: 'winter', leftImageAsset: '/assets/adv-hk2/u16-snowy.svg', rightId: 'r4', rightText: 'cold — wear a jumper, coat and scarf' },
     ],
     'Xuân: warm/humid (blouse); Hè: hot/sunny (shorts); Thu: cool/windy (jeans/trousers); Đông: cold (jumper/coat/scarf).',
     'Seasons, weather & clothes',
@@ -1993,12 +1993,12 @@ export const GRADE_5_BANK_HK2: QuestionItem[] = [
     73,
     524,
     1,
-    'Phân loại ngữ điệu Lên giọng (↗) và Xuống giọng (↘) cho các câu tổng hợp Học kỳ II (Review 4).',
+    'Phân loại ngữ điệu Rising intonation (↗) và Falling intonation (↘) cho các câu tổng hợp Học kỳ II (Review 4).',
     'Xếp câu vào đúng cột Ngữ điệu (Intonation):',
     {
       columns: [
-        { id: 'rising', title: 'Lên giọng (Rising ↗)', subtitle: 'Câu hỏi Yes/No', accentColor: 'emerald' },
-        { id: 'falling', title: 'Xuống giọng (Falling ↘)', subtitle: 'Câu hỏi Wh-/How & Câu kể', accentColor: 'indigo' },
+        { id: 'rising', title: 'Rising intonation (↗)', accentColor: 'emerald' },
+        { id: 'falling', title: 'Falling intonation (↘)', accentColor: 'indigo' },
       ],
       items: [
         { id: 'i1', text: 'Can I get there by bus?', correctColumnId: 'rising' },

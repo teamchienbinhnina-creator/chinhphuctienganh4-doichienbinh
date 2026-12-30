@@ -192,7 +192,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Xác định ngữ điệu (Intonation) đúng ở cuối câu hỏi Yes/No sau rồi luyện đọc to.',
       questionText: `Ngữ điệu đúng khi đọc câu hỏi: "${item.s}"`,
-      options: ['Lên giọng ở cuối câu (↗ Rising intonation)', 'Xuống giọng ở cuối câu (↘ Falling intonation)'],
+      options: ['Rising intonation (↗)', 'Falling intonation (↘)'],
       correctIndex: 0,
       grammarPoint: 'Sentence Intonation (Ngữ điệu lên giọng câu hỏi Yes/No)',
       explanationVi: `Câu hỏi Yes/No "${item.s}" luôn đọc lên giọng (↗) ở cuối câu.`,
@@ -360,8 +360,8 @@ const RAW_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại 20 động từ sau vào cột Động từ có quy tắc (Regular verbs) và Động từ bất quy tắc (Irregular verbs) ở thì Quá khứ đơn.',
     questionText: 'Put the verbs into the correct column (Regular vs Irregular verbs):',
     columns: [
-      { id: 'regular', title: 'Regular verbs (+ -ed)', subtitle: 'wait→waited, ask→asked...', accentColor: 'emerald' },
-      { id: 'irregular', title: 'Irregular verbs (V2)', subtitle: 'do→did, eat→ate...', accentColor: 'amber' },
+      { id: 'regular', title: 'Regular verbs (+ -ed)', accentColor: 'emerald' },
+      { id: 'irregular', title: 'Irregular verbs (V2)', accentColor: 'amber' },
     ],
     items: [
       { text: 'do (→ did)', correctColumnId: 'irregular' },
@@ -991,7 +991,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Xác định ngữ điệu (Intonation) đúng ở cuối câu hỏi Yes/No sau rồi luyện đọc to.',
       questionText: `Ngữ điệu đúng khi đọc câu hỏi: "${item.s}"`,
-      options: ['Lên giọng ở cuối câu (↗ Rising intonation)', 'Xuống giọng ở cuối câu (↘ Falling intonation)'],
+      options: ['Rising intonation (↗)', 'Falling intonation (↘)'],
       correctIndex: 0,
       grammarPoint: 'Sentence Intonation (Ngữ điệu lên giọng câu hỏi Yes/No)',
       explanationVi: `Câu hỏi Yes/No "${item.s}" đọc lên giọng (↗) ở cuối câu.`,

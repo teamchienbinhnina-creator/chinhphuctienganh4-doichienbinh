@@ -95,8 +95,8 @@ export const ADV_HK1_U1_U2_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ə/ hoặc /ɪə/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo nguyên âm đơn /ə/ và nguyên âm đôi /ɪə/.',
     columns: [
-      { id: 'schwa', title: 'Âm /ə/', subtitle: 'picture, driver, America...' },
-      { id: 'ia', title: 'Âm /ɪə/', subtitle: 'beard, fear, near...' },
+      { id: 'schwa', title: 'Âm /ə/' },
+      { id: 'ia', title: 'Âm /ɪə/' },
     ],
     items: [
       { text: 'picture', correctColumnId: 'schwa', ipa: '/ˈpɪktʃə/' },
@@ -775,8 +775,8 @@ export const ADV_HK1_U1_U2_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /t/ hoặc /d/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo phụ âm /t/ và phụ âm /d/.',
     columns: [
-      { id: 't-sound', title: 'Âm /t/', subtitle: 'time, meet, ten...' },
-      { id: 'd-sound', title: 'Âm /d/', subtitle: 'weekend, board, bed...' },
+      { id: 't-sound', title: 'Âm /t/' },
+      { id: 'd-sound', title: 'Âm /d/' },
     ],
     items: [
       { text: 'time', correctColumnId: 't-sound', ipa: '/taɪm/' },

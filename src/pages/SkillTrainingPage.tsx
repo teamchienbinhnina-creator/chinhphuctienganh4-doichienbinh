@@ -59,6 +59,7 @@ import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import { getGradeSrsSummary } from '../services/spacedRepetitionService';
 import { GuestLockedFeatureModal } from '../components/GuestLockedFeatureModal';
+import { ResumeSessionsBanner } from '../components/ResumeSessionsBanner';
 import { soundService } from '../services/soundService';
 
 interface SkillTrainingPageProps {
@@ -713,6 +714,14 @@ export const SkillTrainingPage: React.FC<SkillTrainingPageProps> = ({ onNavigate
           )}
         </div>
       </div>
+
+      {(canUseOfficialBank || canUseExtendedBank) && (
+        <ResumeSessionsBanner
+          sourceModes={['SKILL']}
+          returnTo="skill-training"
+          onNavigate={onNavigate}
+        />
+      )}
 
       {!canUseOfficialBank && !canUseExtendedBank ? (
         <div className="quest-card p-8 text-center space-y-3">

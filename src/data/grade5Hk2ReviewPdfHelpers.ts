@@ -747,7 +747,7 @@ export function pdfIntonationMcq(params: {
     sourcePage: params.sourcePage,
     instruction: 'Mark the correct sentence intonation (↗ Rising or ↘ Falling).',
     questionText: `${params.sentence}  ( ___ )`,
-    options: ['↗ Rising intonation (Lên giọng)', '↘ Falling intonation (Xuống giọng)'],
+    options: ['Rising intonation (↗)', 'Falling intonation (↘)'],
     correctIndex: params.direction === 'rising' ? 0 : 1,
     explanationVi: params.explanationVi,
     grammarPoint: 'Sentence Intonation (Ngữ điệu lên/xuống giọng)',

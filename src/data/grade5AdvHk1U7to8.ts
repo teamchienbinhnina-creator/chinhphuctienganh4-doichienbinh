@@ -991,8 +991,8 @@ const RAW_QUESTIONS: QuestionItem[] = [
     instruction: 'Read the passage carefully and sort each school object into "Mentioned in the passage" or "Not mentioned".',
     questionText: 'Which of these classroom objects are mentioned in the passage?',
     columns: [
-      { id: 'mentioned', title: 'Mentioned in the passage', subtitle: 'Có nhắc tới trong bài đọc' },
-      { id: 'not-mentioned', title: 'Not mentioned', subtitle: 'Không nhắc tới trong bài đọc' },
+      { id: 'mentioned', title: 'Mentioned in the passage' },
+      { id: 'not-mentioned', title: 'Not mentioned' },
     ],
     items: [
       { text: 'globe', correctColumnId: 'mentioned', imageAsset: '/assets/g5-adv-hk1/u8-globe.svg' },

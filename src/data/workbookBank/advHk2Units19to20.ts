@@ -95,8 +95,8 @@ export const ADV_HK2_U19_U20_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các trạng từ sau vào cột 1 âm tiết hoặc 2 âm tiết.',
     questionText: 'Sắp xếp 10 trạng từ sau vào đúng cột số âm tiết:',
     columns: [
-      { id: 'col-1syl', title: '1-syllable adverbs', subtitle: 'Trạng từ 1 âm tiết (late, near...)' },
-      { id: 'col-2syl', title: '2-syllable adverbs', subtitle: 'Trạng từ 2 âm tiết (quickly, slowly...)' },
+      { id: 'col-1syl', title: '1-syllable adverbs' },
+      { id: 'col-2syl', title: '2-syllable adverbs' },
     ],
     items: [
       { text: 'late', correctColumnId: 'col-1syl', ipa: '/leɪt/' },
@@ -204,7 +204,7 @@ export const ADV_HK2_U19_U20_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ.',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,
@@ -964,8 +964,8 @@ export const ADV_HK2_U19_U20_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các động từ sau vào cột 1 âm tiết hoặc 2 âm tiết.',
     questionText: 'Sắp xếp 10 động từ sau vào đúng cột số âm tiết:',
     columns: [
-      { id: 'col-1syl', title: '1-syllable verbs', subtitle: 'Động từ 1 âm tiết (build, put...)' },
-      { id: 'col-2syl', title: '2-syllable verbs', subtitle: 'Động từ 2 âm tiết (visit, email...)' },
+      { id: 'col-1syl', title: '1-syllable verbs' },
+      { id: 'col-2syl', title: '2-syllable verbs' },
     ],
     items: [
       { text: 'build', correctColumnId: 'col-1syl', ipa: '/bɪld/' },
@@ -1073,7 +1073,7 @@ export const ADV_HK2_U19_U20_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ.',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,

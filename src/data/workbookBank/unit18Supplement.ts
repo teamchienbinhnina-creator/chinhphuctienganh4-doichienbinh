@@ -312,8 +312,8 @@ export const UNIT18_PDF_QUESTIONS: QuestionItem[] = [
     instruction: 'Put each word into the correct stress column.',
     questionText: '',
     columns: [
-      { id: 'col-s1', title: '1st Syllable Stress', subtitle: "as in 'bookshop" },
-      { id: 'col-s2', title: '2nd Syllable Stress', subtitle: "as in be'hind" },
+      { id: 'col-s1', title: '1st Syllable Stress' },
+      { id: 'col-s2', title: '2nd Syllable Stress' },
     ],
     items: [
       { text: 'behind', correctColumnId: 'col-s2' },

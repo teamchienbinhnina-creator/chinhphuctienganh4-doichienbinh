@@ -574,8 +574,8 @@ export const AdminSmartImportModal: React.FC<AdminSmartImportModalProps> = ({
       const updated: ParsedImportQuestion = { ...item, questionType: nextType };
       if (nextType === 'TrueFalse') {
         updated.options = [
-          { id: 'true', label: 'T', text: 'True (Đúng)' },
-          { id: 'false', label: 'F', text: 'False (Sai)' },
+          { id: 'true', label: 'T', text: 'True' },
+          { id: 'false', label: 'F', text: 'False' },
         ];
         updated.correctOptionIds = ['true'];
         updated.acceptedAnswers = undefined;

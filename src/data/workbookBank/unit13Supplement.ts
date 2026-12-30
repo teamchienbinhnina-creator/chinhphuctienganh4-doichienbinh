@@ -322,13 +322,11 @@ export const UNIT13_PDF_QUESTIONS: QuestionItem[] = [
       {
         id: 'sound-l',
         title: 'Sound /l/',
-        subtitle: 'as in "long"',
         accentColor: 'sky',
       },
       {
         id: 'sound-r',
         title: 'Sound /r/',
-        subtitle: 'as in "round"',
         accentColor: 'emerald',
       },
     ],

@@ -99,8 +99,8 @@ export const ADV_HK1_U3_U4_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /juː/ hoặc /ʌ/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /juː/ và âm /ʌ/.',
     columns: [
-      { id: 'ju', title: 'Âm /juː/', subtitle: 'few, Tuesday, music...' },
-      { id: 'uh', title: 'Âm /ʌ/', subtitle: 'month, study, Monday...' },
+      { id: 'ju', title: 'Âm /juː/' },
+      { id: 'uh', title: 'Âm /ʌ/' },
     ],
     items: [
       { text: 'few', correctColumnId: 'ju', ipa: '/fjuː/' },
@@ -626,8 +626,8 @@ export const ADV_HK1_U3_U4_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /dʒ/ hoặc /w/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo phụ âm /dʒ/ và phụ âm /w/.',
     columns: [
-      { id: 'dz', title: 'Âm /dʒ/', subtitle: 'June, juice, huge...' },
-      { id: 'w', title: 'Âm /w/', subtitle: 'what, Wednesday, week...' },
+      { id: 'dz', title: 'Âm /dʒ/' },
+      { id: 'w', title: 'Âm /w/' },
     ],
     items: [
       { text: 'June', correctColumnId: 'dz', ipa: '/dʒuːn/' },

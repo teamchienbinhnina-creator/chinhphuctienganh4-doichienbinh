@@ -182,7 +182,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Xác định ngữ điệu (Intonation) đúng ở cuối câu hỏi Wh-question sau rồi luyện đọc to.',
       questionText: `Ngữ điệu đúng khi đọc câu hỏi: "${item.s}"`,
-      options: ['Xuống giọng ở cuối câu (↘ Falling intonation)', 'Lên giọng ở cuối câu (↗ Rising intonation)'],
+      options: ['Falling intonation (↘)', 'Rising intonation (↗)'],
       correctIndex: 0,
       grammarPoint: 'Sentence Intonation (Ngữ điệu xuống giọng câu hỏi Wh-question)',
       explanationVi: `Câu hỏi lấy thông tin Wh-question "${item.s}" đọc lên giọng ở đầu câu và xuống giọng (↘) ở cuối câu.`,
@@ -812,7 +812,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Xác định ngữ điệu (Intonation) đúng ở cuối câu hỏi Wh-question sau rồi luyện đọc to.',
       questionText: `Ngữ điệu đúng khi đọc câu hỏi: "${item.s}"`,
-      options: ['Xuống giọng ở cuối câu (↘ Falling intonation)', 'Lên giọng ở cuối câu (↗ Rising intonation)'],
+      options: ['Falling intonation (↘)', 'Rising intonation (↗)'],
       correctIndex: 0,
       grammarPoint: 'Sentence Intonation (Ngữ điệu xuống giọng câu hỏi Wh-question)',
       explanationVi: `Câu hỏi Wh-question "${item.s}" đọc lên giọng đầu câu và xuống giọng (↘) ở cuối câu.`,
@@ -1009,7 +1009,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
     { num: 6, page: 128, q: 'Are ______ going to take a boat ride on the lake this summer?', opts: ['you', 'I'], ans: 0, vi: '"Are" đi với "you" ("I" phải đi với "Am").' },
     { num: 7, page: 128, q: 'We are going ______ at the resort for three days.', opts: ['relaxing', 'to relax'], ans: 1, vi: 'Cấu trúc "be going to + V" → "to relax".' },
     { num: 8, page: 128, q: 'I am not ______ to join the hiking trip this year.', opts: ['going', 'go'], ans: 0, vi: 'Cấu trúc "am not going to + V".' },
-    { num: 9, page: 129, q: 'Are we going ______ explore the museum on Monday?', opts: ['✕ (không điền)', 'to'], ans: 1, vi: 'Cấu trúc "be going to + V" bắt buộc có "to".' },
+    { num: 9, page: 129, q: 'Are we going ______ explore the museum on Monday?', opts: ['✕ (no word)', 'to'], ans: 1, vi: 'Cấu trúc "be going to + V" bắt buộc có "to".' },
     { num: 10, page: 129, q: 'I ______ going to take lots of pictures at the waterfall.', opts: ["amn't", 'am not'], ans: 1, vi: 'Phủ định của "I am" là "I am not" (không có "amn\'t").' },
   ].map((item) =>
     wbMcq({

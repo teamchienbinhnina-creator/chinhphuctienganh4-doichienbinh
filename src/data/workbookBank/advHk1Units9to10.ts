@@ -99,8 +99,8 @@ export const ADV_HK1_U9_U10_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ɪ/ (âm -y ngắn) hoặc /aɪ/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /ɪ/ và âm /aɪ/.',
     columns: [
-      { id: 'short_i', title: 'Âm /ɪ/ (-y)', subtitle: 'sporty, February, study...' },
-      { id: 'ai', title: 'Âm /aɪ/', subtitle: 'style, nine, July...' },
+      { id: 'short_i', title: 'Âm /ɪ/ (-y)' },
+      { id: 'ai', title: 'Âm /aɪ/' },
     ],
     items: [
       { text: 'sporty', correctColumnId: 'short_i', ipa: '/ˈspɔːti/' },
@@ -597,8 +597,8 @@ export const ADV_HK1_U9_U10_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ɜː/ hoặc /eə/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /ɜː/ và âm /eə/.',
     columns: [
-      { id: 'er', title: 'Âm /ɜː/', subtitle: 'purse, dirty, herd...' },
-      { id: 'ea', title: 'Âm /eə/', subtitle: 'bear, share, stair...' },
+      { id: 'er', title: 'Âm /ɜː/' },
+      { id: 'ea', title: 'Âm /eə/' },
     ],
     items: [
       { text: 'purse', correctColumnId: 'er', ipa: '/pɜːs/' },

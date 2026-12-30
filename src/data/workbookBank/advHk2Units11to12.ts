@@ -92,8 +92,8 @@ export const ADV_HK2_U11_U12_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ɪ/ hoặc /iː/ (Put the words into the correct columns).',
     questionText: 'Phân loại 10 từ theo nguyên âm ngắn /ɪ/ và nguyên âm dài /iː/.',
     columns: [
-      { id: 'short-i', title: 'Âm ngắn /ɪ/', subtitle: 'live, big, sit...' },
-      { id: 'long-i', title: 'Âm dài /iː/', subtitle: 'meat, street, see...' },
+      { id: 'short-i', title: 'Âm ngắn /ɪ/' },
+      { id: 'long-i', title: 'Âm dài /iː/' },
     ],
     items: [
       { text: 'meat', correctColumnId: 'long-i', ipa: '/miːt/' },
@@ -670,8 +670,8 @@ export const ADV_HK2_U11_U12_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ɑː/ hoặc /ɜː/ (Put the words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /ɑː/ và âm /ɜː/.',
     columns: [
-      { id: 'ar-sound', title: 'Âm /ɑː/', subtitle: 'farmer, car, park...' },
-      { id: 'ur-sound', title: 'Âm /ɜː/', subtitle: 'worker, nurse, shirt...' },
+      { id: 'ar-sound', title: 'Âm /ɑː/' },
+      { id: 'ur-sound', title: 'Âm /ɜː/' },
     ],
     items: [
       { text: 'farmer', correctColumnId: 'ar-sound', ipa: '/ˈfɑːmə/' },

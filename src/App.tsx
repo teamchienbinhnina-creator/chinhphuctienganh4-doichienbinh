@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
   CalendarClock,
@@ -198,6 +198,25 @@ const AppShell: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expiryBannerDismissed, setExpiryBannerDismissed] = useState(false);
   const [lockedFeaturePromptTitle, setLockedFeaturePromptTitle] = useState<string | null>(null);
+  const [practiceFocusMode, setPracticeFocusMode] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('eq_practice_focus_mode');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const togglePracticeFocusMode = useCallback(() => {
+    setPracticeFocusMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('eq_practice_focus_mode', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const unresolvedMistakesCount = Object.values(progress.mistakes).filter(
     (m) => !m.resolved && getUnitGrade(m.unitId) === activeGrade && isUnitVisible(m.unitId)
   ).length;
@@ -539,15 +558,19 @@ const AppShell: React.FC = () => {
     },
   ];
 
+  const hideChromeForFocus = route.page === 'practice' && practiceFocusMode && !isBlockedByGate;
+
   return (
     <div className={`min-h-screen flex flex-col ${showMobileBottomDock ? 'pb-[66px] lg:pb-0' : ''}`}>
-      <HeaderHUD
-        route={route}
-        onNavigate={navigate}
-        isLocked={isBlockedByGate}
-        mobileMenuOpen={mobileMenuOpen}
-        onMobileMenuOpenChange={setMobileMenuOpen}
-      />
+      {!hideChromeForFocus && (
+        <HeaderHUD
+          route={route}
+          onNavigate={navigate}
+          isLocked={isBlockedByGate}
+          mobileMenuOpen={mobileMenuOpen}
+          onMobileMenuOpenChange={setMobileMenuOpen}
+        />
+      )}
 
       {/* Admin Global Announcement Banner */}
       {!isBlockedByGate &&
@@ -615,7 +638,9 @@ const AppShell: React.FC = () => {
         className={`flex-1 px-4 sm:px-6 ${
           isBlockedByGate
             ? 'py-8 sm:py-12 flex items-center justify-center'
-            : 'py-7 sm:py-9'
+            : hideChromeForFocus
+              ? 'py-3 sm:py-5'
+              : 'py-7 sm:py-9'
         }`}
       >
         {isBlockedByGate ? (
@@ -737,6 +762,8 @@ const AppShell: React.FC = () => {
                 shuffleQuestions={route.shuffleQuestions}
                 examMode={route.examMode}
                 timeLimitMinutes={route.timeLimitMinutes}
+                focusMode={practiceFocusMode}
+                onToggleFocusMode={togglePracticeFocusMode}
                 onExit={() => {
                   const target = route.returnTo;
                   if (isRouteControllableFeature(target) && !isFeatureVisible(target)) {
@@ -776,7 +803,7 @@ const AppShell: React.FC = () => {
         )}
       </main>
 
-      <Footer />
+      {!hideChromeForFocus && <Footer />}
 
       {/* Fixed 5-Tab Mobile Bottom Navigation Dock (< lg, hidden during active practice & access gate) */}
       {showMobileBottomDock && (

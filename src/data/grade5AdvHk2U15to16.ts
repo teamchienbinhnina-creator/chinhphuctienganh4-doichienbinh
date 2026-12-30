@@ -836,7 +836,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Xác định ngữ điệu (Intonation) đúng ở cuối câu trần thuật sau rồi luyện đọc to.',
       questionText: `Ngữ điệu đúng khi đọc câu: "${item.s}"`,
-      options: ['Xuống giọng ở cuối câu (↘ Falling intonation)', 'Lên giọng ở cuối câu (↗ Rising intonation)'],
+      options: ['Falling intonation (↘)', 'Rising intonation (↗)'],
       correctIndex: 0,
       grammarPoint: 'Sentence Intonation (Ngữ điệu xuống giọng câu trần thuật)',
       explanationVi: `Câu trần thuật "${item.s}" luôn đọc xuống giọng (↘) ở cuối câu.`,

@@ -813,6 +813,108 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "QuestionReport": {
+      "title": "QuestionReport",
+      "description": "Student or Admin-group report flagging a specific question for Admin review (answer check, typo, missing image/audio).",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grade": {
+          "type": "integer",
+          "enum": [4, 5]
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "questionType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "questionPreview": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "sessionTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["WRONG_ANSWER", "TYPO_OR_UNCLEAR", "MISSING_IMAGE_OR_AUDIO", "OTHER"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "RESOLVED", "DISMISSED"]
+        },
+        "resolvedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reportId",
+        "questionId",
+        "grade",
+        "unitId",
+        "questionType",
+        "questionPreview",
+        "sessionTitle",
+        "reason",
+        "note",
+        "reporterUid",
+        "reporterEmail",
+        "reporterName",
+        "status",
+        "resolvedByUid",
+        "resolutionNote",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -847,6 +949,11 @@
     "/quotaStats/{dateKey}/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/QuotaSessionTelemetry" },
       "description": "Per-student study session read/write usage records under each daily quota bucket (Admin read/list only)."
+    },
+    "/questionReports/{reportId}": {
+      "schema": { "$ref": "#/entities/QuestionReport" },
+      "description": "Queue of questions flagged during practice or exams for Admin verification and fixing."
     }
   }
 }
+

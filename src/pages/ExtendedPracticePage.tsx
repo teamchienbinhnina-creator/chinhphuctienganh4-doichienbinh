@@ -52,6 +52,7 @@ import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
 import { useGrade } from '../game-engine/GradeContext';
 import { PrintableWorksheetModal } from '../components/PrintableWorksheetModal';
+import { ResumeSessionsBanner } from '../components/ResumeSessionsBanner';
 import { soundService } from '../services/soundService';
 
 interface ExtendedPracticePageProps {
@@ -1045,6 +1046,12 @@ export const ExtendedPracticePage: React.FC<ExtendedPracticePageProps> = ({
           </div>
         )}
       </section>
+
+      <ResumeSessionsBanner
+        sourceModes={['EXTENDED', 'UNIT']}
+        returnTo="extended-practice"
+        onNavigate={onNavigate}
+      />
 
       {/* UNIFIED MODE TABS + SINGLE SHARED SESSION-SIZE BAR */}
       <section className="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-3">

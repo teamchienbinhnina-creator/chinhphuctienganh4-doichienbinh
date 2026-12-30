@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   Eraser,
-  Gauge,
+  EyeOff,
   GripVertical,
-  Headphones,
   RotateCcw,
   Trash2,
   Undo2,
@@ -22,6 +23,7 @@ import type {
 import { containsDigitOrNumericTime, type ClockAnswerValue, type ErrorCorrectionAnswerValue, type GradeResult } from './grading';
 import { ClockSVG } from './ClockSVG';
 import { isRasterImageAsset, QuestionIllustration } from './QuestionIllustration';
+import { ListeningAudioBar } from './ListeningAudioBar';
 import { soundService } from '../services/soundService';
 import { getNormalizedQuestionPrompt, type NormalizedQuestionPrompt } from './englishPromptNormalizer';
 import {
@@ -306,6 +308,65 @@ const QuestionStem: React.FC<{
   );
 };
 
+function getTypingInputSanityHint(question: QuestionItem, rawText: string): string | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  const accepted = (question.acceptedAnswers || []).map((a) => stripFormattingTags(a).trim()).filter(Boolean);
+
+  // 1. Unexpected stray symbols not present in any accepted answer
+  const straySymbolMatch = trimmed.match(/[@#$%^*=+/\\_{}[\]<>~|]/);
+  if (straySymbolMatch && !accepted.some((a) => a.includes(straySymbolMatch[0]))) {
+    return `Có ký tự lạ "${straySymbolMatch[0]}" trong ô trả lời — em kiểm tra lại kẻo gõ nhầm nhé.`;
+  }
+
+  // 2. Accidental digits when accepted answers are purely alphabetic words
+  if (
+    /\d/.test(trimmed) &&
+    accepted.length > 0 &&
+    accepted.every((a) => !/\d/.test(a)) &&
+    question.questionType !== 'ClockReading'
+  ) {
+    return 'Đáp án câu này là chữ Tiếng Anh (không có chữ số) — em kiểm tra lại nhé.';
+  }
+
+  // 3. Word-count sanity check when question explicitly expects a single word
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  const maxAcceptedWords = accepted.reduce(
+    (max, a) => Math.max(max, a.split(/\s+/).filter(Boolean).length),
+    0
+  );
+  const asksOneWord = /\b(one\s+(?:missing\s+)?word|a\s+word|1\s+từ)\b/i.test(
+    `${question.instruction || ''} ${question.questionText || ''}`
+  );
+  if (
+    maxAcceptedWords === 1 &&
+    ((asksOneWord && words.length >= 2) ||
+      (['WordForm', 'ListeningDictation', 'FillBlank'].includes(question.questionType) &&
+        words.length >= 3))
+  ) {
+    return `Câu này chỉ cần điền 1 từ ngắn — em đang nhập ${words.length} từ, hãy kiểm tra lại nhé!`;
+  }
+
+  return null;
+}
+
+const TypingSanityHint: React.FC<{
+  question: QuestionItem;
+  value: string;
+  locked: boolean;
+}> = ({ question, value, locked }) => {
+  if (locked || !value.trim()) return null;
+  const hint = getTypingInputSanityHint(question, value);
+  if (!hint) return null;
+  return (
+    <div className="flex items-start gap-1.5 text-xs font-bold text-amber-800 bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2">
+      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+      <span>{hint}</span>
+    </div>
+  );
+};
+
 interface QuestionRendererProps {
   question: QuestionItem;
   optionOrder?: string[];
@@ -313,6 +374,11 @@ interface QuestionRendererProps {
   onChange: (val: unknown) => void;
   checkedResult?: GradeResult;
   onTriggerCheck?: () => void;
+  eliminatedOptionIds?: string[];
+  manualEliminatedOptionIds?: string[];
+  onToggleManualEliminate?: (optionId: string) => void;
+  wrongAttemptOptionId?: string;
+  isExamMode?: boolean;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
@@ -338,8 +404,18 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   onChange,
   checkedResult,
   onTriggerCheck,
+  eliminatedOptionIds,
+  manualEliminatedOptionIds,
+  onToggleManualEliminate,
+  wrongAttemptOptionId,
+  isExamMode = false,
 }) => {
   const locked = Boolean(checkedResult);
+  const eliminatedSet = useMemo(() => new Set(eliminatedOptionIds || []), [eliminatedOptionIds]);
+  const manualEliminatedSet = useMemo(
+    () => new Set(manualEliminatedOptionIds || []),
+    [manualEliminatedOptionIds]
+  );
   const prompt = useMemo(() => getNormalizedQuestionPrompt(question), [question]);
 
   // Ordered options (shuffled on fresh start if provided, preserved across reloads)
@@ -408,16 +484,6 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       }
 
       const key = e.key.toUpperCase();
-      if (
-        key === 'R' &&
-        question.questionType === 'ListeningChoice' &&
-        question.audioScript &&
-        !question.disableSpeaker
-      ) {
-        e.preventDefault();
-        soundService.speakEnglish(question.audioScript, 1);
-        return;
-      }
 
       let idx = OPTION_LETTERS.indexOf(key);
       if (idx < 0 && /^[1-6]$/.test(e.key)) {
@@ -432,9 +498,14 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       }
 
       if (idx >= 0 && idx < orderedOptions.length) {
+        const picked = orderedOptions[idx];
+        if (eliminatedSet.has(picked.id) || manualEliminatedSet.has(picked.id)) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
         soundService.playClick();
-        onChange(orderedOptions[idx].id);
+        onChange(picked.id);
       } else if (e.key === 'Enter' && !e.defaultPrevented && value && onTriggerCheck) {
         e.preventDefault();
         onTriggerCheck();
@@ -446,9 +517,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
   }, [
     locked,
     question.questionType,
-    question.audioScript,
-    question.disableSpeaker,
     orderedOptions,
+    eliminatedSet,
+    manualEliminatedSet,
     onChange,
     value,
     onTriggerCheck,
@@ -529,7 +600,6 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
     const isTickCross = question.questionType === 'TrueFalse';
     const isListening = question.questionType === 'ListeningChoice';
     const hasPictureOptions = orderedOptions.some((o) => Boolean(o.imageAsset));
-    const audioExtLabel = question.audioAsset?.toLowerCase().endsWith('.mp3') ? '.mp3' : '.wav';
 
     return (
       <div className="space-y-4">
@@ -539,61 +609,23 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         />
 
         {isListening && (question.audioScript || question.audioAsset) && (
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                  <Headphones className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-extrabold text-slate-900">
-                    {question.audioAsset ? `File nghe bài thi · Câu ${question.originalQuestionNumber}` : 'Listening Audio'}
-                  </div>
-                  <div className="text-xs font-semibold text-slate-500">
-                    {question.audioAsset
-                      ? 'Nhấn nút Play để nghe đúng đoạn audio của câu này'
-                      : 'Nhấn Nghe chuẩn hoặc Nghe chậm để làm bài'}
-                  </div>
-                </div>
-              </div>
-              {question.audioScript && !question.disableSpeaker && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                    className="btn-3d btn-3d-sky px-3.5 py-2 text-sm whitespace-nowrap"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                    Nghe chuẩn
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                    className="btn-3d btn-3d-surface px-3 py-2 text-sm whitespace-nowrap"
-                    title="Nghe chậm 0.78x"
-                  >
-                    <Gauge className="w-4 h-4 text-[#7C3AED]" />
-                    Nghe chậm
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {question.audioAsset && (
-              <div className="rounded-xl bg-white/95 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
-                <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc ({audioExtLabel}):
-                </span>
-                <audio
-                  key={question.audioAsset}
-                  controls
-                  preload="metadata"
-                  src={question.audioAsset}
-                  className="w-full h-9"
-                />
-              </div>
-            )}
-          </div>
+          <ListeningAudioBar
+            questionId={question.id}
+            title={
+              question.audioAsset
+                ? `File nghe bài thi · Câu ${question.originalQuestionNumber}`
+                : 'Bài nghe (Listening Audio)'
+            }
+            subtitle={
+              question.audioAsset
+                ? 'Hỗ trợ tua -5s, nghe chậm 0.8x, phát 2 lần chuẩn thi (phím R)'
+                : 'Nhấn Nghe ngay (phím R) hoặc chọn tốc độ 0.8x / Nghe 2 lần'
+            }
+            audioAsset={question.audioAsset}
+            audioScript={question.audioScript}
+            disableSpeaker={question.disableSpeaker}
+            isExamMode={isExamMode}
+          />
         )}
 
         <QuestionStem prompt={prompt} />
@@ -608,13 +640,37 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           {orderedOptions.map((opt, idx) => {
             const isSelected = selectedId === opt.id;
             const isCorrectOpt = correctIds.includes(opt.id);
+            const isHintEliminated = !locked && eliminatedSet.has(opt.id);
+            const isManualEliminated = !locked && !isHintEliminated && manualEliminatedSet.has(opt.id);
+            const isEliminated = isHintEliminated || isManualEliminated;
+            const isPriorWrong = !locked && Boolean(wrongAttemptOptionId) && wrongAttemptOptionId === opt.id;
             const isTickOpt = isTickCross && idx === 0;
+            const canManualToggle = !locked && !isHintEliminated && Boolean(onToggleManualEliminate);
+
+            const handleToggleStrike = (e: React.MouseEvent) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!canManualToggle || !onToggleManualEliminate) return;
+              soundService.playClick();
+              onToggleManualEliminate(opt.id);
+              if (!isManualEliminated && isSelected) {
+                onChange('');
+              }
+            };
+
             let cardClass =
               'bg-white border-2 border-slate-200 hover:border-[#38BDF8] hover:bg-sky-50/60 text-slate-800 shadow-[0_4px_0_#CBD5E1]';
 
-            if (!locked && isSelected) {
+            if (isEliminated) {
               cardClass =
-                'bg-sky-50 border-2 border-[#0284C7] text-sky-950 shadow-[0_4px_0_#0284C7]';
+                'bg-slate-100/90 border-2 border-dashed border-slate-300 text-slate-400 opacity-60 shadow-none';
+            } else if (!locked && isSelected) {
+              cardClass = isPriorWrong
+                ? 'bg-rose-50/85 border-2 border-rose-400 text-rose-950 shadow-[0_4px_0_#FB7185]'
+                : 'bg-sky-50 border-2 border-[#0284C7] text-sky-950 shadow-[0_4px_0_#0284C7]';
+            } else if (!locked && isPriorWrong) {
+              cardClass =
+                'bg-rose-50/55 border-2 border-dashed border-rose-300 hover:border-rose-400 text-rose-800/80 shadow-none';
             } else if (locked) {
               if (isCorrectOpt) {
                 cardClass =
@@ -629,16 +685,33 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 
             if (hasPictureOptions && opt.imageAsset) {
               return (
-                <button
+                <div
                   key={opt.id}
-                  type="button"
-                  disabled={locked}
+                  role="button"
+                  tabIndex={locked || isHintEliminated ? -1 : 0}
+                  aria-disabled={locked || isEliminated}
+                  aria-label={`Chọn hình ${OPTION_LETTERS[idx]}`}
+                  onContextMenu={canManualToggle ? handleToggleStrike : undefined}
+                  onKeyDown={(e) => {
+                    if (locked || isEliminated) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      soundService.playClick();
+                      onChange(opt.id);
+                    }
+                  }}
                   onClick={() => {
+                    if (locked || isEliminated) return;
                     soundService.playClick();
                     onChange(opt.id);
                   }}
-                  aria-label={`Chọn hình ${OPTION_LETTERS[idx]}`}
-                  className={`relative rounded-2xl p-3 flex flex-col gap-2.5 text-left transition-all cursor-pointer disabled:cursor-default ${cardClass}`}
+                  className={`relative rounded-2xl p-3 flex flex-col gap-2.5 text-left transition-all select-none ${
+                    locked || isHintEliminated
+                      ? 'cursor-not-allowed'
+                      : isManualEliminated
+                        ? 'cursor-default'
+                        : 'cursor-pointer'
+                  } ${cardClass}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -647,18 +720,59 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                           ? 'bg-emerald-500 text-white'
                           : locked && isSelected && !isCorrectOpt
                             ? 'bg-rose-500 text-white'
-                            : isSelected
-                              ? 'bg-[#0284C7] text-white'
-                              : 'bg-slate-100 text-slate-700'
+                            : isEliminated
+                              ? 'bg-slate-200 text-slate-400 line-through'
+                              : isSelected
+                                ? isPriorWrong
+                                  ? 'bg-rose-500 text-white'
+                                  : 'bg-[#0284C7] text-white'
+                                : isPriorWrong
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {OPTION_LETTERS[idx]}
                     </span>
-                    {locked && isCorrectOpt && <Check className="w-5 h-5 text-emerald-600 shrink-0" />}
-                    {locked && isSelected && !isCorrectOpt && <X className="w-5 h-5 text-rose-600 shrink-0" />}
+                    <div className="flex items-center gap-1.5">
+                      {isHintEliminated && (
+                        <span className="text-[11px] font-extrabold text-slate-500">Gợi ý loại</span>
+                      )}
+                      {isPriorWrong && !isEliminated && (
+                        <span className="text-[11px] font-extrabold text-rose-700">Đã thử</span>
+                      )}
+                      {canManualToggle && (
+                        <button
+                          type="button"
+                          onClick={handleToggleStrike}
+                          title={
+                            isManualEliminated
+                              ? 'Khôi phục đáp án này'
+                              : 'Gạch loại trừ đáp án sai (hoặc chuột phải)'
+                          }
+                          aria-label={
+                            isManualEliminated
+                              ? `Khôi phục đáp án ${OPTION_LETTERS[idx]}`
+                              : `Gạch loại trừ đáp án ${OPTION_LETTERS[idx]}`
+                          }
+                          className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+                            isManualEliminated
+                              ? 'bg-white border-slate-300 text-slate-700 hover:bg-sky-50 hover:text-[#0284C7]'
+                              : 'bg-slate-50/90 border-slate-200 text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                          }`}
+                        >
+                          {isManualEliminated ? (
+                            <Undo2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
+                      {locked && isCorrectOpt && <Check className="w-5 h-5 text-emerald-600 shrink-0" />}
+                      {locked && isSelected && !isCorrectOpt && <X className="w-5 h-5 text-rose-600 shrink-0" />}
+                    </div>
                   </div>
 
-                  <div className="relative w-full h-36 sm:h-40 rounded-xl overflow-hidden bg-white border border-slate-100 p-1.5">
+                  <div className={`relative w-full h-36 sm:h-40 rounded-xl overflow-hidden bg-white border border-slate-100 p-1.5 ${isEliminated ? 'grayscale opacity-60' : ''}`}>
                     <TimeOfDayCueBadge cue={opt.timeOfDayCue} />
                     <QuestionIllustration
                       imageId={opt.imageAsset}
@@ -672,20 +786,37 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       {opt.text}
                     </div>
                   )}
-                </button>
+                </div>
               );
             }
 
             return (
-              <button
+              <div
                 key={opt.id}
-                type="button"
-                disabled={locked}
+                role="button"
+                tabIndex={locked || isHintEliminated ? -1 : 0}
+                aria-disabled={locked || isEliminated}
+                onContextMenu={canManualToggle ? handleToggleStrike : undefined}
+                onKeyDown={(e) => {
+                  if (locked || isEliminated) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    soundService.playClick();
+                    onChange(opt.id);
+                  }
+                }}
                 onClick={() => {
+                  if (locked || isEliminated) return;
                   soundService.playClick();
                   onChange(opt.id);
                 }}
-                className={`min-h-[60px] px-4 py-3.5 rounded-2xl text-left flex items-center gap-3.5 transition-all cursor-pointer disabled:cursor-default ${cardClass}`}
+                className={`min-h-[60px] px-4 py-3.5 rounded-2xl text-left flex items-center gap-3 transition-all select-none ${
+                  locked || isHintEliminated
+                    ? 'cursor-not-allowed'
+                    : isManualEliminated
+                      ? 'cursor-default'
+                      : 'cursor-pointer'
+                } ${cardClass}`}
               >
                 <span
                   className={`w-10 h-10 rounded-xl font-display font-extrabold text-xl flex items-center justify-center shrink-0 ${
@@ -693,26 +824,75 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
                       ? 'bg-emerald-500 text-white'
                       : locked && isSelected && !isCorrectOpt
                         ? 'bg-rose-500 text-white'
-                        : isSelected
-                          ? 'bg-[#0284C7] text-white'
-                          : isTickCross
-                            ? isTickOpt
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-rose-100 text-rose-700'
-                            : 'bg-slate-100 text-slate-600'
+                        : isEliminated
+                          ? 'bg-slate-200 text-slate-400 line-through'
+                          : isSelected
+                            ? isPriorWrong
+                              ? 'bg-rose-500 text-white'
+                              : 'bg-[#0284C7] text-white'
+                            : isPriorWrong
+                              ? 'bg-rose-100 text-rose-700'
+                              : isTickCross
+                                ? isTickOpt
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : 'bg-rose-100 text-rose-700'
+                                : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {isTickCross ? (isTickOpt ? '✓' : '×') : OPTION_LETTERS[idx]}
                 </span>
-                <span className="text-[19px] md:text-[21px] font-bold flex-1">
+                <span className={`text-[19px] md:text-[21px] font-bold flex-1 ${isEliminated ? 'line-through decoration-2' : ''}`}>
                   {renderFormattedText(opt.text)}
                 </span>
+                {isHintEliminated && (
+                  <span className="text-[11px] font-extrabold text-slate-500 shrink-0">
+                    Gợi ý loại
+                  </span>
+                )}
+                {isPriorWrong && !isEliminated && (
+                  <span className="text-[11px] font-extrabold text-rose-700 shrink-0">
+                    Đã thử
+                  </span>
+                )}
+                {canManualToggle && (
+                  <button
+                    type="button"
+                    onClick={handleToggleStrike}
+                    title={
+                      isManualEliminated
+                        ? 'Khôi phục đáp án này'
+                        : 'Gạch loại trừ đáp án sai (hoặc chuột phải)'
+                    }
+                    aria-label={
+                      isManualEliminated
+                        ? `Khôi phục đáp án ${OPTION_LETTERS[idx]}`
+                        : `Gạch loại trừ đáp án ${OPTION_LETTERS[idx]}`
+                    }
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                      isManualEliminated
+                        ? 'bg-white border-slate-300 text-slate-700 hover:bg-sky-50 hover:text-[#0284C7]'
+                        : 'bg-slate-50/80 border-slate-200/80 text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                    }`}
+                  >
+                    {isManualEliminated ? (
+                      <Undo2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
                 {locked && isCorrectOpt && <Check className="w-6 h-6 text-emerald-600 shrink-0" />}
                 {locked && isSelected && !isCorrectOpt && <X className="w-6 h-6 text-rose-600 shrink-0" />}
-              </button>
+              </div>
             );
           })}
         </div>
+
+        {!locked && Boolean(onToggleManualEliminate) && orderedOptions.length >= 3 && (
+          <p className="text-[11px] font-semibold text-slate-400 text-right">
+            Mẹo suy luận: Nhấn biểu tượng gạch mắt (hoặc chuột phải) để gạch loại trừ phương án em thấy sai.
+          </p>
+        )}
       </div>
     );
   }
@@ -820,6 +1000,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           placeholder="Type the correct form..."
           className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
         />
+        <TypingSanityHint question={question} value={textVal} locked={locked} />
       </div>
     );
   }
@@ -848,6 +1029,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           placeholder="Type your answer..."
           className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
         />
+        <TypingSanityHint question={question} value={textVal} locked={locked} />
       </div>
     );
   }
@@ -1031,6 +1213,9 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#7C3AED] focus:outline-none disabled:bg-slate-100"
           />
         )}
+        {!isLongOpenAnswer && (
+          <TypingSanityHint question={question} value={textVal} locked={locked} />
+        )}
       </div>
     );
   }
@@ -1042,53 +1227,19 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
       <div className="space-y-4">
         <QuestionImageBanner imageId={question.imageAssets?.[0]} />
         {(question.audioScript || question.audioAsset) && (
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-purple-50 border-2 border-sky-200 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0284C7] to-[#7C3AED] text-white flex items-center justify-center shadow-sm shrink-0">
-                  <Headphones className="w-5 h-5" />
-                </div>
-                <div className="text-sm font-extrabold text-slate-900">
-                  {question.audioAsset ? `Audio · Part ${question.originalPart}` : 'Listening Audio'}
-                </div>
-              </div>
-              {question.audioScript && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => soundService.speakEnglish(question.audioScript!, 1)}
-                    className="btn-3d btn-3d-sky px-3.5 py-2 text-sm whitespace-nowrap"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                    Nghe chuẩn
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => soundService.speakEnglish(question.audioScript!, 0.78)}
-                    className="btn-3d btn-3d-surface px-3 py-2 text-sm whitespace-nowrap"
-                  >
-                    <Gauge className="w-4 h-4 text-[#7C3AED]" />
-                    Nghe chậm
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {question.audioAsset && (
-              <div className="rounded-xl bg-white/90 border border-sky-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
-                <span className="text-xs font-extrabold text-[#0284C7] whitespace-nowrap">
-                  File nghe gốc ({question.audioAsset.toLowerCase().endsWith('.mp3') ? '.mp3' : '.wav'}):
-                </span>
-                <audio
-                  key={question.audioAsset}
-                  controls
-                  preload="metadata"
-                  src={question.audioAsset}
-                  className="w-full h-9"
-                />
-              </div>
-            )}
-          </div>
+          <ListeningAudioBar
+            questionId={question.id}
+            title={
+              question.audioAsset
+                ? `Audio · Part ${question.originalPart}`
+                : 'Bài nghe điền từ (Listening Dictation)'
+            }
+            subtitle="Hỗ trợ tua -5s, nghe chậm 0.8x, phát 2 lần (phím R)"
+            audioAsset={question.audioAsset}
+            audioScript={question.audioScript}
+            disableSpeaker={question.disableSpeaker}
+            isExamMode={isExamMode}
+          />
         )}
 
         <QuestionStem prompt={prompt} />
@@ -1109,6 +1260,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           placeholder="Type the missing word..."
           className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
         />
+        <TypingSanityHint question={question} value={textVal} locked={locked} />
       </div>
     );
   }
@@ -1230,6 +1382,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         }
         className="w-full min-h-[54px] px-4 py-3 text-xl font-bold rounded-2xl border-2 border-slate-300 bg-white focus:border-[#0284C7] focus:outline-none disabled:bg-slate-100"
       />
+      <TypingSanityHint question={question} value={textVal} locked={locked} />
     </div>
   );
 };
@@ -1488,9 +1641,34 @@ const WordReorderBlock: React.FC<{
   const placedIds = new Set(placed.map((t) => t.id));
   const pool = allTokens.filter((t) => !placedIds.has(t.id));
 
-  const placeWord = (tile: WordTile) => {
+  const [selectedPlacedId, setSelectedPlacedId] = useState<string | null>(null);
+  const [dragOverTileId, setDragOverTileId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedPlacedId(null);
+    setDragOverTileId(null);
+  }, [question.id, locked]);
+
+  useEffect(() => {
+    if (selectedPlacedId && !placedIds.has(selectedPlacedId)) {
+      setSelectedPlacedId(null);
+    }
+  }, [selectedPlacedId, placed]);
+
+  const selectedIndex = selectedPlacedId
+    ? placed.findIndex((t) => t.id === selectedPlacedId)
+    : -1;
+  const selectedTile = selectedIndex >= 0 ? placed[selectedIndex] : null;
+
+  const placeWord = (tile: WordTile, insertAtIndex?: number) => {
     if (locked || placedIds.has(tile.id)) return;
     soundService.playClick();
+    if (typeof insertAtIndex === 'number' && insertAtIndex >= 0 && insertAtIndex <= placed.length) {
+      const next = [...placed];
+      next.splice(insertAtIndex, 0, tile);
+      onChange(next);
+      return;
+    }
     onChange([...placed, tile]);
   };
 
@@ -1498,35 +1676,123 @@ const WordReorderBlock: React.FC<{
     if (locked) return;
     soundService.playClick();
     onChange(placed.filter((t) => t.id !== tileId));
+    if (selectedPlacedId === tileId) {
+      setSelectedPlacedId(null);
+    }
+  };
+
+  const movePlacedTile = (tileId: string, delta: -1 | 1) => {
+    if (locked) return;
+    const idx = placed.findIndex((t) => t.id === tileId);
+    const nextIdx = idx + delta;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= placed.length) return;
+    soundService.playClick();
+    const next = [...placed];
+    const [item] = next.splice(idx, 1);
+    next.splice(nextIdx, 0, item);
+    onChange(next);
+  };
+
+  const reorderOrInsertBefore = (draggedId: string, targetTileId: string) => {
+    if (locked || !draggedId || draggedId === targetTileId) return;
+    const targetIdx = placed.findIndex((t) => t.id === targetTileId);
+    if (targetIdx < 0) return;
+
+    const fromIdx = placed.findIndex((t) => t.id === draggedId);
+    if (fromIdx >= 0) {
+      soundService.playClick();
+      const next = [...placed];
+      const [moved] = next.splice(fromIdx, 1);
+      const adjustedTarget = fromIdx < targetIdx ? targetIdx - 1 : targetIdx;
+      next.splice(adjustedTarget, 0, moved);
+      onChange(next);
+      return;
+    }
+
+    const fromPool = allTokens.find((t) => t.id === draggedId);
+    if (fromPool) {
+      placeWord(fromPool, targetIdx);
+    }
   };
 
   const handleDropToTrain = (e: React.DragEvent) => {
     e.preventDefault();
+    setDragOverTileId(null);
     if (locked) return;
     const tileId = e.dataTransfer.getData('text/plain');
+    if (!tileId) return;
+    const fromIdx = placed.findIndex((t) => t.id === tileId);
+    if (fromIdx >= 0) {
+      if (fromIdx === placed.length - 1) return;
+      soundService.playClick();
+      const next = [...placed];
+      const [moved] = next.splice(fromIdx, 1);
+      next.push(moved);
+      onChange(next);
+      return;
+    }
     const found = allTokens.find((t) => t.id === tileId);
     if (found && !placedIds.has(found.id)) {
       placeWord(found);
     }
   };
 
-  // Fast keyboard support: 1-9 (0 for #10) picks from remaining word pool, Backspace undoes, Escape resets
+  const handleClickPlacedTile = (tileId: string) => {
+    if (locked) return;
+    if (selectedPlacedId === tileId) {
+      removeWord(tileId);
+    } else {
+      soundService.playClick();
+      setSelectedPlacedId(tileId);
+    }
+  };
+
+  // Fast keyboard support: 1-9 (0 for #10) picks from remaining word pool,
+  // ArrowLeft/Right shifts selected placed tile, Backspace removes selected or last, Escape clears
   useEffect(() => {
     if (locked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
+      if (selectedPlacedId) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          movePlacedTile(selectedPlacedId, -1);
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          movePlacedTile(selectedPlacedId, 1);
+          return;
+        }
+        if (e.key === 'Delete') {
+          e.preventDefault();
+          removeWord(selectedPlacedId);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setSelectedPlacedId(null);
+          return;
+        }
+      }
+
       if (e.key === 'Backspace' && placed.length > 0) {
         e.preventDefault();
-        soundService.playClick();
-        onChange(placed.slice(0, -1));
+        if (selectedPlacedId) {
+          removeWord(selectedPlacedId);
+        } else {
+          soundService.playClick();
+          onChange(placed.slice(0, -1));
+        }
         return;
       }
       if (e.key === 'Escape' && placed.length > 0) {
         e.preventDefault();
         soundService.playClick();
         onChange([]);
+        setSelectedPlacedId(null);
         return;
       }
       if (/^[0-9]$/.test(e.key)) {
@@ -1551,32 +1817,132 @@ const WordReorderBlock: React.FC<{
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDropToTrain}
-        className="p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-sky-50 border-2 border-dashed border-[#7C3AED] min-h-[88px]"
+        onDragLeave={() => setDragOverTileId(null)}
+        className="p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-sky-50 border-2 border-dashed border-[#7C3AED] min-h-[96px] space-y-3"
       >
-        <div className="text-xs font-bold text-[#7C3AED] mb-2">Đoàn tàu ghép câu (Sentence Train)</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-[#7C3AED]">
+            Đoàn tàu ghép câu (Sentence Train)
+          </div>
+          {!locked && placed.length > 0 && (
+            <span className="text-[11px] font-semibold text-slate-500">
+              Kéo thả để đổi vị trí · Chạm 1 lần để dịch trái/phải, chạm lần 2 để gỡ
+            </span>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           {placed.length === 0 ? (
             <span className="text-slate-600 font-semibold text-base">
               Chạm hoặc kéo từng toa từ bên dưới để nối thành câu hoàn chỉnh...
             </span>
           ) : (
-            placed.map((tile, idx) => (
-              <React.Fragment key={tile.id}>
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => removeWord(tile.id)}
-                  className="min-h-[46px] px-4 py-2 rounded-xl bg-[#7C3AED] text-white font-bold text-lg md:text-xl shadow-[0_4px_0_#5B21B6] hover:bg-purple-700 transition-transform active:translate-y-0.5 cursor-pointer disabled:cursor-default"
-                >
-                  {tile.word}
-                </button>
-                {idx < placed.length - 1 && (
-                  <span aria-hidden="true" className="w-2.5 h-1 rounded-full bg-purple-300" />
-                )}
-              </React.Fragment>
-            ))
+            placed.map((tile, idx) => {
+              const isSelected = !locked && selectedPlacedId === tile.id;
+              const isDragTarget = !locked && dragOverTileId === tile.id;
+              return (
+                <React.Fragment key={tile.id}>
+                  <button
+                    type="button"
+                    draggable={!locked}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', tile.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragOver={(e) => {
+                      if (locked) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (dragOverTileId !== tile.id) {
+                        setDragOverTileId(tile.id);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      if (locked) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const draggedId = e.dataTransfer.getData('text/plain');
+                      setDragOverTileId(null);
+                      reorderOrInsertBefore(draggedId, tile.id);
+                    }}
+                    onDragEnd={() => setDragOverTileId(null)}
+                    disabled={locked}
+                    onClick={() => handleClickPlacedTile(tile.id)}
+                    aria-pressed={isSelected}
+                    title={
+                      locked
+                        ? tile.word
+                        : isSelected
+                          ? 'Nhấn lần nữa để bỏ từ này khỏi câu'
+                          : 'Chạm để chọn sửa vị trí, hoặc kéo thả vào vị trí mong muốn'
+                    }
+                    className={`min-h-[46px] px-3.5 py-2 rounded-xl font-bold text-lg md:text-xl transition-all inline-flex items-center gap-1.5 ${
+                      isSelected
+                        ? 'bg-amber-500 text-white shadow-[0_4px_0_#B45309] ring-2 ring-amber-300 ring-offset-2 -translate-y-0.5'
+                        : 'bg-[#7C3AED] text-white shadow-[0_4px_0_#5B21B6] hover:bg-purple-700'
+                    } ${
+                      isDragTarget ? 'ring-2 ring-sky-400 ring-offset-2 scale-105' : ''
+                    } ${locked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing active:translate-y-0.5'}`}
+                  >
+                    {!locked && (
+                      <GripVertical className="w-3.5 h-3.5 opacity-60 shrink-0 hidden sm:inline" />
+                    )}
+                    <span>{tile.word}</span>
+                  </button>
+                  {idx < placed.length - 1 && (
+                    <span aria-hidden="true" className="w-2 h-1 rounded-full bg-purple-300" />
+                  )}
+                </React.Fragment>
+              );
+            })
           )}
         </div>
+
+        {/* Inline quick-shift bar for selected placed tile (mobile & keyboard friendly) */}
+        {!locked && selectedTile && (
+          <div className="pt-2 border-t border-purple-200/80 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-slate-700">
+              Đang chọn{' '}
+              <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-black">
+                "{selectedTile.word}"
+              </span>{' '}
+              <span className="text-slate-500 font-semibold">
+                (vị trí {selectedIndex + 1}/{placed.length})
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={selectedIndex <= 0}
+                onClick={() => movePlacedTile(selectedTile.id, -1)}
+                className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:border-purple-400 text-slate-800 text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                title="Dịch sang trái (phím ←)"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Dịch trái</span>
+              </button>
+              <button
+                type="button"
+                disabled={selectedIndex >= placed.length - 1}
+                onClick={() => movePlacedTile(selectedTile.id, 1)}
+                className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:border-purple-400 text-slate-800 text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                title="Dịch sang phải (phím →)"
+              >
+                <span>Dịch phải</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => removeWord(selectedTile.id)}
+                className="min-h-[34px] px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                title="Bỏ thẻ từ khỏi câu (hoặc chạm lại vào thẻ)"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Bỏ khỏi câu</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1589,6 +1955,7 @@ const WordReorderBlock: React.FC<{
             disabled={locked || placed.length === 0}
             onClick={() => {
               soundService.playClick();
+              setSelectedPlacedId(null);
               onChange(placed.slice(0, -1));
             }}
             className="btn-3d btn-3d-surface px-3.5 py-2 text-sm"
@@ -1601,6 +1968,7 @@ const WordReorderBlock: React.FC<{
             disabled={locked || placed.length === 0}
             onClick={() => {
               soundService.playClick();
+              setSelectedPlacedId(null);
               onChange([]);
             }}
             className="btn-3d btn-3d-surface px-3.5 py-2 text-sm"
@@ -1623,7 +1991,10 @@ const WordReorderBlock: React.FC<{
               key={tile.id}
               type="button"
               draggable={!locked}
-              onDragStart={(e) => e.dataTransfer.setData('text/plain', tile.id)}
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', tile.id);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
               disabled={locked}
               onClick={() => placeWord(tile)}
               className="min-h-[46px] px-4 py-2 rounded-xl bg-white border-2 border-sky-300 text-slate-900 font-bold text-lg md:text-xl shadow-[0_4px_0_#38BDF8] hover:bg-sky-50 active:translate-y-0.5 transition-all cursor-grab active:cursor-grabbing inline-flex items-center"

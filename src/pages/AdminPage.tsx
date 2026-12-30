@@ -16,19 +16,28 @@ import {
   LogIn,
   LogOut,
   Megaphone,
+  MessageSquareWarning,
   ShieldAlert,
   ShieldCheck,
   Sliders,
   Users,
 } from 'lucide-react';
 import type { AppRoute } from '../types/curriculum';
-import { SITE_FEATURE_CATALOG, type StudentStatus } from '../types/admin';
+import {
+  SITE_FEATURE_CATALOG,
+  type QuestionReportRecord,
+  type QuestionReportStatus,
+  type StudentStatus,
+} from '../types/admin';
 import { BOSSES_CATALOG, MINI_GAMES_CATALOG } from '../games/gamePool';
 import { useAdmin } from '../game-engine/AdminContext';
 import { getAdminCompleteQuestionCatalog } from '../data/questionLookup';
 import {
+  deleteQuestionReport,
+  fetchQuestionReports,
   getEffectiveStudentExpiresAtMs,
   isStudentAccountExpired,
+  updateQuestionReportStatus,
 } from '../services/adminFirestoreService';
 import {
   FIRESTORE_FREE_TIER_LIMITS,
@@ -37,6 +46,7 @@ import {
 } from '../services/quotaTrackerService';
 import { readCachedQuotaHistory } from '../services/studentCacheService';
 import { AdminQuestionBankTab } from '../components/admin/AdminQuestionBankTab';
+import { AdminQuestionReportsTab } from '../components/admin/AdminQuestionReportsTab';
 import { AdminFeaturesTab, type AccessSubTabId } from '../components/admin/AdminFeaturesTab';
 import { AdminStudentsTab, type StudentsSubTabId } from '../components/admin/AdminStudentsTab';
 import { AdminSlidesPanel } from '../components/admin/AdminSlidesPanel';
@@ -55,7 +65,7 @@ type AdminSectionId =
   | 'access'
   | 'announcements'
   | 'system';
-type MaterialsSubTabId = 'questions' | 'slides';
+type MaterialsSubTabId = 'questions' | 'slides' | 'reports';
 type StudentFilterPreset = 'ALL' | StudentStatus | 'EXPIRED' | 'EXPIRING_SOON';
 
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
@@ -84,21 +94,37 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [accessSubTab, setAccessSubTab] = useState<AccessSubTabId>('general');
   const [studentsSubTab, setStudentsSubTab] = useState<StudentsSubTabId>('list');
   const [questionJumpUnit, setQuestionJumpUnit] = useState<string | undefined>(undefined);
+  const [questionJumpSearch, setQuestionJumpSearch] = useState<string | undefined>(undefined);
   const [openImportSignal, setOpenImportSignal] = useState(0);
   const [studentJumpFilter, setStudentJumpFilter] = useState<StudentFilterPreset | undefined>(
     undefined
   );
+  const [questionReports, setQuestionReports] = useState<QuestionReportRecord[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
   const [publishingCache, setPublishingCache] = useState(false);
   const [refreshingCloud, setRefreshingCloud] = useState(false);
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  // Lazy-load full adminQuestions (24h IndexedDB cache) & student roster (30m cache) ONLY when Admin opens /admin
+  const loadQuestionReports = async () => {
+    setReportsLoading(true);
+    try {
+      const list = await fetchQuestionReports();
+      setQuestionReports(list);
+    } catch {
+      // keep existing list if offline or temporarily unavailable
+    } finally {
+      setReportsLoading(false);
+    }
+  };
+
+  // Lazy-load full adminQuestions (24h IndexedDB cache), student roster, & questionReports ONLY when Admin opens /admin
   useEffect(() => {
     if (authReady && isAdmin) {
       void ensureAdminQuestionsLoaded();
       void ensureStudentsLoaded();
+      void loadQuestionReports();
     }
   }, [authReady, isAdmin, ensureAdminQuestionsLoaded, ensureStudentsLoaded]);
 
@@ -162,11 +188,43 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const openBossesCount = BOSSES_CATALOG.length - siteConfig.hiddenBossIds.length;
   const openFeaturesCount = SITE_FEATURE_CATALOG.length - siteConfig.hiddenFeatures.length;
   const slidesCount = Object.keys(siteConfig.unitHeyzineLinks || {}).length;
+  const openReportsCount = useMemo(
+    () => questionReports.filter((r) => r.status === 'OPEN').length,
+    [questionReports]
+  );
 
   const handleOpenUnitQuestions = (unitId: string) => {
+    setQuestionJumpSearch(undefined);
     setQuestionJumpUnit(unitId);
     setMaterialsSubTab('questions');
     setActiveSection('materials');
+  };
+
+  const handleJumpToReportedQuestion = (questionId: string) => {
+    setQuestionJumpUnit(undefined);
+    setQuestionJumpSearch(questionId);
+    setMaterialsSubTab('questions');
+    setActiveSection('materials');
+  };
+
+  const handleUpdateReportStatus = async (
+    reportId: string,
+    status: QuestionReportStatus,
+    resolutionNote = ''
+  ) => {
+    await updateQuestionReportStatus(reportId, status, resolutionNote);
+    setQuestionReports((prev) =>
+      prev.map((r) =>
+        r.reportId === reportId
+          ? { ...r, status, resolutionNote, updatedAtMs: Date.now() }
+          : r
+      )
+    );
+  };
+
+  const handleDeleteReport = async (reportId: string) => {
+    await deleteQuestionReport(reportId);
+    setQuestionReports((prev) => prev.filter((r) => r.reportId !== reportId));
   };
 
   const handleOpenStudentsWithFilter = (filter: StudentFilterPreset) => {
@@ -448,8 +506,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       id: 'materials',
       group: 'teaching',
       label: 'Học liệu & Câu hỏi',
-      helper: 'Quản lý ngân hàng câu hỏi Lớp 4 & 5, nhập đề Word/PDF/Ảnh và gắn link Slide bài giảng.',
-      counter: `${questionStats.visible}`,
+      helper: 'Quản lý ngân hàng câu hỏi Lớp 4 & 5, xử lý câu báo lỗi, nhập đề Word/PDF/Ảnh và gắn link Slide bài giảng.',
+      counter: openReportsCount > 0 ? `${openReportsCount} báo lỗi` : `${questionStats.visible}`,
+      highlightCounter: openReportsCount > 0,
       icon: <BookOpenCheck className="w-4 h-4 shrink-0" />,
     },
     {
@@ -490,6 +549,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   const hasUrgentTasks =
     studentStats.pending > 0 ||
+    openReportsCount > 0 ||
     studentStats.expiringSoon > 0 ||
     studentStats.expired > 0 ||
     pendingBundleCount > 0;
@@ -745,9 +805,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                             <strong>{studentStats.pending}</strong> học sinh đang chờ duyệt
                           </span>
                         )}
-                        {studentStats.expiringSoon > 0 && (
+                        {openReportsCount > 0 && (
                           <span>
                             {studentStats.pending > 0 && (
+                              <span className="mr-2 text-slate-400">·</span>
+                            )}
+                            <strong className="text-rose-700">{openReportsCount}</strong> câu hỏi báo
+                            cần kiểm tra
+                          </span>
+                        )}
+                        {studentStats.expiringSoon > 0 && (
+                          <span>
+                            {(studentStats.pending > 0 || openReportsCount > 0) && (
                               <span className="mr-2 text-slate-400">·</span>
                             )}
                             <strong>{studentStats.expiringSoon}</strong> tài khoản sắp hết hạn
@@ -756,7 +825,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                         )}
                         {studentStats.expired > 0 && (
                           <span>
-                            {(studentStats.pending > 0 || studentStats.expiringSoon > 0) && (
+                            {(studentStats.pending > 0 ||
+                              openReportsCount > 0 ||
+                              studentStats.expiringSoon > 0) && (
                               <span className="mr-2 text-slate-400">·</span>
                             )}
                             <strong className="text-rose-800">{studentStats.expired}</strong> tài
@@ -768,6 +839,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {openReportsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMaterialsSubTab('reports');
+                          setActiveSection('materials');
+                        }}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <MessageSquareWarning className="w-4 h-4 shrink-0" />
+                        <span>Kiểm tra {openReportsCount} câu báo lỗi</span>
+                      </button>
+                    )}
                     {studentStats.pending > 0 && (
                       <button
                         type="button"
@@ -1025,7 +1109,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             />
           )}
 
-          {/* SECTION 3: HỌC LIỆU & CÂU HỎI (2 SUB-TABS: QUESTION BANK + SLIDES) */}
+          {/* SECTION 3: HỌC LIỆU & CÂU HỎI (3 SUB-TABS: QUESTION BANK + SLIDES + REPORTS) */}
           {activeSection === 'materials' && (
             <div className="space-y-5">
               <div className="rounded-2xl bg-white border border-slate-200/90 p-2">
@@ -1059,6 +1143,42 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     role="tab"
+                    aria-selected={materialsSubTab === 'reports'}
+                    onClick={() => setMaterialsSubTab('reports')}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                      materialsSubTab === 'reports'
+                        ? 'bg-[#0F1E3F] text-white'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <MessageSquareWarning
+                      className={`w-4 h-4 shrink-0 ${
+                        materialsSubTab === 'reports'
+                          ? 'text-[#FCD34D]'
+                          : openReportsCount > 0
+                            ? 'text-rose-600'
+                            : 'text-slate-500'
+                      }`}
+                    />
+                    <span>Câu báo cần kiểm tra</span>
+                    <span
+                      className={`text-[11px] font-extrabold tabular-nums ${
+                        materialsSubTab === 'reports'
+                          ? openReportsCount > 0
+                            ? 'text-[#FCD34D]'
+                            : 'text-slate-300'
+                          : openReportsCount > 0
+                            ? 'text-rose-600'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      · {openReportsCount > 0 ? `${openReportsCount} chờ` : `${questionReports.length}`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
                     aria-selected={materialsSubTab === 'slides'}
                     onClick={() => setMaterialsSubTab('slides')}
                     className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
@@ -1083,7 +1203,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               {materialsSubTab === 'questions' && (
                 <AdminQuestionBankTab
                   initialUnitFilter={questionJumpUnit}
+                  initialSearchQuery={questionJumpSearch}
                   openImportSignal={openImportSignal}
+                />
+              )}
+              {materialsSubTab === 'reports' && (
+                <AdminQuestionReportsTab
+                  reports={questionReports}
+                  loading={reportsLoading}
+                  onRefresh={loadQuestionReports}
+                  onJumpToQuestion={handleJumpToReportedQuestion}
+                  onUpdateStatus={handleUpdateReportStatus}
+                  onDeleteReport={handleDeleteReport}
                 />
               )}
               {materialsSubTab === 'slides' && <AdminSlidesPanel />}

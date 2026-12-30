@@ -694,7 +694,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       instruction: 'Chọn ngữ điệu đúng ở cuối câu: Xuống giọng (↘ Falling) hay Lên giọng (↗ Rising).',
       questionText: `Mark the sentence intonation: "${it.s}"`,
-      options: ['↘ Xuống giọng (Falling intonation)', '↗ Lên giọng (Rising intonation)'],
+      options: ['Falling intonation (↘)', 'Rising intonation (↗)'],
       correctIndex: it.ci,
       grammarPoint: 'Falling & Rising Intonation (Ngữ điệu câu Unit 16)',
       explanationVi: it.vi,

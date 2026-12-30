@@ -190,7 +190,10 @@ class SoundService {
     return [...englishVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
   }
 
+  private speakToken = 0;
+
   stopSpeaking() {
+    this.speakToken += 1;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -199,11 +202,13 @@ class SoundService {
     }
   }
 
-  speakEnglish(text: string, rateMultiplier = 1) {
+  speakEnglish(text: string, rateMultiplier = 1, onEnd?: () => void) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const cleaned = text.replace(/\s+/g, ' ').trim();
     if (!cleaned) return;
     try {
+      this.speakToken += 1;
+      const myToken = this.speakToken;
       const synth = window.speechSynthesis;
       synth.cancel();
       if (synth.paused) {
@@ -221,6 +226,13 @@ class SoundService {
       }
       utterance.rate = Math.max(0.55, Math.min(1.4, this.settings.speechRate * rateMultiplier));
       utterance.volume = this.settings.soundEnabled ? Math.max(0.25, this.settings.soundVolume) : 0.8;
+      if (onEnd) {
+        utterance.onend = () => {
+          if (this.speakToken === myToken) {
+            onEnd();
+          }
+        };
+      }
       synth.speak(utterance);
     } catch {
       // Fail gracefully if speech synthesis is unavailable

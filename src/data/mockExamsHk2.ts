@@ -288,8 +288,8 @@ function makeHk2ReadingTF(params: {
     questionText: params.questionText,
     passageId: `mock-passage-${params.code}`,
     options: [
-      { id: 'T', label: 'True', text: 'True (Đúng)' },
-      { id: 'F', label: 'False', text: 'False (Sai)' },
+      { id: 'T', label: 'True', text: 'True' },
+      { id: 'F', label: 'False', text: 'False' },
     ],
     correctOptionIds: [params.isTrue ? 'T' : 'F'],
     explanationVi: params.explanationVi,

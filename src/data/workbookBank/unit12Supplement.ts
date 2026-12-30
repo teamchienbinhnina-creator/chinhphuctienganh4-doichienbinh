@@ -325,13 +325,11 @@ export const UNIT12_PDF_QUESTIONS: QuestionItem[] = [
       {
         id: 'long-ar',
         title: 'Long /ɑː/ sound',
-        subtitle: 'as in "farmer"',
         accentColor: 'sky',
       },
       {
         id: 'long-ur',
         title: 'Long /ɜː/ sound',
-        subtitle: 'as in "nurse"',
         accentColor: 'emerald',
       },
     ],

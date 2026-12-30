@@ -897,7 +897,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       imageAsset: it.img,
       instruction: 'Quan sát tranh và chọn ✓ (Đúng với cụm từ) hoặc ✗ (Sai với cụm từ).',
       questionText: `Cụm từ: "${it.label}" — Tranh minh họa có khớp không?`,
-      options: ['✓ Tick (Đúng với tranh)', '✗ Cross (Sai với tranh)'],
+      options: ['✓ Tick', '✗ Cross'],
       correctIndex: it.ok ? 0 : 1,
       grammarPoint: 'Healthy Habits Vocabulary',
       explanationVi: it.vi,

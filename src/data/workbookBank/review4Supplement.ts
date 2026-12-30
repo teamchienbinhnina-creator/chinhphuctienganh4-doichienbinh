@@ -252,8 +252,8 @@ export const REVIEW4_PDF_QUESTIONS: QuestionItem[] = [
     instruction: 'Put the words in the box into the correct stress column.',
     questionText: '',
     columns: [
-      { id: 'col-1st', title: "1st Syllable Stress ('OO)", subtitle: "e.g. 'sunny, 'bookshop", accentColor: 'sky' },
-      { id: 'col-2nd', title: "2nd Syllable Stress (O'O)", subtitle: "e.g. be'hind, gi'raffe", accentColor: 'emerald' },
+      { id: 'col-1st', title: "1st Syllable Stress ('OO)", accentColor: 'sky' },
+      { id: 'col-2nd', title: "2nd Syllable Stress (O'O)", accentColor: 'emerald' },
     ],
     items: [
       { text: 'sunny', correctColumnId: 'col-1st' },

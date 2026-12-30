@@ -630,9 +630,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 211, examNum: 1, qNum: 5, unitId: 'unit-12',
     options: [
-      { text: 'Actor / Actress (Diễn viên)', imageAsset: 'wb-u12-actor' },
-      { text: 'Farmer (Nông dân)', imageAsset: 'wb-u12-farmer' },
-      { text: 'Nurse (Y tá)', imageAsset: 'wb-u12-nurse' },
+      { text: 'Actor / Actress', imageAsset: 'wb-u12-actor' },
+      { text: 'Farmer', imageAsset: 'wb-u12-farmer' },
+      { text: 'Nurse', imageAsset: 'wb-u12-nurse' },
     ],
     correctLetter: 'B',
     audioClip: 'de1-q5.mp3',
@@ -644,9 +644,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 211, examNum: 1, qNum: 6, unitId: 'unit-14',
     options: [
-      { text: 'Clean the floor (Lau sàn nhà)', imageAsset: 'wb-u14-clean-floor' },
-      { text: 'Help with the cooking (Phụ nấu ăn)', imageAsset: 'wb-u14-cooking' },
-      { text: 'Wash the dishes (Rửa bát đĩa)', imageAsset: 'wb-u14-dishes' },
+      { text: 'Clean the floor', imageAsset: 'wb-u14-clean-floor' },
+      { text: 'Help with the cooking', imageAsset: 'wb-u14-cooking' },
+      { text: 'Wash the dishes', imageAsset: 'wb-u14-dishes' },
     ],
     correctLetter: 'A',
     audioClip: 'de1-q6.mp3',
@@ -658,9 +658,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 211, examNum: 1, qNum: 7, unitId: 'unit-15',
     options: [
-      { text: 'Cinema (Rạp chiếu phim)', imageAsset: 'wb-u15-cinema' },
-      { text: 'Swimming pool (Hồ bơi)', imageAsset: 'wb-u15-swimming-pool' },
-      { text: 'Shopping centre (Trung tâm mua sắm)', imageAsset: 'wb-u15-shopping-centre' },
+      { text: 'Cinema', imageAsset: 'wb-u15-cinema' },
+      { text: 'Swimming pool', imageAsset: 'wb-u15-swimming-pool' },
+      { text: 'Shopping centre', imageAsset: 'wb-u15-shopping-centre' },
     ],
     correctLetter: 'C',
     audioClip: 'de1-q7.mp3',
@@ -672,9 +672,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 211, examNum: 1, qNum: 8, unitId: 'unit-11',
     options: [
-      { text: 'A busy street (Con phố đông đúc)', imageAsset: 'wb-u11-busy-street' },
-      { text: 'A quiet village (Ngôi làng yên tĩnh)', imageAsset: 'wb-u11-quiet-village' },
-      { text: 'The mountains (Vùng núi)', imageAsset: 'wb-mountain' },
+      { text: 'A busy street', imageAsset: 'wb-u11-busy-street' },
+      { text: 'A quiet village', imageAsset: 'wb-u11-quiet-village' },
+      { text: 'The mountains', imageAsset: 'wb-mountain' },
     ],
     correctLetter: 'A',
     audioClip: 'de1-q8.mp3',
@@ -893,9 +893,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 212, examNum: 2, qNum: 5, unitId: 'unit-13',
     options: [
-      { text: 'Short (Thấp / nhỏ bé)', imageAsset: 'wb-u13-short' },
-      { text: 'Big (To lớn / mũm mĩm)', imageAsset: 'wb-u13-big' },
-      { text: 'Tall & slim (Cao và mảnh khảnh)', imageAsset: 'wb-u13-slim' },
+      { text: 'Short', imageAsset: 'wb-u13-short' },
+      { text: 'Big', imageAsset: 'wb-u13-big' },
+      { text: 'Tall & slim', imageAsset: 'wb-u13-slim' },
     ],
     correctLetter: 'B',
     audioClip: 'de2-q5.mp3',
@@ -907,9 +907,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 212, examNum: 2, qNum: 6, unitId: 'unit-12',
     options: [
-      { text: 'On a farm (Nông trại)', imageAsset: 'wb-u12-farm' },
-      { text: 'In an office (Văn phòng)', imageAsset: 'wb-u12-office-worker' },
-      { text: 'At a nursing home (Viện dưỡng lão)', imageAsset: 'wb-u12-nursing-home' },
+      { text: 'On a farm', imageAsset: 'wb-u12-farm' },
+      { text: 'In an office', imageAsset: 'wb-u12-office-worker' },
+      { text: 'At a nursing home', imageAsset: 'wb-u12-nursing-home' },
     ],
     correctLetter: 'A',
     audioClip: 'de2-q6.mp3',
@@ -921,9 +921,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 212, examNum: 2, qNum: 7, unitId: 'unit-14',
     options: [
-      { text: 'Clean the floor (Lau nhà)', imageAsset: 'wb-u14-clean-floor' },
-      { text: 'Water the garden (Làm vườn)', imageAsset: 'wb-waterflowers' },
-      { text: 'Wash the clothes (Giặt quần áo)', imageAsset: 'wb-u14-wash' },
+      { text: 'Clean the floor', imageAsset: 'wb-u14-clean-floor' },
+      { text: 'Water the garden', imageAsset: 'wb-waterflowers' },
+      { text: 'Wash the clothes', imageAsset: 'wb-u14-wash' },
     ],
     correctLetter: 'C',
     audioClip: 'de2-q7.mp3',
@@ -935,8 +935,8 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 212, examNum: 2, qNum: 8, unitId: 'unit-15',
     options: [
-      { text: 'Cook meals (Nấu ăn)', imageAsset: 'wb-u15-cook-meals' },
-      { text: 'Play tennis (Chơi quần vợt)', imageAsset: 'wb-u15-play-tennis' },
+      { text: 'Cook meals', imageAsset: 'wb-u15-cook-meals' },
+      { text: 'Play tennis', imageAsset: 'wb-u15-play-tennis' },
       { text: 'Watch films at the cinema (Xem phim)', imageAsset: 'wb-u15-cinema' },
     ],
     correctLetter: 'B',
@@ -1160,9 +1160,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 213, examNum: 3, qNum: 5, unitId: 'unit-15',
     options: [
-      { text: 'Do yoga (Tập yoga)', imageAsset: 'wb-u15-do-yoga' },
-      { text: 'Clean the floor (Lau sàn nhà)', imageAsset: 'wb-u14-clean-floor' },
-      { text: 'Cook meals (Nấu bữa ăn)', imageAsset: 'wb-u15-cook-meals' },
+      { text: 'Do yoga', imageAsset: 'wb-u15-do-yoga' },
+      { text: 'Clean the floor', imageAsset: 'wb-u14-clean-floor' },
+      { text: 'Cook meals', imageAsset: 'wb-u15-cook-meals' },
     ],
     correctLetter: 'C',
     audioClip: 'de3-q5.mp3',
@@ -1188,9 +1188,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 213, examNum: 3, qNum: 7, unitId: 'unit-12',
     options: [
-      { text: 'Doctor (Bác sĩ)', imageAsset: '/assets/adv-hk2/u12-doctor.svg' },
-      { text: 'Office worker (Nhân viên văn phòng)', imageAsset: 'wb-u12-office-worker' },
-      { text: 'Nurse (Y tá)', imageAsset: 'wb-u12-nurse' },
+      { text: 'Doctor', imageAsset: '/assets/adv-hk2/u12-doctor.svg' },
+      { text: 'Office worker', imageAsset: 'wb-u12-office-worker' },
+      { text: 'Nurse', imageAsset: 'wb-u12-nurse' },
     ],
     correctLetter: 'B',
     audioClip: 'de3-q7.mp3',
@@ -1202,9 +1202,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 213, examNum: 3, qNum: 8, unitId: 'unit-15',
     options: [
-      { text: 'Swimming pool (Hồ bơi)', imageAsset: 'wb-u15-swimming-pool' },
-      { text: 'Cinema (Rạp chiếu phim)', imageAsset: 'wb-u15-cinema' },
-      { text: 'Sports centre (Trung tâm thể thao)', imageAsset: 'wb-u15-sports-centre' },
+      { text: 'Swimming pool', imageAsset: 'wb-u15-swimming-pool' },
+      { text: 'Cinema', imageAsset: 'wb-u15-cinema' },
+      { text: 'Sports centre', imageAsset: 'wb-u15-sports-centre' },
     ],
     correctLetter: 'C',
     audioClip: 'de3-q8.mp3',
@@ -1419,9 +1419,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 214, examNum: 4, qNum: 5, unitId: 'unit-14',
     options: [
-      { text: 'Help with the cooking (Phụ nấu ăn)', imageAsset: 'wb-u14-cooking' },
-      { text: 'Help my mum with the cleaning (Phụ mẹ dọn dẹp)', imageAsset: 'wb-housework' },
-      { text: 'Wash the dishes (Rửa bát)', imageAsset: 'wb-u14-dishes' },
+      { text: 'Help with the cooking', imageAsset: 'wb-u14-cooking' },
+      { text: 'Help my mum with the cleaning', imageAsset: 'wb-housework' },
+      { text: 'Wash the dishes', imageAsset: 'wb-u14-dishes' },
     ],
     correctLetter: 'B',
     audioClip: 'de4-q5.mp3',
@@ -1433,9 +1433,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 214, examNum: 4, qNum: 6, unitId: 'unit-12',
     options: [
-      { text: 'A factory (Nhà máy)', imageAsset: 'wb-u12-factory' },
-      { text: 'A farm (Nông trại)', imageAsset: 'wb-u12-farm' },
-      { text: 'A hospital (Bệnh viện)', imageAsset: 'wb-u12-hospital' },
+      { text: 'A factory', imageAsset: 'wb-u12-factory' },
+      { text: 'A farm', imageAsset: 'wb-u12-farm' },
+      { text: 'A hospital', imageAsset: 'wb-u12-hospital' },
     ],
     correctLetter: 'A',
     audioClip: 'de4-q6.mp3',
@@ -1447,8 +1447,8 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 214, examNum: 4, qNum: 7, unitId: 'unit-13',
     options: [
-      { text: 'Big (To lớn)', imageAsset: 'wb-u13-big' },
-      { text: 'Short (Thấp bé)', imageAsset: 'wb-u13-short' },
+      { text: 'Big', imageAsset: 'wb-u13-big' },
+      { text: 'Short', imageAsset: 'wb-u13-short' },
       { text: 'Tall (Cao)', imageAsset: 'wb-u13-tall' },
     ],
     correctLetter: 'B',
@@ -1461,9 +1461,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 214, examNum: 4, qNum: 8, unitId: 'unit-11',
     options: [
-      { text: 'A busy street (Phố đông đúc)', imageAsset: 'wb-u11-busy-street' },
-      { text: 'A quiet village (Làng yên tĩnh)', imageAsset: 'wb-u11-quiet-village' },
-      { text: 'A small road (Đường nhỏ)', imageAsset: 'wb-u11-village' },
+      { text: 'A busy street', imageAsset: 'wb-u11-busy-street' },
+      { text: 'A quiet village', imageAsset: 'wb-u11-quiet-village' },
+      { text: 'A small road', imageAsset: 'wb-u11-village' },
     ],
     correctLetter: 'A',
     audioClip: 'de4-q8.mp3',
@@ -1678,9 +1678,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 215, examNum: 5, qNum: 5, unitId: 'unit-15',
     options: [
-      { text: 'Cinema (Rạp chiếu phim)', imageAsset: 'wb-u15-cinema' },
-      { text: 'Farm (Nông trại)', imageAsset: 'wb-u12-farmer' },
-      { text: 'Swimming pool (Hồ bơi)', imageAsset: 'wb-u15-swimming-pool' },
+      { text: 'Cinema', imageAsset: 'wb-u15-cinema' },
+      { text: 'Farm', imageAsset: 'wb-u12-farmer' },
+      { text: 'Swimming pool', imageAsset: 'wb-u15-swimming-pool' },
     ],
     correctLetter: 'A',
     audioClip: 'de5-q5.mp3',
@@ -1692,9 +1692,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 215, examNum: 5, qNum: 6, unitId: 'unit-14',
     options: [
-      { text: 'Wash the clothes (Giặt quần áo)', imageAsset: 'wb-u14-wash' },
-      { text: 'Help with the cooking (Phụ nấu ăn)', imageAsset: 'wb-u14-cooking' },
-      { text: 'Clean the floor (Lau nhà)', imageAsset: 'wb-u14-clean-floor' },
+      { text: 'Wash the clothes', imageAsset: 'wb-u14-wash' },
+      { text: 'Help with the cooking', imageAsset: 'wb-u14-cooking' },
+      { text: 'Clean the floor', imageAsset: 'wb-u14-clean-floor' },
     ],
     correctLetter: 'B',
     audioClip: 'de5-q6.mp3',
@@ -1720,9 +1720,9 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
   makePictureListen({
     code: 215, examNum: 5, qNum: 8, unitId: 'unit-12',
     options: [
-      { text: 'Actor (Diễn viên)', imageAsset: 'wb-u12-actor' },
-      { text: 'Doctor (Bác sĩ)', imageAsset: '/assets/adv-hk2/u12-doctor.svg' },
-      { text: 'Policeman (Cảnh sát)', imageAsset: 'wb-u12-policeman' },
+      { text: 'Actor', imageAsset: 'wb-u12-actor' },
+      { text: 'Doctor', imageAsset: '/assets/adv-hk2/u12-doctor.svg' },
+      { text: 'Policeman', imageAsset: 'wb-u12-policeman' },
     ],
     correctLetter: 'A',
     audioClip: 'de5-q8.mp3',
@@ -2209,7 +2209,7 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
         unitId: 'unit-11',
         text: "Lan's family has four people.",
         isTrue: true,
-        exp: 'Trong bài đọc: "There are four members in my family: my father, my mother, my brother and me." → True (Đúng).',
+        exp: 'Trong bài đọc: "There are four members in my family: my father, my mother, my brother and me." → True.',
         tags: ['family'],
       },
       {
@@ -2217,7 +2217,7 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
         unitId: 'unit-13',
         text: 'Her father is tall and slim.',
         isTrue: true,
-        exp: 'Trong bài đọc: "My father is 38 years old. He is a worker. He is tall and slim." → True (Đúng).',
+        exp: 'Trong bài đọc: "My father is 38 years old. He is a worker. He is tall and slim." → True.',
         tags: ['tall', 'slim'],
       },
       {
@@ -2225,7 +2225,7 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
         unitId: 'unit-12',
         text: 'Her mother is a teacher.',
         isTrue: false,
-        exp: 'Trong bài đọc: "My mother is a nurse." (Mẹ là y tá, không phải giáo viên) → False (Sai).',
+        exp: 'Trong bài đọc: "My mother is a nurse." (Mẹ là y tá, không phải giáo viên) → False.',
         tags: ['nurse', 'teacher'],
       },
       {
@@ -2233,7 +2233,7 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
         unitId: 'unit-13',
         text: 'Her brother is tall and big.',
         isTrue: true,
-        exp: 'Trong bài đọc: "My brother is 13 years old. He is a student. He is tall and big." → True (Đúng).',
+        exp: 'Trong bài đọc: "My brother is 13 years old. He is a student. He is tall and big." → True.',
         tags: ['tall', 'big'],
       },
       {
@@ -2241,7 +2241,7 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
         unitId: 'unit-13',
         text: "Lan's hair is long black hair.",
         isTrue: false,
-        exp: 'Trong bài đọc: "I have short, black hair." (Tóc ngắn màu đen, không phải tóc dài) → False (Sai).',
+        exp: 'Trong bài đọc: "I have short, black hair." (Tóc ngắn màu đen, không phải tóc dài) → False.',
         tags: ['short hair'],
       },
     ] as const
@@ -2258,12 +2258,12 @@ export const G4_MIDTERM2_QUESTIONS: QuestionItem[] = [
     skillId: 'reading',
     questionType: 'ReadingTrueFalse',
     difficulty: 1,
-    instruction: 'PART IV. Read the passage about Lan and choose True (Đúng) or False (Sai).',
+    instruction: 'PART IV. Read the passage about Lan and choose True or False.',
     questionText: tf.text,
     passageId: 'mock-passage-217',
     options: [
-      { id: 'T', label: 'True', text: 'True (Đúng)' },
-      { id: 'F', label: 'False', text: 'False (Sai)' },
+      { id: 'T', label: 'True', text: 'True' },
+      { id: 'F', label: 'False', text: 'False' },
     ],
     correctOptionIds: [tf.isTrue ? 'T' : 'F'],
     explanationVi: tf.exp,

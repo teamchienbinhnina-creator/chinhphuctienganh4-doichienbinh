@@ -13,8 +13,8 @@ type WbPart = 'phonetics' | 'vocabulary' | 'grammar' | 'reading' | 'writing' | '
 const DOC_HK1 = 'Tiếng Anh 5 Global Success – Tập 1 (HK1)';
 
 const TF_OPTIONS = [
-  { id: 'true', label: 'T', text: 'True (Đúng)' },
-  { id: 'false', label: 'F', text: 'False (Sai)' },
+  { id: 'true', label: 'T', text: 'True' },
+  { id: 'false', label: 'F', text: 'False' },
 ];
 
 function mkBase(
@@ -134,7 +134,7 @@ function picTF(
     skillId: 'g5-picture-tf',
     questionType: 'TrueFalse',
     rawSource: questionText,
-    instruction: 'Quan sát tranh minh họa và chọn True (Đúng) hoặc False (Sai).',
+    instruction: 'Quan sát tranh minh họa và chọn True hoặc False.',
     questionText,
     imageAssets: [imageAsset],
     options: TF_OPTIONS,
@@ -166,7 +166,7 @@ function readTF(
     skillId: 'g5-reading',
     questionType: 'ReadingTrueFalse',
     rawSource: statement,
-    instruction: 'Đọc đoạn văn bên trên và chọn True (Đúng) hoặc False (Sai).',
+    instruction: 'Đọc đoạn văn bên trên và chọn True hoặc False.',
     questionText: statement,
     passageId,
     options: TF_OPTIONS,
@@ -584,7 +584,7 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     500,
     3,
     'Quan sát tranh và điền động từ chỉ hoạt động lớp học.',
-    "Let's ___ a song together! (Hát một bài hát)",
+    "Let's ___ a song together!",
     'wb-sing',
     ['sing'],
     'Cụm từ "sing a song" nghĩa là hát một bài hát.',
@@ -691,7 +691,7 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     13,
     501,
     7,
-    'Hoàn thành từ chỉ món ăn yêu thích (bánh mì kẹp):',
+    'Look at the picture and complete the word:',
     's_ndw_ch',
     ['a', 'i'],
     'sandwich',
@@ -802,8 +802,8 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     'Xếp từ vào đúng cột trọng âm (Unit 2):',
     {
       columns: [
-        { id: 'first', title: "Trọng âm 1 ('OO)", subtitle: 'Số tròn chục -ty', accentColor: 'sky' },
-        { id: 'second', title: "Trọng âm 2 (O'O)", subtitle: 'Số từ 13–19 (-teen)', accentColor: 'violet' },
+        { id: 'first', title: "Trọng âm 1 ('OO)", accentColor: 'sky' },
+        { id: 'second', title: "Trọng âm 2 (O'O)", accentColor: 'violet' },
       ],
       items: [
         { id: 'i1', text: 'twenty', correctColumnId: 'first', ipa: '/ˈtwenti/' },
@@ -2016,7 +2016,7 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     58,
     508,
     7,
-    'Điền chữ cái còn thiếu cho từ "cục gọt bút chì" (pencil sharpener):',
+    'Look at the picture and complete the word:',
     'sh_rp_ner',
     ['a', 'e'],
     'sharpener',
@@ -2445,7 +2445,7 @@ export const GRADE_5_BANK_HK1: QuestionItem[] = [
     {
       columns: [
         { id: 'room', title: 'Phòng học', subtitle: 'School Rooms', accentColor: 'sky' },
-        { id: 'item', title: 'Đồ dùng lớp học', subtitle: 'Classroom Items', accentColor: 'amber' },
+        { id: 'item', title: 'Đồ dùng lớp học', accentColor: 'amber' },
         { id: 'trip', title: 'Điểm dã ngoại', subtitle: 'Trip Places', accentColor: 'emerald' },
       ],
       items: [

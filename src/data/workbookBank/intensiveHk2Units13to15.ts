@@ -189,8 +189,8 @@ export const INTENSIVE_HK2_U13_U15_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ vào đúng cột: Appearance (Ngoại hình) hoặc Part of body (Bộ phận cơ thể).',
     questionText: 'Phân loại 9 từ vựng Unit 13 vào 2 nhóm Appearance và Part of body.',
     columns: [
-      { id: 'app', title: 'Appearance', subtitle: 'tall, slim, long, short' },
-      { id: 'body', title: 'Part of body', subtitle: 'hand, face, eyes, nose, hair' },
+      { id: 'app', title: 'Appearance' },
+      { id: 'body', title: 'Part of body' },
     ],
     items: [
       { text: 'tall', correctColumnId: 'app' },

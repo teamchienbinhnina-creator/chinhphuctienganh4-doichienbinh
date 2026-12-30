@@ -35,6 +35,9 @@ import {
   sanitizeUnitHeyzineLinks,
   type AdminQuestionRecord,
   type ParsedImportQuestion,
+  type QuestionReportReason,
+  type QuestionReportRecord,
+  type QuestionReportStatus,
   type SiteConfigData,
   type SiteFeatureId,
   type StudentAccount,
@@ -2358,5 +2361,207 @@ export async function checkIsAdminUser(uid: string): Promise<boolean> {
     return snap.exists();
   } catch {
     return false;
+  }
+}
+
+export const MAX_ADMIN_REPORTS_QUERY = 250;
+
+export interface SubmitQuestionReportInput {
+  questionId: string;
+  grade: GradeLevel;
+  unitId: string;
+  questionType: string;
+  questionPreview: string;
+  sessionTitle: string;
+  reason: QuestionReportReason;
+  note?: string;
+  reporterName?: string;
+}
+
+export async function submitQuestionReport(
+  input: SubmitQuestionReportInput
+): Promise<QuestionReportRecord> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Vui lòng đăng nhập tài khoản đã xác thực để gửi báo lỗi cho Admin.');
+  }
+
+  const rand = Math.random().toString(36).slice(2, 8);
+  const rawId = `rpt_${Date.now().toString(36)}_${rand}`;
+  const reportId = sanitizeFirestoreId(rawId, 'rpt_item').slice(0, 120);
+  const path = `questionReports/${reportId}`;
+  const reporterEmail = trunc(user.email || '', 254).toLowerCase();
+  const reporterName = trunc(input.reporterName || user.displayName || reporterEmail || 'Thành viên', 120);
+  const safeGrade: GradeLevel = input.grade === 5 ? 5 : 4;
+
+  const payload = {
+    reportId,
+    questionId: trunc(input.questionId, 120) || 'unknown',
+    grade: safeGrade,
+    unitId: trunc(input.unitId, 40) || 'unit-1',
+    questionType: trunc(input.questionType, 50) || 'MultipleChoice',
+    questionPreview: trunc(input.questionPreview, 240),
+    sessionTitle: trunc(input.sessionTitle, 160),
+    reason: input.reason,
+    note: trunc(input.note || '', 400),
+    reporterUid: user.uid,
+    reporterEmail,
+    reporterName,
+    status: 'OPEN' as QuestionReportStatus,
+    resolvedByUid: '',
+    resolutionNote: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'questionReports', reportId), payload);
+    const approxBytes = estimatePayloadBytes(payload);
+    trackQuotaUsage({
+      writeUnits: calcEnterpriseWriteUnits(approxBytes),
+      category: 'adminOps',
+      group: 'adminQuestions',
+      op: 'setDoc',
+      target: path,
+      bytes: approxBytes,
+    });
+    const now = Date.now();
+    return {
+      reportId: payload.reportId,
+      questionId: payload.questionId,
+      grade: payload.grade,
+      unitId: payload.unitId,
+      questionType: payload.questionType,
+      questionPreview: payload.questionPreview,
+      sessionTitle: payload.sessionTitle,
+      reason: payload.reason,
+      note: payload.note,
+      reporterUid: payload.reporterUid,
+      reporterEmail: payload.reporterEmail,
+      reporterName: payload.reporterName,
+      status: 'OPEN',
+      resolvedByUid: '',
+      resolutionNote: '',
+      createdAtMs: now,
+      updatedAtMs: now,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchQuestionReports(
+  maxLimit = MAX_ADMIN_REPORTS_QUERY
+): Promise<QuestionReportRecord[]> {
+  const path = 'questionReports';
+  try {
+    const q = query(collection(db, path), limit(Math.min(Math.max(1, maxLimit), MAX_ADMIN_REPORTS_QUERY)));
+    const snap = await getDocs(q);
+    let totalBytes = 0;
+    const items: QuestionReportRecord[] = [];
+
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      totalBytes += estimatePayloadBytes(d);
+      const createdTs = d.createdAt instanceof Timestamp ? d.createdAt.toMillis() : 0;
+      const updatedTs = d.updatedAt instanceof Timestamp ? d.updatedAt.toMillis() : createdTs;
+      const statusRaw = String(d.status || 'OPEN');
+      const status: QuestionReportStatus =
+        statusRaw === 'RESOLVED' || statusRaw === 'DISMISSED' ? statusRaw : 'OPEN';
+      const reasonRaw = String(d.reason || 'OTHER');
+      const reason: QuestionReportReason =
+        reasonRaw === 'WRONG_ANSWER' ||
+        reasonRaw === 'TYPO_OR_UNCLEAR' ||
+        reasonRaw === 'MISSING_IMAGE_OR_AUDIO'
+          ? reasonRaw
+          : 'OTHER';
+
+      items.push({
+        reportId: String(d.reportId || docSnap.id),
+        questionId: String(d.questionId || ''),
+        grade: d.grade === 5 ? 5 : 4,
+        unitId: String(d.unitId || 'unit-1'),
+        questionType: String(d.questionType || 'MultipleChoice'),
+        questionPreview: String(d.questionPreview || ''),
+        sessionTitle: String(d.sessionTitle || ''),
+        reason,
+        note: String(d.note || ''),
+        reporterUid: String(d.reporterUid || ''),
+        reporterEmail: String(d.reporterEmail || ''),
+        reporterName: String(d.reporterName || ''),
+        status,
+        resolvedByUid: String(d.resolvedByUid || ''),
+        resolutionNote: String(d.resolutionNote || ''),
+        createdAtMs: createdTs,
+        updatedAtMs: updatedTs,
+      });
+    });
+
+    trackQuotaUsage({
+      readUnits: Math.max(1, calcEnterpriseReadUnits(totalBytes)),
+      category: 'adminOps',
+      group: 'adminQuestions',
+      op: 'getDocs',
+      target: `questionReports (${items.length} báo lỗi)`,
+      bytes: totalBytes,
+    });
+
+    return items.sort((a, b) => {
+      if (a.status === 'OPEN' && b.status !== 'OPEN') return -1;
+      if (a.status !== 'OPEN' && b.status === 'OPEN') return 1;
+      return b.createdAtMs - a.createdAtMs;
+    });
+  } catch (error) {
+    if (isQuotaExhaustedError(error)) {
+      tripQuotaCircuitBreaker();
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateQuestionReportStatus(
+  reportId: string,
+  status: QuestionReportStatus,
+  resolutionNote = ''
+): Promise<void> {
+  const safeId = sanitizeFirestoreId(reportId, 'rpt_item');
+  const path = `questionReports/${safeId}`;
+  const adminUid = auth.currentUser?.uid || '';
+  const patch = {
+    status,
+    resolvedByUid: trunc(adminUid, 128),
+    resolutionNote: trunc(resolutionNote, 400),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await updateDoc(doc(db, 'questionReports', safeId), patch);
+    trackQuotaUsage({
+      writeUnits: 1,
+      category: 'adminOps',
+      group: 'adminQuestions',
+      op: 'updateDoc',
+      target: path,
+      bytes: estimatePayloadBytes(patch),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteQuestionReport(reportId: string): Promise<void> {
+  const safeId = sanitizeFirestoreId(reportId, 'rpt_item');
+  const path = `questionReports/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'questionReports', safeId));
+    trackQuotaUsage({
+      writeUnits: 1,
+      category: 'adminOps',
+      group: 'adminQuestions',
+      op: 'deleteDoc',
+      target: path,
+      bytes: 256,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

@@ -318,8 +318,8 @@ export const UNIT20_PDF_QUESTIONS: QuestionItem[] = [
     instruction: 'Put the words into the correct stress column.',
     questionText: '',
     columns: [
-      { id: 'col-1', title: '1st Syllable Stress', subtitle: "as in 'visit" },
-      { id: 'col-2', title: '2nd Syllable Stress', subtitle: "as in a'round" },
+      { id: 'col-1', title: '1st Syllable Stress' },
+      { id: 'col-2', title: '2nd Syllable Stress' },
     ],
     items: [
       { text: 'visit', correctColumnId: 'col-1' },

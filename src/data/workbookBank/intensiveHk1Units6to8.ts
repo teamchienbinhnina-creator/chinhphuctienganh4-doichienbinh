@@ -954,8 +954,8 @@ export const INTENSIVE_HK1_U6_U8_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp 12 từ vào đúng cột: Subjects (Môn học) hoặc Jobs (Nghề nghiệp / Vai trò).',
     questionText: 'Phân loại Môn học và Nghề nghiệp.',
     columns: [
-      { id: 'subjects', title: 'Subjects (Môn học)', subtitle: 'Maths, IT, PE...' },
-      { id: 'jobs', title: 'Jobs (Nghề nghiệp)', subtitle: 'teacher, painter, singer...' },
+      { id: 'subjects', title: 'Subjects' },
+      { id: 'jobs', title: 'Jobs' },
     ],
     items: [
       { text: 'Maths', correctColumnId: 'subjects' },

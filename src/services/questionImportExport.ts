@@ -340,8 +340,8 @@ function parseSingleBlock(
     }
   } else if (questionType === 'TrueFalse') {
     parsed.options = [
-      { id: 'true', label: 'T', text: 'True (Đúng)' },
-      { id: 'false', label: 'F', text: 'False (Sai)' },
+      { id: 'true', label: 'T', text: 'True' },
+      { id: 'false', label: 'F', text: 'False' },
     ];
     const isFalse = /^(false|f|sai|no|0)$/i.test(rawAnswer.trim());
     parsed.correctOptionIds = [isFalse ? 'false' : 'true'];

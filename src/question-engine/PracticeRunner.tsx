@@ -4,36 +4,59 @@ import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
-  BookOpen,
+  BookmarkCheck,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Flag,
+  Flame,
   Grid2x2,
   Info,
+  Keyboard,
+  Lightbulb,
   Lock,
+  Maximize2,
+  MessageSquareWarning,
+  Minimize2,
+  PanelRightOpen,
   RotateCcw,
   Send,
   Share2,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Target,
+  Trash2,
   Trophy,
   Volume2,
+  X,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { getQuestionGrade, type ActivePracticeSession, type PetMood, type QuestionItem } from '../types/curriculum';
+import {
+  QUESTION_REPORT_REASON_LABELS,
+  type QuestionReportReason,
+} from '../types/admin';
 import { OFFICIAL_EXAMPLES } from '../data/officialQuestions';
 import { getSimilarExtendedQuestions } from '../data/extendedQuestions';
 import { getAnyPassageById, getAnyQuestionById } from '../data/questionLookup';
 import { formatUnitLabel } from '../data/gradeRegistry';
 import { getMockExamMeta } from '../data/mockExams';
-import { gradeQuestion, hasValidAnswer, shuffleArray } from './grading';
-import { QuestionRenderer, renderFormattedText } from './QuestionRenderer';
+import { gradeQuestion, hasValidAnswer, shuffleArray, type GradeResult } from './grading';
+import { QuestionRenderer, renderFormattedText, stripFormattingTags } from './QuestionRenderer';
+import { buildTieredQuestionHints } from './questionHints';
 import { getNormalizedQuestionPrompt } from './englishPromptNormalizer';
-import { QuestionIllustration, resolveIllustrationSrc } from './QuestionIllustration';
+import { resolveIllustrationSrc } from './QuestionIllustration';
+import { SmartAnswerDiff, computeSmartAnswerDiff } from './SmartAnswerDiff';
+import {
+  InteractivePassagePanel,
+  type SavedTrickyWord,
+} from './InteractivePassagePanel';
+import { QuestionMapPanel, ShortNumberedProgressStrip } from './QuestionMapSidebar';
+import { REPLAY_AUDIO_EVENT } from './ListeningAudioBar';
 import { preloadImageUrls } from '../components/SmartLazyImage';
 import { useGame } from '../game-engine/GameContext';
 import { useAdmin } from '../game-engine/AdminContext';
@@ -48,6 +71,7 @@ import {
   SKILL_DOMAIN_CATALOG,
   type SkillDomainId,
 } from '../services/spacedRepetitionService';
+import { submitQuestionReport } from '../services/adminFirestoreService';
 import { soundService } from '../services/soundService';
 import { questionOverlayStore } from '../services/questionOverlayStore';
 import { ClockSVG } from './ClockSVG';
@@ -58,6 +82,61 @@ function formatCountdownMMSS(totalSeconds: number): string {
   const mins = Math.floor(clamped / 60);
   const secs = clamped % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+const PRACTICE_UI_PREFS_KEY = 'eq_practice_ui_prefs_v1';
+const TRICKY_WORDS_STORAGE_KEY = 'eq_saved_tricky_words_v1';
+
+interface PracticeLocalPrefs {
+  autoAdvanceOnCorrect: boolean;
+  sidebarCollapsed: boolean;
+}
+
+function loadPracticeLocalPrefs(): PracticeLocalPrefs {
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_UI_PREFS_KEY);
+    if (!raw) return { autoAdvanceOnCorrect: false, sidebarCollapsed: false };
+    const parsed = JSON.parse(raw) as Partial<PracticeLocalPrefs>;
+    return {
+      autoAdvanceOnCorrect: Boolean(parsed.autoAdvanceOnCorrect),
+      sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
+    };
+  } catch {
+    return { autoAdvanceOnCorrect: false, sidebarCollapsed: false };
+  }
+}
+
+function savePracticeLocalPrefs(prefs: PracticeLocalPrefs): void {
+  try {
+    window.localStorage.setItem(PRACTICE_UI_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors in private mode
+  }
+}
+
+function loadSavedTrickyWords(): SavedTrickyWord[] {
+  try {
+    const raw = window.localStorage.getItem(TRICKY_WORDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is SavedTrickyWord =>
+          Boolean(item && typeof item.word === 'string' && typeof item.meaningVi === 'string')
+      )
+      .slice(0, 120);
+  } catch {
+    return [];
+  }
+}
+
+function saveTrickyWordsToStorage(words: SavedTrickyWord[]): void {
+  try {
+    window.localStorage.setItem(TRICKY_WORDS_STORAGE_KEY, JSON.stringify(words.slice(0, 120)));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 interface PracticeRunnerProps {
@@ -71,6 +150,8 @@ interface PracticeRunnerProps {
   shuffleQuestions?: boolean;
   examMode?: boolean;
   timeLimitMinutes?: number;
+  focusMode?: boolean;
+  onToggleFocusMode?: () => void;
   onExit: () => void;
   onStartMistakesOnly?: (wrongIds: string[]) => void;
   onStartSimilarExtended?: (similarIds: string[], label: string) => void;
@@ -87,12 +168,16 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   shuffleQuestions = false,
   examMode = false,
   timeLimitMinutes,
+  focusMode = false,
+  onToggleFocusMode,
   onExit,
   onStartMistakesOnly,
   onStartSimilarExtended,
 }) => {
   const {
     progress,
+    settings,
+    updateSettings,
     recordQuestionResult,
     saveActiveSession,
     clearActiveSession,
@@ -265,15 +350,98 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     return Math.max(0, Math.ceil((session.examDeadlineAt - Date.now()) / 1000));
   });
   const [petMood, setPetMood] = useState<PetMood>('idle');
+  const [hintStageByQId, setHintStageByQId] = useState<Record<string, number>>({});
+  const [retryAttemptsByQId, setRetryAttemptsByQId] = useState<
+    Record<string, { firstResult: GradeResult; firstDraft: unknown }>
+  >({});
+  const [fixedOnRetryQIds, setFixedOnRetryQIds] = useState<Record<string, boolean>>({});
+  const [sessionStreak, setSessionStreak] = useState(0);
+  const [comboBanner, setComboBanner] = useState<string | null>(null);
+  const [showShortcutHelp, setShowShortcutHelp] = useState(false);
+  const [reportPanelOpen, setReportPanelOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<QuestionReportReason>('WRONG_ANSWER');
+  const [reportNote, setReportNote] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportedQIds, setReportedQIds] = useState<Record<string, boolean>>({});
+  const [passageHighlightsById, setPassageHighlightsById] = useState<Record<string, number[]>>({});
+  const [summaryReviewFilter, setSummaryReviewFilter] = useState<'all' | 'wrong' | 'flagged' | 'correct'>('wrong');
+  const [practicePrefs, setPracticePrefs] = useState<PracticeLocalPrefs>(() => loadPracticeLocalPrefs());
+  const [showDisplayPopover, setShowDisplayPopover] = useState(false);
+  const [manualEliminatedByQId, setManualEliminatedByQId] = useState<Record<string, string[]>>({});
+  const [savedTrickyWords, setSavedTrickyWords] = useState<SavedTrickyWord[]>(() => loadSavedTrickyWords());
+  const [sessionSavedWordKeys, setSessionSavedWordKeys] = useState<string[]>([]);
+  const [autoAdvancePending, setAutoAdvancePending] = useState(false);
   const examSubmittedRef = useRef(false);
+  const comboTimerRef = useRef<number | null>(null);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+  const handleNextRef = useRef<() => void>(() => {});
 
-  // Stop active English speech whenever question changes, summary opens, or student exits
+  const activeFontScale: 'normal' | 'large' | 'xlarge' = settings.fontScale || 'large';
+  const warmPaper = Boolean(settings.eyeComfort);
+
+  const updatePracticePrefs = useCallback((patch: Partial<PracticeLocalPrefs>) => {
+    setPracticePrefs((prev) => {
+      const next = { ...prev, ...patch };
+      savePracticeLocalPrefs(next);
+      return next;
+    });
+  }, []);
+
+  const clearAutoAdvanceTimer = useCallback(() => {
+    if (autoAdvanceTimerRef.current) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    setAutoAdvancePending(false);
+  }, []);
+
+  const savedWordKeys = useMemo(
+    () => new Set(savedTrickyWords.map((w) => w.word.trim().toLowerCase())),
+    [savedTrickyWords]
+  );
+
+  const handleToggleSaveWord = useCallback((entry: SavedTrickyWord) => {
+    const cleanWord = entry.word.trim();
+    if (!cleanWord) return;
+    const key = cleanWord.toLowerCase();
+    setSavedTrickyWords((prev) => {
+      const exists = prev.some((w) => w.word.trim().toLowerCase() === key);
+      const next = exists
+        ? prev.filter((w) => w.word.trim().toLowerCase() !== key)
+        : [{ ...entry, word: cleanWord }, ...prev].slice(0, 120);
+      saveTrickyWordsToStorage(next);
+      return next;
+    });
+    setSessionSavedWordKeys((prev) => {
+      if (prev.includes(key)) {
+        return prev.filter((k) => k !== key);
+      }
+      return [key, ...prev];
+    });
+  }, []);
+
+  // Stop active English speech, cancel auto-advance, & close inline report form whenever question changes, summary opens, or student exits
   useEffect(() => {
     soundService.stopSpeaking();
+    clearAutoAdvanceTimer();
+    setReportPanelOpen(false);
+    setReportError(null);
     return () => {
       soundService.stopSpeaking();
     };
-  }, [session.currentIndex, showSummary]);
+  }, [session.currentIndex, showSummary, clearAutoAdvanceTimer]);
+
+  useEffect(() => {
+    return () => {
+      if (comboTimerRef.current) {
+        window.clearTimeout(comboTimerRef.current);
+      }
+      if (autoAdvanceTimerRef.current) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Persist session changes to IndexedDB so reload preserves order, optionOrder, drafts, and exam deadline
   useEffect(() => {
@@ -348,7 +516,129 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     [session.questionOrder]
   );
 
-  const canCheck = currentQuestion ? !currentResult && hasValidAnswer(currentQuestion, currentDraft) : false;
+  const currentHintStage = !isExamMode && currentQId ? hintStageByQId[currentQId] || 0 : 0;
+  const currentRetryEntry = !isExamMode && currentQId ? retryAttemptsByQId[currentQId] : undefined;
+  const isFixedOnRetry = Boolean(!isExamMode && currentQId && fixedOnRetryQIds[currentQId]);
+  const currentHints = useMemo(() => {
+    if (!currentQuestion || isExamMode) return null;
+    return buildTieredQuestionHints(currentQuestion, session.optionOrders[currentQuestion.id]);
+  }, [currentQuestion, isExamMode, session.optionOrders]);
+
+  const activeEliminatedOptionIds = useMemo(() => {
+    if (!currentHints || isExamMode || currentResult) return [];
+    if (currentHintStage >= 2) return currentHints.eliminatedOptionIdsStage2;
+    if (currentHintStage >= 1) return currentHints.eliminatedOptionIdsStage1;
+    return [];
+  }, [currentHints, isExamMode, currentResult, currentHintStage]);
+
+  const isSameChoiceOnRetry = Boolean(
+    currentRetryEntry &&
+      typeof currentRetryEntry.firstDraft === 'string' &&
+      typeof currentDraft === 'string' &&
+      currentQuestion?.options &&
+      currentQuestion.options.length > 0 &&
+      currentDraft === currentRetryEntry.firstDraft
+  );
+
+  const canCheck = currentQuestion
+    ? !currentResult && hasValidAnswer(currentQuestion, currentDraft) && !isSameChoiceOnRetry
+    : false;
+
+  const triggerComboBanner = (nextStreak: number) => {
+    const milestoneMap: Record<number, string> = {
+      3: 'Chuỗi 3 câu đúng liên tiếp! Khởi động siêu mượt!',
+      5: 'Combo x5! Chiến binh đang vào phom cực đỉnh!',
+      8: 'Combo x8! Phản xạ tiếng Anh quá xuất sắc!',
+      10: 'Combo x10! Đẳng cấp Đội Chiến Binh!',
+      15: 'Combo x15! Chuỗi bất bại ấn tượng!',
+      20: 'Combo x20! Huyền thoại chinh phục!',
+    };
+    const msg = milestoneMap[nextStreak];
+    if (!msg) return;
+    setComboBanner(msg);
+    if (comboTimerRef.current) {
+      window.clearTimeout(comboTimerRef.current);
+    }
+    comboTimerRef.current = window.setTimeout(() => {
+      setComboBanner(null);
+    }, 3400);
+  };
+
+  const handleOpenNextHint = () => {
+    if (isExamMode || !currentQId || !currentHints || currentResult) return;
+    const nextStage = Math.min(currentHints.maxStages, currentHintStage + 1);
+    if (nextStage === currentHintStage) return;
+    soundService.playClick();
+    setHintStageByQId((prev) => ({ ...prev, [currentQId]: nextStage }));
+    // If 50/50 just eliminated the student's currently picked draft option, clear it cleanly
+    const nextElim =
+      nextStage >= 2 ? currentHints.eliminatedOptionIdsStage2 : currentHints.eliminatedOptionIdsStage1;
+    if (
+      nextElim.length > 0 &&
+      typeof currentDraft === 'string' &&
+      nextElim.includes(currentDraft)
+    ) {
+      setSession((prev) => ({
+        ...prev,
+        draftAnswers: {
+          ...prev.draftAnswers,
+          [currentQId]: '',
+        },
+        updatedAt: Date.now(),
+      }));
+    }
+  };
+
+  const handleGiveUpRetry = () => {
+    if (isExamMode || !currentQId || !currentRetryEntry || currentResult) return;
+    soundService.playClick();
+    setPetMood('encourage');
+    setSession((prev) => ({
+      ...prev,
+      checkedResults: {
+        ...prev.checkedResults,
+        [currentQId]: currentRetryEntry.firstResult,
+      },
+      updatedAt: Date.now(),
+    }));
+  };
+
+  const handleSubmitQuestionReport = async () => {
+    if (!currentQuestion || !currentQId) return;
+    if (!user || !user.emailVerified) {
+      setReportError('Chỉ thành viên đã đăng nhập & xác thực mới gửi được báo câu lỗi cho Admin.');
+      return;
+    }
+    setReportSubmitting(true);
+    setReportError(null);
+    try {
+      const promptObj = getNormalizedQuestionPrompt(currentQuestion);
+      const preview = stripFormattingTags(
+        promptObj.questionTextEn || currentQuestion.questionText || promptObj.instructionEn
+      ).slice(0, 240);
+      await submitQuestionReport({
+        questionId: currentQuestion.id,
+        grade: getQuestionGrade(currentQuestion),
+        unitId: currentQuestion.unitId,
+        questionType: currentQuestion.questionType,
+        questionPreview: preview,
+        sessionTitle: title,
+        reason: reportReason,
+        note: reportNote,
+        reporterName: currentStudent?.fullName || user.displayName || user.email || 'Thành viên',
+      });
+      soundService.playCorrect();
+      setReportedQIds((prev) => ({ ...prev, [currentQId]: true }));
+      setReportNote('');
+      setReportPanelOpen(false);
+    } catch (err) {
+      setReportError(
+        err instanceof Error ? err.message : 'Không thể gửi báo lỗi lúc này. Vui lòng thử lại sau.'
+      );
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
 
   const handleToggleFlag = () => {
     if (!currentQId) return;
@@ -378,25 +668,86 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     }));
   };
 
+  const handleToggleManualEliminate = (optionId: string) => {
+    if (!currentQId || (!isExamMode && currentResult)) return;
+    soundService.playClick();
+    let becameEliminated = false;
+    setManualEliminatedByQId((prev) => {
+      const existing = prev[currentQId] || [];
+      if (existing.includes(optionId)) {
+        return { ...prev, [currentQId]: existing.filter((id) => id !== optionId) };
+      }
+      becameEliminated = true;
+      return { ...prev, [currentQId]: [...existing, optionId] };
+    });
+    if (becameEliminated && typeof currentDraft === 'string' && currentDraft === optionId) {
+      setSession((prev) => ({
+        ...prev,
+        draftAnswers: {
+          ...prev.draftAnswers,
+          [currentQId]: '',
+        },
+        updatedAt: Date.now(),
+      }));
+    }
+  };
+
   const handleCheck = () => {
     if (isExamMode) return;
     if (!currentQuestion || !currentQId || !canCheck) return;
     const result = gradeQuestion(currentQuestion, currentDraft);
+    const isSecondTry = Boolean(retryAttemptsByQId[currentQId]);
+
+    // Practice-only Retry-to-Fix step on 1st wrong attempt (STRICTLY disabled in Exam mode)
+    if (!isSecondTry && !result.isCorrect && !result.isSelfReview) {
+      soundService.playWrong();
+      setPetMood('encourage');
+      setSessionStreak(0);
+      setComboBanner(null);
+
+      // Record honest 1st-attempt result immediately so mastery & Mistake Notebook stay accurate (never double-recorded)
+      if (currentQuestion.reviewStatus === 'APPROVED') {
+        recordQuestionResult({
+          question: currentQuestion,
+          isCorrect: false,
+          studentDisplay: result.studentDisplay,
+          correctDisplay: result.correctDisplay,
+          sessionKey: `${session.sessionKey}:${session.startedAt}`,
+        });
+        recordSrsReviewOutcome(currentQuestion.id, false);
+      }
+
+      setRetryAttemptsByQId((prev) => ({
+        ...prev,
+        [currentQId]: { firstResult: result, firstDraft: currentDraft },
+      }));
+      return;
+    }
 
     if (result.isCorrect) {
       soundService.playCorrect();
-      const willHitCombo = (progress.streak + 1) % 5 === 0;
-      setPetMood(willHitCombo ? 'celebrate' : 'happy');
+      if (isSecondTry) {
+        setFixedOnRetryQIds((prev) => ({ ...prev, [currentQId]: true }));
+        setPetMood('happy');
+      } else {
+        const nextStreak = sessionStreak + 1;
+        setSessionStreak(nextStreak);
+        triggerComboBanner(nextStreak);
+        const willHitCombo = nextStreak >= 3 && (nextStreak % 5 === 0 || nextStreak === 3);
+        setPetMood(willHitCombo ? 'celebrate' : 'happy');
+      }
     } else if (result.isSelfReview) {
       soundService.playClick();
       setPetMood('idle');
     } else {
       soundService.playWrong();
       setPetMood('encourage');
+      setSessionStreak(0);
+      setComboBanner(null);
     }
 
-    // Only record official mastery & mistake notebook for APPROVED questions
-    if (currentQuestion.reviewStatus === 'APPROVED') {
+    // Only record official mastery & mistake notebook on 1st attempt (2nd attempt already recorded on 1st wrong try)
+    if (!isSecondTry && currentQuestion.reviewStatus === 'APPROVED') {
       recordQuestionResult({
         question: currentQuestion,
         isCorrect: result.isCorrect,
@@ -417,6 +768,17 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       },
       updatedAt: Date.now(),
     }));
+
+    // Optional Practice-Mode Auto-Advance on Correct (always cancelable inline)
+    if (!isExamMode && result.isCorrect && practicePrefs.autoAdvanceOnCorrect) {
+      clearAutoAdvanceTimer();
+      setAutoAdvancePending(true);
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
+        setAutoAdvancePending(false);
+        handleNextRef.current();
+      }, 1350);
+    }
   };
 
   const handleSubmitFullExam = useCallback(
@@ -479,6 +841,8 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       }
       clearActiveSession(session.sessionKey);
       soundService.playComplete();
+      setShowWrongReview(true);
+      setSummaryReviewFilter(wrongIds.length > 0 ? 'wrong' : 'all');
       setShowSummary(true);
     },
     [
@@ -512,6 +876,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   }, [isExamMode, showSummary, session.examDeadlineAt, handleSubmitFullExam]);
 
   const handleNext = () => {
+    clearAutoAdvanceTimer();
     soundService.playClick();
     setPetMood('idle');
     if (session.currentIndex < totalCount - 1) {
@@ -534,16 +899,26 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
       setShowSummary(true);
     }
   };
+  handleNextRef.current = handleNext;
 
   const handlePrev = () => {
     if (session.currentIndex > 0) {
+      clearAutoAdvanceTimer();
       soundService.playClick();
       setPetMood('idle');
       setSession((prev) => ({ ...prev, currentIndex: prev.currentIndex - 1 }));
     }
   };
 
-  // Global fast keyboard shortcuts
+  const handleJumpToIndex = (idx: number) => {
+    clearAutoAdvanceTimer();
+    soundService.playClick();
+    setPetMood('idle');
+    setSession((prev) => ({ ...prev, currentIndex: idx }));
+    setShowQuestionJump(false);
+  };
+
+  // Global fast desktop keyboard shortcuts (completed: R replay audio, H hint, F flag, G jump grid, ←/→ navigate, Enter check/next, ? help)
   useEffect(() => {
     if (showSummary || !currentQuestion) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -557,8 +932,91 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             target.isContentEditable)
       );
 
+      if (e.key === 'Escape') {
+        if (
+          showShortcutHelp ||
+          showDisplayPopover ||
+          reportPanelOpen ||
+          showQuestionJump ||
+          showSubmitConfirm
+        ) {
+          e.preventDefault();
+          setShowShortcutHelp(false);
+          setShowDisplayPopover(false);
+          setReportPanelOpen(false);
+          setShowQuestionJump(false);
+          setShowSubmitConfirm(false);
+        }
+        return;
+      }
+
+      if (isTypingField) {
+        if (e.key === 'Enter' && !isExamMode && currentResult) {
+          e.preventDefault();
+          handleNext();
+        }
+        return;
+      }
+
+      const upper = e.key.toUpperCase();
+
+      // ? opens/closes shortcut legend
+      if (e.key === '?') {
+        e.preventDefault();
+        setShowShortcutHelp((v) => !v);
+        return;
+      }
+
+      // G toggles question map (desktop right sidebar when no passage, otherwise slide-over drawer)
+      if (upper === 'G' && (isExamMode || totalCount > 15)) {
+        e.preventDefault();
+        soundService.playClick();
+        if (!currentPassage && typeof window !== 'undefined' && window.innerWidth >= 1024) {
+          updatePracticePrefs({ sidebarCollapsed: !practicePrefs.sidebarCollapsed });
+        } else {
+          setShowQuestionJump((v) => !v);
+        }
+        return;
+      }
+
+      // R replays audio: first let ListeningAudioBar handle real .mp3/.wav or listening script,
+      // then fall back to TTS for non-listening questions with speakable prompt text.
+      if (upper === 'R' && !currentQuestion.disableSpeaker) {
+        const replayEv = new CustomEvent<{ handled: boolean }>(REPLAY_AUDIO_EVENT, {
+          detail: { handled: false },
+        });
+        window.dispatchEvent(replayEv);
+        if (replayEv.detail.handled) {
+          e.preventDefault();
+          return;
+        }
+        const promptForTts = getNormalizedQuestionPrompt(currentQuestion);
+        const speakable = currentQuestion.audioScript || promptForTts.ttsText;
+        if (speakable) {
+          e.preventDefault();
+          soundService.speakEnglish(speakable, 1);
+          return;
+        }
+      }
+
+      // F toggles Flag in Exam mode
+      if (upper === 'F' && isExamMode) {
+        e.preventDefault();
+        handleToggleFlag();
+        return;
+      }
+
+      // H reveals next tiered hint in Practice mode
+      if (upper === 'H' && !isExamMode && !currentResult && currentHints && currentHintStage < currentHints.maxStages) {
+        e.preventDefault();
+        handleOpenNextHint();
+        return;
+      }
+
+      const isClockSettingActive = currentQuestion.questionType === 'ClockSetting' && !currentResult;
+
       if (isExamMode) {
-        if (!isTypingField) {
+        if (!isClockSettingActive) {
           if (e.key === 'ArrowRight' && session.currentIndex < totalCount - 1) {
             e.preventDefault();
             handleNext();
@@ -566,6 +1024,10 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             e.preventDefault();
             handlePrev();
           }
+        }
+        if (e.key === 'Enter' && session.currentIndex < totalCount - 1) {
+          e.preventDefault();
+          handleNext();
         }
         return;
       }
@@ -576,12 +1038,12 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           handleNext();
           return;
         }
-        if (!isTypingField && canCheck) {
+        if (canCheck) {
           e.preventDefault();
           handleCheck();
         }
-      } else if (!isTypingField && currentResult) {
-        if (e.key === 'ArrowRight') {
+      } else if (!isClockSettingActive) {
+        if (e.key === 'ArrowRight' && session.currentIndex < totalCount - 1) {
           e.preventDefault();
           handleNext();
         } else if (e.key === 'ArrowLeft' && session.currentIndex > 0) {
@@ -641,6 +1103,16 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
     setShowSubmitConfirm(false);
     setExamAutoSubmitted(false);
     setElapsedSecondsAtSubmit(null);
+    setHintStageByQId({});
+    setRetryAttemptsByQId({});
+    setFixedOnRetryQIds({});
+    setManualEliminatedByQId({});
+    setPassageHighlightsById({});
+    setSessionSavedWordKeys([]);
+    clearAutoAdvanceTimer();
+    setSummaryReviewFilter('wrong');
+    setSessionStreak(0);
+    setComboBanner(null);
     setPetMood('idle');
   };
 
@@ -925,59 +1397,322 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
             </div>
           )}
 
-        {!isReviewOnlySession && wrongQuestions.length > 0 && (
-          <div className="text-left rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
-            <button
-              type="button"
-              aria-expanded={showWrongReview}
-              onClick={() => {
-                soundService.playClick();
-                setShowWrongReview((prev) => !prev);
-              }}
-              className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm sm:text-base font-extrabold text-slate-800 hover:bg-slate-100/80 cursor-pointer transition-colors"
-            >
-              <span>Xem nhanh đáp án &amp; giải thích ({wrongQuestions.length} câu sai)</span>
-              {showWrongReview ? (
-                <ChevronUp className="w-4 h-4 shrink-0" />
-              ) : (
-                <ChevronDown className="w-4 h-4 shrink-0" />
+        {!isReviewOnlySession && (() => {
+          const allSummaryEntries = session.questionOrder
+            .map((qid, idx) => {
+              const q = getAnyQuestionById(qid);
+              if (!q) return null;
+              const res = session.checkedResults[qid];
+              const isCorrect = Boolean(res?.isCorrect);
+              const isFlagged = flaggedSet.has(qid);
+              return { qid, idx, q, res, isCorrect, isFlagged };
+            })
+            .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+
+          const flaggedEntries = allSummaryEntries.filter((e) => e.isFlagged);
+          const correctEntries = allSummaryEntries.filter((e) => e.isCorrect);
+          const wrongEntries = allSummaryEntries.filter((e) => !e.isCorrect);
+          const wrongAndFlaggedIds = Array.from(
+            new Set([...wrongIds, ...flaggedEntries.map((e) => e.qid)])
+          );
+          const showCombinedPracticeBtn =
+            flaggedEntries.length > 0 &&
+            wrongAndFlaggedIds.length > wrongIds.length &&
+            onStartMistakesOnly &&
+            (canOpenMistakes || isGuestMode);
+
+          const activeFilter =
+            summaryReviewFilter === 'flagged' && flaggedEntries.length === 0
+              ? 'all'
+              : summaryReviewFilter === 'wrong' && wrongEntries.length === 0
+                ? 'all'
+                : summaryReviewFilter;
+
+          const filteredEntries =
+            activeFilter === 'wrong'
+              ? wrongEntries
+              : activeFilter === 'flagged'
+                ? flaggedEntries
+                : activeFilter === 'correct'
+                  ? correctEntries
+                  : allSummaryEntries;
+
+          return (
+            <div className="space-y-3 text-left">
+              {showCombinedPracticeBtn && (
+                <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="text-xs sm:text-sm font-bold text-indigo-950">
+                    Em có <strong className="text-amber-700">{flaggedEntries.length} câu đã đánh dấu xem lại</strong> trong lúc thi. Muốn luyện lại cả câu sai lẫn câu phân vân không?
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      onStartMistakesOnly(wrongAndFlaggedIds);
+                    }}
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Flag className="w-4 h-4 shrink-0" />
+                    <span>Ôn {wrongAndFlaggedIds.length} câu sai &amp; đánh dấu</span>
+                  </button>
+                </div>
               )}
-            </button>
-            {showWrongReview && (
-              <div className="divide-y divide-slate-200/80 border-t border-slate-200/80 bg-white max-h-80 overflow-y-auto">
-                {wrongQuestions.map((wq, idx) => {
-                  const res = session.checkedResults[wq.id];
-                  return (
-                    <div key={wq.id} className="p-3.5 space-y-1 text-sm">
-                      <div className="font-bold text-slate-900">
-                        <span className="text-rose-600 mr-1.5">#{idx + 1}</span>
-                        {renderFormattedText(
-                          getNormalizedQuestionPrompt(wq).questionTextEn ||
-                            getNormalizedQuestionPrompt(wq).instructionEn
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={showWrongReview}
+                  onClick={() => {
+                    soundService.playClick();
+                    setShowWrongReview((prev) => !prev);
+                  }}
+                  className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-3 text-sm sm:text-base font-extrabold text-slate-800 hover:bg-slate-100/80 cursor-pointer transition-colors"
+                >
+                  <span>
+                    {isExamMode
+                      ? `Xem lại trọn vẹn bài thi (${totalCount} câu · ${wrongEntries.length} sai)`
+                      : `Xem chi tiết đáp án & giải thích (${totalCount} câu)`}
+                  </span>
+                  {showWrongReview ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  )}
+                </button>
+
+                {showWrongReview && (
+                  <div className="border-t border-slate-200/80 bg-white">
+                    {/* Filter Tabs */}
+                    <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center gap-1.5">
+                      {wrongEntries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSummaryReviewFilter('wrong')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                            activeFilter === 'wrong'
+                              ? 'bg-rose-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-rose-700 hover:bg-rose-50'
+                          }`}
+                        >
+                          Câu sai ({wrongEntries.length})
+                        </button>
+                      )}
+                      {flaggedEntries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSummaryReviewFilter('flagged')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                            activeFilter === 'flagged'
+                              ? 'bg-amber-500 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-amber-800 hover:bg-amber-50'
+                          }`}
+                        >
+                          <Flag className="w-3 h-3" />
+                          <span>Đã đánh dấu ({flaggedEntries.length})</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSummaryReviewFilter('correct')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                          activeFilter === 'correct'
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50'
+                        }`}
+                      >
+                        Câu đúng ({correctEntries.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSummaryReviewFilter('all')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                          activeFilter === 'all'
+                            ? 'bg-[#0284C7] text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-sky-50'
+                        }`}
+                      >
+                        Tất cả ({allSummaryEntries.length})
+                      </button>
+                    </div>
+
+                    <div className="divide-y divide-slate-200/80 max-h-[420px] overflow-y-auto">
+                      {filteredEntries.map(({ q, idx, res, isCorrect, isFlagged }) => {
+                        const hasSmartDiff =
+                          Boolean(res && !isCorrect) &&
+                          Boolean(
+                            computeSmartAnswerDiff(
+                              res!.studentDisplay,
+                              res!.correctDisplay,
+                              q.questionType
+                            )
+                          );
+                        const promptObj = getNormalizedQuestionPrompt(q);
+                        return (
+                          <div key={q.id} className="p-3.5 sm:p-4 space-y-2 text-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums ${
+                                    isCorrect
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-rose-100 text-rose-700'
+                                  }`}
+                                >
+                                  Câu {idx + 1} · {isCorrect ? 'Đúng' : 'Sai'}
+                                </span>
+                                {isFlagged && (
+                                  <span className="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-amber-100 text-amber-900 inline-flex items-center gap-1">
+                                    <Flag className="w-3 h-3 fill-amber-500 text-amber-600" />
+                                    Đã đánh dấu
+                                  </span>
+                                )}
+                                <span className="text-[11px] font-bold text-slate-500">
+                                  {formatUnitLabel(q.unitId)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="font-bold text-slate-900">
+                              {renderFormattedText(
+                                promptObj.questionTextEn || promptObj.instructionEn
+                              )}
+                            </div>
+
+                            {res && (
+                              isCorrect ? (
+                                <div className="text-xs sm:text-sm font-semibold text-emerald-700">
+                                  Đáp án của em: <strong>{renderFormattedText(res.studentDisplay)}</strong>
+                                </div>
+                              ) : hasSmartDiff ? (
+                                <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5">
+                                  <SmartAnswerDiff
+                                    studentDisplay={res.studentDisplay}
+                                    correctDisplay={res.correctDisplay}
+                                    questionType={q.questionType}
+                                    isSelfReview={res.isSelfReview}
+                                    compact
+                                  />
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs sm:text-sm font-semibold">
+                                  <span className="text-rose-700">
+                                    Em chọn: <strong>{renderFormattedText(res.studentDisplay)}</strong>
+                                  </span>
+                                  <span className="text-emerald-700">
+                                    Đáp án đúng: <strong>{renderFormattedText(res.correctDisplay)}</strong>
+                                  </span>
+                                </div>
+                              )
+                            )}
+
+                            {q.audioScript && (
+                              <div className="rounded-xl bg-sky-50/80 border border-sky-200/80 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                  <span className="font-extrabold text-[#0284C7]">Lời thoại: </span>
+                                  <span className="font-semibold text-slate-700">{q.audioScript}</span>
+                                </div>
+                                {!q.disableSpeaker && (
+                                  <button
+                                    type="button"
+                                    onClick={() => soundService.speakEnglish(q.audioScript!, 0.9)}
+                                    className="w-7 h-7 rounded-lg bg-white border border-sky-200 text-[#0284C7] hover:bg-sky-100 flex items-center justify-center shrink-0 cursor-pointer"
+                                    title="Nghe lại lời thoại"
+                                    aria-label="Nghe lại lời thoại"
+                                  >
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {q.explanationVi && (
+                              <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                                {q.grammarPoint && (
+                                  <strong className="text-[#0284C7] mr-1">[{q.grammarPoint}]</strong>
+                                )}
+                                {q.explanationVi}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Tricky Words Bookmarked During This Session */}
+        {(() => {
+          const sessionKeySet = new Set(sessionSavedWordKeys);
+          const sessionPinnedWords = savedTrickyWords.filter((w) =>
+            sessionKeySet.has(w.word.trim().toLowerCase())
+          );
+          if (sessionPinnedWords.length === 0) return null;
+          return (
+            <div className="text-left rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-display text-base sm:text-lg font-extrabold text-amber-950">
+                  <BookmarkCheck className="w-5 h-5 text-amber-600 shrink-0" />
+                  <span>Từ khó đã ghim trong buổi học ({sessionPinnedWords.length})</span>
+                </div>
+                <span className="text-[11px] font-bold text-amber-800">
+                  Bấm loa để ôn đọc lại
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {sessionPinnedWords.map((item) => (
+                  <div
+                    key={item.word.toLowerCase()}
+                    className="rounded-xl bg-white border border-amber-200/90 px-3 py-2.5 flex items-start justify-between gap-2"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+                          {item.word}
+                        </span>
+                        {item.ipa && (
+                          <span className="text-xs font-mono text-slate-500">{item.ipa}</span>
                         )}
                       </div>
-                      {res && (
-                        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs sm:text-sm font-semibold">
-                          <span className="text-rose-700">
-                            Em chọn: <strong>{renderFormattedText(res.studentDisplay)}</strong>
-                          </span>
-                          <span className="text-emerald-700">
-                            Đáp án đúng: <strong>{renderFormattedText(res.correctDisplay)}</strong>
-                          </span>
-                        </div>
-                      )}
-                      {wq.explanationVi && (
-                        <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                          {wq.explanationVi}
-                        </p>
+                      <p className="text-xs font-semibold text-slate-700 leading-snug">
+                        {item.meaningVi}
+                      </p>
+                      {item.unitLabel && (
+                        <div className="text-[11px] font-bold text-slate-400">{item.unitLabel}</div>
                       )}
                     </div>
-                  );
-                })}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => soundService.speakEnglish(item.word, 0.9)}
+                        className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200 text-[#0369A1] hover:bg-sky-100 flex items-center justify-center cursor-pointer"
+                        title={`Nghe phát âm "${item.word}"`}
+                        aria-label={`Nghe phát âm ${item.word}`}
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          handleToggleSaveWord(item);
+                        }}
+                        className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                        title="Bỏ ghim từ này"
+                        aria-label={`Bỏ ghim từ ${item.word}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-2">
           {!isReviewOnlySession && (
@@ -1096,11 +1831,17 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
   const isCriticalTime = isExamMode && remainingSeconds <= 60;
   const isCurrentFlagged = currentQId ? flaggedSet.has(currentQId) : false;
   const unansweredExamCount = Math.max(0, totalCount - answeredDraftCount);
+  const hasQuestionMap = isExamMode || totalCount > 15;
+  const showDesktopSidebar = hasQuestionMap && !currentPassage && !practicePrefs.sidebarCollapsed;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-3.5 sm:space-y-4">
+    <div
+      className={`${
+        showDesktopSidebar ? 'max-w-7xl' : 'max-w-5xl'
+      } mx-auto space-y-3.5 sm:space-y-4 transition-[max-width] duration-200`}
+    >
       {/* Compact Top Session Bar */}
-      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onExit}
@@ -1145,7 +1886,70 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Workspace Comfort Controls (Font scale, Warm paper, Auto-advance) */}
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setShowDisplayPopover((v) => !v);
+            }}
+            aria-expanded={showDisplayPopover}
+            title="Chỉnh cỡ chữ, nền giấy dịu mắt & tự chuyển câu"
+            className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              showDisplayPopover || warmPaper || practicePrefs.autoAdvanceOnCorrect
+                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-sky-300 hover:text-[#0369A1]'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Hiển thị</span>
+          </button>
+
+          {/* Desktop Keyboard Shortcut Help Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setShowShortcutHelp((v) => !v);
+            }}
+            aria-expanded={showShortcutHelp}
+            title="Xem phím tắt máy tính (phím ?)"
+            className={`hidden sm:inline-flex min-h-[42px] px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold items-center gap-1.5 transition-colors cursor-pointer ${
+              showShortcutHelp
+                ? 'bg-sky-50 border-[#0284C7] text-[#0369A1]'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-sky-300 hover:text-[#0369A1]'
+            }`}
+          >
+            <Keyboard className="w-4 h-4 shrink-0" />
+            <span className="hidden xl:inline">Phím tắt</span>
+          </button>
+
+          {/* Focus Mode Toggle (hide/show outer Header & Footer) */}
+          {onToggleFocusMode && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                onToggleFocusMode();
+              }}
+              aria-pressed={focusMode}
+              title={focusMode ? 'Hiện thanh menu trên & dưới' : 'Bật Chế độ Tập trung (ẩn menu ngoài)'}
+              className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border-2 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                focusMode
+                  ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-700'
+              }`}
+            >
+              {focusMode ? (
+                <Minimize2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <Maximize2 className="w-4 h-4 shrink-0" />
+              )}
+              <span className="hidden xl:inline">{focusMode ? 'Đang tập trung' : 'Tập trung'}</span>
+            </button>
+          )}
+
           {isExamMode ? (
             <div
               role="timer"
@@ -1162,167 +1966,359 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               <span>{formatCountdownMMSS(remainingSeconds)}</span>
             </div>
           ) : (
-            <PetBadge
-              petId={progress.petId}
-              petAccessoryId={progress.petAccessoryId}
-              size={44}
-              mood={petMood}
-            />
+            <div className="flex items-center gap-1.5">
+              {sessionStreak >= 2 && (
+                <div
+                  title={`Chuỗi ${sessionStreak} câu đúng liên tiếp trong phiên này`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-display font-extrabold text-xs sm:text-sm shadow-sm tabular-nums animate-bounce"
+                  style={{ animationIterationCount: 1, animationDuration: '450ms' }}
+                >
+                  <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100 shrink-0" />
+                  <span>x{sessionStreak}</span>
+                </div>
+              )}
+              <PetBadge
+                petId={progress.petId}
+                petAccessoryId={progress.petAccessoryId}
+                size={44}
+                mood={petMood}
+              />
+            </div>
           )}
         </div>
       </div>
 
-      {/* Inline Exam Submission Confirmation Banner (zero window.confirm) */}
-      {isExamMode && showSubmitConfirm && (
-        <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5 text-left">
-            <div className="font-display text-base font-extrabold text-amber-950">
-              Xác nhận nộp bài thi thử
+      {/* Inline Workspace Comfort Panel (Cỡ chữ, Giấy kem dịu mắt, Tự chuyển câu) */}
+      {showDisplayPopover && (
+        <div
+          className={`rounded-2xl border-2 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 ${
+            warmPaper
+              ? 'bg-[#FBF7EE] border-[#DFD4BC]'
+              : 'bg-white border-sky-200 shadow-xs'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+            {/* Font scale segmented control */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-extrabold text-slate-600">Cỡ chữ:</span>
+              <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                {(
+                  [
+                    { id: 'normal', label: 'A− Chuẩn' },
+                    { id: 'large', label: 'A Lớn' },
+                    { id: 'xlarge', label: 'A+ Rất lớn' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      updateSettings({ fontScale: opt.id });
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                      activeFontScale === opt.id
+                        ? 'bg-[#0284C7] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="text-xs sm:text-sm font-semibold text-amber-900">
-              Đã trả lời <strong>{answeredDraftCount}/{totalCount}</strong> câu
-              {unansweredExamCount > 0 ? ` (còn ${unansweredExamCount} câu chưa chọn)` : ''}
-              {flaggedSet.size > 0 ? ` · ${flaggedSet.size} câu đang đánh dấu xem lại` : ''}.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+            {/* Warm eye-comfort paper toggle */}
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
-                setShowSubmitConfirm(false);
-                setShowQuestionJump(true);
+                updateSettings({ eyeComfort: !warmPaper });
               }}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm font-extrabold text-slate-700 hover:bg-amber-100/50 cursor-pointer whitespace-nowrap"
+              aria-pressed={warmPaper}
+              className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                warmPaper
+                  ? 'bg-amber-100 border-amber-400 text-amber-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-300'
+              }`}
             >
-              Xem lại phiếu
+              <span
+                className={`w-3 h-3 rounded-full border ${
+                  warmPaper ? 'bg-[#E9D8B4] border-amber-600' : 'bg-white border-slate-300'
+                }`}
+              />
+              <span>Nền giấy dịu mắt: {warmPaper ? 'Bật' : 'Tắt'}</span>
             </button>
+
+            {/* Practice-only Auto-advance toggle */}
+            {!isExamMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  const nextVal = !practicePrefs.autoAdvanceOnCorrect;
+                  updatePracticePrefs({ autoAdvanceOnCorrect: nextVal });
+                  if (!nextVal) clearAutoAdvanceTimer();
+                }}
+                aria-pressed={practicePrefs.autoAdvanceOnCorrect}
+                className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  practicePrefs.autoAdvanceOnCorrect
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-300'
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Tự chuyển câu khi đúng: {practicePrefs.autoAdvanceOnCorrect ? 'Bật' : 'Tắt'}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDisplayPopover(false)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            aria-label="Đóng bảng tùy chỉnh hiển thị"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Live Combo Milestone Micro-Banner (Practice Mode visual motivation) */}
+      {!isExamMode && comboBanner && (
+        <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 px-4 py-2.5 flex items-center justify-center gap-2 text-xs sm:text-sm font-extrabold text-amber-950 shadow-xs">
+          <Flame className="w-4 h-4 text-orange-500 fill-amber-400 shrink-0" />
+          <span>{comboBanner}</span>
+          <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+        </div>
+      )}
+
+      {/* Sleek Inline Desktop Keyboard Shortcut Legend */}
+      {showShortcutHelp && (
+        <div className="rounded-2xl bg-slate-900 text-slate-100 p-4 shadow-lg border border-slate-700 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-display font-extrabold text-sm text-sky-300">
+              <Keyboard className="w-4 h-4" />
+              <span>Phím tắt & mẹo thao tác nhanh trên máy tính</span>
+            </div>
             <button
               type="button"
-              onClick={() => handleSubmitFullExam(false)}
-              className="btn-3d btn-3d-green min-h-[44px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+              onClick={() => setShowShortcutHelp(false)}
+              className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Đóng bảng phím tắt"
             >
-              <Send className="w-4 h-4" />
-              Chấm điểm ngay
+              <X className="w-4 h-4" />
             </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">A–D / 1–4</kbd>
+              <span className="text-slate-200">Chọn đáp án</span>
+            </div>
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">Enter</kbd>
+              <span className="text-slate-200">{isExamMode ? 'Sang câu tiếp' : 'Kiểm tra / Tiếp'}</span>
+            </div>
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">← / →</kbd>
+              <span className="text-slate-200">Chuyển câu</span>
+            </div>
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">R</kbd>
+              <span className="text-slate-200">Nghe lại audio</span>
+            </div>
+            {!isExamMode ? (
+              <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-amber-300 font-mono text-[11px]">H</kbd>
+                <span className="text-slate-200">Mở gợi ý từng nấc</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-amber-300 font-mono text-[11px]">F</kbd>
+                <span className="text-slate-200">Đánh dấu xem lại</span>
+              </div>
+            )}
+            {hasQuestionMap && (
+              <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">G</kbd>
+                <span className="text-slate-200">Ẩn / mở phiếu câu hỏi</span>
+              </div>
+            )}
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">Chuột phải</kbd>
+              <span className="text-slate-200">Gạch bỏ phương án sai</span>
+            </div>
+            <div className="flex items-center gap-2 bg-slate-800/80 rounded-xl px-2.5 py-2">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-700 text-white font-mono text-[11px]">?</kbd>
+              <span className="text-slate-200">Ẩn / hiện bảng này</span>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Adaptive Progress Track & Question Map Grid */}
-      {!isExamMode && totalCount <= 15 ? (
-        <div className="flex items-center gap-1.5">
-          {session.questionOrder.map((qid, idx) => {
-            const res = session.checkedResults[qid];
-            const isCurrent = idx === session.currentIndex;
-            let barCls = 'bg-slate-200 hover:bg-slate-300';
-            if (res?.isCorrect) barCls = 'bg-emerald-500';
-            else if (res?.isSelfReview) barCls = 'bg-amber-400';
-            else if (res && !res.isCorrect) barCls = 'bg-rose-400';
-            else if (isCurrent) barCls = 'bg-[#38BDF8]';
+      {/* Inline Smart Pre-Submit Exam Review Banner (zero window.confirm) */}
+      {isExamMode && showSubmitConfirm && (() => {
+        const unansweredExamIndices: number[] = [];
+        const flaggedExamIndices: number[] = [];
+        session.questionOrder.forEach((qid, idx) => {
+          const q = getAnyQuestionById(qid);
+          if (q && !hasValidAnswer(q, session.draftAnswers[qid])) {
+            unansweredExamIndices.push(idx);
+          }
+          if (flaggedSet.has(qid)) {
+            flaggedExamIndices.push(idx);
+          }
+        });
 
-            return (
-              <button
-                key={qid}
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setPetMood('idle');
-                  setSession((prev) => ({ ...prev, currentIndex: idx }));
-                }}
-                aria-label={`Chuyển đến câu ${idx + 1}`}
-                className={`h-2.5 flex-1 rounded-full transition-all cursor-pointer ${barCls} ${
-                  isCurrent ? 'ring-2 ring-offset-1 ring-[#0284C7]' : ''
-                }`}
-              />
-            );
-          })}
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#0284C7] to-[#38BDF8] transition-all duration-300"
-                style={{
-                  width: `${
-                    isExamMode
-                      ? Math.round((answeredDraftCount / Math.max(1, totalCount)) * 100)
-                      : progressPercent
-                  }%`,
-                }}
-              />
+        const jumpToQuestion = (idx: number) => {
+          soundService.playClick();
+          setPetMood('idle');
+          setSession((prev) => ({ ...prev, currentIndex: idx }));
+          setShowSubmitConfirm(false);
+        };
+
+        return (
+          <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 space-y-3 text-left">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="font-display text-base font-extrabold text-amber-950">
+                  Rà soát trước khi nộp bài thi thử
+                </div>
+                <p className="text-xs sm:text-sm font-semibold text-amber-900">
+                  Đã trả lời <strong>{answeredDraftCount}/{totalCount}</strong> câu
+                  {unansweredExamCount > 0 ? ` · Còn ${unansweredExamCount} câu chưa làm` : ''}
+                  {flaggedSet.size > 0 ? ` · ${flaggedSet.size} câu đánh dấu xem lại` : ''}.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setShowSubmitConfirm(false);
+                  }}
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm font-extrabold text-slate-700 hover:bg-amber-100/50 cursor-pointer whitespace-nowrap"
+                >
+                  Quay lại làm tiếp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSubmitFullExam(false)}
+                  className="btn-3d btn-3d-green min-h-[42px] px-4 py-2 text-xs sm:text-sm whitespace-nowrap"
+                >
+                  <Send className="w-4 h-4" />
+                  Chấm điểm ngay
+                </button>
+              </div>
             </div>
+
+            {unansweredExamIndices.length === 0 && flaggedExamIndices.length === 0 ? (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs sm:text-sm font-bold text-emerald-800">
+                Tuyệt vời! Em đã trả lời đủ tất cả {totalCount} câu và không còn câu đánh dấu xem lại.
+              </div>
+            ) : (
+              <div className="space-y-2.5 pt-2 border-t border-amber-200/80">
+                {unansweredExamIndices.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-extrabold text-rose-700">
+                      Câu chưa làm ({unansweredExamIndices.length}) — bấm để nhảy thẳng tới câu:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {unansweredExamIndices.map((idx) => (
+                        <button
+                          key={`unanswered-${idx}`}
+                          type="button"
+                          onClick={() => jumpToQuestion(idx)}
+                          className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white border-2 border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-extrabold tabular-nums cursor-pointer"
+                        >
+                          Câu {idx + 1}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {flaggedExamIndices.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-extrabold text-amber-900">
+                      Câu đã đánh dấu xem lại ({flaggedExamIndices.length}) — bấm để kiểm tra lại:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {flaggedExamIndices.map((idx) => (
+                        <button
+                          key={`flagged-${idx}`}
+                          type="button"
+                          onClick={() => jumpToQuestion(idx)}
+                          className="min-h-[34px] px-2.5 py-1 rounded-xl bg-white border-2 border-amber-400 hover:bg-amber-100 text-amber-900 text-xs font-extrabold inline-flex items-center gap-1 tabular-nums cursor-pointer"
+                        >
+                          <Flag className="w-3 h-3 fill-amber-500 text-amber-600" />
+                          <span>Câu {idx + 1}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Adaptive Progress Track & Question Map Trigger */}
+      {!hasQuestionMap ? (
+        <ShortNumberedProgressStrip
+          questionOrder={session.questionOrder}
+          currentIndex={session.currentIndex}
+          checkedResults={session.checkedResults}
+          onSelectIndex={handleJumpToIndex}
+        />
+      ) : (
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#0284C7] to-[#38BDF8] transition-all duration-300"
+              style={{
+                width: `${
+                  isExamMode
+                    ? Math.round((answeredDraftCount / Math.max(1, totalCount)) * 100)
+                    : progressPercent
+                }%`,
+              }}
+            />
+          </div>
+
+          {/* Mobile/Tablet or Reading-Passage Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setShowQuestionJump(true);
+            }}
+            aria-expanded={showQuestionJump}
+            className={`${
+              !currentPassage ? 'lg:hidden' : ''
+            } min-h-[36px] px-3 py-1 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-[#0369A1] hover:border-sky-300 hover:bg-sky-50 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0`}
+          >
+            <Grid2x2 className="w-3.5 h-3.5" />
+            <span>{isExamMode ? 'Phiếu câu hỏi' : 'Danh sách câu'}</span>
+          </button>
+
+          {/* Desktop Re-open Sidebar Button when collapsed (and no Reading Passage) */}
+          {!currentPassage && practicePrefs.sidebarCollapsed && (
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
-                setShowQuestionJump((v) => !v);
+                updatePracticePrefs({ sidebarCollapsed: false });
               }}
-              aria-expanded={showQuestionJump}
-              className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-extrabold text-[#0284C7] hover:bg-sky-50 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
+              title="Hiện cột phiếu câu hỏi bên phải (phím G)"
+              className="hidden lg:inline-flex min-h-[36px] px-3 py-1 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-[#0369A1] hover:border-sky-300 hover:bg-sky-50 items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
             >
-              <Grid2x2 className="w-3.5 h-3.5" />
-              <span>{isExamMode ? 'Phiếu câu hỏi' : 'Danh sách câu'}</span>
-              {showQuestionJump ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
+              <PanelRightOpen className="w-3.5 h-3.5" />
+              <span>Hiện phiếu câu hỏi</span>
             </button>
-          </div>
-          {showQuestionJump && (
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2.5">
-              {isExamMode && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
-                  <span>Ô xanh: Đã trả lời</span>
-                  <span>·</span>
-                  <span className="text-amber-700">Viền cam: Đánh dấu xem lại</span>
-                  <span>·</span>
-                  <span>Ô trắng: Chưa làm</span>
-                </div>
-              )}
-              <div className="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
-                {session.questionOrder.map((qid, idx) => {
-                  const q = getAnyQuestionById(qid);
-                  const res = session.checkedResults[qid];
-                  const answered = Boolean(q && hasValidAnswer(q, session.draftAnswers[qid]));
-                  const flagged = flaggedSet.has(qid);
-                  const isCurrent = idx === session.currentIndex;
-
-                  let cls = 'bg-slate-50 text-slate-700 hover:bg-sky-50 border-slate-200';
-                  if (!isExamMode) {
-                    if (res?.isCorrect) cls = 'bg-emerald-500 text-white border-emerald-600';
-                    else if (res?.isSelfReview) cls = 'bg-amber-400 text-amber-950 border-amber-500';
-                    else if (res && !res.isCorrect) cls = 'bg-rose-500 text-white border-rose-600';
-                    else if (isCurrent) cls = 'bg-[#0284C7] text-white border-[#0369A1]';
-                  } else {
-                    if (answered) cls = 'bg-[#0284C7] text-white border-[#0369A1]';
-                    if (flagged) cls = answered
-                      ? 'bg-[#0284C7] text-white border-amber-400 ring-2 ring-amber-400'
-                      : 'bg-amber-50 text-amber-900 border-amber-400';
-                  }
-
-                  return (
-                    <button
-                      key={qid}
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        setPetMood('idle');
-                        setSession((prev) => ({ ...prev, currentIndex: idx }));
-                        setShowQuestionJump(false);
-                      }}
-                      className={`min-h-[40px] rounded-xl border-2 text-xs font-extrabold tabular-nums transition-colors cursor-pointer flex items-center justify-center ${cls} ${
-                        isCurrent ? 'ring-2 ring-offset-1 ring-slate-900' : ''
-                      }`}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           )}
         </div>
       )}
@@ -1362,83 +2358,176 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
         </div>
       )}
 
-      {/* Main Content Area: Split View for Reading, Single Card for others */}
-      <div className={currentPassage ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : ''}>
-        {currentPassage && (
-          <div className="lg:col-span-5 quest-card p-5 space-y-3 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#7C3AED] font-display font-extrabold text-lg">
-                <BookOpen className="w-5 h-5 shrink-0" />
-                <span>{currentPassage.title}</span>
+      {/* Main Workspace: Adaptive 2-Column with Sticky Question Map (Desktop, no passage) OR Reading Split / Single Card */}
+      <div className={showDesktopSidebar ? 'flex items-start gap-5' : ''}>
+        <div className={showDesktopSidebar ? 'flex-1 min-w-0' : ''}>
+          <div className={currentPassage ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : ''}>
+            {currentPassage && (
+              <InteractivePassagePanel
+                passage={currentPassage}
+                unitId={currentQuestion.unitId}
+                isExamMode={isExamMode}
+                mobileOpen={mobilePassageOpen}
+                onToggleMobileOpen={() => setMobilePassageOpen((v) => !v)}
+                highlightedLineIndices={passageHighlightsById[currentPassage.id] || []}
+                onToggleHighlightLine={(lineIndex) => {
+                  setPassageHighlightsById((prev) => {
+                    const cur = new Set(prev[currentPassage.id] || []);
+                    if (cur.has(lineIndex)) cur.delete(lineIndex);
+                    else cur.add(lineIndex);
+                    return { ...prev, [currentPassage.id]: Array.from(cur) };
+                  });
+                }}
+                onClearHighlights={() => {
+                  setPassageHighlightsById((prev) => ({
+                    ...prev,
+                    [currentPassage.id]: [],
+                  }));
+                }}
+                warmPaper={warmPaper}
+                fontScale={activeFontScale}
+                savedWordKeys={savedWordKeys}
+                onToggleSaveWord={handleToggleSaveWord}
+              />
+            )}
+
+            <div className={currentPassage ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
+              <div
+                className={`quest-card p-5 sm:p-6 md:p-7 space-y-5 ${
+                  warmPaper ? '!bg-[#FBF7EE] !border-[#E2D7BE]' : ''
+                }`}
+              >
+            {/* Tier 1: Single Clean English Task Instruction Strip + Subtle Admin Report Trigger */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="text-sm sm:text-base font-extrabold text-[#0369A1] leading-snug">
+                {normalizedPrompt.instructionEn}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                {(difficultyLabel || currentQuestion.reviewStatus === 'NEEDS_REVIEW') && (
+                  <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                    {difficultyLabel && <span>{difficultyLabel}</span>}
+                    {difficultyLabel && currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
+                      <span aria-hidden="true">·</span>
+                    )}
+                    {currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
+                      <span className="text-amber-700">Tự đối chiếu</span>
+                    )}
+                  </div>
+                )}
                 <button
                   type="button"
-                  onClick={() => setMobilePassageOpen((v) => !v)}
-                  className="lg:hidden px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  onClick={() => {
+                    soundService.playClick();
+                    clearAutoAdvanceTimer();
+                    setReportError(null);
+                    setReportPanelOpen((v) => !v);
+                  }}
+                  title="Báo câu này cần Admin kiểm tra lại (đáp án, chính tả, hình/audio)"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                    reportedQIds[currentQId]
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : reportPanelOpen
+                        ? 'bg-rose-50 border-rose-300 text-rose-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700'
+                  }`}
                 >
-                  {mobilePassageOpen ? 'Thu gọn' : 'Mở bài đọc'}
-                  {mobilePassageOpen ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
+                  {reportedQIds[currentQId] ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>Đã báo Admin</span>
+                    </>
                   ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <>
+                      <MessageSquareWarning className="w-3.5 h-3.5 shrink-0" />
+                      <span>Báo câu lỗi</span>
+                    </>
                   )}
                 </button>
               </div>
             </div>
-            <div className={`${mobilePassageOpen ? 'block' : 'hidden lg:block'} space-y-3`}>
-              {currentPassage.imageAsset && (
-                <div
-                  className={
-                    currentPassage.imageAsset.startsWith('wb-scene-') ||
-                    currentPassage.imageAsset.includes('-map') ||
-                    currentPassage.imageAsset.includes('wb-adv-scene-')
-                      ? 'w-full rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
-                      : 'w-full max-w-[320px] mx-auto rounded-2xl overflow-hidden border-2 border-sky-200 bg-sky-50/40 p-1.5 shadow-sm'
-                  }
-                >
-                  <QuestionIllustration
-                    imageId={currentPassage.imageAsset}
-                    alt={currentPassage.title}
-                    zoomable
-                    className={
-                      currentPassage.imageAsset.startsWith('wb-scene-') ||
-                      currentPassage.imageAsset.includes('-map') ||
-                      currentPassage.imageAsset.includes('wb-adv-scene-')
-                        ? 'w-full'
-                        : 'w-full h-44 sm:h-48'
-                    }
-                  />
-                </div>
-              )}
-              {currentPassage.content.trim().length > 0 && (
-                <p className="text-[17px] sm:text-[18px] leading-[1.8] text-slate-900 font-medium bg-[#FFFDF7] p-4 rounded-xl border border-amber-200/80 whitespace-pre-line">
-                  {renderFormattedText(currentPassage.content)}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
 
-        <div className={currentPassage ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
-          <div className="quest-card p-5 sm:p-6 md:p-7 space-y-5">
-            {/* Tier 1: Single Clean English Task Instruction Strip */}
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-100">
-              <div className="text-sm sm:text-base font-extrabold text-[#0369A1] leading-snug">
-                {normalizedPrompt.instructionEn}
-              </div>
-              {(difficultyLabel || currentQuestion.reviewStatus === 'NEEDS_REVIEW') && (
-                <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5 shrink-0">
-                  {difficultyLabel && <span>{difficultyLabel}</span>}
-                  {difficultyLabel && currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
-                    <span aria-hidden="true">·</span>
-                  )}
-                  {currentQuestion.reviewStatus === 'NEEDS_REVIEW' && (
-                    <span className="text-amber-700">Tự đối chiếu</span>
-                  )}
+            {/* Inline "Báo câu cần kiểm tra" Panel for Admin Group */}
+            {reportPanelOpen && (
+              <div className="rounded-2xl bg-rose-50/75 border-2 border-rose-200 p-4 space-y-3 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-display font-extrabold text-rose-950">
+                    <MessageSquareWarning className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>Báo câu cần Admin kiểm tra ({currentQuestion.id})</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReportPanelOpen(false)}
+                    className="p-1 rounded-lg hover:bg-rose-100 text-rose-700 cursor-pointer"
+                    aria-label="Đóng khung báo câu lỗi"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-              )}
-            </div>
+
+                {!user || !user.emailVerified ? (
+                  <p className="text-xs sm:text-sm font-semibold text-rose-900 bg-white/90 rounded-xl p-3 border border-rose-200">
+                    Vui lòng đăng nhập tài khoản Thành viên đã xác thực để gửi câu hỏi này vào hàng chờ kiểm tra của nhóm Admin nhé.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(Object.keys(QUESTION_REPORT_REASON_LABELS) as QuestionReportReason[]).map(
+                        (reasonKey) => (
+                          <button
+                            key={reasonKey}
+                            type="button"
+                            onClick={() => setReportReason(reasonKey)}
+                            className={`px-3 py-2 rounded-xl border-2 text-xs sm:text-sm font-bold text-left transition-colors cursor-pointer ${
+                              reportReason === reasonKey
+                                ? 'bg-rose-600 border-rose-700 text-white'
+                                : 'bg-white border-rose-200 text-slate-700 hover:border-rose-400'
+                            }`}
+                          >
+                            {QUESTION_REPORT_REASON_LABELS[reasonKey]}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <textarea
+                      value={reportNote}
+                      onChange={(e) => setReportNote(e.target.value.slice(0, 400))}
+                      rows={2}
+                      placeholder="Ghi chú ngắn cho Admin (không bắt buộc, ví dụ: đáp án B mới đúng vì chủ ngữ số ít)..."
+                      className="w-full rounded-xl border-2 border-rose-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-rose-500"
+                    />
+
+                    {reportError && (
+                      <p className="text-xs font-bold text-rose-700">{reportError}</p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        Báo cáo sẽ hiển thị ngay trong mục Admin → Câu báo cần kiểm tra.
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReportPanelOpen(false)}
+                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reportSubmitting}
+                          onClick={handleSubmitQuestionReport}
+                          className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{reportSubmitting ? 'Đang gửi...' : 'Gửi cho Admin'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             {/* Tier 2: Question Stem + Interactive Widget */}
             <QuestionRenderer
@@ -1448,7 +2537,81 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
               onChange={handleDraftChange}
               checkedResult={isExamMode ? undefined : currentResult}
               onTriggerCheck={isExamMode ? handleNext : handleCheck}
+              eliminatedOptionIds={activeEliminatedOptionIds}
+              manualEliminatedOptionIds={currentQId ? manualEliminatedByQId[currentQId] || [] : []}
+              onToggleManualEliminate={handleToggleManualEliminate}
+              wrongAttemptOptionId={
+                !isExamMode && !currentResult && typeof currentRetryEntry?.firstDraft === 'string'
+                  ? currentRetryEntry.firstDraft
+                  : undefined
+              }
+              isExamMode={isExamMode}
             />
+
+            {/* Tiered Smart Hints Panel (Practice Mode ONLY — hidden in Exam Mode) */}
+            {!isExamMode && !currentResult && currentHints && currentHintStage > 0 && (
+              <div className="rounded-2xl bg-violet-50/90 border-2 border-violet-200 p-4 space-y-2.5 text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-display font-extrabold text-violet-900">
+                    <Lightbulb className="w-4 h-4 text-amber-500 fill-amber-300 shrink-0" />
+                    <span>Gợi ý nấc {currentHintStage}/{currentHints.maxStages}</span>
+                  </div>
+                  {currentHintStage < currentHints.maxStages && (
+                    <button
+                      type="button"
+                      onClick={handleOpenNextHint}
+                      className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer"
+                    >
+                      Gợi ý thêm (2/2)
+                    </button>
+                  )}
+                </div>
+                <p className="text-sm font-semibold text-violet-950 leading-relaxed">
+                  <strong>Nấc 1:</strong> {currentHints.stage1}
+                </p>
+                {currentHintStage >= 2 && (
+                  <p className="text-sm font-semibold text-violet-950 bg-white/85 rounded-xl p-2.5 border border-violet-200 leading-relaxed">
+                    <strong>Nấc 2:</strong> {currentHints.stage2}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Practice-Only Retry-to-Fix Banner (1st wrong attempt — STRICTLY disabled in Exam Mode) */}
+            {!isExamMode && !currentResult && currentRetryEntry && (
+              <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm sm:text-base font-display font-extrabold text-amber-950">
+                    <RotateCcw className="w-4 h-4 text-amber-700 shrink-0" />
+                    <span>Chưa chính xác rồi! Em thử sửa lại cho đúng nhé</span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-amber-900/90 leading-snug">
+                    {isSameChoiceOnRetry
+                      ? 'Em hãy chọn một phương án khác rồi bấm "Kiểm tra lại" nhé.'
+                      : 'Chỉnh lại câu trả lời của em rồi bấm "Kiểm tra lại", hoặc mở gợi ý nếu vẫn đang bí.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {currentHints && currentHintStage < currentHints.maxStages && (
+                    <button
+                      type="button"
+                      onClick={handleOpenNextHint}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Lightbulb className="w-4 h-4 shrink-0" />
+                      <span>Mở gợi ý ({currentHintStage + 1}/{currentHints.maxStages})</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleGiveUpRetry}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-950 text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap"
+                  >
+                    Xem đáp án ngay
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Tier 3: Post-Check Feedback & Vietnamese Explanation (Hidden during live Timed Exam) */}
             {!isExamMode && currentResult && (
@@ -1461,22 +2624,46 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                       : 'bg-amber-50 border-amber-400 text-slate-900'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  {currentResult.isCorrect ? (
-                    <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-                  ) : currentResult.isSelfReview ? (
-                    <AlertTriangle className="w-6 h-6 text-sky-600 shrink-0" />
-                  ) : (
-                    <XCircle className="w-6 h-6 text-rose-500 shrink-0" />
-                  )}
-                  <span className="text-lg sm:text-xl font-display font-extrabold">
-                    {currentResult.isCorrect
-                      ? 'Chính xác! Làm tốt lắm!'
-                      : currentResult.isSelfReview
-                        ? 'Đối chiếu với đáp án tham khảo nhé!'
-                        : 'Chưa đúng rồi, cùng xem giải thích nhé!'}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5">
+                    {currentResult.isCorrect ? (
+                      <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                    ) : currentResult.isSelfReview ? (
+                      <AlertTriangle className="w-6 h-6 text-sky-600 shrink-0" />
+                    ) : (
+                      <XCircle className="w-6 h-6 text-rose-500 shrink-0" />
+                    )}
+                    <span className="text-lg sm:text-xl font-display font-extrabold">
+                      {currentResult.isCorrect
+                        ? isFixedOnRetry
+                          ? 'Tuyệt vời! Em đã tự sửa lại đúng rồi!'
+                          : 'Chính xác! Làm tốt lắm!'
+                        : currentResult.isSelfReview
+                          ? 'Đối chiếu với đáp án tham khảo nhé!'
+                          : 'Chưa đúng rồi, cùng xem giải thích nhé!'}
+                    </span>
+                  </div>
                 </div>
+
+                {/* Cancelable Auto-Advance Strip (when Auto-Advance on Correct is enabled) */}
+                {autoAdvancePending && (
+                  <div className="rounded-xl bg-emerald-100/80 border border-emerald-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-emerald-900">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>Đúng rồi · Tự sang câu tiếp theo...</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        clearAutoAdvanceTimer();
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-900 cursor-pointer"
+                    >
+                      Ở lại đọc giải thích
+                    </button>
+                  </div>
+                )}
 
                 {currentResult.selfReviewMessageVi && (
                   <p className="text-sm sm:text-base font-semibold text-sky-900 bg-white/85 p-3 rounded-xl border border-sky-200 leading-relaxed">
@@ -1484,28 +2671,48 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   </p>
                 )}
 
-                {(!currentResult.isCorrect || currentResult.isSelfReview) && (
-                  <div className="text-sm sm:text-base space-y-1 bg-white/85 p-3.5 rounded-xl border border-amber-200">
-                    <div>
-                      <span className="font-bold text-slate-600">Câu trả lời của em: </span>
-                      <span
-                        className={`font-bold ${
-                          currentResult.isCorrect ? 'text-emerald-700' : 'text-rose-600'
-                        }`}
-                      >
-                        {renderFormattedText(currentResult.studentDisplay)}
-                      </span>
+                {(!currentResult.isCorrect || currentResult.isSelfReview) && (() => {
+                  const hasSmartDiff = Boolean(
+                    computeSmartAnswerDiff(
+                      currentResult.studentDisplay,
+                      currentResult.correctDisplay,
+                      currentQuestion.questionType
+                    )
+                  );
+                  return (
+                    <div className="text-sm sm:text-base space-y-1 bg-white/90 p-3.5 rounded-xl border border-amber-200">
+                      {hasSmartDiff ? (
+                        <SmartAnswerDiff
+                          studentDisplay={currentResult.studentDisplay}
+                          correctDisplay={currentResult.correctDisplay}
+                          questionType={currentQuestion.questionType}
+                          isSelfReview={currentResult.isSelfReview}
+                        />
+                      ) : (
+                        <>
+                          <div>
+                            <span className="font-bold text-slate-600">Câu trả lời của em: </span>
+                            <span
+                              className={`font-bold ${
+                                currentResult.isCorrect ? 'text-emerald-700' : 'text-rose-600'
+                              }`}
+                            >
+                              {renderFormattedText(currentResult.studentDisplay)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-bold text-slate-600">
+                              {currentResult.isSelfReview ? 'Đáp án tham khảo: ' : 'Đáp án đúng: '}
+                            </span>
+                            <span className="font-extrabold text-emerald-700">
+                              {renderFormattedText(currentResult.correctDisplay)}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <div>
-                      <span className="font-bold text-slate-600">
-                        {currentResult.isSelfReview ? 'Đáp án tham khảo: ' : 'Đáp án đúng: '}
-                      </span>
-                      <span className="font-extrabold text-emerald-700">
-                        {renderFormattedText(currentResult.correctDisplay)}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {currentQuestion.audioScript && (
                   <div className="p-3 rounded-xl bg-white/90 border border-sky-200 flex items-center justify-between gap-3 text-sm sm:text-base">
@@ -1570,7 +2777,7 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                         ? 'bg-amber-50 border-amber-400 text-amber-800'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-amber-300'
                     }`}
-                    title="Đánh dấu câu này để xem lại trước khi nộp bài"
+                    title="Đánh dấu câu này để xem lại trước khi nộp bài (phím F)"
                   >
                     <Flag className={`w-4 h-4 ${isCurrentFlagged ? 'fill-amber-500 text-amber-600' : ''}`} />
                     <span className="hidden sm:inline">{isCurrentFlagged ? 'Đã đánh dấu' : 'Xem lại'}</span>
@@ -1602,18 +2809,48 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                   </button>
                 </div>
               ) : !currentResult ? (
-                <button
-                  type="button"
-                  disabled={!canCheck}
-                  onClick={handleCheck}
-                  className={
-                    canCheck
-                      ? 'btn-3d btn-3d-green min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap'
-                      : 'min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-400 font-display font-extrabold text-base sm:text-lg whitespace-nowrap cursor-not-allowed'
-                  }
-                >
-                  Kiểm tra đáp án
-                </button>
+                <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
+                  {currentHints && (
+                    <button
+                      type="button"
+                      disabled={currentHintStage >= currentHints.maxStages}
+                      onClick={handleOpenNextHint}
+                      title="Mở gợi ý từng nấc khi đang bí (phím H)"
+                      className={`min-h-[48px] px-3 sm:px-4 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                        currentHintStage >= currentHints.maxStages
+                          ? 'bg-violet-50 border-violet-200 text-violet-400 cursor-default'
+                          : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 cursor-pointer'
+                      }`}
+                    >
+                      <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span className="hidden sm:inline">
+                        {currentHintStage === 0
+                          ? `Gợi ý (1/${currentHints.maxStages})`
+                          : currentHintStage < currentHints.maxStages
+                            ? `Gợi ý thêm (${currentHintStage + 1}/${currentHints.maxStages})`
+                            : 'Đã hết gợi ý'}
+                      </span>
+                      <span className="sm:hidden">
+                        {currentHintStage < currentHints.maxStages
+                          ? `Gợi ý ${currentHintStage + 1}/${currentHints.maxStages}`
+                          : 'Hết'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={!canCheck}
+                    onClick={handleCheck}
+                    className={
+                      canCheck
+                        ? 'btn-3d btn-3d-green min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 text-base sm:text-lg whitespace-nowrap'
+                        : 'min-h-[48px] flex-1 sm:flex-none px-5 sm:px-7 py-3 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-400 font-display font-extrabold text-base sm:text-lg whitespace-nowrap cursor-not-allowed'
+                    }
+                  >
+                    {currentRetryEntry ? 'Kiểm tra lại' : 'Kiểm tra đáp án'}
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -1625,9 +2862,69 @@ export const PracticeRunner: React.FC<PracticeRunnerProps> = ({
                 </button>
               )}
             </div>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Sticky Right Column Question Map (Desktop lg+, Exam Mode or >15 questions, automatically hidden on Reading Passage) */}
+        {showDesktopSidebar && (
+          <aside className="hidden lg:block w-[276px] xl:w-[292px] shrink-0 sticky top-20">
+            <QuestionMapPanel
+              mode="sidebar"
+              questionOrder={session.questionOrder}
+              currentIndex={session.currentIndex}
+              draftAnswers={session.draftAnswers}
+              checkedResults={session.checkedResults}
+              flaggedSet={flaggedSet}
+              isExamMode={isExamMode}
+              remainingSeconds={remainingSeconds}
+              onSelectIndex={handleJumpToIndex}
+              onSubmitExam={isExamMode ? () => setShowSubmitConfirm(true) : undefined}
+              onCollapseOrClose={() => updatePracticePrefs({ sidebarCollapsed: true })}
+              warmPaper={warmPaper}
+            />
+          </aside>
+        )}
       </div>
+
+      {/* Slide-over Question Map Drawer (Mobile/Tablet, Reading Passage questions, or Desktop when sidebar collapsed) */}
+      {hasQuestionMap && showQuestionJump && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isExamMode ? 'Phiếu câu hỏi' : 'Danh sách câu hỏi'}
+          onClick={() => setShowQuestionJump(false)}
+        >
+          <div
+            className="w-full max-w-[340px] h-full shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <QuestionMapPanel
+              mode="drawer"
+              questionOrder={session.questionOrder}
+              currentIndex={session.currentIndex}
+              draftAnswers={session.draftAnswers}
+              checkedResults={session.checkedResults}
+              flaggedSet={flaggedSet}
+              isExamMode={isExamMode}
+              remainingSeconds={remainingSeconds}
+              onSelectIndex={handleJumpToIndex}
+              onSubmitExam={
+                isExamMode
+                  ? () => {
+                      setShowQuestionJump(false);
+                      setShowSubmitConfirm(true);
+                    }
+                  : undefined
+              }
+              onCollapseOrClose={() => setShowQuestionJump(false)}
+              warmPaper={warmPaper}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

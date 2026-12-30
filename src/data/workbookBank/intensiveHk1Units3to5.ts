@@ -172,8 +172,8 @@ export const INTENSIVE_HK1_U3_U5_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp 12 từ/cụm từ vào đúng cột: Days of the week (Các thứ trong tuần) hoặc Activities (Hoạt động).',
     questionText: 'Phân loại các thứ trong tuần và hoạt động.',
     columns: [
-      { id: 'days', title: 'Days of the week', subtitle: 'Monday, Sunday...' },
-      { id: 'acts', title: 'Activities', subtitle: 'do housework, play chess...' },
+      { id: 'days', title: 'Days of the week' },
+      { id: 'acts', title: 'Activities' },
     ],
     items: [
       { text: 'do housework', correctColumnId: 'acts' },

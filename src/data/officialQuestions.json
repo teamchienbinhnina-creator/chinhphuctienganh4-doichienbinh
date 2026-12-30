@@ -3693,7 +3693,7 @@
       "questionText": "They were at the zoo yesterday.",
       "imageAssets": ["scene-zoo"],
       "options": [
-        { "id": "p24-q1-true", "text": "✓ Đúng (Tick)" },
+        { "id": "p24-q1-true", "text": "✓ Tick" },
         { "id": "p24-q1-false", "text": "× Sai (Cross)" }
       ],
       "correctOptionIds": ["p24-q1-true"],
@@ -3721,7 +3721,7 @@
       "questionText": "I was in the garden yesterday.",
       "imageAssets": ["scene-beach"],
       "options": [
-        { "id": "p24-q2-true", "text": "✓ Đúng (Tick)" },
+        { "id": "p24-q2-true", "text": "✓ Tick" },
         { "id": "p24-q2-false", "text": "× Sai (Cross)" }
       ],
       "correctOptionIds": ["p24-q2-false"],
@@ -3749,7 +3749,7 @@
       "questionText": "They were at the zoo yesterday.",
       "imageAssets": ["scene-countryside"],
       "options": [
-        { "id": "p24-q3-true", "text": "✓ Đúng (Tick)" },
+        { "id": "p24-q3-true", "text": "✓ Tick" },
         { "id": "p24-q3-false", "text": "× Sai (Cross)" }
       ],
       "correctOptionIds": ["p24-q3-false"],
@@ -3777,7 +3777,7 @@
       "questionText": "They were at the campsite yesterday.",
       "imageAssets": ["scene-campsite"],
       "options": [
-        { "id": "p24-q4-true", "text": "✓ Đúng (Tick)" },
+        { "id": "p24-q4-true", "text": "✓ Tick" },
         { "id": "p24-q4-false", "text": "× Sai (Cross)" }
       ],
       "correctOptionIds": ["p24-q4-true"],

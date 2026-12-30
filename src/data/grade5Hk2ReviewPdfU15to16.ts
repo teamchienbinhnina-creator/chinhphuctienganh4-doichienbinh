@@ -69,9 +69,9 @@ const U15_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 36,
     columns: [
-      { id: 'syl-1', title: '1 Syllable (1 âm tiết)', subtitle: '1 nhịp vỗ tay', color: 'sky' },
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
-      { id: 'syl-3', title: '3 Syllables (3 âm tiết)', subtitle: '3 nhịp vỗ tay', color: 'violet' },
+      { id: 'syl-1', title: '1 Syllable', color: 'sky' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
+      { id: 'syl-3', title: '3 Syllables', color: 'violet' },
     ],
     items: [
       { text: 'Headache', ipa: 'Head-ache (2)', correctColumnId: 'syl-2', speakText: 'headache' },
@@ -217,8 +217,8 @@ const U15_QUESTIONS: QuestionItem[] = [
     questionNumber: 15,
     sourcePage: 37,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
     ],
     items: [
       { text: 'headache', ipa: '/ˈhedeɪk/', correctColumnId: 's1', speakText: 'headache' },
@@ -1016,8 +1016,8 @@ const U16_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 44,
     columns: [
-      { id: 'syl-1', title: '1 Syllable (1 âm tiết)', subtitle: '1 nhịp vỗ tay', color: 'sky' },
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
+      { id: 'syl-1', title: '1 Syllable', color: 'sky' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
     ],
     items: [
       { text: 'Autumn', ipa: 'Au-tumn (2)', correctColumnId: 'syl-2', speakText: 'autumn' },
@@ -1172,8 +1172,8 @@ const U16_QUESTIONS: QuestionItem[] = [
     questionNumber: 16,
     sourcePage: 45,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
     ],
     items: [
       { text: 'autumn', ipa: '/ˈɔːtəm/', correctColumnId: 's1', speakText: 'autumn' },

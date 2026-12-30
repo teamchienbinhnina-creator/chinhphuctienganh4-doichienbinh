@@ -95,8 +95,8 @@ export const ADV_HK2_U15_U16_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các từ sau vào đúng cột âm /g/ hoặc âm /ʒ/ (Put the words into the correct columns).',
     questionText: 'Kéo hoặc chọn cột đúng cho 10 từ chứa âm /g/ và âm /ʒ/:',
     columns: [
-      { id: 'col-g', title: 'Âm /g/', subtitle: 'go, girl...' },
-      { id: 'col-zh', title: 'Âm /ʒ/', subtitle: 'vision, usual...' },
+      { id: 'col-g', title: 'Âm /g/' },
+      { id: 'col-zh', title: 'Âm /ʒ/' },
     ],
     items: [
       { text: 'go', correctColumnId: 'col-g', ipa: '/ɡəʊ/' },
@@ -229,7 +229,7 @@ export const ADV_HK2_U15_U16_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ (Look at the pictures and fill in the blanks).',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,
@@ -1037,8 +1037,8 @@ export const ADV_HK2_U15_U16_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các tính từ sau vào cột 1 âm tiết hoặc 2 âm tiết (Put the words into the correct columns).',
     questionText: 'Sắp xếp 10 tính từ sau vào đúng cột số âm tiết:',
     columns: [
-      { id: 'col-1syl', title: '1-syllable adjectives', subtitle: 'Tính từ 1 âm tiết (hot, cold...)' },
-      { id: 'col-2syl', title: '2-syllable adjectives', subtitle: 'Tính từ 2 âm tiết (sunny, windy...)' },
+      { id: 'col-1syl', title: '1-syllable adjectives' },
+      { id: 'col-2syl', title: '2-syllable adjectives' },
     ],
     items: [
       { text: 'sunny', correctColumnId: 'col-2syl', ipa: '/ˈsʌni/' },
@@ -1146,7 +1146,7 @@ export const ADV_HK2_U15_U16_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ.',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,

@@ -99,8 +99,8 @@ export const ADV_HK2_U13_U14_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phụ âm đầu /l/ hoặc /r/.',
     questionText: 'Phân loại 10 từ theo âm /l/ và âm /r/.',
     columns: [
-      { id: 'l-sound', title: 'Âm /l/', subtitle: 'long, look, late...' },
-      { id: 'r-sound', title: 'Âm /r/', subtitle: 'write, run, round...' },
+      { id: 'l-sound', title: 'Âm /l/' },
+      { id: 'r-sound', title: 'Âm /r/' },
     ],
     items: [
       { text: 'write', correctColumnId: 'r-sound', ipa: '/raɪt/' },
@@ -676,8 +676,8 @@ export const ADV_HK2_U13_U14_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /ʃ/ hoặc /tʃ/.',
     questionText: 'Phân loại 10 từ theo âm /ʃ/ và âm /tʃ/.',
     columns: [
-      { id: 'sh-sound', title: 'Âm /ʃ/', subtitle: 'shop, wash, wish...' },
-      { id: 'ch-sound', title: 'Âm /tʃ/', subtitle: 'watch, which, chin...' },
+      { id: 'sh-sound', title: 'Âm /ʃ/' },
+      { id: 'ch-sound', title: 'Âm /tʃ/' },
     ],
     items: [
       { text: 'watch', correctColumnId: 'ch-sound', ipa: '/wɒtʃ/' },

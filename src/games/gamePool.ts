@@ -961,10 +961,10 @@ export function toArcadeChoiceRound(q: QuestionItem): ArcadeRound | null {
       passageId: q.passageId,
       audioScript: q.audioScript,
       options: [
-        { id: 'true', label: 'A', text: 'True (Đúng)', isCorrect: isTrue },
-        { id: 'false', label: 'B', text: 'False (Sai)', isCorrect: !isTrue },
+        { id: 'true', label: 'A', text: 'True', isCorrect: isTrue },
+        { id: 'false', label: 'B', text: 'False', isCorrect: !isTrue },
       ],
-      correctAnswerDisplay: isTrue ? 'True (Đúng)' : 'False (Sai)',
+      correctAnswerDisplay: isTrue ? 'True' : 'False',
       explanationVi: q.explanationVi,
       unitId: q.unitId,
       difficulty: q.difficulty,

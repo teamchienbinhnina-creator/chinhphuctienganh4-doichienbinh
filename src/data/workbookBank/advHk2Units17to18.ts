@@ -35,7 +35,7 @@ export const ADV_HK2_U17_U18_PASSAGES: PassageItem[] = [
     imageAsset: '/assets/adv-hk2/u17-city-map.svg',
     sourceDocument: SRC,
     content:
-      'Quan sát kỹ bản đồ thành phố bên trên (các tuyến đường: Summer Street, Main Street, Smith Street, Pine Street và các địa điểm: Bakery, Bank, Grocery Store, Bus Stop, Hospital, Park, Library, Gas Station, Shopping Mall) rồi chọn True (Đúng) hoặc False (Sai).',
+      'Quan sát kỹ bản đồ thành phố bên trên (các tuyến đường: Summer Street, Main Street, Smith Street, Pine Street và các địa điểm: Bakery, Bank, Grocery Store, Bus Stop, Hospital, Park, Library, Gas Station, Shopping Mall) rồi chọn True hoặc False.',
   }),
   wbPassage({
     id: 'adv-u17-p3',
@@ -95,8 +95,8 @@ export const ADV_HK2_U17_U18_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các danh từ sau vào cột 1 âm tiết hoặc 2 âm tiết (Put the words into the correct columns).',
     questionText: 'Sắp xếp 10 danh từ sau vào đúng cột số âm tiết:',
     columns: [
-      { id: 'col-1syl', title: '1-syllable nouns', subtitle: 'Danh từ 1 âm tiết (road, light...)' },
-      { id: 'col-2syl', title: '2-syllable nouns', subtitle: 'Danh từ 2 âm tiết (city, bookshop...)' },
+      { id: 'col-1syl', title: '1-syllable nouns' },
+      { id: 'col-2syl', title: '2-syllable nouns' },
     ],
     items: [
       { text: 'road', correctColumnId: 'col-1syl', ipa: '/rəʊd/' },
@@ -204,7 +204,7 @@ export const ADV_HK2_U17_U18_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ.',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,
@@ -224,9 +224,9 @@ export const ADV_HK2_U17_U18_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại 15 từ sau vào 3 nhóm: Places (Địa điểm), Directions (Phương hướng), Verbs (Động từ).',
     questionText: 'Sắp xếp các từ vào đúng nhóm từ loại / chủ đề:',
     columns: [
-      { id: 'col-places', title: 'Places', subtitle: 'Địa điểm (bakery, cinema...)' },
-      { id: 'col-dirs', title: 'Directions', subtitle: 'Phương hướng (right, left...)' },
-      { id: 'col-verbs', title: 'Verbs', subtitle: 'Động từ (listen, look...)' },
+      { id: 'col-places', title: 'Places' },
+      { id: 'col-dirs', title: 'Directions' },
+      { id: 'col-verbs', title: 'Verbs' },
     ],
     items: [
       { text: 'bakery', correctColumnId: 'col-places' },
@@ -967,8 +967,8 @@ export const ADV_HK2_U17_U18_QUESTIONS: QuestionItem[] = [
     instruction: 'Phân loại các giới từ sau vào cột 1 âm tiết hoặc 2 âm tiết.',
     questionText: 'Sắp xếp 10 giới từ sau vào đúng cột số âm tiết:',
     columns: [
-      { id: 'col-1syl', title: '1-syllable prepositions', subtitle: 'Giới từ 1 âm tiết (on, up...)' },
-      { id: 'col-2syl', title: '2-syllable prepositions', subtitle: 'Giới từ 2 âm tiết (between, under...)' },
+      { id: 'col-1syl', title: '1-syllable prepositions' },
+      { id: 'col-2syl', title: '2-syllable prepositions' },
     ],
     items: [
       { text: 'between', correctColumnId: 'col-2syl', ipa: '/bɪˈtwiːn/' },
@@ -1076,7 +1076,7 @@ export const ADV_HK2_U17_U18_QUESTIONS: QuestionItem[] = [
       sourceDocument: SRC,
       imageAsset: item.img,
       instruction: 'Nhìn tranh và điền các chữ cái còn thiếu để hoàn thành từ.',
-      questionText: `Hoàn thành từ theo tranh (${item.vi}):`,
+      questionText: `Hoàn thành từ theo tranh:`,
       template: item.tpl,
       answer: item.ans,
       explanationVi: `Đáp án đúng là ${item.ans} (${item.vi}).`,

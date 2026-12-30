@@ -51,8 +51,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ Unit 6 vào đúng cột Trọng âm 1 (● ○) và Trọng âm 2 (○ ●).',
     questionText: 'Sort the Unit 6 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○)', subtitle: 'Rooms & Adjectives (1st)', accentColor: 'sky' },
-      { id: 's2', title: 'Trọng âm 2 (○ ●)', subtitle: 'Directions & Computer (2nd)', accentColor: 'amber' },
+      { id: 's1', title: '1st syllable stress (● ○)', accentColor: 'sky' },
+      { id: 's2', title: '2nd syllable stress (○ ●)', accentColor: 'amber' },
     ],
     items: [
       { text: 'library', correctColumnId: 's1', ipa: '/ˈlaɪbrəri/' },
@@ -306,8 +306,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ Unit 7 vào đúng cột Trọng âm 1 (● ○) và Trọng âm 2 (○ ●).',
     questionText: 'Sort the Unit 7 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○)', subtitle: 'Suffixes Keep Root Stress', accentColor: 'emerald' },
-      { id: 's2', title: 'Trọng âm 2 (○ ●)', subtitle: '2nd Syllable Stress', accentColor: 'rose' },
+      { id: 's1', title: '1st syllable stress (● ○)', accentColor: 'emerald' },
+      { id: 's2', title: '2nd syllable stress (○ ●)', accentColor: 'rose' },
     ],
     items: [
       { text: 'solving', correctColumnId: 's1', ipa: '/ˈsɒlvɪŋ/' },
@@ -508,8 +508,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ Unit 8 vào đúng cột Trọng âm 1 (● ○) và Trọng âm 2 (○ ●).',
     questionText: 'Sort the Unit 8 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○)', subtitle: 'Classroom Items & Under', accentColor: 'indigo' },
-      { id: 's2', title: 'Trọng âm 2 (○ ●)', subtitle: 'Prepositions & Eraser', accentColor: 'amber' },
+      { id: 's1', title: '1st syllable stress (● ○)', accentColor: 'indigo' },
+      { id: 's2', title: '2nd syllable stress (○ ●)', accentColor: 'amber' },
     ],
     items: [
       { text: 'crayon', correctColumnId: 's1', ipa: '/ˈkreɪən/' },
@@ -726,8 +726,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ 3–4 âm tiết Unit 9 vào đúng cột Trọng âm 1 và Trọng âm 2/3.',
     questionText: 'Sort the Unit 9 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○ ○)', subtitle: '1st Syllable Stress', accentColor: 'emerald' },
-      { id: 's23', title: 'Trọng âm 2 hoặc 3', subtitle: '2nd / 3rd Syllable Stress', accentColor: 'amber' },
+      { id: 's1', title: '1st syllable stress (● ○ ○)', accentColor: 'emerald' },
+      { id: 's23', title: '2nd / 3rd syllable stress', accentColor: 'amber' },
     ],
     items: [
       { text: 'cinema', correctColumnId: 's1', ipa: '/ˈsɪnəmə/' },
@@ -928,8 +928,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ Unit 10 vào đúng cột Trọng âm 1 và Trọng âm 2.',
     questionText: 'Sort the Unit 10 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○ ○)', subtitle: '1st Syllable Stress', accentColor: 'sky' },
-      { id: 's2', title: 'Trọng âm 2 (○ ● ○)', subtitle: 'Months & Banana (2nd)', accentColor: 'amber' },
+      { id: 's1', title: '1st syllable stress (● ○ ○)', accentColor: 'sky' },
+      { id: 's2', title: '2nd syllable stress (○ ● ○)', accentColor: 'amber' },
     ],
     items: [
       { text: 'Saturday', correctColumnId: 's1', ipa: '/ˈsætədeɪ/' },
@@ -1146,8 +1146,8 @@ const RAW_SUPP_QUESTIONS_PART2: QuestionItem[] = [
     instruction: 'Phân loại 8 từ trọng tâm Units 6–10 vào đúng cột Trọng âm 1 và Trọng âm 2.',
     questionText: 'Sort the Units 6–10 words by primary stress position:',
     columns: [
-      { id: 's1', title: 'Trọng âm 1 (● ○)', subtitle: '1st Syllable Stress', accentColor: 'indigo' },
-      { id: 's2', title: 'Trọng âm 2 (○ ●)', subtitle: '2nd Syllable Stress', accentColor: 'amber' },
+      { id: 's1', title: '1st syllable stress (● ○)', accentColor: 'indigo' },
+      { id: 's2', title: '2nd syllable stress (○ ●)', accentColor: 'amber' },
     ],
     items: [
       { text: 'library', correctColumnId: 's1', ipa: '/ˈlaɪbrəri/' },

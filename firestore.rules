@@ -1087,5 +1087,101 @@ service cloud.firestore {
         allow delete: if isVerifiedUser() && isValidQuotaDateKey(dateKey) && isValidId(sessionId) && isAdmin();
       }
     }
+
+    // ==================== QUESTION REPORT VALIDATION ====================
+    function isValidQuestionReport(data, reportId) {
+      return data.keys().size() == 17 &&
+        data.keys().toSet().hasOnly([
+          'reportId',
+          'questionId',
+          'grade',
+          'unitId',
+          'questionType',
+          'questionPreview',
+          'sessionTitle',
+          'reason',
+          'note',
+          'reporterUid',
+          'reporterEmail',
+          'reporterName',
+          'status',
+          'resolvedByUid',
+          'resolutionNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.reportId) &&
+        data.reportId.size() >= 4 &&
+        data.reportId.size() <= 120 &&
+        data.reportId == reportId &&
+        data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 120 &&
+        data.grade is int && (data.grade == 4 || data.grade == 5) &&
+        data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 40 &&
+        data.questionType is string && data.questionType.size() >= 1 && data.questionType.size() <= 50 &&
+        data.questionPreview is string && data.questionPreview.size() <= 240 &&
+        data.sessionTitle is string && data.sessionTitle.size() <= 160 &&
+        data.reason in ['WRONG_ANSWER', 'TYPO_OR_UNCLEAR', 'MISSING_IMAGE_OR_AUDIO', 'OTHER'] &&
+        data.note is string && data.note.size() <= 400 &&
+        isValidId(data.reporterUid) &&
+        data.reporterEmail is string && data.reporterEmail.size() <= 254 &&
+        data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120 &&
+        data.status in ['OPEN', 'RESOLVED', 'DISMISSED'] &&
+        data.resolvedByUid is string && data.resolvedByUid.size() <= 128 &&
+        data.resolutionNote is string && data.resolutionNote.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 8. Question Quality Reports Queue (PII isolated to reporter & Admin; Admin-only review/resolve)
+    match /questionReports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isAdmin() || (isVerifiedUser() && existing().reporterUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.reporterUid == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidQuestionReport(incoming(), reportId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().reporterUid == request.auth.uid &&
+        (
+          (request.auth.token.email is string && incoming().reporterEmail == request.auth.token.email.lower()) ||
+          (!(request.auth.token.email is string) && incoming().reporterEmail == '')
+        ) &&
+        incoming().status == 'OPEN' &&
+        incoming().resolvedByUid == '' &&
+        incoming().resolutionNote == '' && (
+          isBootstrapAdmin() || isApprovedStudent() || isOpenAccessMode() || isDbAdmin()
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isAdmin() &&
+        isValidQuestionReport(incoming(), reportId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().reportId == existing().reportId &&
+        incoming().questionId == existing().questionId &&
+        incoming().grade == existing().grade &&
+        incoming().unitId == existing().unitId &&
+        incoming().questionType == existing().questionType &&
+        incoming().questionPreview == existing().questionPreview &&
+        incoming().sessionTitle == existing().sessionTitle &&
+        incoming().reason == existing().reason &&
+        incoming().note == existing().note &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().reporterEmail == existing().reporterEmail &&
+        incoming().reporterName == existing().reporterName &&
+        incoming().updatedAt == request.time &&
+        incoming().resolvedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'resolvedByUid',
+          'resolutionNote',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(reportId) && isAdmin();
+    }
   }
 }
+

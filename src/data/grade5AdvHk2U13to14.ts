@@ -1313,7 +1313,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       page: 50,
       num: item.num,
       sourceDocument: SRC,
-      instruction: 'Đọc mỗi nhận định về thói quen sức khỏe và chọn True (Đúng) hoặc False (Sai).',
+      instruction: 'Đọc mỗi nhận định về thói quen sức khỏe và chọn True hoặc False.',
       statement: item.st,
       isTrue: item.isT,
       grammarPoint: 'Healthy Habits Comprehension',

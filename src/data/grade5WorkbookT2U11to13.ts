@@ -118,9 +118,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each word into the correct column.',
     grammarPoint: 'Syllable Counting (Unit 11)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'sky' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'violet' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'emerald' },
+      { id: '1', title: '1 syllable', accentColor: 'sky' },
+      { id: '2', title: '2 syllables', accentColor: 'violet' },
+      { id: '3', title: '3 syllables', accentColor: 'emerald' },
     ],
     items: [
       { text: 'Swim', correctColumnId: '1', ipa: '/swɪm/' },
@@ -223,12 +223,12 @@ const RAW_QUESTIONS: QuestionItem[] = [
   wbMcq({ id: 'g5-wbt2-u11-p3-5', unitId: 'g5-unit-11', part: 'phonetics', skillId: 'phonics', exerciseLabel: 'Unit 11 · Phonetics Ex 3', page: 7, num: 5, instruction: 'Chọn từ có trọng âm chính KHÁC với các từ còn lại.', questionText: 'Which word has a different main stress position?', options: ['family', 'father', 'pagoda', 'sister'], correctIndex: 2, grammarPoint: 'Word Stress', explanationVi: "pa'goda nhấn âm 2; 'family, 'father, 'sister nhấn âm 1." }),
 
   // Unit 11 Vocabulary (Illustrated FillLetters + LetterReorder + Odd-one-out)
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-1', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 1, imageAsset: 'family', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: gia đình', template: 'F_M___', answer: 'FAMILY', explanationVi: 'FAMILY (gia đình).' }),
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-2', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 2, imageAsset: 'beach', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: bãi biển', template: 'B____', answer: 'BEACH', explanationVi: 'BEACH (bãi biển).' }),
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-3', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 3, imageAsset: 'swim', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: bơi lội', template: 'S___', answer: 'SWIM', explanationVi: 'SWIM (bơi lội).' }),
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-4', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 4, imageAsset: 'mother', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: mẹ', template: 'M_____', answer: 'MOTHER', explanationVi: 'MOTHER (mẹ).' }),
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-5', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 5, imageAsset: 'pagoda', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: ngôi chùa', template: 'P_____', answer: 'PAGODA', explanationVi: 'PAGODA (ngôi chùa).' }),
-  wbFillLetters({ id: 'g5-wbt2-u11-v1-6', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 6, imageAsset: 'postcard', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: bưu thiếp', template: 'P____A__', answer: 'POSTCARD', explanationVi: 'POSTCARD (bưu thiếp).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-1', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 1, imageAsset: 'family', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'F_M___', answer: 'FAMILY', explanationVi: 'FAMILY (gia đình).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-2', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 2, imageAsset: 'beach', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'B____', answer: 'BEACH', explanationVi: 'BEACH (bãi biển).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-3', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 7, num: 3, imageAsset: 'swim', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'S___', answer: 'SWIM', explanationVi: 'SWIM (bơi lội).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-4', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 4, imageAsset: 'mother', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'M_____', answer: 'MOTHER', explanationVi: 'MOTHER (mẹ).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-5', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 5, imageAsset: 'pagoda', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'P_____', answer: 'PAGODA', explanationVi: 'PAGODA (ngôi chùa).' }),
+  wbFillLetters({ id: 'g5-wbt2-u11-v1-6', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 1', page: 8, num: 6, imageAsset: 'postcard', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'P____A__', answer: 'POSTCARD', explanationVi: 'POSTCARD (bưu thiếp).' }),
   wbLetterReorder({ id: 'g5-wbt2-u11-v2-1', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 2', page: 8, num: 1, scrambled: 'A-F-E-H-T-R', answer: 'FATHER', explanationVi: 'FATHER (bố).' }),
   wbLetterReorder({ id: 'g5-wbt2-u11-v2-2', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 2', page: 8, num: 2, scrambled: 'U-B-A-S-N-H-T-E', answer: 'SUNBATHE', explanationVi: 'SUNBATHE (tắm nắng).' }),
   wbLetterReorder({ id: 'g5-wbt2-u11-v2-3', unitId: 'g5-unit-11', part: 'vocabulary', exerciseLabel: 'Unit 11 · Vocab Ex 2', page: 8, num: 3, scrambled: 'A-C-E-V', answer: 'CAVE', explanationVi: 'CAVE (hang động).' }),
@@ -312,9 +312,9 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each Tet word.',
     grammarPoint: 'Syllable Counting (Unit 12)',
     columns: [
-      { id: '1', title: '1 âm tiết', subtitle: '1 syllable', accentColor: 'rose' },
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'amber' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'emerald' },
+      { id: '1', title: '1 syllable', accentColor: 'rose' },
+      { id: '2', title: '2 syllables', accentColor: 'amber' },
+      { id: '3', title: '3 syllables', accentColor: 'emerald' },
     ],
     items: [
       { text: 'Rose', correctColumnId: '1', ipa: '/rəʊz/' },
@@ -417,12 +417,12 @@ const RAW_QUESTIONS: QuestionItem[] = [
   wbMcq({ id: 'g5-wbt2-u12-p3-5', unitId: 'g5-unit-12', part: 'phonetics', skillId: 'phonics', exerciseLabel: 'Unit 12 · Phonetics Ex 3', page: 19, num: 5, instruction: 'Chọn từ có trọng âm chính KHÁC với các từ còn lại.', questionText: 'Which word has a different main stress position?', options: ['delicious', 'happy', 'festival', 'party'], correctIndex: 0, grammarPoint: 'Word Stress', explanationVi: "de'licious (-ious) nhấn âm 2; 'happy, 'festival, 'party nhấn âm 1." }),
 
   // Unit 12 Vocabulary
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-1', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 1, imageAsset: 'peach blossom', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: hoa đào nở', template: 'B__S____', answer: 'BLOSSOMS', explanationVi: 'BLOSSOMS (những bông hoa nở).' }),
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-2', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 2, imageAsset: 'happy time', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: vui vẻ, hạnh phúc', template: 'H___Y', answer: 'HAPPY', explanationVi: 'HAPPY (hạnh phúc).' }),
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-3', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 3, imageAsset: 'fireworks show', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: pháo hoa', template: 'F___W___', answer: 'FIREWORK', explanationVi: 'FIREWORK (pháo hoa).' }),
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-4', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 4, imageAsset: 'eat delicious food', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: ngon miệng', template: 'D___C____', answer: 'DELICIOUS', explanationVi: 'DELICIOUS (ngon miệng).' }),
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-5', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 5, imageAsset: 'flower festival', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: lễ hội', template: 'F____V__', answer: 'FESTIVAL', explanationVi: 'FESTIVAL (lễ hội).' }),
-  wbFillLetters({ id: 'g5-wbt2-u12-v1-6', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 6, imageAsset: 'do the shopping', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: mua sắm', template: 'S__P____', answer: 'SHOPPING', explanationVi: 'SHOPPING (việc mua sắm).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-1', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 1, imageAsset: 'peach blossom', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'B__S____', answer: 'BLOSSOMS', explanationVi: 'BLOSSOMS (những bông hoa nở).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-2', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 2, imageAsset: 'happy time', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'H___Y', answer: 'HAPPY', explanationVi: 'HAPPY (hạnh phúc).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-3', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 3, imageAsset: 'fireworks show', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'F___W___', answer: 'FIREWORK', explanationVi: 'FIREWORK (pháo hoa).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-4', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 4, imageAsset: 'eat delicious food', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'D___C____', answer: 'DELICIOUS', explanationVi: 'DELICIOUS (ngon miệng).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-5', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 5, imageAsset: 'flower festival', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'F____V__', answer: 'FESTIVAL', explanationVi: 'FESTIVAL (lễ hội).' }),
+  wbFillLetters({ id: 'g5-wbt2-u12-v1-6', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 1', page: 19, num: 6, imageAsset: 'do the shopping', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'S__P____', answer: 'SHOPPING', explanationVi: 'SHOPPING (việc mua sắm).' }),
   wbLetterReorder({ id: 'g5-wbt2-u12-v2-1', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 2', page: 20, num: 1, scrambled: 'E-D-C-I-T-X-E', answer: 'EXCITED', explanationVi: 'EXCITED (hào hứng).' }),
   wbLetterReorder({ id: 'g5-wbt2-u12-v2-2', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 2', page: 20, num: 2, scrambled: 'S-S-R-O-E', answer: 'ROSES', explanationVi: 'ROSES (hoa hồng).' }),
   wbLetterReorder({ id: 'g5-wbt2-u12-v2-3', unitId: 'g5-unit-12', part: 'vocabulary', exerciseLabel: 'Unit 12 · Vocab Ex 2', page: 20, num: 3, scrambled: 'G-I-B-R-N', answer: 'BRING', explanationVi: 'BRING (mang lại).' }),
@@ -506,8 +506,8 @@ const RAW_QUESTIONS: QuestionItem[] = [
     questionText: 'Count the syllables and sort each party word.',
     grammarPoint: 'Syllable Counting (Unit 13)',
     columns: [
-      { id: '2', title: '2 âm tiết', subtitle: '2 syllables', accentColor: 'rose' },
-      { id: '3', title: '3 âm tiết', subtitle: '3 syllables', accentColor: 'violet' },
+      { id: '2', title: '2 syllables', accentColor: 'rose' },
+      { id: '3', title: '3 syllables', accentColor: 'violet' },
     ],
     items: [
       { text: 'Apple', correctColumnId: '2', ipa: '/ˈæpl/' },
@@ -610,12 +610,12 @@ const RAW_QUESTIONS: QuestionItem[] = [
   wbMcq({ id: 'g5-wbt2-u13-p3-5', unitId: 'g5-unit-13', part: 'phonetics', skillId: 'phonics', exerciseLabel: 'Unit 13 · Phonetics Ex 3', page: 31, num: 5, instruction: 'Chọn từ có trọng âm chính KHÁC với các từ còn lại.', questionText: 'Which word has a different main stress position?', options: ['badminton', 'contact', 'teacher', 'tradition'], correctIndex: 3, grammarPoint: 'Word Stress', explanationVi: "tra'dition (-tion) nhấn âm 2; 'badminton, 'contact, 'teacher nhấn âm 1." }),
 
   // Unit 13 Vocabulary
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-1', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 1, imageAsset: 'teacher', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: giáo viên', template: 'T__C___', answer: 'TEACHER', explanationVi: 'TEACHER (giáo viên).' }),
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-2', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 2, imageAsset: 'dance', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: nhảy múa', template: 'D____', answer: 'DANCE', explanationVi: 'DANCE (nhảy múa).' }),
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-3', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 3, imageAsset: 'pizza', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: bánh pizza', template: 'P____', answer: 'PIZZA', explanationVi: 'PIZZA (bánh pizza).' }),
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-4', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 4, imageAsset: 'class party', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: bữa tiệc', template: 'P____', answer: 'PARTY', explanationVi: 'PARTY (bữa tiệc).' }),
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-5', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 5, imageAsset: 'play badminton', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: cầu lông', template: 'B_____T__', answer: 'BADMINTON', explanationVi: 'BADMINTON (cầu lông).' }),
-  wbFillLetters({ id: 'g5-wbt2-u13-v1-6', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 6, imageAsset: 'lemonade', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Complete the word: nước chanh', template: 'L____A__', answer: 'LEMONADE', explanationVi: 'LEMONADE (nước chanh).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-1', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 1, imageAsset: 'teacher', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'T__C___', answer: 'TEACHER', explanationVi: 'TEACHER (giáo viên).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-2', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 2, imageAsset: 'dance', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'D____', answer: 'DANCE', explanationVi: 'DANCE (nhảy múa).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-3', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 3, imageAsset: 'pizza', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'P____', answer: 'PIZZA', explanationVi: 'PIZZA (bánh pizza).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-4', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 4, imageAsset: 'class party', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'P____', answer: 'PARTY', explanationVi: 'PARTY (bữa tiệc).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-5', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 5, imageAsset: 'play badminton', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'B_____T__', answer: 'BADMINTON', explanationVi: 'BADMINTON (cầu lông).' }),
+  wbFillLetters({ id: 'g5-wbt2-u13-v1-6', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 1', page: 32, num: 6, imageAsset: 'lemonade', instruction: 'Quan sát tranh và điền chữ cái còn thiếu.', questionText: 'Look at the picture and complete the word:', template: 'L____A__', answer: 'LEMONADE', explanationVi: 'LEMONADE (nước chanh).' }),
   wbLetterReorder({ id: 'g5-wbt2-u13-v2-1', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 2', page: 32, num: 1, scrambled: 'T-F-I-R-U', answer: 'FRUIT', explanationVi: 'FRUIT (trái cây).' }),
   wbLetterReorder({ id: 'g5-wbt2-u13-v2-2', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 2', page: 32, num: 2, scrambled: 'E-G-R-A-P', answer: 'GRAPE', explanationVi: 'GRAPE (quả nho).' }),
   wbLetterReorder({ id: 'g5-wbt2-u13-v2-3', unitId: 'g5-unit-13', part: 'vocabulary', exerciseLabel: 'Unit 13 · Vocab Ex 2', page: 32, num: 3, scrambled: 'R-B-U-E-R-G', answer: 'BURGER', explanationVi: 'BURGER (bánh mì kẹp thịt).' }),

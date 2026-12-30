@@ -1017,10 +1017,10 @@ const RAW_SGK_T1_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Phân loại 8 hoạt động du lịch vào đúng 4 loại kỳ nghỉ (Extension Activities, SGK tr. 76–77).',
     questionText: 'Sort the activities into the 4 Holiday Types:',
     columns: [
-      { id: 'adventure', title: 'Adventure holiday', subtitle: 'Kỳ nghỉ thám hiểm', accentColor: 'emerald' },
-      { id: 'beach', title: 'Beach holiday', subtitle: 'Kỳ nghỉ biển', accentColor: 'sky' },
-      { id: 'sightseeing', title: 'Sightseeing holiday', subtitle: 'Kỳ nghỉ tham quan', accentColor: 'amber' },
-      { id: 'winter', title: 'Winter holiday', subtitle: 'Kỳ nghỉ mùa đông', accentColor: 'indigo' },
+      { id: 'adventure', title: 'Adventure holiday', accentColor: 'emerald' },
+      { id: 'beach', title: 'Beach holiday', accentColor: 'sky' },
+      { id: 'sightseeing', title: 'Sightseeing holiday', accentColor: 'amber' },
+      { id: 'winter', title: 'Winter holiday', accentColor: 'indigo' },
     ],
     items: [
       { text: 'hiking', correctColumnId: 'adventure' },

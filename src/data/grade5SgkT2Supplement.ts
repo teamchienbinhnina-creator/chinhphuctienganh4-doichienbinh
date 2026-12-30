@@ -637,8 +637,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Phân loại 8 từ sau vào đúng 2 nhóm trong quy tắc nhịp điệu câu (Sentence Rhythm): Từ nhấn mạnh (Content words) và Từ đọc nhẹ (Function words).',
     questionText: 'Sort the words into Stressed (Content words) vs Unstressed (Function words) in sentence rhythm:',
     columns: [
-      { id: 'stressed', title: 'Stressed (Nhấn mạnh)', subtitle: 'Danh từ, động từ chính, tính từ, Wh-', accentColor: 'emerald' },
-      { id: 'unstressed', title: 'Unstressed (Đọc nhẹ)', subtitle: 'Mạo từ, giới từ, trợ động từ', accentColor: 'sky' },
+      { id: 'stressed', title: 'Stressed words', accentColor: 'emerald' },
+      { id: 'unstressed', title: 'Unstressed words', accentColor: 'sky' },
     ],
     items: [
       { text: 'matter', correctColumnId: 'stressed' },
@@ -665,10 +665,10 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Phân loại 8 loại thực phẩm vào đúng 4 nhóm dinh dưỡng lành mạnh (Extension Activities, SGK tr. 38–39).',
     questionText: 'Sort the foods into the 4 Healthy Food Groups:',
     columns: [
-      { id: 'grains', title: 'Grains', subtitle: 'Ngũ cốc', accentColor: 'amber' },
-      { id: 'protein', title: 'Protein', subtitle: 'Chất đạm', accentColor: 'rose' },
-      { id: 'dairy', title: 'Dairy', subtitle: 'Sản phẩm từ sữa', accentColor: 'sky' },
-      { id: 'fruit_veg', title: 'Fruit & vegetables', subtitle: 'Trái cây & rau củ', accentColor: 'emerald' },
+      { id: 'grains', title: 'Grains', accentColor: 'amber' },
+      { id: 'protein', title: 'Protein', accentColor: 'rose' },
+      { id: 'dairy', title: 'Dairy', accentColor: 'sky' },
+      { id: 'fruit_veg', title: 'Fruit & vegetables', accentColor: 'emerald' },
     ],
     items: [
       { text: 'bread', correctColumnId: 'grains' },
@@ -786,8 +786,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Chọn ngữ điệu ĐÚNG ở cuối câu trần thuật miêu tả thời tiết (SGK Unit 16, tr. 44).',
     questionText: 'What is the correct intonation at the end of the statement: "It\'s cool and cloudy in autumn."?',
     options: [
-      'Falling intonation (↘ xuống giọng)',
-      'Rising intonation (↗ lên giọng)',
+      'Falling intonation (↘)',
+      'Rising intonation (↗)',
       'High-rising question tone (↗↗)',
       'Pause without lowering pitch',
     ],
@@ -899,8 +899,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Chọn ngữ điệu ĐÚNG ở cuối câu hỏi Yes/No trong SGK Unit 17 (tr. 50).',
     questionText: 'What is the correct intonation at the end of: "Is this your storybook?"',
     options: [
-      'Falling intonation (↘ xuống giọng)',
-      'Rising intonation (↗ lên giọng)',
+      'Falling intonation (↘)',
+      'Rising intonation (↗)',
       'Flat intonation',
       'Falling then flat',
     ],
@@ -1010,8 +1010,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Chọn ngữ điệu ĐÚNG ở cuối câu hỏi Yes/No về chuyến đi (SGK Unit 18, tr. 56).',
     questionText: 'What is the correct intonation at the end of: "Is it far from here?"',
     options: [
-      'Rising intonation (↗ lên giọng)',
-      'Falling intonation (↘ xuống giọng)',
+      'Rising intonation (↗)',
+      'Falling intonation (↘)',
       'Silent ending',
       'Falling on "far" only',
     ],
@@ -1122,8 +1122,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Chọn ngữ điệu ĐÚNG ở cuối câu hỏi Wh- (What / How far) trong SGK Unit 19 (tr. 62).',
     questionText: 'What is the correct intonation at the end of: "What do you think of Ban Gioc Waterfall?"',
     options: [
-      'Falling intonation (↘ xuống giọng)',
-      'Rising intonation (↗ lên giọng)',
+      'Falling intonation (↘)',
+      'Rising intonation (↗)',
       'Very high ending (↗↗)',
       'No pitch change',
     ],
@@ -1233,8 +1233,8 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Chọn ngữ điệu ĐÚNG ở cuối câu hỏi Wh- về kế hoạch hè (SGK Unit 20, tr. 68).',
     questionText: 'What is the correct intonation at the end of: "Where are you going to visit this summer?"',
     options: [
-      'Rising intonation (↗ lên giọng)',
-      'Falling intonation (↘ xuống giọng)',
+      'Rising intonation (↗)',
+      'Falling intonation (↘)',
       'Rising on every word',
       'Flat ending',
     ],
@@ -1406,11 +1406,11 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     page: 70,
     num: 10,
     sourceDocument: DOC_SGK_T2,
-    instruction: 'Phân loại 6 câu sau vào đúng 2 cột ngữ điệu (Units 16–20): Lên giọng (Rising ↗) và Xuống giọng (Falling ↘).',
+    instruction: 'Phân loại 6 câu sau vào đúng 2 cột ngữ điệu (Units 16–20): Rising intonation (↗) và Falling intonation (↘).',
     questionText: 'Sort the sentences into Rising Intonation (↗) vs Falling Intonation (↘):',
     columns: [
-      { id: 'rising', title: 'Rising Intonation (↗)', subtitle: 'Câu hỏi Yes/No (Is/Are/Can/Did...)', accentColor: 'sky' },
-      { id: 'falling', title: 'Falling Intonation (↘)', subtitle: 'Câu kể & Câu hỏi Wh-', accentColor: 'indigo' },
+      { id: 'rising', title: 'Rising Intonation (↗)', accentColor: 'sky' },
+      { id: 'falling', title: 'Falling Intonation (↘)', accentColor: 'indigo' },
     ],
     items: [
       { text: 'Is it far from here?', correctColumnId: 'rising' },
@@ -1435,10 +1435,10 @@ const RAW_SGK_T2_SUPPLEMENT: QuestionItem[] = [
     instruction: 'Phân loại 8 đặc điểm / tên truyện vào đúng 4 thể loại truyện thiếu nhi (Extension Activities, SGK tr. 72–73).',
     questionText: 'Sort the story clues and adjectives into the 4 Story Types:',
     columns: [
-      { id: 'adventure', title: 'Adventure story', subtitle: 'Truyện phiêu lưu', accentColor: 'emerald' },
-      { id: 'mystery', title: 'Mystery story', subtitle: 'Truyện trinh thám / bí ẩn', accentColor: 'amber' },
-      { id: 'history', title: 'History story', subtitle: 'Truyện lịch sử', accentColor: 'sky' },
-      { id: 'spooky', title: 'Spooky story', subtitle: 'Truyện rùng rợn', accentColor: 'violet' },
+      { id: 'adventure', title: 'Adventure story', accentColor: 'emerald' },
+      { id: 'mystery', title: 'Mystery story', accentColor: 'amber' },
+      { id: 'history', title: 'History story', accentColor: 'sky' },
+      { id: 'spooky', title: 'Spooky story', accentColor: 'violet' },
     ],
     items: [
       { text: 'exciting journey', correctColumnId: 'adventure' },

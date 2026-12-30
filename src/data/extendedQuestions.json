@@ -421,25 +421,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 1,
-      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True hoặc False.",
       "questionText": "Minh is nine years old.",
       "passageId": "ext-passage-u1-minh",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài có câu \"I am Minh. I am nine years old.\" → True (Đúng).",
+      "explanationVi": "Trong bài có câu \"I am Minh. I am nine years old.\" → True.",
       "grammarPoint": "Reading comprehension – Age",
       "vocabularyTags": [
         "nine",
@@ -462,25 +462,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 2,
-      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True hoặc False.",
       "questionText": "Tony is from Australia.",
       "passageId": "ext-passage-u1-minh",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết \"Tony is from America.\" (Laura mới đến từ Australia) → False (Sai).",
+      "explanationVi": "Trong bài viết \"Tony is from America.\" (Laura mới đến từ Australia) → False.",
       "grammarPoint": "Reading comprehension – Countries",
       "vocabularyTags": [
         "America",
@@ -503,25 +503,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 2,
-      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn về Minh (SGK tr. 15) và chọn True hoặc False.",
       "questionText": "Laura is from America.",
       "passageId": "ext-passage-u1-minh",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết \"Laura is from Australia.\" → False (Sai).",
+      "explanationVi": "Trong bài viết \"Laura is from Australia.\" → False.",
       "grammarPoint": "Reading comprehension – Countries",
       "vocabularyTags": [
         "Australia",
@@ -1915,25 +1915,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 1,
-      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True hoặc False.",
       "questionText": "Ha can swim.",
       "passageId": "ext-passage-u5-friends",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết: \"Ha can play badminton, but she can’t swim.\" → False (Sai).",
+      "explanationVi": "Trong bài viết: \"Ha can play badminton, but she can’t swim.\" → False.",
       "grammarPoint": "Reading comprehension – Abilities",
       "vocabularyTags": [
         "swim",
@@ -1956,25 +1956,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 2,
-      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True hoặc False.",
       "questionText": "Khoa can’t ride a horse.",
       "passageId": "ext-passage-u5-friends",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài viết: \"Khoa can ride a bike, but he can’t ride a horse.\" → True (Đúng).",
+      "explanationVi": "Trong bài viết: \"Khoa can ride a bike, but he can’t ride a horse.\" → True.",
       "grammarPoint": "Reading comprehension – Abilities",
       "vocabularyTags": [
         "ride a horse"
@@ -1996,25 +1996,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 2,
-      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True hoặc False.",
       "questionText": "Rosie can play the guitar.",
       "passageId": "ext-passage-u5-friends",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết: \"Rosie can play the piano, but she can’t play the guitar.\" → False (Sai).",
+      "explanationVi": "Trong bài viết: \"Rosie can play the piano, but she can’t play the guitar.\" → False.",
       "grammarPoint": "Reading comprehension – Abilities",
       "vocabularyTags": [
         "play the guitar",
@@ -2037,25 +2037,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 1,
-      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn (SGK tr. 39) và chọn True hoặc False.",
       "questionText": "They can all roller skate.",
       "passageId": "ext-passage-u5-friends",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Câu cuối bài đọc viết: \"We can all roller skate.\" → True (Đúng).",
+      "explanationVi": "Câu cuối bài đọc viết: \"We can all roller skate.\" → True.",
       "grammarPoint": "Reading comprehension – Abilities",
       "vocabularyTags": [
         "roller skate"
@@ -3146,25 +3146,25 @@
       "skillId": "reading",
       "questionType": "ReadingTrueFalse",
       "difficulty": 1,
-      "instruction": "Đọc đoạn văn về Peter (SGK tr. 61) và chọn True (Đúng) hoặc False (Sai).",
+      "instruction": "Đọc đoạn văn về Peter (SGK tr. 61) và chọn True hoặc False.",
       "questionText": "His name is Peter.",
       "passageId": "ext-passage-u8-peter",
       "options": [
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Câu mở đầu bài đọc viết: \"My name is Peter.\" → True (Đúng).",
+      "explanationVi": "Câu mở đầu bài đọc viết: \"My name is Peter.\" → True.",
       "grammarPoint": "Reading comprehension – Details",
       "vocabularyTags": [
         "English"
@@ -3193,18 +3193,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Peter có 5 môn học hôm nay: English, PE, music, art và maths (không phải 4 môn) → False (Sai).",
+      "explanationVi": "Peter có 5 môn học hôm nay: English, PE, music, art và maths (không phải 4 môn) → False.",
       "grammarPoint": "Reading comprehension – Counting details",
       "vocabularyTags": [
         "PE",
@@ -3235,18 +3235,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài viết: \"My favourite subject is English.\" → True (Đúng).",
+      "explanationVi": "Trong bài viết: \"My favourite subject is English.\" → True.",
       "grammarPoint": "Reading comprehension – Favourite subject",
       "vocabularyTags": [
         "English",
@@ -3559,18 +3559,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Câu đầu tiên viết: \"Our sports day is in November.\" → True (Đúng).",
+      "explanationVi": "Câu đầu tiên viết: \"Our sports day is in November.\" → True.",
       "grammarPoint": "Reading comprehension – Sports day",
       "vocabularyTags": [
         "sports day",
@@ -3600,18 +3600,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết: \"It is in the school playground.\" (ở sân chơi, không phải phòng gym) → False (Sai).",
+      "explanationVi": "Trong bài viết: \"It is in the school playground.\" (ở sân chơi, không phải phòng gym) → False.",
       "grammarPoint": "Reading comprehension – Location",
       "vocabularyTags": [
         "playground",
@@ -3641,18 +3641,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài viết: \"The boys play badminton.\" → True (Đúng).",
+      "explanationVi": "Trong bài viết: \"The boys play badminton.\" → True.",
       "grammarPoint": "Reading comprehension – Sports",
       "vocabularyTags": [
         "sports day"
@@ -3681,18 +3681,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết: \"The girls play football. The teachers play basketball.\" → False (Sai).",
+      "explanationVi": "Trong bài viết: \"The girls play football. The teachers play basketball.\" → False.",
       "grammarPoint": "Reading comprehension – Sports",
       "vocabularyTags": [
         "sports day"
@@ -5311,18 +5311,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài viết: \"Kenji is from Japan.\" → True (Đúng).",
+      "explanationVi": "Trong bài viết: \"Kenji is from Japan.\" → True.",
       "grammarPoint": "Reading comprehension – Details",
       "vocabularyTags": [
         "Japan"
@@ -5351,18 +5351,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "F"
       ],
-      "explanationVi": "Trong bài viết: \"Mei is from Singapore. David is from Britain.\" → False (Sai).",
+      "explanationVi": "Trong bài viết: \"Mei is from Singapore. David is from Britain.\" → False.",
       "grammarPoint": "Reading comprehension – Countries",
       "vocabularyTags": [
         "Singapore",
@@ -6098,18 +6098,18 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
         "T"
       ],
-      "explanationVi": "Trong bài Quân viết: \"I get up early at six fifteen.\" → True (Đúng).",
+      "explanationVi": "Trong bài Quân viết: \"I get up early at six fifteen.\" → True.",
       "grammarPoint": "Reading comprehension – Time",
       "vocabularyTags": [
         "get up",
@@ -6139,12 +6139,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -6934,12 +6934,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -6975,12 +6975,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -7746,12 +7746,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -7787,12 +7787,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -8556,12 +8556,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -8597,12 +8597,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -9150,12 +9150,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -9836,12 +9836,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -9877,12 +9877,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -10645,12 +10645,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -10686,12 +10686,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -11481,12 +11481,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -11522,12 +11522,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -12316,12 +12316,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -12357,12 +12357,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -13144,12 +13144,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -13185,12 +13185,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [
@@ -13688,12 +13688,12 @@
         {
           "id": "T",
           "label": "True",
-          "text": "True (Đúng)"
+          "text": "True"
         },
         {
           "id": "F",
           "label": "False",
-          "text": "False (Sai)"
+          "text": "False"
         }
       ],
       "correctOptionIds": [

@@ -320,13 +320,11 @@ export const UNIT14_PDF_QUESTIONS: QuestionItem[] = [
       {
         id: 'sound-ch',
         title: 'Sound /tʃ/',
-        subtitle: 'as in "watch"',
         accentColor: 'sky',
       },
       {
         id: 'sound-sh',
         title: 'Sound /ʃ/',
-        subtitle: 'as in "wash"',
         accentColor: 'emerald',
       },
     ],

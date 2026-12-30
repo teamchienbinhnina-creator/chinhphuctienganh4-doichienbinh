@@ -58,9 +58,9 @@ const U17_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 51,
     columns: [
-      { id: 'syl-1', title: '1 Syllable (1 âm tiết)', subtitle: '1 nhịp vỗ tay', color: 'sky' },
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
-      { id: 'syl-3', title: '3 Syllables (3 âm tiết)', subtitle: '3 nhịp vỗ tay', color: 'violet' },
+      { id: 'syl-1', title: '1 Syllable', color: 'sky' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
+      { id: 'syl-3', title: '3 Syllables', color: 'violet' },
     ],
     items: [
       { text: 'Dwarf', ipa: 'Dwarf (1)', correctColumnId: 'syl-1', speakText: 'dwarf' },
@@ -215,9 +215,9 @@ const U17_QUESTIONS: QuestionItem[] = [
     questionNumber: 16,
     sourcePage: 52,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
-      { id: 's3', title: 'Stress on 3rd syllable', subtitle: 'Nhấn âm 3 (○ ○ ●)', color: 'violet' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
+      { id: 's3', title: 'Stress on 3rd syllable', color: 'violet' },
     ],
     items: [
       { text: 'story', ipa: '/ˈstɔːri/', correctColumnId: 's1', speakText: 'story' },
@@ -1048,9 +1048,9 @@ const U18_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 59,
     columns: [
-      { id: 'syl-1', title: '1 Syllable (1 âm tiết)', subtitle: '1 nhịp vỗ tay', color: 'sky' },
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
-      { id: 'syl-3', title: '3 Syllables (3 âm tiết)', subtitle: '3 nhịp vỗ tay', color: 'violet' },
+      { id: 'syl-1', title: '1 Syllable', color: 'sky' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
+      { id: 'syl-3', title: '3 Syllables', color: 'violet' },
     ],
     items: [
       { text: 'Bridge', ipa: 'Bridge (1)', correctColumnId: 'syl-1', speakText: 'bridge' },
@@ -1205,8 +1205,8 @@ const U18_QUESTIONS: QuestionItem[] = [
     questionNumber: 16,
     sourcePage: 60,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
     ],
     items: [
       { text: 'taxi', ipa: '/ˈtæksi/', correctColumnId: 's1', speakText: 'taxi' },

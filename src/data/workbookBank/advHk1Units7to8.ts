@@ -92,8 +92,8 @@ export const ADV_HK1_U7_U8_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /z/ hoặc /s/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 9 từ theo âm /z/ và âm /s/.',
     columns: [
-      { id: 'z', title: 'Âm /z/', subtitle: 'Thursdays, lessons, classrooms...' },
-      { id: 's', title: 'Âm /s/', subtitle: 'prince, spoon, spell...' },
+      { id: 'z', title: 'Âm /z/' },
+      { id: 's', title: 'Âm /s/' },
     ],
     items: [
       { text: 'prince', correctColumnId: 's', ipa: '/prɪns/' },
@@ -420,7 +420,7 @@ export const ADV_HK1_U7_U8_QUESTIONS: QuestionItem[] = [
 
   // PART 4. READING
   ...[
-    { num: 1, opts: ['is', 'am', 'are', 'x (không điền)'], ans: 2, exp: '"three classrooms" là danh từ số nhiều đứng đầu chuỗi liệt kê → There are.' },
+    { num: 1, opts: ['is', 'am', 'are', 'x (no word)'], ans: 2, exp: '"three classrooms" là danh từ số nhiều đứng đầu chuỗi liệt kê → There are.' },
     { num: 2, opts: ['spend', 'have', 'make', 'do'], ans: 1, exp: 'Cụm từ đúng: have lunch (ăn trưa).' },
     { num: 3, opts: ['In', 'Of', 'At', 'On'], ans: 3, exp: 'Trước thứ trong tuần "Monday" dùng giới từ "On".' },
     { num: 4, opts: ['because', 'so', 'but', 'or'], ans: 0, exp: 'Chỉ nguyên nhân (thích thứ Sáu vì có tiết Tin học) → dùng "because".' },
@@ -592,8 +592,8 @@ export const ADV_HK1_U7_U8_QUESTIONS: QuestionItem[] = [
     instruction: 'Xếp các từ sau vào đúng cột phát âm /k/ hoặc /t/ (Put the following words into the correct columns).',
     questionText: 'Phân loại 10 từ theo âm /k/ và âm /t/.',
     columns: [
-      { id: 'k', title: 'Âm /k/', subtitle: 'school, cook, king...' },
-      { id: 't', title: 'Âm /t/', subtitle: 'tie, teacher, student...' },
+      { id: 'k', title: 'Âm /k/' },
+      { id: 't', title: 'Âm /t/' },
     ],
     items: [
       { text: 'school', correctColumnId: 'k', ipa: '/skuːl/' },

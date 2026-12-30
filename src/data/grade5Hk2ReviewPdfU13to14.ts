@@ -60,8 +60,8 @@ const U13_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 18,
     columns: [
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
-      { id: 'syl-3', title: '3 Syllables (3 âm tiết)', subtitle: '3 nhịp vỗ tay', color: 'violet' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
+      { id: 'syl-3', title: '3 Syllables', color: 'violet' },
     ],
     items: [
       { text: 'Apple', ipa: 'Ap-ple (2)', correctColumnId: 'syl-2', speakText: 'apple' },
@@ -198,9 +198,9 @@ const U13_QUESTIONS: QuestionItem[] = [
     questionNumber: 14,
     sourcePage: 19,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
-      { id: 's3', title: 'Stress on 3rd syllable', subtitle: 'Nhấn âm 3 (○ ○ ●)', color: 'violet' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
+      { id: 's3', title: 'Stress on 3rd syllable', color: 'violet' },
     ],
     items: [
       { text: 'party', ipa: '/ˈpɑːti/', correctColumnId: 's1', speakText: 'party' },
@@ -1185,9 +1185,9 @@ const U14_QUESTIONS: QuestionItem[] = [
     questionNumber: 1,
     sourcePage: 27,
     columns: [
-      { id: 'syl-1', title: '1 Syllable (1 âm tiết)', subtitle: '1 nhịp vỗ tay', color: 'sky' },
-      { id: 'syl-2', title: '2 Syllables (2 âm tiết)', subtitle: '2 nhịp vỗ tay', color: 'emerald' },
-      { id: 'syl-3', title: '3 Syllables (3 âm tiết)', subtitle: '3 nhịp vỗ tay', color: 'violet' },
+      { id: 'syl-1', title: '1 Syllable', color: 'sky' },
+      { id: 'syl-2', title: '2 Syllables', color: 'emerald' },
+      { id: 'syl-3', title: '3 Syllables', color: 'violet' },
     ],
     items: [
       { text: 'Exercise', ipa: 'Ex-er-cise (3)', correctColumnId: 'syl-3', speakText: 'exercise' },
@@ -1342,9 +1342,9 @@ const U14_QUESTIONS: QuestionItem[] = [
     questionNumber: 16,
     sourcePage: 28,
     columns: [
-      { id: 's1', title: 'Stress on 1st syllable', subtitle: 'Nhấn âm 1 (● ○)', color: 'sky' },
-      { id: 's2', title: 'Stress on 2nd syllable', subtitle: 'Nhấn âm 2 (○ ●)', color: 'amber' },
-      { id: 's3', title: 'Stress on 3rd syllable', subtitle: 'Nhấn âm 3 (○ ○ ●)', color: 'violet' },
+      { id: 's1', title: 'Stress on 1st syllable', color: 'sky' },
+      { id: 's2', title: 'Stress on 2nd syllable', color: 'amber' },
+      { id: 's3', title: 'Stress on 3rd syllable', color: 'violet' },
     ],
     items: [
       { text: 'yoga', ipa: '/ˈjəʊɡə/', correctColumnId: 's1', speakText: 'yoga' },

@@ -316,8 +316,8 @@ export const UNIT15_PDF_QUESTIONS: QuestionItem[] = [
     instruction: 'Put each word into the correct sound column.',
     questionText: '',
     columns: [
-      { id: 'col-g', title: 'Sound /ɡ/', subtitle: 'as in "go"' },
-      { id: 'col-zh', title: 'Sound /ʒ/', subtitle: 'as in "television"' },
+      { id: 'col-g', title: 'Sound /ɡ/' },
+      { id: 'col-zh', title: 'Sound /ʒ/' },
     ],
     items: [
       { text: 'go', correctColumnId: 'col-g' },

@@ -314,8 +314,8 @@ export const UNIT17_PDF_QUESTIONS: QuestionItem[] = [
     instruction: 'Put each word into the correct stress column.',
     questionText: '',
     columns: [
-      { id: 'col-s1', title: '1st Syllable Stress (Oo / Ooo)', subtitle: "as in 'bookshop" },
-      { id: 'col-s2', title: '2nd Syllable Stress (oO)', subtitle: "as in be'hind" },
+      { id: 'col-s1', title: '1st Syllable Stress (Oo / Ooo)' },
+      { id: 'col-s2', title: '2nd Syllable Stress (oO)' },
     ],
     items: [
       { text: 'bookshop', correctColumnId: 'col-s1' },

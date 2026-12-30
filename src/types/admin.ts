@@ -537,6 +537,43 @@ export interface ParsedImportQuestion {
   duplicateReasonVi?: string;
 }
 
+export type QuestionReportReason =
+  | 'WRONG_ANSWER'
+  | 'TYPO_OR_UNCLEAR'
+  | 'MISSING_IMAGE_OR_AUDIO'
+  | 'OTHER';
+
+export type QuestionReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export const QUESTION_REPORT_REASON_LABELS: Record<QuestionReportReason, string> = {
+  WRONG_ANSWER: 'Đáp án có thể bị sai',
+  TYPO_OR_UNCLEAR: 'Lỗi chính tả / Đề chưa rõ',
+  MISSING_IMAGE_OR_AUDIO: 'Thiếu hình ảnh / Lỗi file nghe',
+  OTHER: 'Góp ý khác cho Admin',
+};
+
+export interface QuestionReportRecord {
+  reportId: string;
+  questionId: string;
+  grade: GradeLevel;
+  unitId: string;
+  questionType: string;
+  questionPreview: string;
+  sessionTitle: string;
+  reason: QuestionReportReason;
+  note: string;
+  reporterUid: string;
+  reporterEmail: string;
+  reporterName: string;
+  status: QuestionReportStatus;
+  resolvedByUid: string;
+  resolutionNote: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
 export function isRouteControllableFeature(page: AppRoute['page']): page is SiteFeatureId {
   return (ALL_FEATURE_IDS as string[]).includes(page);
 }
+
+
