@@ -615,7 +615,13 @@ export function buildWorksheetScopedCss(themeMode: WorksheetThemeMode): string {
       font-size: 12.5px;
       font-weight: 700;
       color: ${muted};
-      line-height: 1.45;
+      line-height: 1.42;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+    .ws-meta-row {
+      margin: 0;
     }
     .ws-grade-box {
       width: 224px;
@@ -2113,18 +2119,52 @@ function renderQuestionOnlyHtml(
   return parts.join('');
 }
 
+function splitTopLevelDotParts(raw: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === '(') {
+      depth += 1;
+      current += ch;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (depth === 0 && raw.slice(i, i + 3) === ' · ') {
+      if (current.trim()) parts.push(current.trim());
+      current = '';
+      i += 2;
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
 function renderMastheadHtml(
   options: WorksheetExportOptions,
   absoluteOrigin = false
 ): string {
-  const metaBits = [
-    `Phạm vi: ${options.scopeSummary}`,
-    `Tổng: ${options.questions.length} câu`,
-    options.timeLimitMinutes ? `Thời gian: ${options.timeLimitMinutes} phút` : null,
-    `Mã đề: ${options.examCode}`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const scopeParts = splitTopLevelDotParts(options.scopeSummary || '');
+  const primaryScope = scopeParts[0] || options.scopeSummary;
+  const extraScopeParts = scopeParts.slice(1);
+
+  const metaLines: string[] = [
+    `· Phạm vi: ${primaryScope}`,
+    `· ${[...extraScopeParts, `Tổng: ${options.questions.length} câu`].join(' · ')}`,
+    `· ${[
+      options.timeLimitMinutes ? `Thời gian: ${options.timeLimitMinutes} phút` : null,
+      `Mã đề: ${options.examCode}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')}`,
+  ];
+
+  const metaHtml = metaLines
+    .map((line) => `<div class="ws-meta-row">${escapeHtml(line)}</div>`)
+    .join('');
 
   const gradeBoxHtml = options.includeStudentHeader
     ? `
@@ -2178,7 +2218,7 @@ function renderMastheadHtml(
             <div class="ws-brand-line">Đội Chiến Binh · Chinh Phục Tiếng Anh</div>
             <div class="ws-kicker">Chương trình Global Success Lớp ${options.grade}</div>
             <h1 class="ws-title">${escapeHtml(options.title)}</h1>
-            <div class="ws-meta-line">${escapeHtml(metaBits)}</div>
+            <div class="ws-meta-line">${metaHtml}</div>
           </div>
         </div>
         ${gradeBoxHtml}
