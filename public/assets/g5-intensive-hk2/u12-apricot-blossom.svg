@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FEFCE8" stroke="#FDE047" stroke-width="3.5"/>
+  <!-- Branch -->
+  <path d="M30 202 Q90 156 132 114 Q164 82 206 54" fill="none" stroke="#78350F" stroke-width="10" stroke-linecap="round"/>
+  <path d="M102 142 Q120 156 162 152" fill="none" stroke="#78350F" stroke-width="7" stroke-linecap="round"/>
+  <path d="M126 118 Q106 86 78 72" fill="none" stroke="#78350F" stroke-width="7" stroke-linecap="round"/>
+  <!-- Yellow apricot blossoms -->
+  <g stroke="#4A3428" stroke-width="2.5">
+    <circle cx="84" cy="68" r="10" fill="#FACC15"/><circle cx="72" cy="78" r="10" fill="#FACC15"/><circle cx="94" cy="80" r="10" fill="#FACC15"/><circle cx="78" cy="90" r="10" fill="#FACC15"/><circle cx="90" cy="90" r="10" fill="#FACC15"/><circle cx="83" cy="80" r="5" fill="#EA580C"/>
+    <circle cx="144" cy="94" r="11" fill="#FDE047"/><circle cx="130" cy="104" r="11" fill="#FDE047"/><circle cx="156" cy="106" r="11" fill="#FDE047"/><circle cx="136" cy="118" r="11" fill="#FDE047"/><circle cx="150" cy="118" r="11" fill="#FDE047"/><circle cx="143" cy="107" r="6" fill="#EA580C"/>
+    <circle cx="174" cy="144" r="10" fill="#FACC15"/><circle cx="162" cy="154" r="10" fill="#FACC15"/><circle cx="184" cy="156" r="10" fill="#FACC15"/><circle cx="168" cy="166" r="10" fill="#FACC15"/><circle cx="180" cy="166" r="10" fill="#FACC15"/><circle cx="173" cy="156" r="5" fill="#EA580C"/>
+  </g>
+  <!-- Green buds -->
+  <ellipse cx="198" cy="56" rx="10" ry="5" transform="rotate(-30 198 56)" fill="#4ADE80" stroke="#4A3428" stroke-width="2.5"/>
+  <ellipse cx="64" cy="164" rx="10" ry="5" transform="rotate(-40 64 164)" fill="#4ADE80" stroke="#4A3428" stroke-width="2.5"/>
+</svg>

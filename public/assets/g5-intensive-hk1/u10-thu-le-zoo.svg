@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="3.5"/>
+  
+    <path d="M44 172 L44 90 Q120 44 196 90 L196 172" fill="none" stroke="#15803D" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="94" cy="138" r="24" fill="#94A3B8" stroke="#4A3428" stroke-width="3.5"/>
+    <circle cx="76" cy="136" r="10" fill="#94A3B8" stroke="#4A3428" stroke-width="3"/>
+    <path d="M108 144 Q122 152 118 166" fill="none" stroke="#4A3428" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="154" cy="142" r="20" fill="#FACC15" stroke="#4A3428" stroke-width="3.5"/>
+    <text x="120" y="96" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="18" fill="#15803D">THU LE ZOO</text>
+  
+</svg>

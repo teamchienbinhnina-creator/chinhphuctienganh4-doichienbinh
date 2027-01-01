@@ -6,6 +6,11 @@ import { G5_WBT1_SUPP_PASSAGES_PART1 } from './grade5WorkbookT1SuppPart1';
 import { G5_WBT1_SUPP_PASSAGES_PART2 } from './grade5WorkbookT1SuppPart2';
 import { G5_WBT2_PASSAGES_PART1 } from './grade5WorkbookT2Part1';
 import { G5_WBT2_PASSAGES_PART2 } from './grade5WorkbookT2Part2';
+import { G5_INTENSIVE_HK1_U1_U2_PASSAGES } from './grade5IntensiveHk1U1to2';
+import { G5_INTENSIVE_HK1_U3_U4_PASSAGES } from './grade5IntensiveHk1U3to4';
+import { G5_INTENSIVE_HK1_U5_U6_PASSAGES } from './grade5IntensiveHk1U5to6';
+import { G5_INTENSIVE_HK1_U7_U8_PASSAGES } from './grade5IntensiveHk1U7to8';
+import { G5_INTENSIVE_HK1_U9_U10_PASSAGES } from './grade5IntensiveHk1U9to10';
 import { G5_INTENSIVE_HK2_U11_U12_PASSAGES } from './grade5IntensiveHk2U11to12';
 import { G5_INTENSIVE_HK2_U13_U14_PASSAGES } from './grade5IntensiveHk2U13to14';
 import { G5_INTENSIVE_HK2_U15_U16_PASSAGES } from './grade5IntensiveHk2U15to16';
@@ -302,6 +307,11 @@ export const GRADE_5_PASSAGES: PassageItem[] = [
   ...G5_WBT1_SUPP_PASSAGES_PART2,
   ...G5_WBT2_PASSAGES_PART1,
   ...G5_WBT2_PASSAGES_PART2,
+  ...G5_INTENSIVE_HK1_U1_U2_PASSAGES,
+  ...G5_INTENSIVE_HK1_U3_U4_PASSAGES,
+  ...G5_INTENSIVE_HK1_U5_U6_PASSAGES,
+  ...G5_INTENSIVE_HK1_U7_U8_PASSAGES,
+  ...G5_INTENSIVE_HK1_U9_U10_PASSAGES,
   ...G5_INTENSIVE_HK2_U11_U12_PASSAGES,
   ...G5_INTENSIVE_HK2_U13_U14_PASSAGES,
   ...G5_INTENSIVE_HK2_U15_U16_PASSAGES,

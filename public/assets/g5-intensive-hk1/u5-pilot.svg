@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#DBEAFE" stroke="#BFDBFE" stroke-width="3.5"/>
+  
+    <path d="M40 132 L188 94 L198 106 L124 140 L100 176 L88 172 L98 144 L50 144 Z" fill="#FFFFFF" stroke="#4A3428" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M110 116 L84 74 L102 70 L138 108 Z" fill="#3B82F6" stroke="#4A3428" stroke-width="3.5"/>
+    <circle cx="166" cy="108" r="5" fill="#38BDF8"/>
+    <circle cx="150" cy="112" r="5" fill="#38BDF8"/>
+    <circle cx="134" cy="116" r="5" fill="#38BDF8"/>
+    <text x="120" y="202" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="19" fill="#1D4ED8">PILOT</text>
+  
+</svg>

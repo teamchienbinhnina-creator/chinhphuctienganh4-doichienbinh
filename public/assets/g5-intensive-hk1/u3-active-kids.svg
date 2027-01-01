@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="3.5"/>
+  
+    <circle cx="120" cy="76" r="20" fill="#FDE68A" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M120 96 L112 142 L84 178 M112 142 L148 168 M116 112 L78 100 M116 112 L156 94" fill="none" stroke="#4A3428" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="168" cy="158" r="18" fill="#FFFFFF" stroke="#4A3428" stroke-width="3.5"/>
+    <polygon points="168,148 176,154 173,164 163,164 160,154" fill="#1E293B"/>
+    <text x="120" y="206" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="18" fill="#15803D">ACTIVE</text>
+  
+</svg>

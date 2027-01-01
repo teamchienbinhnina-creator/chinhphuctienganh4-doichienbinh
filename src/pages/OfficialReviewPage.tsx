@@ -41,6 +41,11 @@ import {
   type MockExamMeta,
 } from '../data/mockExams';
 import {
+  GRADE_5_HK1_MOCK_EXAMS,
+  GRADE_5_HK1_MOCK_QUESTIONS,
+  isGrade5SchoolExamCode,
+} from '../data/grade5Hk1MockExams';
+import {
   getCompletedOfficialPartsCount,
   getTotalOfficialStars,
 } from '../data/gamificationCatalog';
@@ -229,6 +234,14 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     'all' | 'midterm2' | 'hk2-final' | 'hk1'
   >('all');
   const [selectedExamCode, setSelectedExamCode] = useState<number>(211);
+  const [selectedG5ExamCode, setSelectedG5ExamCode] = useState<number>(501);
+  const [g5WorkspaceTab, setG5WorkspaceTab] = useState<'hk1-mocks' | 'timed-room' | 'units'>(
+    'hk1-mocks'
+  );
+  const [g5CategoryFilter, setG5CategoryFilter] = useState<'all' | 'school' | 'practice'>('all');
+  const [g5SkillFilter, setG5SkillFilter] = useState<'all' | 'audio' | 'rw'>('all');
+  const [g5UnitSemester, setG5UnitSemester] = useState<'hk1' | 'hk2'>('hk1');
+  const [showG5Structure, setShowG5Structure] = useState(false);
   const [selectedHk2UnitId, setSelectedHk2UnitId] = useState<string>('unit-11');
   const [showExamStructureDetails, setShowExamStructureDetails] = useState(false);
   const [worksheetPreview, setWorksheetPreview] = useState<{
@@ -242,6 +255,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
 
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
   const mockDetailRef = useRef<HTMLDivElement | null>(null);
+  const g5MockDetailRef = useRef<HTMLDivElement | null>(null);
   const hk2DetailRef = useRef<HTMLDivElement | null>(null);
 
   // ── MOCK EXAMS DATA (Giữa HK2: 211–217, Cuối HK2: 201–205, Cuối HK1: 101–105) ──
@@ -951,13 +965,33 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
   if (activeGrade === 5) {
     const g5Hk1Units = grade5Units.filter((u) => u.number <= 10);
     const g5Hk2Units = grade5Units.filter((u) => u.number >= 11);
-    const g5Hk1UnitIds = new Set(['g5-starter', 'g5-review-1', 'g5-review-2', ...g5Hk1Units.map((u) => u.id)]);
+    const g5Hk1UnitIds = new Set([
+      'g5-starter',
+      'g5-review-1',
+      'g5-review-2',
+      ...g5Hk1Units.map((u) => u.id),
+    ]);
     const g5Hk2UnitIds = new Set(['g5-review-3', 'g5-review-4', ...g5Hk2Units.map((u) => u.id)]);
 
     const g5Hk1Questions = grade5Questions.filter((q) => g5Hk1UnitIds.has(q.unitId));
     const g5Hk2Questions = grade5Questions.filter((q) => g5Hk2UnitIds.has(q.unitId));
 
-    const g5QuestionIdSet = new Set(grade5Questions.map((q) => q.id));
+    const g5Hk1AllExams = GRADE_5_HK1_MOCK_EXAMS.filter((exam) =>
+      getMockExamQuestions(exam.code).some((q) => isUnitVisible(q.unitId))
+    );
+    const g5CompletedExamsCount = g5Hk1AllExams.filter(
+      (e) => progress.partProgress[e.code]?.status === 'COMPLETED'
+    ).length;
+    const g5MockCompletionPct =
+      g5Hk1AllExams.length > 0
+        ? Math.round((g5CompletedExamsCount / g5Hk1AllExams.length) * 100)
+        : 0;
+
+    // Unified Grade 5 question ID set (includes Unit/Review bank + 12 HK1 Mock Exams)
+    const g5QuestionIdSet = new Set<string>([
+      ...grade5Questions.map((q) => q.id),
+      ...GRADE_5_HK1_MOCK_QUESTIONS.map((q) => q.id),
+    ]);
     const g5CorrectSet = new Set<string>();
     progress.attemptsHistory.forEach((a) => {
       if (a.isCorrect && g5QuestionIdSet.has(a.questionId)) {
@@ -967,53 +1001,55 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     const g5MistakeIds = Object.values(progress.mistakes)
       .filter((m) => !m.resolved && g5QuestionIdSet.has(m.questionId))
       .map((m) => m.questionId);
-    const g5OverallPercent = Math.round(
-      (g5CorrectSet.size / Math.max(1, grade5Questions.length)) * 100
-    );
 
     const g5ReviewSets = [
       {
         id: 'g5-starter',
+        semester: 'hk1' as const,
         badge: 'Starter · HK1',
         title: 'Starter – Back to School',
         subtitle: 'Ôn tập nền tảng đầu năm lớp 5',
-        accent: 'text-amber-700 bg-amber-50 border-amber-200',
+        accent: 'text-amber-700',
         btnClass: 'btn-3d-amber',
         qs: grade5Questions.filter((q) => q.unitId === 'g5-starter'),
       },
       {
         id: 'g5-review-1',
+        semester: 'hk1' as const,
         badge: 'Review 1 · HK1',
         title: 'Tổng ôn Unit 1 – Unit 5',
-        subtitle: 'Đề kiểm tra giữa Học kỳ I Lớp 5',
-        accent: 'text-[#0284C7] bg-sky-50 border-sky-200',
+        subtitle: 'Trọng tâm giữa Học kỳ I',
+        accent: 'text-[#0284C7]',
         btnClass: 'btn-3d-sky',
         qs: grade5Questions.filter((q) => q.unitId === 'g5-review-1'),
       },
       {
         id: 'g5-review-2',
+        semester: 'hk1' as const,
         badge: 'Review 2 · HK1',
         title: 'Tổng ôn Unit 6 – Unit 10',
-        subtitle: 'Đề kiểm tra cuối Học kỳ I Lớp 5',
-        accent: 'text-[#0284C7] bg-sky-50 border-sky-200',
+        subtitle: 'Trọng tâm cuối Học kỳ I',
+        accent: 'text-[#0284C7]',
         btnClass: 'btn-3d-sky',
         qs: grade5Questions.filter((q) => q.unitId === 'g5-review-2'),
       },
       {
         id: 'g5-review-3',
+        semester: 'hk2' as const,
         badge: 'Review 3 · HK2',
         title: 'Tổng ôn Unit 11 – Unit 15',
-        subtitle: 'Đề kiểm tra giữa Học kỳ II Lớp 5',
-        accent: 'text-[#0D9488] bg-teal-50 border-teal-200',
+        subtitle: 'Trọng tâm giữa Học kỳ II',
+        accent: 'text-[#0D9488]',
         btnClass: 'btn-3d-emerald',
         qs: grade5Questions.filter((q) => q.unitId === 'g5-review-3'),
       },
       {
         id: 'g5-review-4',
+        semester: 'hk2' as const,
         badge: 'Review 4 · HK2',
         title: 'Tổng ôn Unit 16 – Unit 20',
-        subtitle: 'Đề kiểm tra cuối năm Lớp 5',
-        accent: 'text-[#7C3AED] bg-purple-50 border-purple-200',
+        subtitle: 'Trọng tâm cuối Học kỳ II',
+        accent: 'text-[#7C3AED]',
         btnClass: 'btn-3d-purple',
         qs: grade5Questions.filter((q) => q.unitId === 'g5-review-4'),
       },
@@ -1045,17 +1081,32 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
     };
 
     const g5MidHk1Pool = grade5Questions.filter((q) =>
-      ['g5-starter', 'g5-unit-1', 'g5-unit-2', 'g5-unit-3', 'g5-unit-4', 'g5-unit-5', 'g5-review-1'].includes(q.unitId)
+      [
+        'g5-starter',
+        'g5-unit-1',
+        'g5-unit-2',
+        'g5-unit-3',
+        'g5-unit-4',
+        'g5-unit-5',
+        'g5-review-1',
+      ].includes(q.unitId)
     );
     const g5MidHk2Pool = grade5Questions.filter((q) =>
-      ['g5-unit-11', 'g5-unit-12', 'g5-unit-13', 'g5-unit-14', 'g5-unit-15', 'g5-review-3'].includes(q.unitId)
+      [
+        'g5-unit-11',
+        'g5-unit-12',
+        'g5-unit-13',
+        'g5-unit-14',
+        'g5-unit-15',
+        'g5-review-3',
+      ].includes(q.unitId)
     );
 
     const g5TimedExamPresets = [
       {
         id: 'g5-timed-mid-hk1',
         phaseLabel: 'Giữa HK1 · Unit 1–5',
-        title: 'Thi thử Giữa Học kỳ I',
+        title: 'Đề trộn Giữa Học kỳ I',
         count: Math.min(20, g5MidHk1Pool.length),
         minutes: 25,
         pool: g5MidHk1Pool,
@@ -1065,7 +1116,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       {
         id: 'g5-timed-final-hk1',
         phaseLabel: 'Cuối HK1 · Unit 1–10',
-        title: 'Thi thử Cuối Học kỳ I',
+        title: 'Đề trộn Cuối Học kỳ I',
         count: Math.min(25, g5Hk1Questions.length),
         minutes: 35,
         pool: g5Hk1Questions,
@@ -1075,7 +1126,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       {
         id: 'g5-timed-mid-hk2',
         phaseLabel: 'Giữa HK2 · Unit 11–15',
-        title: 'Thi thử Giữa Học kỳ II',
+        title: 'Đề trộn Giữa Học kỳ II',
         count: Math.min(20, g5MidHk2Pool.length),
         minutes: 25,
         pool: g5MidHk2Pool,
@@ -1085,7 +1136,7 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       {
         id: 'g5-timed-final-hk2',
         phaseLabel: 'Cuối HK2 · Unit 11–20',
-        title: 'Thi thử Cuối Học kỳ II',
+        title: 'Đề trộn Cuối Học kỳ II',
         count: Math.min(25, g5Hk2Questions.length),
         minutes: 35,
         pool: g5Hk2Questions,
@@ -1094,8 +1145,8 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       },
       {
         id: 'g5-timed-full-year',
-        phaseLabel: 'Tổng hợp · 20 Unit',
-        title: 'Thi thử Tổng hợp Lớp 5',
+        phaseLabel: 'Cả năm · Unit 1–20',
+        title: 'Đề trộn Tổng hợp Lớp 5',
         count: Math.min(25, grade5Questions.length),
         minutes: 35,
         pool: grade5Questions,
@@ -1104,35 +1155,151 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
       },
     ].filter((preset) => preset.pool.length > 0);
 
+    // Smart recommendation for Grade 5 HK1 Mock Exams:
+    // 1) In-progress exam, 2) Next unfinished Official School exam, 3) Next unfinished MP3 exam, 4) Any unfinished exam
+    const recommendedG5Exam = (() => {
+      const inProgress = g5Hk1AllExams.find((e) =>
+        Boolean(progress.activeSessions[`mock-exam-${e.code}`])
+      );
+      if (inProgress) return { exam: inProgress, reason: 'Đang làm dở' as const };
+      const nextSchool = g5Hk1AllExams.find(
+        (e) =>
+          isGrade5SchoolExamCode(e.code) &&
+          progress.partProgress[e.code]?.status !== 'COMPLETED'
+      );
+      if (nextSchool) return { exam: nextSchool, reason: 'Đề trường chính thức nên thử trước' as const };
+      const nextAudio = g5Hk1AllExams.find(
+        (e) => Boolean(e.audioAsset) && progress.partProgress[e.code]?.status !== 'COMPLETED'
+      );
+      if (nextAudio) return { exam: nextAudio, reason: 'Đề tiếp theo đủ 4 kỹ năng + MP3' as const };
+      const nextAny = g5Hk1AllExams.find(
+        (e) => progress.partProgress[e.code]?.status !== 'COMPLETED'
+      );
+      if (nextAny) return { exam: nextAny, reason: 'Đề chưa làm tiếp theo' as const };
+      return null;
+    })();
+
+    // Filtered Grade 5 HK1 Mock Exams (orthogonal Category × Skill filters)
+    const g5SchoolCount = g5Hk1AllExams.filter((e) => isGrade5SchoolExamCode(e.code)).length;
+    const g5PracticeCount = g5Hk1AllExams.length - g5SchoolCount;
+
+    const categoryScopedExams =
+      g5CategoryFilter === 'school'
+        ? g5Hk1AllExams.filter((e) => isGrade5SchoolExamCode(e.code))
+        : g5CategoryFilter === 'practice'
+          ? g5Hk1AllExams.filter((e) => !isGrade5SchoolExamCode(e.code))
+          : g5Hk1AllExams;
+
+    const g5ScopedAudioCount = categoryScopedExams.filter((e) => Boolean(e.audioAsset)).length;
+    const g5ScopedRwCount = categoryScopedExams.length - g5ScopedAudioCount;
+
+    const filteredG5Exams =
+      g5SkillFilter === 'audio'
+        ? categoryScopedExams.filter((e) => Boolean(e.audioAsset))
+        : g5SkillFilter === 'rw'
+          ? categoryScopedExams.filter((e) => !e.audioAsset)
+          : categoryScopedExams;
+
+    const selectedG5Exam =
+      filteredG5Exams.find((e) => e.code === selectedG5ExamCode) ||
+      filteredG5Exams[0] ||
+      g5Hk1AllExams[0];
+
+    const handleSelectG5Exam = (code: number, scrollOnMobile = false) => {
+      soundService.playClick();
+      setSelectedG5ExamCode(code);
+      setShowG5Structure(false);
+      if (scrollOnMobile && window.innerWidth < 1024) {
+        setTimeout(() => {
+          g5MockDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 40);
+      }
+    };
+
+    const applyG5Filters = (
+      nextCategory: 'all' | 'school' | 'practice',
+      nextSkill: 'all' | 'audio' | 'rw'
+    ) => {
+      soundService.playClick();
+      setG5CategoryFilter(nextCategory);
+      setG5SkillFilter(nextSkill);
+      setShowG5Structure(false);
+      const nextList = g5Hk1AllExams.filter((e) => {
+        const catOk =
+          nextCategory === 'school'
+            ? isGrade5SchoolExamCode(e.code)
+            : nextCategory === 'practice'
+              ? !isGrade5SchoolExamCode(e.code)
+              : true;
+        const skillOk =
+          nextSkill === 'audio'
+            ? Boolean(e.audioAsset)
+            : nextSkill === 'rw'
+              ? !e.audioAsset
+              : true;
+        return catOk && skillOk;
+      });
+      if (nextList.length > 0 && !nextList.some((e) => e.code === selectedG5ExamCode)) {
+        setSelectedG5ExamCode(nextList[0].code);
+      }
+    };
+
+    const openG5ExamWorksheet = (exam: MockExamMeta) => {
+      const qs = getMockExamQuestions(exam.code).filter((q) => isUnitVisible(q.unitId));
+      if (qs.length === 0) return;
+      soundService.playClick();
+      setWorksheetPreview({
+        title: getMockExamDisplayTitle(exam),
+        scopeSummary: `${exam.schoolName} · Cuối HK1`,
+        questions: qs,
+        timeLimitMinutes: exam.durationMinutes,
+        fixedExamCode: String(exam.code),
+      });
+    };
+
+    const visibleSemesterUnits = g5UnitSemester === 'hk1' ? g5Hk1Units : g5Hk2Units;
+    const activeSemesterPool = g5UnitSemester === 'hk1' ? g5Hk1Questions : g5Hk2Questions;
+
     return (
-      <div className="max-w-7xl mx-auto space-y-5 animate-scene-enter">
-        <section className="rounded-3xl bg-white border border-slate-200 shadow-sm px-5 py-4 space-y-3.5">
+      <div className="max-w-7xl mx-auto space-y-4 animate-scene-enter">
+        {/* CALM, STRUCTURED HEADER + 3-TAB WORKSPACE SWITCHER */}
+        <section className="rounded-3xl bg-white border border-slate-200 shadow-sm px-5 py-4 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  onNavigate({ page: 'hub' });
-                }}
-                className="text-xs sm:text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Trang chủ
-              </button>
-              <span className="text-slate-300 hidden sm:inline">/</span>
-              <h1 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900">
-                Ôn Thi &amp; Luyện Đề Tiếng Anh Lớp 5 (HK1 · HK2)
-              </h1>
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    onNavigate({ page: 'hub' });
+                  }}
+                  className="text-xs sm:text-sm font-bold text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Trang chủ
+                </button>
+                <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+                  /
+                </span>
+                <h1 className="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                  Ôn Thi &amp; Luyện Đề Tiếng Anh Lớp 5
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-500 tabular-nums">
+                <span>Global Success 5 (HK1 · HK2)</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-slate-700 font-bold">
+                  Đã xong {g5CompletedExamsCount}/{g5Hk1AllExams.length} đề HK1
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#0284C7] font-bold">
+                  {g5CorrectSet.size} câu làm đúng
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="text-right">
-                <div className="text-[11px] font-bold text-slate-500">Tiến độ Lớp 5</div>
-                <div className="text-base font-display font-extrabold text-[#7C3AED] tabular-nums">
-                  {g5CorrectSet.size}/{grade5Questions.length} câu ({g5OverallPercent}%)
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {g5MistakeIds.length > 0 && (
                 <button
                   type="button"
@@ -1145,41 +1312,95 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
                       'MISTAKES'
                     )
                   }
-                  className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-extrabold hover:bg-rose-100 transition-colors cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-extrabold hover:bg-rose-100 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Sửa {g5MistakeIds.length} câu sai →
+                  Sửa {g5MistakeIds.length} câu sai
                 </button>
               )}
               {grade5Questions.length > 0 && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const count = Math.min(25, grade5Questions.length);
                     launchGrade5Set(
-                      'Tổng ôn Tiếng Anh Lớp 5 (HK1 & HK2)',
-                      `${grade5Questions.length} câu hỏi chuẩn SGK Global Success 5`,
-                      grade5Questions.map((q) => q.id),
-                      `g5-official-all-${Date.now()}`
-                    )
-                  }
-                  className="btn-3d btn-3d-purple px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
+                      'Thi thử Tổng hợp Tiếng Anh Lớp 5',
+                      `25 câu cân bằng 4 kỹ năng · 35 phút (Thang 10đ)`,
+                      buildBalancedExamQuestionIds(grade5Questions, count),
+                      `g5-quick-exam-${Date.now()}`,
+                      'EXTENDED',
+                      35
+                    );
+                  }}
+                  className="btn-3d btn-3d-sky min-h-[40px] px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
-                  <Play className="w-4 h-4 fill-white" />
-                  Làm đề tổng hợp Lớp 5
+                  <Timer className="w-4 h-4 shrink-0" />
+                  Thi thử nhanh (25 câu)
                 </button>
               )}
             </div>
           </div>
 
-          <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#0284C7] via-[#7C3AED] to-[#10B981] transition-all duration-300"
-              style={{ width: `${Math.max(g5OverallPercent > 0 ? 3 : 0, g5OverallPercent)}%` }}
-            />
+          {/* Motivating HK1 Exam Readiness Progress Bar */}
+          <div className="space-y-1">
+            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#0284C7] to-[#0D9488] transition-all duration-300"
+                style={{ width: `${Math.max(g5MockCompletionPct > 0 ? 4 : 0, g5MockCompletionPct)}%` }}
+              />
+            </div>
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-slate-600">
-            Trọn bộ <strong>Tiếng Anh 5 Global Success (Tập 1 &amp; Tập 2)</strong>: Phòng thi thử bấm giờ chấm thang 10 + phân tích kỹ năng yếu, 4 bộ đề Review và 20 Unit đầy đủ.
-          </p>
+          {/* 3-Tab Task-Oriented Workspace Navigation */}
+          <div
+            role="tablist"
+            aria-label="Khu vực ôn thi Lớp 5"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-100 w-full sm:w-fit"
+          >
+            {(
+              [
+                {
+                  id: 'hk1-mocks' as const,
+                  label: `Bộ đề thi thử HK1 (${g5Hk1AllExams.length})`,
+                  icon: FileCheck2,
+                },
+                {
+                  id: 'timed-room' as const,
+                  label: 'Phòng thi trộn đề & Review',
+                  icon: Shuffle,
+                },
+                {
+                  id: 'units' as const,
+                  label: `Ôn theo Unit (${grade5Units.length})`,
+                  icon: BookOpen,
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = g5WorkspaceTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setG5WorkspaceTab(tab.id);
+                  }}
+                  className={`flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${active ? 'text-[#0284C7]' : 'text-slate-400'}`}
+                  />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <ResumeSessionsBanner
@@ -1188,289 +1409,719 @@ export const OfficialReviewPage: React.FC<OfficialReviewPageProps> = ({ onNaviga
           onNavigate={onNavigate}
         />
 
-        {/* TIMED MOCK EXAM ROOM FOR GRADE 5 */}
-        {g5TimedExamPresets.length > 0 && (
-          <section className="quest-card p-4 sm:p-5 space-y-4 border-[#BFE4DC] bg-gradient-to-b from-[#F2FAF8] to-white">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Timer className="w-5 h-5 text-[#0F766E] shrink-0" />
-                <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
-                  Phòng Thi Thử Bấm Giờ &amp; In Phiếu A4 Lớp 5
-                </h2>
-              </div>
-              <span className="text-xs font-bold text-slate-600">
-                Làm trực tuyến chấm thang 10 hoặc in phiếu giấy A4 kèm đáp án
-              </span>
-            </div>
+        {/* ================================================================= */}
+        {/* TAB 1: GRADE 5 FINAL SEMESTER 1 MOCK EXAM BANK (CODES 501-512)    */}
+        {/* ================================================================= */}
+        {g5WorkspaceTab === 'hk1-mocks' && selectedG5Exam && (() => {
+          const selProg = progress.partProgress[selectedG5Exam.code];
+          const selActiveSession = progress.activeSessions[`mock-exam-${selectedG5Exam.code}`];
+          const selAnswered = selProg?.answeredIds.length || 0;
+          const selWrong = selProg?.wrongIds.length || 0;
+          const selBestTen =
+            selProg && selProg.bestScorePercent > 0
+              ? ((selProg.bestScorePercent / 100) * 10).toFixed(1)
+              : null;
+          const selIdx = filteredG5Exams.findIndex((e) => e.code === selectedG5Exam.code);
+          const prevG5Exam = selIdx > 0 ? filteredG5Exams[selIdx - 1] : null;
+          const nextG5Exam =
+            selIdx >= 0 && selIdx < filteredG5Exams.length - 1
+              ? filteredG5Exams[selIdx + 1]
+              : null;
+          const selIsSchool = isGrade5SchoolExamCode(selectedG5Exam.code);
+          const selHasAudio = Boolean(selectedG5Exam.audioAsset);
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {g5TimedExamPresets.map((preset) => (
-                <div
-                  key={preset.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-3.5 flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className={`text-xs font-extrabold ${preset.accentClass}`}>
-                      {preset.phaseLabel}
+          return (
+            <section className="space-y-4">
+              {/* Smart Next-Step Strip (removes choice paralysis among 12 exams) */}
+              {recommendedG5Exam && (
+                <div className="rounded-2xl bg-white border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-xs font-extrabold text-[#0284C7]">
+                      Gợi ý cho em · {recommendedG5Exam.reason}
                     </div>
-                    <div className="text-sm sm:text-base font-display font-extrabold text-slate-900 leading-snug">
-                      {preset.title}
-                    </div>
-                    <div className="text-xs font-bold text-slate-500 tabular-nums">
-                      {preset.count} câu · {preset.minutes} phút
+                    <div className="text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">
+                      {getMockExamDisplayTitle(recommendedG5Exam.exam)}
+                      <span className="font-sans text-xs font-semibold text-slate-500 ml-2 tabular-nums">
+                        {recommendedG5Exam.exam.totalQuestions} câu ·{' '}
+                        {recommendedG5Exam.exam.durationMinutes} phút
+                        {recommendedG5Exam.exam.audioAsset ? ' · Có file nghe MP3' : ' · Đọc – Viết'}
+                      </span>
                     </div>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() =>
-                        launchGrade5Set(
-                          `${preset.title} (Lớp 5)`,
-                          `${preset.phaseLabel} · ${preset.count} câu · ${preset.minutes} phút (Thang 10đ)`,
-                          buildBalancedExamQuestionIds(preset.pool, preset.count),
-                          `${preset.id}-${Date.now()}`,
-                          'EXTENDED',
-                          preset.minutes
-                        )
-                      }
-                      className={`btn-3d ${preset.btnClass} min-h-[42px] w-full py-2 px-3 text-xs sm:text-sm justify-center whitespace-nowrap cursor-pointer`}
+                      onClick={() => handleSelectG5Exam(recommendedG5Exam.exam.code, true)}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap"
                     >
-                      <Timer className="w-4 h-4 shrink-0" />
-                      <span>Vào thi ({preset.minutes}p)</span>
+                      Xem chi tiết
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        const ids = buildBalancedExamQuestionIds(preset.pool, preset.count);
-                        const qs = ids
-                          .map((id) => preset.pool.find((q) => q.id === id))
-                          .filter((q): q is QuestionItem => Boolean(q));
-                        if (qs.length === 0) return;
-                        soundService.playClick();
-                        setWorksheetPreview({
-                          title: `${preset.title} – Tiếng Anh Lớp 5`,
-                          scopeSummary: `${preset.phaseLabel} · Lớp 5`,
-                          questions: qs,
-                          timeLimitMinutes: preset.minutes,
-                          reshufflePool: { pool: preset.pool, count: preset.count },
-                        });
-                      }}
-                      className="min-h-[36px] w-full py-1.5 px-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-[#0369A1] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Printer className="w-3.5 h-3.5 shrink-0" />
-                      <span>In phiếu A4</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* HK1 & HK2 Comprehensive Sets */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="quest-card p-5 space-y-3 border-sky-200">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0284C7]">
-                  Học kỳ I · Tập 1 Lớp 5
-                </div>
-                <h2 className="text-lg font-display font-extrabold text-slate-900">
-                  Ôn tập Starter, Unit 1–10 &amp; Review 1–2
-                </h2>
-              </div>
-              <span className="text-xs font-extrabold text-[#0284C7] bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-xl tabular-nums">
-                {g5Hk1Questions.length} câu
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm font-semibold text-slate-600">
-              All about me, Our homes, My foreign friends, Free-time activities, Future jobs, School rooms, School activities, Classroom supplies, Outdoor activities &amp; School trip.
-            </p>
-            <button
-              type="button"
-              disabled={g5Hk1Questions.length === 0}
-              onClick={() =>
-                launchGrade5Set(
-                  'Ôn tập Học kỳ I · Tiếng Anh Lớp 5',
-                  `Starter, Unit 1–10 & Review 1–2 · ${g5Hk1Questions.length} câu`,
-                  g5Hk1Questions.map((q) => q.id),
-                  `g5-hk1-review-${Date.now()}`
-                )
-              }
-              className="btn-3d btn-3d-sky px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Play className="w-4 h-4 fill-white" />
-              Luyện đề HK1 Lớp 5
-            </button>
-          </div>
-
-          <div className="quest-card p-5 space-y-3 border-teal-200">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0D9488]">
-                  Học kỳ II · Tập 2 Lớp 5
-                </div>
-                <h2 className="text-lg font-display font-extrabold text-slate-900">
-                  Ôn tập Unit 11–20 &amp; Review 3–4
-                </h2>
-              </div>
-              <span className="text-xs font-extrabold text-[#0D9488] bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-xl tabular-nums">
-                {g5Hk2Questions.length} câu
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm font-semibold text-slate-600">
-              Family time, Our Tet holiday, Special days, Staying healthy, Our health, Seasons &amp; weather, Stories for children, Means of transport, Places of interest &amp; Summer holidays.
-            </p>
-            <button
-              type="button"
-              disabled={g5Hk2Questions.length === 0}
-              onClick={() =>
-                launchGrade5Set(
-                  'Ôn tập Học kỳ II · Tiếng Anh Lớp 5',
-                  `Unit 11–20 & Review 3–4 · ${g5Hk2Questions.length} câu`,
-                  g5Hk2Questions.map((q) => q.id),
-                  `g5-hk2-review-${Date.now()}`
-                )
-              }
-              className="btn-3d btn-3d-emerald px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Play className="w-4 h-4 fill-white" />
-              Luyện đề HK2 Lớp 5
-            </button>
-          </div>
-        </section>
-
-        {/* Starter & 4 Official SGK Review Sets */}
-        {g5ReviewSets.length > 0 && (
-          <section className="quest-card p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
-                Bộ đề Starter &amp; Review Tổng hợp SGK Lớp 5 (Review 1 – 4)
-              </h2>
-              <span className="text-xs font-bold text-slate-500">
-                Tổng hợp giữa kỳ &amp; cuối kỳ chuẩn Global Success 5
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {g5ReviewSets.map((set) => {
-                const doneCount = set.qs.filter((q) => g5CorrectSet.has(q.id)).length;
-                return (
-                  <div
-                    key={set.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2.5"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`text-[11px] font-extrabold px-2 py-0.5 rounded-lg border ${set.accent}`}
-                        >
-                          {set.badge}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-500 tabular-nums">
-                          {doneCount}/{set.qs.length}
-                        </span>
-                      </div>
-                      <div className="text-sm font-display font-extrabold text-slate-900 leading-snug">
-                        {set.title}
-                      </div>
-                      <div className="text-xs font-semibold text-slate-500">{set.subtitle}</div>
-                    </div>
-                    <button
-                      type="button"
                       onClick={() =>
-                        launchGrade5Set(
-                          `${set.title} (Lớp 5)`,
-                          `${set.subtitle} · ${set.qs.length} câu`,
-                          set.qs.map((q) => q.id),
-                          `${set.id}-${Date.now()}`
+                        startMockExam(
+                          recommendedG5Exam.exam,
+                          recommendedG5Exam.reason === 'Đang làm dở' ? 'continue' : 'timed-exam'
                         )
                       }
-                      className={`btn-3d ${set.btnClass} w-full py-1.5 px-3 text-xs justify-center cursor-pointer`}
+                      className="btn-3d btn-3d-sky min-h-[38px] px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />
-                      Làm bài ({set.qs.length} câu)
+                      <span>
+                        {recommendedG5Exam.reason === 'Đang làm dở' ? 'Làm tiếp' : 'Thi thử ngay'}
+                      </span>
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Main Master-Detail Card */}
+              <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+                {/* Clean Orthogonal Filter Bar: Category + Skill */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-xs font-extrabold text-slate-500 whitespace-nowrap">
+                      Phân loại:
+                    </span>
+                    <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100">
+                      {(
+                        [
+                          { id: 'all' as const, label: `Tất cả (${g5Hk1AllExams.length})` },
+                          { id: 'school' as const, label: `Đề trường chính thức (${g5SchoolCount})` },
+                          { id: 'practice' as const, label: `Đề ôn luyện (${g5PracticeCount})` },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => applyG5Filters(opt.id, g5SkillFilter)}
+                          className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap tabular-nums ${
+                            g5CategoryFilter === opt.id
+                              ? opt.id === 'school'
+                                ? 'bg-[#0D9488] text-white shadow-sm'
+                                : 'bg-white text-slate-900 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-slate-500 whitespace-nowrap">
+                      Kỹ năng:
+                    </span>
+                    <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100">
+                      {(
+                        [
+                          { id: 'all' as const, label: 'Tất cả' },
+                          { id: 'audio' as const, label: `Có MP3 (${g5ScopedAudioCount})` },
+                          { id: 'rw' as const, label: `Đọc – Viết (${g5ScopedRwCount})` },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => applyG5Filters(g5CategoryFilter, opt.id)}
+                          className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap tabular-nums ${
+                            g5SkillFilter === opt.id
+                              ? 'bg-white text-[#0284C7] shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Master-Detail Split Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* LEFT 7 COLS: CLEAN SCANNABLE EXAM LIST */}
+                  <div className="lg:col-span-7 space-y-2">
+                    {filteredG5Exams.map((exam) => {
+                      const prog = progress.partProgress[exam.code];
+                      const activeSession = progress.activeSessions[`mock-exam-${exam.code}`];
+                      const isSelected = selectedG5Exam.code === exam.code;
+                      const isCompleted = prog?.status === 'COMPLETED';
+                      const answeredCount = prog?.answeredIds.length || 0;
+                      const wrongCount = prog?.wrongIds.length || 0;
+                      const bestScoreTen =
+                        prog && prog.bestScorePercent > 0
+                          ? ((prog.bestScorePercent / 100) * 10).toFixed(1)
+                          : null;
+                      const hasAudio = Boolean(exam.audioAsset);
+                      const isSchool = isGrade5SchoolExamCode(exam.code);
+
+                      return (
+                        <button
+                          key={exam.code}
+                          type="button"
+                          onClick={() => handleSelectG5Exam(exam.code, true)}
+                          className={`w-full text-left rounded-2xl border px-4 py-3 transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-sky-50/75 border-[#0284C7] ring-1 ring-[#0284C7]/25'
+                              : isCompleted
+                                ? 'bg-emerald-50/25 border-emerald-200 hover:border-emerald-300'
+                                : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                              <span className="text-sm sm:text-base font-display font-extrabold text-slate-900 whitespace-nowrap">
+                                {exam.title}
+                              </span>
+                              <span className="text-slate-300" aria-hidden="true">
+                                ·
+                              </span>
+                              <span
+                                className={`text-xs font-extrabold whitespace-nowrap ${
+                                  isSchool ? 'text-[#0F766E]' : 'text-slate-500'
+                                }`}
+                              >
+                                {isSchool ? 'Đề trường chính thức' : 'Đề ôn luyện'}
+                              </span>
+                              {hasAudio && (
+                                <Headphones
+                                  className="w-3.5 h-3.5 text-[#0284C7] shrink-0"
+                                  aria-label="Đề có file nghe MP3"
+                                />
+                              )}
+                              {isCompleted && (
+                                <CheckCircle2
+                                  className="w-4 h-4 text-emerald-600 shrink-0"
+                                  aria-label="Đã hoàn thành"
+                                />
+                              )}
+                            </div>
+
+                            <p className="text-xs font-medium text-slate-600 line-clamp-1">
+                              {exam.focusSummaryVi}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-500 tabular-nums">
+                              <span className={hasAudio ? 'text-[#0284C7]' : 'text-[#6D28D9]'}>
+                                {hasAudio ? 'Có file nghe MP3' : 'Đọc – Viết – Trọng âm'}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{exam.totalQuestions} câu</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{exam.durationMinutes} phút</span>
+                              {wrongCount > 0 && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-rose-600 inline-flex items-center gap-0.5">
+                                    <AlertCircle className="w-3 h-3" />
+                                    {wrongCount} câu sai
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-right tabular-nums">
+                              {bestScoreTen ? (
+                                <>
+                                  <div className="text-sm sm:text-base font-display font-extrabold leading-tight text-[#0284C7]">
+                                    {bestScoreTen}/10
+                                  </div>
+                                  <div className="flex items-center justify-end gap-0.5 mt-0.5">
+                                    {[1, 2, 3].map((n) => (
+                                      <Star
+                                        key={n}
+                                        className={`w-3 h-3 ${
+                                          (prog?.stars || 0) >= n
+                                            ? 'text-amber-400 fill-amber-400'
+                                            : 'text-slate-200 fill-slate-100'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                </>
+                              ) : activeSession ? (
+                                <span className="text-xs font-extrabold text-[#0284C7] inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Clock className="w-3.5 h-3.5" />
+                                  {answeredCount}/{exam.totalQuestions}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-bold text-slate-400 whitespace-nowrap">
+                                  Chưa làm
+                                </span>
+                              )}
+                            </div>
+                            <ChevronRight
+                              className={`w-4 h-4 shrink-0 ${
+                                isSelected ? 'text-[#0284C7]' : 'text-slate-300'
+                              }`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* RIGHT 5 COLS: COMPACT STICKY DETAIL PANEL WITH ABOVE-THE-FOLD CTAS */}
+                  <div
+                    ref={g5MockDetailRef}
+                    className="lg:col-span-5 lg:sticky lg:top-[84px] rounded-2xl bg-slate-50/70 border border-slate-200 p-4 sm:p-5 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+                      <span
+                        className={`text-xs font-extrabold truncate ${
+                          selIsSchool ? 'text-[#0F766E]' : 'text-[#0284C7]'
+                        }`}
+                      >
+                        {selIsSchool ? 'Đề trường chính thức' : 'Đề ôn luyện tổng hợp'} ·{' '}
+                        {selectedG5Exam.academicYear}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={!prevG5Exam}
+                          onClick={() => prevG5Exam && handleSelectG5Exam(prevG5Exam.code)}
+                          className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                          aria-label="Xem đề trước"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="text-xs font-extrabold text-slate-600 tabular-nums px-1">
+                          {Math.max(1, selIdx + 1)}/{filteredG5Exams.length}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!nextG5Exam}
+                          onClick={() => nextG5Exam && handleSelectG5Exam(nextG5Exam.code)}
+                          className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                          aria-label="Xem đề tiếp theo"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-lg sm:text-xl font-display font-extrabold text-slate-900 leading-snug">
+                        {getMockExamDisplayTitle(selectedG5Exam)}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                        <span>{selectedG5Exam.totalQuestions} câu hỏi</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{selectedG5Exam.durationMinutes} phút</span>
+                        <span aria-hidden="true">·</span>
+                        <span className={selHasAudio ? 'text-[#0284C7]' : 'text-[#6D28D9]'}>
+                          {selHasAudio ? 'Có file nghe MP3' : 'Đọc – Viết – Trọng âm'}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed pt-0.5">
+                        {selectedG5Exam.focusSummaryVi}
+                      </p>
+                    </div>
+
+                    {(selBestTen || selActiveSession) && (
+                      <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold tabular-nums">
+                        {selBestTen ? (
+                          <span className="text-emerald-800">
+                            Điểm cao nhất:{' '}
+                            <strong className="font-display text-base text-emerald-700">
+                              {selBestTen}/10
+                            </strong>
+                          </span>
+                        ) : (
+                          <span className="text-[#0284C7]">
+                            Đang làm dở: {selAnswered}/{selectedG5Exam.totalQuestions} câu
+                          </span>
+                        )}
+                        {selWrong > 0 && (
+                          <span className="text-rose-600 font-extrabold">{selWrong} câu sai</span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* PRIMARY ACTIONS IMMEDIATELY ABOVE THE FOLD */}
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => startMockExam(selectedG5Exam, 'timed-exam')}
+                        className="btn-3d btn-3d-sky min-h-[44px] w-full py-2.5 px-4 text-sm justify-center cursor-pointer"
+                      >
+                        <Timer className="w-4 h-4 shrink-0" />
+                        <span>Thi thử bấm giờ ({selectedG5Exam.durationMinutes} phút)</span>
+                      </button>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            startMockExam(selectedG5Exam, selActiveSession ? 'continue' : 'start')
+                          }
+                          className="min-h-[40px] py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-white" />
+                          <span>{selActiveSession ? 'Làm tiếp' : 'Luyện từng câu'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openG5ExamWorksheet(selectedG5Exam)}
+                          className="min-h-[40px] py-2 px-3 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-[#0369A1] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <Printer className="w-3.5 h-3.5 shrink-0" />
+                          <span>In phiếu A4</span>
+                        </button>
+                      </div>
+
+                      {selWrong > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => startMockExam(selectedG5Exam, 'mistakes')}
+                          className="min-h-[40px] w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Ôn lại {selWrong} câu sai của đề này</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Reading-Writing Note when exam has no listening track */}
+                    {!selHasAudio && (
+                      <div className="rounded-xl bg-purple-50/70 border border-purple-200/80 px-3.5 py-2.5 text-xs font-semibold text-purple-900">
+                        Đề tập trung ôn luyện phần <strong>Trọng âm, Đọc hiểu &amp; Viết</strong> (không kèm bài nghe).
+                      </div>
+                    )}
+
+                    {/* Collapsible Exam Structure Breakdown (keeps sticky card compact) */}
+                    {selectedG5Exam.structureRows && selectedG5Exam.structureRows.length > 0 && (
+                      <div className="border-t border-slate-200/80 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowG5Structure((prev) => !prev)}
+                          className="w-full flex items-center justify-between text-xs font-extrabold text-slate-700 hover:text-slate-900 cursor-pointer"
+                        >
+                          <span>
+                            Xem cấu trúc đề ({selectedG5Exam.structureRows.length} phần)
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-slate-400 transition-transform ${
+                              showG5Structure ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                        {showG5Structure && (
+                          <div className="mt-2.5 space-y-1.5">
+                            {selectedG5Exam.structureRows.map((row) => (
+                              <div
+                                key={row.label}
+                                className="flex items-start justify-between gap-2 text-xs"
+                              >
+                                <span className="font-bold text-slate-800 shrink-0">
+                                  {row.label}
+                                </span>
+                                <span className="font-medium text-slate-500 text-right">
+                                  {row.summary}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* ================================================================= */}
+        {/* TAB 2: RANDOMIZED TIMED EXAM ROOM & OFFICIAL SGK REVIEWS (1-4)    */}
+        {/* ================================================================= */}
+        {g5WorkspaceTab === 'timed-room' && (
+          <div className="space-y-4">
+            {g5TimedExamPresets.length > 0 && (
+              <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                      Phòng Thi Thử Trộn Đề Ngẫu Nhiên (HK1 · HK2)
+                    </h2>
+                    <p className="text-xs sm:text-sm font-medium text-slate-600">
+                      Mỗi lần vào thi hệ thống tự động tạo đề mới cân bằng các kỹ năng, chấm thang 10 hoặc in phiếu A4 kèm đáp án.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  {g5TimedExamPresets.map((preset) => (
+                    <div
+                      key={preset.id}
+                      className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className={`text-xs font-extrabold ${preset.accentClass}`}>
+                          {preset.phaseLabel}
+                        </div>
+                        <div className="text-sm sm:text-base font-display font-extrabold text-slate-900 leading-snug">
+                          {preset.title}
+                        </div>
+                        <div className="text-xs font-bold text-slate-500 tabular-nums">
+                          {preset.count} câu · {preset.minutes} phút
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            launchGrade5Set(
+                              `${preset.title} (Lớp 5)`,
+                              `${preset.phaseLabel} · ${preset.count} câu · ${preset.minutes} phút (Thang 10đ)`,
+                              buildBalancedExamQuestionIds(preset.pool, preset.count),
+                              `${preset.id}-${Date.now()}`,
+                              'EXTENDED',
+                              preset.minutes
+                            )
+                          }
+                          className={`btn-3d ${preset.btnClass} min-h-[40px] w-full py-2 px-3 text-xs sm:text-sm justify-center whitespace-nowrap cursor-pointer`}
+                        >
+                          <Timer className="w-4 h-4 shrink-0" />
+                          <span>Vào thi ({preset.minutes}p)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const ids = buildBalancedExamQuestionIds(preset.pool, preset.count);
+                            const qs = ids
+                              .map((id) => preset.pool.find((q) => q.id === id))
+                              .filter((q): q is QuestionItem => Boolean(q));
+                            if (qs.length === 0) return;
+                            soundService.playClick();
+                            setWorksheetPreview({
+                              title: `${preset.title} – Tiếng Anh Lớp 5`,
+                              scopeSummary: `${preset.phaseLabel} · Lớp 5`,
+                              questions: qs,
+                              timeLimitMinutes: preset.minutes,
+                              reshufflePool: { pool: preset.pool, count: preset.count },
+                            });
+                          }}
+                          className="min-h-[36px] w-full py-1.5 px-3 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-[#0369A1] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Printer className="w-3.5 h-3.5 shrink-0" />
+                          <span>In phiếu A4</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {g5ReviewSets.length > 0 && (
+              <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 space-y-4">
+                <div>
+                  <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                    Bộ Ôn Tập Starter &amp; Review Chuẩn SGK (Review 1 – 4)
+                  </h2>
+                  <p className="text-xs sm:text-sm font-medium text-slate-600">
+                    Hệ thống hóa trọng tâm từng giai đoạn 5 Unit của sách giáo khoa Tiếng Anh 5 Global Success.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  {g5ReviewSets.map((set) => {
+                    const doneCount = set.qs.filter((q) => g5CorrectSet.has(q.id)).length;
+                    const quickCount = Math.min(20, set.qs.length);
+                    return (
+                      <div
+                        key={set.id}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                            <span className={set.accent}>{set.badge}</span>
+                            <span className="text-slate-500">
+                              {doneCount}/{set.qs.length}
+                            </span>
+                          </div>
+                          <div className="text-sm font-display font-extrabold text-slate-900 leading-snug">
+                            {set.title}
+                          </div>
+                          <div className="text-xs font-medium text-slate-500">{set.subtitle}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const ids =
+                              set.qs.length > 25
+                                ? buildBalancedExamQuestionIds(set.qs, quickCount)
+                                : set.qs.map((q) => q.id);
+                            launchGrade5Set(
+                              `${set.title} (Lớp 5)`,
+                              `${set.subtitle} · ${ids.length} câu`,
+                              ids,
+                              `${set.id}-${Date.now()}`
+                            );
+                          }}
+                          className={`btn-3d ${set.btnClass} min-h-[38px] w-full py-1.5 px-3 text-xs justify-center cursor-pointer whitespace-nowrap`}
+                        >
+                          <Play className="w-3.5 h-3.5 fill-white" />
+                          <span>
+                            {set.qs.length > 25
+                              ? `Luyện nhanh (${quickCount} câu)`
+                              : `Làm bài (${set.qs.length} câu)`}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 3: SEMESTER-SCOPED UNIT PRACTICE (HK1: 1-10 | HK2: 11-20)     */}
+        {/* ================================================================= */}
+        {g5WorkspaceTab === 'units' && (
+          <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 w-fit">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setG5UnitSemester('hk1');
+                  }}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    g5UnitSemester === 'hk1'
+                      ? 'bg-white text-[#0284C7] shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Học kỳ I · Unit 1 – 10
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setG5UnitSemester('hk2');
+                  }}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    g5UnitSemester === 'hk2'
+                      ? 'bg-white text-[#0D9488] shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Học kỳ II · Unit 11 – 20
+                </button>
+              </div>
+
+              {activeSemesterPool.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const count = Math.min(25, activeSemesterPool.length);
+                    launchGrade5Set(
+                      g5UnitSemester === 'hk1'
+                        ? 'Luyện nhanh Học kỳ I · Lớp 5'
+                        : 'Luyện nhanh Học kỳ II · Lớp 5',
+                      `${count} câu tổng hợp cân bằng kỹ năng (${g5UnitSemester === 'hk1' ? 'Unit 1–10' : 'Unit 11–20'})`,
+                      buildBalancedExamQuestionIds(activeSemesterPool, count),
+                      `g5-${g5UnitSemester}-quick-${Date.now()}`
+                    );
+                  }}
+                  className={`btn-3d ${
+                    g5UnitSemester === 'hk1' ? 'btn-3d-sky' : 'btn-3d-emerald'
+                  } min-h-[38px] px-4 py-1.5 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-start md:self-auto`}
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>
+                    Luyện nhanh {g5UnitSemester === 'hk1' ? 'HK1' : 'HK2'} (25 câu)
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {visibleSemesterUnits.map((unit) => {
+                const unitQs = grade5Questions.filter((q) => q.unitId === unit.id);
+                const doneCount = unitQs.filter((q) => g5CorrectSet.has(q.id)).length;
+                const pct = unitQs.length > 0 ? Math.round((doneCount / unitQs.length) * 100) : 0;
+                const practiceCount = Math.min(20, unitQs.length);
+                const accentText =
+                  g5UnitSemester === 'hk1' ? 'text-[#0284C7]' : 'text-[#0D9488]';
+                const btnBg =
+                  g5UnitSemester === 'hk1'
+                    ? 'bg-[#0284C7] hover:bg-[#0369A1]'
+                    : 'bg-[#0D9488] hover:bg-[#0F766E]';
+
+                return (
+                  <div
+                    key={unit.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-col justify-between gap-3 hover:border-slate-300 transition-colors"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+                        <span className={accentText}>Unit {unit.number}</span>
+                        <span className="text-slate-500">
+                          {doneCount}/{unitQs.length}
+                        </span>
+                      </div>
+                      <div className="text-sm font-display font-extrabold text-slate-900 mt-0.5 line-clamp-1">
+                        {unit.title}
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 line-clamp-1">
+                        {unit.islandThemeVi}
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-2">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            g5UnitSemester === 'hk1' ? 'bg-[#0284C7]' : 'bg-[#0D9488]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={unitQs.length === 0}
+                        onClick={() => {
+                          const ids =
+                            unitQs.length > 25
+                              ? buildBalancedExamQuestionIds(unitQs, practiceCount)
+                              : unitQs.map((q) => q.id);
+                          launchGrade5Set(
+                            `Unit ${unit.number}: ${unit.title} (Lớp 5)`,
+                            `${unit.islandThemeVi} · ${ids.length} câu`,
+                            ids,
+                            `g5-unit-${unit.number}-${Date.now()}`
+                          );
+                        }}
+                        className={`flex-1 min-h-[36px] py-1.5 px-2.5 rounded-xl ${btnBg} text-white text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap`}
+                      >
+                        {unitQs.length > 25 ? `Luyện ${practiceCount} câu` : 'Làm bài'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          onNavigate({ page: 'vocab-grammar', unitId: unit.id });
+                        }}
+                        className="min-h-[36px] py-1.5 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:border-sky-300 hover:text-[#0284C7] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Từ vựng
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
           </section>
         )}
-
-        {/* All 20 Grade 5 Units */}
-        <section className="quest-card p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base sm:text-lg font-display font-extrabold text-slate-900">
-              Luyện nhanh theo từng Unit Lớp 5 (Unit 1 – Unit 20)
-            </h2>
-            <span className="text-xs font-bold text-slate-500">
-              Chọn Unit để làm trọn bộ câu hỏi hoặc ôn Từ vựng &amp; Ngữ pháp
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {grade5Units.map((unit) => {
-              const unitQs = grade5Questions.filter((q) => q.unitId === unit.id);
-              const doneCount = unitQs.filter((q) => g5CorrectSet.has(q.id)).length;
-              const pct = unitQs.length > 0 ? Math.round((doneCount / unitQs.length) * 100) : 0;
-              return (
-                <div
-                  key={unit.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2.5 hover:border-purple-300 transition-colors"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#7C3AED]">
-                        Unit {unit.number} · {unit.number <= 10 ? 'HK1' : 'HK2'}
-                      </span>
-                      <span className="text-[11px] font-bold text-slate-500 tabular-nums">
-                        {doneCount}/{unitQs.length} câu
-                      </span>
-                    </div>
-                    <div className="text-sm font-display font-extrabold text-slate-900 mt-0.5 line-clamp-1">
-                      {unit.title}
-                    </div>
-                    <div className="text-xs font-semibold text-slate-500 line-clamp-1">
-                      {unit.islandThemeVi}
-                    </div>
-                    <div className="h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-2">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] to-[#0284C7] transition-all duration-300"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      disabled={unitQs.length === 0}
-                      onClick={() =>
-                        launchGrade5Set(
-                          `Unit ${unit.number}: ${unit.title} (Lớp 5)`,
-                          `${unit.islandThemeVi} · ${unitQs.length} câu`,
-                          unitQs.map((q) => q.id),
-                          `g5-unit-${unit.number}-${Date.now()}`
-                        )
-                      }
-                      className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-extrabold hover:bg-[#6D28D9] transition-colors cursor-pointer disabled:opacity-40"
-                    >
-                      Làm bài
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundService.playClick();
-                        onNavigate({ page: 'vocab-grammar', unitId: unit.id });
-                      }}
-                      className="py-1.5 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:border-sky-300 hover:text-[#0284C7] transition-colors cursor-pointer"
-                    >
-                      Từ vựng
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
 
         {worksheetPreview && (
           <PrintableWorksheetModal

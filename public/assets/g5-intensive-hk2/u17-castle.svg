@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="3.5"/>
+  <!-- Ground -->
+  <path d="M16 190 L224 190 L224 222 Q224 230 208 230 L32 230 Q16 230 16 222 Z" fill="#86EFAC" stroke="#4A3428" stroke-width="3"/>
+  <!-- Left & Right Towers -->
+  <rect x="46" y="102" width="34" height="88" fill="#E9D5FF" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="40,102 63,56 86,102" fill="#EC4899" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="160" y="102" width="34" height="88" fill="#E9D5FF" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="154,102 177,56 200,102" fill="#EC4899" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Center Castle & Tall Spire -->
+  <rect x="80" y="116" width="80" height="74" fill="#F3E8FF" stroke="#4A3428" stroke-width="3"/>
+  <rect x="102" y="76" width="36" height="40" fill="#E9D5FF" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="96,76 120,34 144,76" fill="#8B5CF6" stroke="#4A3428" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Flag -->
+  <line x1="120" y1="34" x2="120" y2="18" stroke="#4A3428" stroke-width="3"/>
+  <polygon points="120,18 140,24 120,30" fill="#FACC15" stroke="#4A3428" stroke-width="2"/>
+  <!-- Gate -->
+  <path d="M104 190 L104 156 Q120 140 136 156 L136 190 Z" fill="#92400E" stroke="#4A3428" stroke-width="3"/>
+</svg>

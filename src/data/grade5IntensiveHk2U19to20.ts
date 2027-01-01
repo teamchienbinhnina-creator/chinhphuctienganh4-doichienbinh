@@ -39,7 +39,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 19 (Luyện chuyên sâu) – Ex.9: Tokyo (Điền từ vào đoạn văn)',
     page: 117,
     sourceDocument: SRC,
-    imageAsset: '/assets/g5-intensive-hk2/u19-sydney-opera.svg',
+    imageAsset: '/assets/g5-intensive-hk2/u19-tokyo.svg',
     content:
       "Tokyo is the capital city of (1) ___. It's a big and fantastic city. It's about 3700 kilometres (2) ___ Ha Noi to Tokyo, so you can get there by plane. In Tokyo, you can (3) ___ lots of beautiful places. You can visit the famous Senso-ji Temple. It's in the Asakusa area. And you can (4) ___ up the Tokyo Skytree. It's very high - 634 metres! There are also many (5) ___ things to do. You can go shopping in the famous Shibuya area. You can also visit the Tsukiji Fish Market. It's one of the biggest fish markets in the world! You can eat (6) ___ sushi there. Tokyo is an ideal place to visit during the holiday. Do you want to visit this city?",
   }),
@@ -48,7 +48,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 19 (Luyện chuyên sâu) – Ex.10: Tokyo (Đọc hiểu Đúng / Sai)',
     page: 117,
     sourceDocument: SRC,
-    imageAsset: '/assets/g5-intensive-hk2/u19-sydney-opera.svg',
+    imageAsset: '/assets/g5-intensive-hk2/u19-tokyo.svg',
     content:
       "Tokyo is the capital city of Japan. It's a big and fantastic city. It's about 3700 kilometres from Ha Noi to Tokyo, so you can get there by plane. In Tokyo, you can see lots of beautiful places. You can visit the famous Senso-ji Temple. It's in the Asakusa area. And you can go up the Tokyo Skytree. It's very high - 634 metres! There are also many exciting things to do. You can go shopping in the famous Shibuya area. You can also visit the Tsukiji Fish Market. It's one of the biggest fish markets in the world! You can eat delicious sushi there. Tokyo is an ideal place to visit during the holiday. Do you want to visit this city?",
   }),
@@ -57,7 +57,7 @@ const RAW_PASSAGES: PassageItem[] = [
     title: 'Unit 20 (Luyện chuyên sâu) – Ex.9 & Ex.10: Phuong’s Summer Trip to Quang Ninh Province',
     page: 131,
     sourceDocument: SRC,
-    imageAsset: '/assets/g5-intensive-hk2/u20-phu-quoc.svg',
+    imageAsset: '/assets/g5-intensive-hk2/u20-ha-long-bay.svg',
     content:
       'My name is Phuong. Last summer, I went to Ho Chi Minh City. I had a wonderful time there. This summer, I am going to spend my holidays in Quang Ninh Province. I am going to travel there by car with my family. Firstly, we are going to visit Ha Long Bay. The bay is famous for its beautiful scenery and limestone islands. We are going to take a boat tour around the bay to see the stunning caves. After that, we are going to try some delicious seafood at the local restaurants. In the afternoon, we are going to visit the Quang Ninh Museum to learn about the history and culture of the region. I am really excited about this trip. I cannot wait to make unforgettable memories with my family in Quang Ninh Province!',
   }),
@@ -164,16 +164,16 @@ const RAW_QUESTIONS: QuestionItem[] = [
       id: `g5-lcs2-u19-ex2-${it.num}`,
       unitId: 'g5-unit-19',
       part: 'phonetics',
-      skillId: 'vocabulary',
-      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 19 · Ex.2 (Read & Complete)',
+      skillId: 'phonics',
+      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 19 · Ex.2 (Read, Complete & Read Aloud)',
       page: 114,
       num: it.num,
       sourceDocument: SRC,
-      instruction: 'Chọn từ trong hộp (pity, fantastic, about, think, kilometre) để hoàn thành hội thoại.',
+      instruction: 'Chọn từ trong hộp (pity, fantastic, about, think, kilometre) hoàn thành hội thoại rồi luyện đọc to đúng ngữ điệu.',
       questionText: it.q,
       wordBank: [...U19_EX2_BANK],
       answers: [...it.ans],
-      grammarPoint: 'Unit 19 Key Words in Dialogue',
+      grammarPoint: 'Unit 19 Key Words & Sentence Intonation',
       explanationVi: it.vi,
     })
   ),
@@ -574,6 +574,64 @@ const RAW_QUESTIONS: QuestionItem[] = [
     })
   ),
 
+  // Exercise 14 (tr. 120): Write questions for the underlined words (6 câu)
+  ...(
+    [
+      {
+        num: 1,
+        q: "Đặt câu hỏi cho phần in đậm: I think Ban Gioc Waterfall is **fantastic**.",
+        ans: ['What do you think of Ban Gioc Waterfall?'],
+        vi: 'Hỏi cảm nhận về địa danh → What do you think of Ban Gioc Waterfall?',
+      },
+      {
+        num: 2,
+        q: "Đặt câu hỏi cho phần in đậm: It's about **29 kilometres** from Da Nang to Hoi An.",
+        ans: ['How far is it from Da Nang to Hoi An?'],
+        vi: 'Hỏi khoảng cách giữa hai nơi → How far is it from Da Nang to Hoi An?',
+      },
+      {
+        num: 3,
+        q: 'Đặt câu hỏi cho phần in đậm: She thinks Hoi An Old Town is **peaceful and beautiful**.',
+        ans: ['What does she think of Hoi An Old Town?'],
+        vi: 'Hỏi cảm nhận của ngôi 3 số ít "she" → What does she think of Hoi An Old Town?',
+      },
+      {
+        num: 4,
+        q: "Đặt câu hỏi cho phần in đậm: It's about **120 kilometres** from Ha Noi to Hai Phong.",
+        ans: ['How far is it from Ha Noi to Hai Phong?'],
+        vi: 'Hỏi khoảng cách từ Hà Nội đến Hải Phòng → How far is it from Ha Noi to Hai Phong?',
+      },
+      {
+        num: 5,
+        q: 'Đặt câu hỏi cho phần in đậm: They think Sydney Opera House is **exciting**.',
+        ans: ['What do they think of Sydney Opera House?'],
+        vi: 'Hỏi cảm nhận của "they" → What do they think of Sydney Opera House?',
+      },
+      {
+        num: 6,
+        q: 'Đặt câu hỏi cho phần in đậm: I went to **Ba Be Lake** last summer.',
+        ans: ['Where did you go last summer?'],
+        vi: 'Hỏi địa điểm đã đi trong quá khứ (last summer) → Where did you go last summer?',
+      },
+    ] as const
+  ).map((it) =>
+    wbFillBlank({
+      id: `g5-lcs2-u19-ex14-${it.num}`,
+      unitId: 'g5-unit-19',
+      part: 'writing',
+      skillId: 'grammar',
+      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 19 · Ex.14 (Make Questions)',
+      page: 120,
+      num: it.num,
+      sourceDocument: SRC,
+      instruction: 'Viết câu hỏi cho phần in đậm về cảm nhận địa danh và khoảng cách.',
+      questionText: it.q,
+      answers: [...it.ans],
+      grammarPoint: 'What do you think of ...? / How far is it from ... to ...?',
+      explanationVi: it.vi,
+    })
+  ),
+
   // Exercise 15 (tr. 121): Underline the mistake in each sentence and correct it (8 câu)
   ...(
     [
@@ -739,6 +797,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
     [
       {
         num: 1,
+        instr: 'Chọn từ có phần gạch chân phát âm KHÁC với các từ còn lại.',
         q: 'Chọn từ có phần gạch chân phát âm KHÁC các từ còn lại:',
         opts: ['p[ea]ceful', 'b[ea]ch', 's[ea]', 'gr[ea]t'],
         ci: 3,
@@ -747,6 +806,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       },
       {
         num: 2,
+        instr: 'Chọn từ có trọng âm chính rơi vào âm tiết KHÁC với các từ còn lại.',
         q: 'Chọn từ có TRỌNG ÂM CHÍNH khác với các từ còn lại:',
         opts: ['peaceful', 'beautiful', 'waterfall', 'fantastic'],
         ci: 3,
@@ -764,7 +824,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       page: 113,
       num: it.num,
       sourceDocument: SRC,
-      instruction: 'Chọn đáp án đúng nhất về Ngữ âm / Trọng âm (Unit 19).',
+      instruction: it.instr,
       questionText: it.q,
       options: [...it.opts],
       correctIndex: it.ci,
@@ -865,16 +925,16 @@ const RAW_QUESTIONS: QuestionItem[] = [
       id: `g5-lcs2-u20-ex2-${it.num}`,
       unitId: 'g5-unit-20',
       part: 'phonetics',
-      skillId: 'vocabulary',
-      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 20 · Ex.2 (Look, Read & Complete)',
+      skillId: 'phonics',
+      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 20 · Ex.2 (Look, Read & Read Aloud)',
       page: it.page,
       num: it.num,
       sourceDocument: SRC,
       imageAsset: it.img,
-      instruction: 'Nhìn tranh và điền 1 từ thích hợp vào chỗ trống để hoàn thành hội thoại.',
+      instruction: 'Nhìn tranh và điền 1 từ thích hợp hoàn thành hội thoại, rồi luyện đọc to đúng ngữ điệu.',
       questionText: it.q,
       answers: [...it.ans],
-      grammarPoint: 'Summer Holiday Places & Activities',
+      grammarPoint: 'Summer Holiday Places & Sentence Intonation',
       explanationVi: it.vi,
     })
   ),
@@ -1514,6 +1574,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
     [
       {
         num: 1,
+        instr: 'Chọn từ có phần gạch chân phát âm KHÁC với các từ còn lại.',
         q: 'Chọn từ có phần gạch chân phát âm KHÁC các từ còn lại:',
         opts: ['s[u]mmer', 'cl[u]b', 's[u]nny', 'm[u]sic'],
         ci: 3,
@@ -1522,6 +1583,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       },
       {
         num: 2,
+        instr: 'Chọn từ có trọng âm chính rơi vào âm tiết KHÁC với các từ còn lại.',
         q: 'Chọn từ có TRỌNG ÂM CHÍNH khác với các từ còn lại:',
         opts: ['mountain', 'language', 'aquarium', 'foreign'],
         ci: 2,
@@ -1539,7 +1601,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       page: 126,
       num: it.num,
       sourceDocument: SRC,
-      instruction: 'Chọn đáp án đúng nhất về Ngữ âm / Trọng âm (Unit 20).',
+      instruction: it.instr,
       questionText: it.q,
       options: [...it.opts],
       correctIndex: it.ci,

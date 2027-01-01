@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FCE7F3" stroke="#FBCFE8" stroke-width="3.5"/>
+  
+    <rect x="34" y="138" width="172" height="52" rx="10" fill="#7C3AED" stroke="#4A3428" stroke-width="4"/>
+    <path d="M44 138 L66 64 L174 64 L196 138 Z" fill="#DDD6FE" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M96 122 L96 82 L134 74 L134 114" fill="none" stroke="#EC4899" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="90" cy="124" r="8" fill="#EC4899"/><circle cx="128" cy="116" r="8" fill="#EC4899"/>
+    <text x="120" y="170" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#FFFFFF">MUSIC FESTIVAL</text>
+  
+</svg>

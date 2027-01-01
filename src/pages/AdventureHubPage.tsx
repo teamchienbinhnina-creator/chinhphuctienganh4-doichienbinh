@@ -508,9 +508,9 @@ export const AdventureHubPage: React.FC<AdventureHubPageProps> = ({
         group: 'exam',
         gateTag: '06 · Trọng tâm kiểm tra',
         title: 'Ôn Thi & Đề Kiểm Tra',
-        countLabel: isGrade5 ? 'Starter · Review 1–4' : `${MOCK_EXAMS.length} đề · 25 phần`,
+        countLabel: isGrade5 ? '12 đề HK1 · Review 1–4' : `${MOCK_EXAMS.length} đề · 25 phần`,
         purposeLine: isGrade5
-          ? 'Ôn trọng tâm Starter, Review 1–4 và tổng hợp đề kiểm tra HK1 & HK2 chấm điểm ngay.'
+          ? '12 Đề thi thử Cuối HK1 (kèm 8 file nghe MP3), Starter, Review 1–4 & phòng thi bấm giờ Lớp 5.'
           : `Trọn bộ ${MOCK_EXAMS.length} đề kiểm tra (Giữa HK2 · Cuối HK1 & HK2) và 25 phần đề cương.`,
         progressPercent: isGrade5
           ? Math.min(100, Math.round((g5OfficialCorrectCount / Math.max(1, liveOfficialCount)) * 100))

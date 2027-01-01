@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFF1F2" stroke="#FECDD3" stroke-width="3.5"/>
+  <!-- Shoulders -->
+  <path d="M58 214 Q58 164 120 164 Q182 164 182 214 Z" fill="#60A5FA" stroke="#4A3428" stroke-width="3.5"/>
+  <!-- Head -->
+  <circle cx="120" cy="112" r="46" fill="#FDE68A" stroke="#4A3428" stroke-width="3.5"/>
+  <!-- Hair -->
+  <path d="M74 106 Q78 60 120 60 Q162 60 166 106 Q146 88 120 88 Q94 88 74 106 Z" fill="#4A3428"/>
+  <!-- Sore Ear highlighted -->
+  <circle cx="168" cy="116" r="14" fill="#FCA5A5" stroke="#DC2626" stroke-width="3.5"/>
+  <!-- Hand touching ear -->
+  <ellipse cx="164" cy="144" rx="14" ry="18" transform="rotate(-18 164 144)" fill="#FDE68A" stroke="#4A3428" stroke-width="3"/>
+  <!-- Eyes & sad mouth -->
+  <circle cx="104" cy="112" r="4" fill="#4A3428"/>
+  <circle cx="134" cy="112" r="4" fill="#4A3428"/>
+  <path d="M108 136 Q120 126 132 136" fill="none" stroke="#4A3428" stroke-width="3" stroke-linecap="round"/>
+  <!-- Pain lightning bolts -->
+  <path d="M188 94 L204 82 M192 114 L212 114 M188 132 L204 144" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+</svg>

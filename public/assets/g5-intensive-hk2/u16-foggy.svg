@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="3.5"/>
+  <!-- Distant misty hills -->
+  <path d="M16 172 Q72 114 134 156 Q178 122 224 166 L224 220 L16 220 Z" fill="#94A3B8" stroke="#4A3428" stroke-width="3"/>
+  <!-- Cloud -->
+  <path d="M52 104 Q44 76 74 74 Q88 52 122 56 Q150 56 158 78 Q186 78 186 102 Q186 118 166 118 L66 118 Q52 118 52 104 Z" fill="#E2E8F0" stroke="#4A3428" stroke-width="3.5"/>
+  <!-- Horizontal fog bands -->
+  <line x1="40" y1="138" x2="196" y2="138" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <line x1="40" y1="138" x2="196" y2="138" stroke="#64748B" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 12"/>
+  <line x1="56" y1="164" x2="206" y2="164" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <line x1="56" y1="164" x2="206" y2="164" stroke="#64748B" stroke-width="3" stroke-linecap="round" stroke-dasharray="18 12"/>
+  <line x1="36" y1="190" x2="180" y2="190" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <line x1="36" y1="190" x2="180" y2="190" stroke="#64748B" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 10"/>
+</svg>

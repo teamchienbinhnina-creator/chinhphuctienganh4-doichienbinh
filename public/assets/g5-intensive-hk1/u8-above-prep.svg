@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#EDE9FE" stroke="#DDD6FE" stroke-width="3.5"/>
+  
+    <rect x="74" y="134" width="92" height="54" rx="10" fill="#F59E0B" stroke="#4A3428" stroke-width="4"/>
+    <circle cx="120" cy="76" r="24" fill="#38BDF8" stroke="#4A3428" stroke-width="4"/>
+    <path d="M120 124 L120 106 M112 114 L120 106 L128 114" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+    <text x="120" y="168" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#FFFFFF">ABOVE</text>
+  
+</svg>

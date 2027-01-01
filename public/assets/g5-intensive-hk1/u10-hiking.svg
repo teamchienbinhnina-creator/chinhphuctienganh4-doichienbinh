@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="3.5"/>
+  
+    <path d="M26 184 L96 76 L146 138 L184 96 L214 184 Z" fill="#4ADE80" stroke="#4A3428" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="82,98 96,76 110,98" fill="#FFFFFF"/>
+    <circle cx="72" cy="128" r="12" fill="#FED7AA" stroke="#4A3428" stroke-width="3"/>
+    <path d="M72 140 L72 170 M72 152 L92 144 M94 128 L94 178" stroke="#4A3428" stroke-width="4" stroke-linecap="round"/>
+    <text x="120" y="210" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="16" fill="#15803D">HIKING</text>
+  
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FFEDD5" stroke="#FED7AA" stroke-width="3.5"/>
+  
+    <rect x="36" y="98" width="168" height="80" rx="6" fill="#FEF3C7" stroke="#4A3428" stroke-width="4"/>
+    <path d="M36 98 Q64 56 92 98 Q120 56 148 98 Q176 56 204 98 Z" fill="#F59E0B" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M98 178 L98 134 Q120 116 142 134 L142 178 Z" fill="#92400E" stroke="#4A3428" stroke-width="3"/>
+    <text x="120" y="204" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="13.5" fill="#9A3412">DONG XUAN MARKET</text>
+  
+</svg>

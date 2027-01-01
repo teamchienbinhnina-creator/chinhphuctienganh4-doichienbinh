@@ -10,6 +10,7 @@ import {
   isG5AdvHk1Question,
   isG5AdvHk2Question,
   isG5Hk2ReviewPdfQuestion,
+  isG5IntensiveHk1Question,
   isG5IntensiveHk2Question,
   isG5WorkbookT1Question,
   isG5WorkbookT2Question,
@@ -23,6 +24,7 @@ import {
   getGrade5QuestionById,
 } from './grade5StarterQuestions';
 import { getGrade5PassageById } from './grade5Passages';
+import { GRADE_5_HK1_MOCK_QUESTIONS } from './grade5Hk1MockExams';
 
 /**
  * Unified lookup across Official Outline, Mock Exams (101-105 & 201-203), Extended Practice,
@@ -173,6 +175,10 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   );
   pushBuiltIns(OUTLINE_SUPPLEMENT_QUESTIONS, 'Bổ trợ Đề cương');
   pushBuiltIns(
+    GRADE_5_HK1_MOCK_QUESTIONS,
+    'Bộ 12 Đề thi thử Cuối HK1 Lớp 5 (Global Success 5)'
+  );
+  pushBuiltIns(
     ALL_GRADE_5_QUESTIONS.filter((q) => q.sourceType === 'OFFICIAL_OUTLINE'),
     'Ngân hàng Đề cương Lớp 5 (Global Success 5 · HK1 & HK2)'
   );
@@ -183,6 +189,10 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
   pushBuiltIns(
     ALL_GRADE_5_QUESTIONS.filter((q) => isG5WorkbookT2Question(q)),
     'Bài tập Global Success 5 – Tập 2 (Bùi Văn Vinh)'
+  );
+  pushBuiltIns(
+    ALL_GRADE_5_QUESTIONS.filter((q) => isG5IntensiveHk1Question(q)),
+    'Luyện chuyên sâu Ngữ pháp & Từ vựng 5 – Tập 1 (Global Success)'
   );
   pushBuiltIns(
     ALL_GRADE_5_QUESTIONS.filter((q) => isG5IntensiveHk2Question(q)),
@@ -206,6 +216,7 @@ export function getAdminCompleteQuestionCatalog(): AdminCatalogEntry[] {
         q.sourceType === 'EXTENDED_PRACTICE' &&
         !isG5WorkbookT1Question(q) &&
         !isG5WorkbookT2Question(q) &&
+        !isG5IntensiveHk1Question(q) &&
         !isG5IntensiveHk2Question(q) &&
         !isG5Hk2ReviewPdfQuestion(q) &&
         !isG5AdvHk1Question(q) &&

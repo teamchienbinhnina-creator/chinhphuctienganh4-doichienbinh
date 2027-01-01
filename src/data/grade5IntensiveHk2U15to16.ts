@@ -990,6 +990,63 @@ const RAW_QUESTIONS: QuestionItem[] = [
     })
   ),
 
+  // Exercise 12 (tr. 78): Write questions for the underlined words (6 câu)
+  ...(
+    [
+      {
+        num: 1,
+        q: "Đặt câu hỏi cho phần in đậm: It's **warm and rainy** in Ha Noi in spring.",
+        ans: ["How's the weather in Ha Noi in spring?", 'How is the weather in Ha Noi in spring?', "What's the weather like in Ha Noi in spring?"],
+        vi: "Hỏi thời tiết theo mùa → How's the weather in Ha Noi in spring?",
+      },
+      {
+        num: 2,
+        q: 'Đặt câu hỏi cho phần in đậm: I usually wear **a jumper and jeans** in winter.',
+        ans: ['What do you usually wear in winter?'],
+        vi: 'Hỏi trang phục thường mặc vào mùa đông → What do you usually wear in winter?',
+      },
+      {
+        num: 3,
+        q: 'Đặt câu hỏi cho phần in đậm: Her favourite season is **autumn**.',
+        ans: ["What's her favourite season?", 'What is her favourite season?'],
+        vi: "Hỏi mùa yêu thích của cô ấy → What's her favourite season?",
+      },
+      {
+        num: 4,
+        q: 'Đặt câu hỏi cho phần in đậm: There are **four** seasons in my city.',
+        ans: ['How many seasons are there in your city?'],
+        vi: 'Hỏi số lượng mùa → How many seasons are there in your city?',
+      },
+      {
+        num: 5,
+        q: 'Đặt câu hỏi cho phần in đậm: She wears **shorts and a T-shirt** in summer.',
+        ans: ['What does she wear in summer?'],
+        vi: 'Hỏi trang phục của cô ấy (ngôi 3 số ít) → What does she wear in summer?',
+      },
+      {
+        num: 6,
+        q: 'Đặt câu hỏi cho phần in đậm: Anna loves winter **because she can go skiing**.',
+        ans: ['Why does Anna love winter?'],
+        vi: 'Hỏi lý do với "because" → Why does Anna love winter?',
+      },
+    ] as const
+  ).map((it) =>
+    wbFillBlank({
+      id: `g5-lcs2-u16-ex12-${it.num}`,
+      unitId: 'g5-unit-16',
+      part: 'writing',
+      exerciseLabel: 'Chuyên sâu L5 HK2 · Unit 16 · Ex.12 (Make Questions)',
+      page: 78,
+      num: it.num,
+      sourceDocument: SRC,
+      instruction: 'Viết câu hỏi cho phần thông tin in đậm về thời tiết, 4 mùa và trang phục.',
+      questionText: it.q,
+      answers: [...it.ans],
+      grammarPoint: 'Making Questions – Seasons, Weather & Clothes',
+      explanationVi: it.vi,
+    })
+  ),
+
   // Exercise 13 (tr. 78–79): Look at the model sentences and write (5 câu theo bảng, câu 0 là mẫu)
   ...(
     [

@@ -9,6 +9,11 @@ import { G5_SGK_T1_SUPPLEMENT_QUESTIONS } from './grade5SgkT1Supplement';
 import { G5_SGK_T2_SUPPLEMENT_QUESTIONS } from './grade5SgkT2Supplement';
 import { G5_WBT2_QUESTIONS_PART1 } from './grade5WorkbookT2Part1';
 import { G5_WBT2_QUESTIONS_PART2 } from './grade5WorkbookT2Part2';
+import { G5_INTENSIVE_HK1_U1_U2_QUESTIONS } from './grade5IntensiveHk1U1to2';
+import { G5_INTENSIVE_HK1_U3_U4_QUESTIONS } from './grade5IntensiveHk1U3to4';
+import { G5_INTENSIVE_HK1_U5_U6_QUESTIONS } from './grade5IntensiveHk1U5to6';
+import { G5_INTENSIVE_HK1_U7_U8_QUESTIONS } from './grade5IntensiveHk1U7to8';
+import { G5_INTENSIVE_HK1_U9_U10_QUESTIONS } from './grade5IntensiveHk1U9to10';
 import { G5_INTENSIVE_HK2_U11_U12_QUESTIONS } from './grade5IntensiveHk2U11to12';
 import { G5_INTENSIVE_HK2_U13_U14_QUESTIONS } from './grade5IntensiveHk2U13to14';
 import { G5_INTENSIVE_HK2_U15_U16_QUESTIONS } from './grade5IntensiveHk2U15to16';
@@ -811,6 +816,11 @@ for (const q of [
   ...G5_WBT1_SUPP_QUESTIONS_PART2,
   ...G5_WBT2_QUESTIONS_PART1,
   ...G5_WBT2_QUESTIONS_PART2,
+  ...G5_INTENSIVE_HK1_U1_U2_QUESTIONS,
+  ...G5_INTENSIVE_HK1_U3_U4_QUESTIONS,
+  ...G5_INTENSIVE_HK1_U5_U6_QUESTIONS,
+  ...G5_INTENSIVE_HK1_U7_U8_QUESTIONS,
+  ...G5_INTENSIVE_HK1_U9_U10_QUESTIONS,
   ...G5_INTENSIVE_HK2_U11_U12_QUESTIONS,
   ...G5_INTENSIVE_HK2_U13_U14_QUESTIONS,
   ...G5_INTENSIVE_HK2_U15_U16_QUESTIONS,

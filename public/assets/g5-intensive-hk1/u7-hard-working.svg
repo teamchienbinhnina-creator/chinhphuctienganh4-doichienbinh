@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#DCFCE7" stroke="#BBF7D0" stroke-width="3.5"/>
+  
+    <rect x="44" y="136" width="152" height="16" rx="6" fill="#B45309" stroke="#4A3428" stroke-width="3.5"/>
+    <rect x="64" y="106" width="52" height="30" rx="5" fill="#38BDF8" stroke="#4A3428" stroke-width="3"/>
+    <rect x="128" y="96" width="44" height="40" rx="6" fill="#FFFFFF" stroke="#4A3428" stroke-width="3"/>
+    <text x="150" y="122" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#16A34A">10/10</text>
+    <circle cx="120" cy="68" r="18" fill="#FDE047" stroke="#4A3428" stroke-width="3"/>
+    <text x="120" y="192" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="16" fill="#15803D">HARD-WORKING</text>
+  
+</svg>

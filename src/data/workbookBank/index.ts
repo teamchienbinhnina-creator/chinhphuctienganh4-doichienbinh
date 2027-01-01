@@ -5,6 +5,7 @@ import {
   G5_ADV_HK1_SOURCE_DOC,
   G5_ADV_HK2_SOURCE_DOC,
   G5_HK2_REVIEW_PDF_SOURCE_DOC,
+  G5_INTENSIVE_HK1_SOURCE_DOC,
   G5_INTENSIVE_HK2_SOURCE_DOC,
   G5_WB_T1_SOURCE_DOC,
   G5_WB_T2_SOURCE_DOC,
@@ -160,6 +161,10 @@ export function isG5WorkbookT2Question(q: QuestionItem): boolean {
   return q.id.startsWith('g5-wbt2-') || q.sourceDocument === G5_WB_T2_SOURCE_DOC;
 }
 
+export function isG5IntensiveHk1Question(q: QuestionItem): boolean {
+  return q.id.startsWith('g5-lcs1-') || q.sourceDocument === G5_INTENSIVE_HK1_SOURCE_DOC;
+}
+
 export function isG5IntensiveHk2Question(q: QuestionItem): boolean {
   return q.id.startsWith('g5-lcs2-') || q.sourceDocument === G5_INTENSIVE_HK2_SOURCE_DOC;
 }
@@ -215,6 +220,7 @@ export function isWorkbookQuestion(q: QuestionItem): boolean {
     q.sourceDocument === ADV_WORKBOOK_SOURCE_DOC ||
     q.sourceDocument === G5_WB_T1_SOURCE_DOC ||
     q.sourceDocument === G5_WB_T2_SOURCE_DOC ||
+    q.sourceDocument === G5_INTENSIVE_HK1_SOURCE_DOC ||
     q.sourceDocument === G5_INTENSIVE_HK2_SOURCE_DOC ||
     q.sourceDocument === G5_ADV_HK1_SOURCE_DOC ||
     q.sourceDocument === G5_ADV_HK2_SOURCE_DOC ||

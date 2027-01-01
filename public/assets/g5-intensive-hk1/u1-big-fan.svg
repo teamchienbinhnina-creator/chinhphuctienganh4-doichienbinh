@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#FCE7F3" stroke="#FBCFE8" stroke-width="3.5"/>
+  
+    <circle cx="120" cy="120" r="64" fill="#F43F5E" stroke="#4A3428" stroke-width="4"/>
+    <path d="M120 76 L133 106 L166 108 L140 128 L149 160 L120 142 L91 160 L100 128 L74 108 L107 106 Z" fill="#FDE047" stroke="#4A3428" stroke-width="3.5" stroke-linejoin="round"/>
+    <text x="120" y="204" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="18" fill="#BE123C">BIG FAN #1</text>
+  
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#E0E7FF" stroke="#C7D2FE" stroke-width="3.5"/>
+  
+    <circle cx="120" cy="112" r="56" fill="#38BDF8" stroke="#4A3428" stroke-width="4"/>
+    <ellipse cx="120" cy="112" rx="28" ry="56" fill="none" stroke="#E0F2FE" stroke-width="3"/>
+    <line x1="64" y1="112" x2="176" y2="112" stroke="#E0F2FE" stroke-width="3"/>
+    <path d="M84 94 Q102 82 114 96 Q106 114 88 112 Z" fill="#4ADE80" stroke="#4A3428" stroke-width="2.5"/>
+    <path d="M132 106 Q152 96 164 114 Q154 134 134 128 Z" fill="#4ADE80" stroke="#4A3428" stroke-width="2.5"/>
+    <text x="120" y="198" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="17" fill="#4338CA">WORLD FRIENDS</text>
+  
+</svg>

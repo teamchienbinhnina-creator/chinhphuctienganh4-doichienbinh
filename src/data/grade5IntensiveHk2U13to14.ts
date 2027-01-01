@@ -880,7 +880,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       { num: 2, page: 46, label: 'play badminton', img: '/assets/g5-intensive-hk2/u14-basketball.svg', ok: false, vi: 'Cross (✗) — Tranh vẽ chơi bóng rổ (play basketball), không phải cầu lông.' },
       { num: 3, page: 46, label: 'do morning exercise', img: '/assets/g5-intensive-hk2/u14-morning-exercise.svg', ok: true, vi: 'Tick (✓) — Đúng tranh tập thể dục buổi sáng.' },
       { num: 4, page: 47, label: 'eat healthy food', img: '/assets/g5-intensive-hk2/u14-fast-food.svg', ok: false, vi: 'Cross (✗) — Tranh vẽ đồ ăn nhanh (pizza, burger), không phải đồ ăn lành mạnh.' },
-      { num: 5, page: 47, label: 'swim', img: 'wb-swim', ok: true, vi: 'Tick (✓) — Đúng tranh bơi lội (swim).' },
+      { num: 5, page: 47, label: 'swim', img: '/assets/g5-intensive-hk2/u20-swimming.svg', ok: true, vi: 'Tick (✓) — Đúng tranh bơi lội (swim).' },
       { num: 6, page: 47, label: 'play sports', img: '/assets/g5-intensive-hk2/u14-video-games.svg', ok: false, vi: 'Cross (✗) — Tranh vẽ chơi điện tử (play video games), không phải chơi thể thao.' },
       { num: 7, page: 47, label: 'eat vegetables', img: '/assets/g5-intensive-hk2/u13-vegetables.svg', ok: true, vi: 'Tick (✓) — Đúng tranh ăn rau củ (eat vegetables).' },
       { num: 8, page: 47, label: 'do judo', img: '/assets/g5-intensive-hk2/u14-judo.svg', ok: true, vi: 'Tick (✓) — Đúng tranh tập võ judo (do judo).' },
@@ -966,7 +966,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
   // Exercise 6 (tr. 48–49): Look at the pictures and complete the sentences. Use the words in the brackets (8 tranh)
   ...(
     [
-      { num: 1, page: 48, img: 'wb-swim', q: '– How does your brother stay healthy?\n– (regularly; swim) ___', ans: ['He swims regularly.'], vi: 'Đáp án: He swims regularly.' },
+      { num: 1, page: 48, img: '/assets/g5-intensive-hk2/u20-swimming.svg', q: '– How does your brother stay healthy?\n– (regularly; swim) ___', ans: ['He swims regularly.'], vi: 'Đáp án: He swims regularly.' },
       { num: 2, page: 48, img: '/assets/g5-intensive-hk2/u14-yoga.svg', q: '– How does your mother stay healthy?\n– (every day; do yoga) ___', ans: ['She does yoga every day.'], vi: 'Đáp án: She does yoga every day.' },
       { num: 3, page: 48, img: '/assets/g5-intensive-hk2/u14-orange-juice.svg', q: '– How does he stay healthy?\n– (twice a week; drink orange juice) ___', ans: ['He drinks orange juice twice a week.'], vi: 'Đáp án: He drinks orange juice twice a week.' },
       { num: 4, page: 49, img: '/assets/g5-intensive-hk2/u14-morning-exercise.svg', q: '– How does your grandfather stay healthy?\n– (every day; do morning exercise) ___', ans: ['He does morning exercise every day.'], vi: 'Đáp án: He does morning exercise every day.' },

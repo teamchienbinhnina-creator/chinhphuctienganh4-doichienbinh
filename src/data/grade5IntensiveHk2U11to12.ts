@@ -190,7 +190,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       { num: 3, tpl: 'so_v_n_rs', ans: 'souvenirs', img: '/assets/g5-intensive-hk2/u11-souvenirs.svg', vi: 'souvenirs (quà lưu niệm).' },
       { num: 4, tpl: 'seas__l_s', ans: 'seashells', img: '/assets/g5-intensive-hk2/u11-seashells.svg', vi: 'seashells (vỏ sò, vỏ ốc).' },
       { num: 5, tpl: 'su_ba_h_', ans: 'sunbathe', img: '/assets/g5-intensive-hk2/u11-sunbathe.svg', vi: 'sunbathe (tắm nắng).' },
-      { num: 6, tpl: '__i_', ans: 'swim', img: 'wb-swim', vi: 'swim (bơi lội).' },
+      { num: 6, tpl: '__i_', ans: 'swim', img: '/assets/g5-intensive-hk2/u20-swimming.svg', vi: 'swim (bơi lội).' },
       { num: 7, tpl: 'p__t_s', ans: 'photos', img: '/assets/g5-intensive-hk2/u11-photos.svg', vi: 'photos (những bức ảnh).' },
       { num: 8, tpl: 'b__t tri_', ans: 'boat trip', img: '/assets/g5-intensive-hk2/u11-boat-trip.svg', vi: 'boat trip (chuyến đi thuyền).' },
     ] as const
@@ -246,7 +246,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
   // Exercise 5 (tr. 12): Look at the pictures and write the correct phrase below each picture (9 tranh)
   ...(
     [
-      { num: 1, ans: 'swim in the sea', img: 'wb-swim', vi: 'swim in the sea = bơi ở biển.' },
+      { num: 1, ans: 'swim in the sea', img: '/assets/g5-intensive-hk2/u20-swimming.svg', vi: 'swim in the sea = bơi ở biển.' },
       { num: 2, ans: 'eat seafood', img: '/assets/g5-intensive-hk2/u11-seafood.svg', vi: 'eat seafood = ăn hải sản.' },
       { num: 3, ans: 'explore the caves', img: '/assets/g5-intensive-hk2/u11-explore-caves.svg', vi: 'explore the caves = khám phá hang động.' },
       { num: 4, ans: 'take photos', img: '/assets/g5-intensive-hk2/u11-photos.svg', vi: 'take photos = chụp ảnh.' },
@@ -900,7 +900,7 @@ const RAW_QUESTIONS: QuestionItem[] = [
       { num: 3, page: 22, tpl: 'f__ewo_ks', ans: 'fireworks', img: '/assets/g5-intensive-hk2/u12-fireworks.svg', vi: 'fireworks (pháo hoa).' },
       { num: 4, page: 22, tpl: 'peach bl__so_s', ans: 'peach blossoms', img: '/assets/g5-intensive-hk2/u12-peach-blossoms.svg', vi: 'peach blossoms (hoa đào).' },
       { num: 5, page: 23, tpl: '__op_ing', ans: 'shopping', img: '/assets/g5-intensive-hk2/u12-shopping.svg', vi: 'shopping (mua sắm).' },
-      { num: 6, page: 23, tpl: 'p___y', ans: 'party', img: 'wb-party', vi: 'party (bữa tiệc).' },
+      { num: 6, page: 23, tpl: 'p___y', ans: 'party', img: '/assets/illustrations/wb-party.png', vi: 'party (bữa tiệc).' },
       { num: 7, page: 23, tpl: 'co_ntr_si_e', ans: 'countryside', img: '/assets/g5-intensive-hk2/u12-grandparents-house.svg', vi: 'countryside (miền quê).' },
       { num: 8, page: 23, tpl: 'd__o_ate', ans: 'decorate', img: '/assets/g5-intensive-hk2/u12-decorate-house.svg', vi: 'decorate (trang trí).' },
     ] as const

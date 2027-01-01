@@ -608,7 +608,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
           timeOfDayCue={question.imageTimeOfDayCue}
         />
 
-        {isListening && (question.audioScript || question.audioAsset) && (
+        {(isListening || Boolean(question.audioAsset)) && (question.audioScript || question.audioAsset) && (
           <ListeningAudioBar
             questionId={question.id}
             title={
@@ -1123,6 +1123,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         onChange={onChange}
         locked={locked}
         checkedResult={checkedResult}
+        isExamMode={isExamMode}
       />
     );
   }
@@ -2654,7 +2655,8 @@ const MatchingBlock: React.FC<{
   onChange: (val: unknown) => void;
   locked: boolean;
   checkedResult?: GradeResult;
-}> = ({ question, prompt, value, onChange, locked, checkedResult }) => {
+  isExamMode?: boolean;
+}> = ({ question, prompt, value, onChange, locked, checkedResult, isExamMode }) => {
   const pairs = question.matchingPairs || [];
   const assignments = (value && typeof value === 'object' ? (value as Record<string, string>) : {}) || {};
   const [activeLeftId, setActiveLeftId] = useState<string | null>(null);
@@ -2744,6 +2746,21 @@ const MatchingBlock: React.FC<{
 
   return (
     <div className="space-y-4">
+      {(question.audioAsset || question.audioScript) && (
+        <ListeningAudioBar
+          questionId={question.id}
+          title={
+            question.audioAsset
+              ? `File nghe bài thi · Câu ${question.originalQuestionNumber}`
+              : 'Bài nghe (Listening Audio)'
+          }
+          subtitle="Hỗ trợ tua -5s, nghe chậm 0.8x, phát 2 lần chuẩn thi (phím R)"
+          audioAsset={question.audioAsset}
+          audioScript={question.audioScript}
+          disableSpeaker={question.disableSpeaker}
+          isExamMode={isExamMode}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           {prompt.questionTextEn ? (

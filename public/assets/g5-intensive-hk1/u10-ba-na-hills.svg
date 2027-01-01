@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect x="6" y="6" width="228" height="228" rx="34" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="3.5"/>
+  
+    <path d="M26 176 Q84 106 132 146 Q176 96 214 176 Z" fill="#4ADE80" stroke="#4A3428" stroke-width="3.5"/>
+    <path d="M40 126 Q120 84 200 126" fill="none" stroke="#F59E0B" stroke-width="12" stroke-linecap="round"/>
+    <path d="M40 126 Q120 84 200 126" fill="none" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
+    <rect x="86" y="114" width="18" height="44" rx="6" fill="#CBD5E1" stroke="#4A3428" stroke-width="3"/>
+    <rect x="136" y="114" width="18" height="44" rx="6" fill="#CBD5E1" stroke="#4A3428" stroke-width="3"/>
+    <text x="120" y="202" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#0369A1">BA NA HILLS</text>
+  
+</svg>

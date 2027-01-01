@@ -15,9 +15,14 @@ import {
   G4_MIDTERM2_PASSAGES,
   G4_MIDTERM2_QUESTIONS,
 } from './grade4Midterm2Exams';
+import {
+  GRADE_5_HK1_MOCK_EXAMS,
+  GRADE_5_HK1_MOCK_PASSAGES,
+  GRADE_5_HK1_MOCK_QUESTIONS,
+} from './grade5Hk1MockExams';
 
 export interface MockExamMeta {
-  code: number; // 101..105 (Cuối HK1), 211..217 (Giữa HK2), 201..205 (Cuối HK2)
+  code: number; // 101..105 (Cuối HK1 L4), 211..217 (Giữa HK2 L4), 201..205 (Cuối HK2 L4), 501..512 (Cuối HK1 L5)
   semester: 'hk1' | 'hk2';
   examPhase?: 'midterm' | 'final';
   title: string;
@@ -197,6 +202,7 @@ export const MOCK_EXAM_PASSAGES: Record<string, PassageItem> = {
   ...G4_MIDTERM2_PASSAGES,
   ...HK2_MOCK_EXAM_PASSAGES,
   ...HK2_PDF_MOCK_EXAM_PASSAGES,
+  ...GRADE_5_HK1_MOCK_PASSAGES,
 };
 
 function makeListeningChoice(params: {
@@ -1518,7 +1524,17 @@ export const MOCK_EXAM_QUESTIONS: QuestionItem[] = [
   ...HK2_PDF_MOCK_EXAM_QUESTIONS,
 ];
 
-const MOCK_BY_ID = new Map(MOCK_EXAM_QUESTIONS.map((q) => [q.id, q]));
+const ALL_MOCK_EXAM_QUESTIONS: QuestionItem[] = [
+  ...MOCK_EXAM_QUESTIONS,
+  ...GRADE_5_HK1_MOCK_QUESTIONS,
+];
+
+const ALL_MOCK_EXAMS: MockExamMeta[] = [
+  ...MOCK_EXAMS,
+  ...GRADE_5_HK1_MOCK_EXAMS,
+];
+
+const MOCK_BY_ID = new Map(ALL_MOCK_EXAM_QUESTIONS.map((q) => [q.id, q]));
 
 export function getMockExamQuestionById(id: string): QuestionItem | undefined {
   return questionOverlayStore.resolveQuestion(MOCK_BY_ID.get(id), id);
@@ -1526,11 +1542,11 @@ export function getMockExamQuestionById(id: string): QuestionItem | undefined {
 
 export function getMockExamQuestions(code: number): QuestionItem[] {
   return questionOverlayStore.applyOverlayToList(
-    MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart === code),
+    ALL_MOCK_EXAM_QUESTIONS.filter((q) => q.originalPart === code),
     { appendCustomSource: 'OFFICIAL_OUTLINE', partFilter: code }
   );
 }
 
 export function getMockExamMeta(code: number): MockExamMeta | undefined {
-  return MOCK_EXAMS.find((m) => m.code === code);
+  return ALL_MOCK_EXAMS.find((m) => m.code === code);
 }
